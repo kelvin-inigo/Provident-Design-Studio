@@ -151,6 +151,14 @@ select.in{padding:0 8px}
   <sc-if value="{{isPack}}" hint-placeholder-val="{{true}}">
   <div class="shell">
     <aside class="rail rail-l" aria-label="Developer pack">
+      <sc-if value="{{hasTicket}}" hint-placeholder-val="{{false}}">
+      <div class="grp" style="background: var(--cardh);">
+        <span class="sub">From a ticket</span>
+        <span class="rt">{{ticketName}}</span>
+        <span class="sub">{{ticketLine}}</span>
+        <span class="sub" style="color: var(--ink2);">Open in CAS adds the design to this ticket, as Pick up does.</span>
+      </div>
+      </sc-if>
       <div class="grp">
         <span class="rt">Developer pack</span>
         <span class="sub">Brochures, price lists, payment plans, flyers, renders, a WhatsApp message. Files are read in this browser.</span>
@@ -272,7 +280,7 @@ select.in{padding:0 8px}
             <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px;">
               <sc-for list="{{g.vs}}" as="v" hint-placeholder-count="3">
                 <button class="vc" type="button" onClick="{{v.open}}">
-                  <span class="ad" style="width: 84px; height: 150px; background-image: {{v.bg}};"><span class="sh"></span><span class="t">{{v.hookR}}</span><span class="w">provident.</span></span>
+                  <span class="ad" style="width: 84px; height: 150px; background-image: {{v.bg}}; background-size: {{v.bgSize}}; background-repeat: no-repeat;"><sc-if value="{{v.noPv}}" hint-placeholder-val="{{true}}"><span class="sh"></span><span class="t">{{v.hookR}}</span><span class="w">provident.</span></sc-if></span>
                   <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px;">
                     <span style="display: flex; align-items: center; gap: 8px;"><span class="sub" style="font-weight: 600;">{{v.id}}</span><span style="margin-left: auto;" class="score">{{v.score}}</span></span>
                     <span class="body">{{v.hookR}}</span>
@@ -292,6 +300,10 @@ select.in{padding:0 8px}
       <div class="grp"><span class="rt">Show</span>
         <span class="gt">Format</span><div class="p-seg sm" style="align-self: flex-start;"><sc-for list="{{fFormats}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
         <span class="gt">Status</span><div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{fStatuses}}" as="o" hint-placeholder-count="5"><button type="button" class="chip tg {{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
+      </div>
+      <div class="grp"><span class="rt">Previews</span>
+        <span class="sub">{{pvCount}} of {{variantCount}} drawn by CAS. Each is redrawn when its words or facts change.</span>
+        <sc-if value="{{hasPvErr}}" hint-placeholder-val="{{false}}"><span class="chip err" style="white-space: normal;">{{pvErr}}</span></sc-if>
       </div>
       <div class="grp" style="border-bottom: 0;"><span class="rt">Review</span>
         <span class="sub">Only drafts with no red checks can go. Blocked ones list what they need on their card and in the editor.</span>
@@ -341,7 +353,8 @@ select.in{padding:0 8px}
           <span class="cvl">{{v.id}}</span><span class="chip">{{sc.beat}} · {{sc.range}}</span>
           <div class="p-seg sm" style="margin-left: auto;"><sc-for list="{{sizes}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
         </div>
-        <div class="frame" style="width: {{frame.w}}; height: {{frame.h}}; background-image: {{cur.bg}};">
+        <div class="frame" style="width: {{frame.w}}; height: {{frame.h}}; background-image: {{cur.bg}}; background-size: {{cur.size}}; background-repeat: no-repeat;">
+          <sc-if value="{{cur.raw}}" hint-placeholder-val="{{true}}">
           <div style="position: absolute; inset: 0; background: rgba(0,0,0,.25);"></div>
           <div style="position: absolute; left: 0; right: 0; top: 0; height: 42%; background: rgba(0,0,0,.35);"></div>
           <sc-if value="{{cur.noBg}}" hint-placeholder-val="{{true}}"><div style="position: absolute; left: 0; right: 0; top: 52%; text-align: center; font-size: 11px; font-weight: 300; color: #C9C4BA; padding: 0 24px;">{{cur.clip}}</div></sc-if>
@@ -349,7 +362,9 @@ select.in{padding:0 8px}
           <div style="position: absolute; left: {{frame.side}}; right: {{frame.side}}; top: {{frame.textTop}}; font-size: {{frame.fs}}; line-height: 1.12; font-weight: 400;">{{cur.overlay}}</div>
           <sc-if value="{{cur.isLast}}" hint-placeholder-val="{{false}}"><div style="position: absolute; left: {{frame.side}}; right: {{frame.side}}; bottom: {{frame.discBot}}; font-size: 9px; font-weight: 300; color: #ECE7DF;">{{endCard}}</div></sc-if>
           <div style="position: absolute; left: {{frame.side}}; bottom: {{frame.wmBot}}; font-size: 15px; font-weight: 400;">provident.</div>
+          </sc-if>
         </div>
+        <sc-if value="{{cur.isCas}}" hint-placeholder-val="{{false}}"><span class="chip ok">Drawn by CAS · what Open in CAS gives you</span></sc-if>
         <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;"><sc-for list="{{v.frameChips}}" as="c" hint-placeholder-count="3"><span class="chip {{c.cls}}">{{c.text}}</span></sc-for></div>
         <sc-if value="{{v.isVideo}}" hint-placeholder-val="{{true}}">
         <div class="dock">
@@ -412,11 +427,13 @@ select.in{padding:0 8px}
       <div class="stage-in" style="align-items: center;">
         <sc-if value="{{rvHas}}" hint-placeholder-val="{{true}}">
         <div style="width: 320px; height: 640px; border-radius: 36px; background: #0A0B0D; padding: 10px; box-sizing: border-box;">
-          <div style="width: 100%; height: 100%; border-radius: 28px; background-color: #323A44; background-size: cover; background-position: center; background-image: {{cur.bg}}; position: relative; overflow: hidden; color: #FAF8F4;">
+          <div style="width: 100%; height: 100%; border-radius: 28px; background-color: #323A44; background-size: {{cur.size}}; background-repeat: no-repeat; background-position: center; background-image: {{cur.bg}}; position: relative; overflow: hidden; color: #FAF8F4;">
+            <sc-if value="{{cur.raw}}" hint-placeholder-val="{{true}}">
             <div style="position: absolute; inset: 0; background: rgba(0,0,0,.25);"></div>
             <div style="position: absolute; left: 0; right: 0; top: 0; height: 36%; background: rgba(0,0,0,.35);"></div>
             <div style="position: absolute; left: 24px; right: 24px; top: 80px; font-size: 25px; line-height: 1.12; font-weight: 400;">{{cur.overlay}}</div>
             <sc-if value="{{cur.noBg}}" hint-placeholder-val="{{true}}"><div style="position: absolute; left: 24px; right: 24px; top: 52%; text-align: center; font-size: 11px; font-weight: 300; color: #C9C4BA;">{{cur.clip}}</div></sc-if>
+            </sc-if>
             <div style="position: absolute; left: 14px; right: 56px; bottom: 56px; font-size: 12px; font-weight: 300; line-height: 1.35;"><span style="font-weight: 500;">providentestate</span> · Sponsored<br>{{rv.primaryShort}}</div>
             <div style="position: absolute; left: 14px; right: 14px; bottom: 14px; height: 32px; border-radius: 8px; background: rgba(250,248,244,.18); font-size: 13px; display: flex; align-items: center; justify-content: center;">{{rv.cta}}</div>
           </div>
@@ -519,7 +536,16 @@ function extractFacts(sources) {
   sources.forEach((s) => {
     const t = (s.text || '').replace(/[ \t ]+/g, ' '), n = s.name, low = t.toLowerCase();
     for (const d of DEVS) { if (new RegExp('\\b' + escRe(d) + '\\b', 'i').test(t)) { set('developer', d === 'Damac' ? 'DAMAC' : d, n, 0.92); break; } }
-    for (const a of AREAS) { if (low.indexOf(a.toLowerCase()) >= 0) { set('area', a === 'Mohammed Bin Rashid City' ? 'MBR City' : a, n, 0.85); break; } }
+    // an area named as a distance ("15 minutes to Dubai Marina") is a neighbour, not the location
+    for (const a of AREAS) {
+      let at = low.indexOf(a.toLowerCase()), hit = false;
+      while (at >= 0 && !hit) {
+        const before = low.slice(Math.max(0, at - 24), at);
+        if (!/(minutes?|mins?|km|kilometres?|drive|walk)\s+(to|from)\s+$|\b(to|from|near|next to)\s+$/.test(before)) hit = true;
+        else at = low.indexOf(a.toLowerCase(), at + 1);
+      }
+      if (hit) { set('area', a === 'Mohammed Bin Rashid City' ? 'MBR City' : a, n, 0.85); break; }
+    }
     let m = t.match(/(?:project|development|community|tower)\s*(?:name)?\s*[:\-–]\s*([^\n,.|]{3,48})/i);
     if (m) set('project', m[1].trim(), n, 0.9);
     m = t.match(/(?:from|starting(?:\s+(?:at|from))?|prices?\s+(?:from|start(?:ing)?\s+(?:at|from)))\s*:?\s*(?:AED|Dhs?\.?)\s*([\d][\d.,]*\s*(?:m(?:n|illion)?|k)?)\b/i);
@@ -538,10 +564,10 @@ function extractFacts(sources) {
     if (m) set('handover', m[1].toUpperCase().replace(/\s+/, ' '), n, 0.88);
     else { m = t.match(/\b(Q[1-4]\s*20\d\d)\b/i); if (m) set('handover', m[1].toUpperCase().replace(/\s+/, ' '), n, 0.72); }
     const units = [];
-    for (const x of t.matchAll(/\b(studio)s?\b|\b((?:[1-7]\s*(?:,|and|&|or|-|to)\s*)*[1-7])\s*(?:-\s*)?(?:br|bed(?:room)?s?|b\/r)\b/gi)) {
+    for (const x of t.matchAll(/\b(studio)s?\b|\b((?:[1-7]\s*(?:,|and|&|or|-|–|—|to)\s*)*[1-7])\s*(?:-\s*)?(?:br|bed(?:room)?s?|b\/r)\b/gi)) {
       if (x[1]) { if (units.indexOf('Studio') < 0) units.push('Studio'); continue; }
       const nums = (x[2].match(/[1-7]/g) || []);
-      const range = /-|to/.test(x[2]) && nums.length === 2 ? Array.from({ length: Math.max(0, nums[1] - nums[0] + 1) }, (_, i) => String(+nums[0] + i)) : nums;
+      const range = /-|–|—|to/.test(x[2]) && nums.length === 2 ? Array.from({ length: Math.max(0, nums[1] - nums[0] + 1) }, (_, i) => String(+nums[0] + i)) : nums;
       range.forEach((q) => { if (units.indexOf(q + 'BR') < 0) units.push(q + 'BR'); });
     }
     if (units.length) set('units', units.sort().join(', '), n, 0.9);
@@ -768,6 +794,28 @@ function casStateFor(d, v, R, F) {
   };
 }
 
+// CAS's size key for a variant: a static by its format (no 4:5 in CAS yet: Portrait 3:4 is the
+// nearest), a video by its first frame, which is 9:16.
+function casSize(v) {
+  if (/^static/i.test(v.format)) return /1:1/.test(v.format) ? 'sq' : /9:16/.test(v.format) ? 'st' : 'pt';
+  return 'st';
+}
+
+// Text in a flyer or a screenshot, read in the browser (Tesseract.js, no service, no key).
+let TESS = null;
+function loadTess() {
+  if (TESS) return TESS;
+  TESS = new Promise((res, rej) => {
+    if (window.Tesseract) { res(window.Tesseract); return; }
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    s.onload = () => res(window.Tesseract);
+    s.onerror = () => { TESS = null; rej(new Error('Could not load the text reader')); };
+    document.head.appendChild(s);
+  });
+  return TESS;
+}
+
 let PDFJS = null;
 function loadPdfJs() {
   if (PDFJS) return PDFJS;
@@ -792,9 +840,118 @@ class Component extends DCLogic {
     try { ui = Object.assign(ui, JSON.parse(sessionStorage.getItem(KEY + '-ui') || '{}')); } catch (e) {}
     this._blobs = {};
     this.state = { d, ui, playing: false, t: 0, fFormat: 'all', fStatus: 'all', showImport: false, importText: '', importErr: '', note: '', approver: 'Loai', toast: '',
-      intake: [], pasteText: '', over: false, pipe: null, pipeDone: false };
+      intake: [], pasteText: (d.ticket && d.ticket.brief) || '', over: false, pipe: null, pipeDone: false };
   }
-  componentWillUnmount() { clearInterval(this._tick); clearTimeout(this._toastT); Object.values(this._blobs).forEach((u) => { try { URL.revokeObjectURL(u); } catch (e) {} }); }
+  componentDidMount() { this.ticketIn(); this.queuePreviews(); }
+  componentDidUpdate() { this.queuePreviews(); }
+
+  // ---- a ticket from Status (#ticket=<dd>): its brief, files and audiences --------------------
+  async ticketIn() {
+    const m = /^#ticket=(.+)$/.exec(location.hash || '');
+    if (!m) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    let job = null;
+    try { job = await idbGet(LAB_DB, 'ticket'); } catch (e) {}
+    if (!job || job.dd !== decodeURIComponent(m[1])) { this.say('The ticket did not arrive. Open it again from Status.'); return; }
+    const files = (job.files || []).filter((f) => f.blob).map((f) => new File([f.blob], f.name, { type: f.type || f.blob.type || '' }));
+    const failed = (job.files || []).filter((f) => !f.blob);
+    const want = [];
+    (job.cells || []).forEach((c) => {
+      if (/family/i.test(c.aud || '')) want.push('End-user family');
+      if (/investor|hybrid/i.test(c.aud || '')) want.push(/international/i.test(c.market || '') ? 'European relocator' : 'GCC investor');
+    });
+    const personas = want.filter((x, i) => want.indexOf(x) === i);
+    this.upd((dd) => {
+      dd.ticket = { dd: job.dd, name: job.name, product: job.product, deadline: job.deadline, brief: job.brief || '', cells: job.cells || [] };
+      if (personas.length) dd.campaign.personas = personas;
+    });
+    this.setState({ intake: [], pasteText: job.brief || '', pipe: null, pipeDone: false });
+    this.ui({ screen: 'pack' });
+    this.say('Ticket loaded: ' + (job.name || 'campaign') + (failed.length ? ' · ' + failed.length + ' file(s) could not be fetched' : ''));
+    if (files.length) await this.addFiles(files);
+  }
+
+  // ---- previews: every variant drawn by CAS's own engine, in a hidden CAS frame ---------------
+  // The frame is a workspace of its own (labpreview); nothing is saved into CAS. A variant's
+  // preview is redrawn when what it would hand to CAS changes (pv.k).
+  casEngine() {
+    if (this._casE) return this._casE;
+    this._casE = new Promise((res, rej) => {
+      const f = document.createElement('iframe');
+      f.src = 'Provident Campaign Studio.dc.html?ws=labpreview';
+      f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.title = 'CAS preview engine';
+      f.style.cssText = 'position:fixed;left:-12000px;top:0;width:1400px;height:900px;border:0;visibility:hidden';
+      document.body.appendChild(f);
+      const t0 = Date.now();
+      const poll = () => {
+        try {
+          const w = f.contentWindow, el = w.document.querySelector('.p-shell');
+          if (el) {
+            const k = Object.keys(el).find((n) => n.indexOf('__reactFiber$') === 0);
+            let fb = k && el[k];
+            while (fb) {
+              const sn = fb.stateNode;
+              if (sn && sn.logic && typeof sn.logic.active === 'function') { const E = sn.logic.active(); if (E && E.buildOps && E.loadAssets) { res({ w, E }); return; } }
+              fb = fb.return;
+            }
+          }
+        } catch (e) {}
+        if (Date.now() - t0 > 40000) { this._casE = null; f.remove(); rej(new Error('CAS did not start for previews')); return; }
+        setTimeout(poll, 400);
+      };
+      setTimeout(poll, 600);
+    });
+    return this._casE;
+  }
+  previewKey(d, v) {
+    const st = casStateFor(d, v, (s) => this.resolve(d, s), this.factMap(d));
+    const clip = (v.scenes[0] && v.scenes[0].clip) || '', a = (d.assets || []).find((x) => clip.indexOf(x.id) >= 0);
+    return String(hsh(JSON.stringify(st.modules) + '|' + (a ? a.id + (a.thumb || '').length : '') + '|' + casSize(v)));
+  }
+  async renderPreview(d, v) {
+    const { w, E } = await this.casEngine(), C = E.constructor;
+    if (!this._warm) {
+      this._warm = (async () => {
+        const faces = [];
+        [300, 400, 500].forEach((wt) => [24, 41, 103].forEach((px) => faces.push(wt + ' ' + px + 'px "Google Sans Flex"')));
+        await Promise.all(faces.map((x) => w.document.fonts.load(x).catch(() => null)));
+        try { if (E.warmFaces) await E.warmFaces(); } catch (e) {}
+        try { if (C.bundledReady) await C.bundledReady(); } catch (e) {}
+        try { await w.document.fonts.ready; } catch (e) {}
+      })();
+    }
+    await this._warm;
+    const st = casStateFor(d, v, (s) => this.resolve(d, s), this.factMap(d));
+    C.normState(st);
+    const clip = (v.scenes[0] && v.scenes[0].clip) || '', a = (d.assets || []).find((x) => clip.indexOf(x.id) >= 0);
+    let photo = a ? await idbGet(LAB_DB, 'img:' + a.id) : null;
+    if (!photo && a && a.thumb) photo = a.thumb;
+    const assets = await E.loadAssets(st, photo ? { 'adstudio-bg-0': { u: photo, s: 1, x: 0, y: 0 } } : {});
+    const c = E.renderOpsToCanvas(E.buildOps(st, 0, casSize(v), assets), 0.34);
+    return c.toDataURL('image/jpeg', 0.82);
+  }
+  queuePreviews() {
+    if (this._pvStop) return;
+    clearTimeout(this._pvT);
+    this._pvT = setTimeout(() => this.runPreviews(), 700);
+  }
+  async runPreviews() {
+    if (this._pvBusy || this._pvStop) return;
+    this._pvBusy = true;
+    try {
+      for (let guard = 0; guard < 60; guard++) {
+        const d = this.state.d;
+        const v = d.variants.find((x) => !x.pv || x.pv.k !== this.previewKey(d, x));
+        if (!v) break;
+        const k = this.previewKey(d, v);
+        let u;
+        try { u = await this.renderPreview(d, v); }
+        catch (e) { this._pvStop = true; this.setState({ pvErr: 'Previews are off: ' + ((e && e.message) || e) }); break; }
+        this.upd((dd) => { const x = dd.variants.find((y) => y.id === v.id); if (x) x.pv = { k, u }; });
+      }
+    } finally { this._pvBusy = false; }
+  }
+  componentWillUnmount() { clearInterval(this._tick); clearTimeout(this._toastT); clearTimeout(this._pvT); Object.values(this._blobs).forEach((u) => { try { URL.revokeObjectURL(u); } catch (e) {} }); }
 
   save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch (e) { this.say('Could not save: the browser storage is full. Use fewer or smaller images.'); return false; } }
   upd(fn) { const d = clone(this.state.d); fn(d); this.save(d); this.setState({ d }); }
@@ -841,7 +998,7 @@ class Component extends DCLogic {
     const files = Array.from(list || []);
     if (!files.length) return;
     const base = Date.now();
-    const items = files.map((f, i) => ({ id: 'f' + base + i, name: f.name, size: f.size, kind: /^image\//.test(f.type) ? 'image' : (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) ? 'pdf' : (/^text\//.test(f.type) || /\.(txt|md|csv)$/i.test(f.name)) ? 'text' : 'other', status: 'Reading…', text: '', thumb: '', real: true, pages: 0 }));
+    const items = files.map((f, i) => ({ id: 'f' + base + i, name: f.name, size: f.size, kind: (/^image\//.test(f.type) || /\.(jpe?g|png|webp|gif)$/i.test(f.name)) ? 'image' : (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) ? 'pdf' : (/^text\//.test(f.type) || /\.(txt|md|csv)$/i.test(f.name)) ? 'text' : 'other', status: 'Reading…', text: '', thumb: '', role: 'real', pages: 0 }));
     this.setState({ intake: this.state.intake.concat(items) });
     for (let i = 0; i < files.length; i++) {
       const f = files[i], it = items[i];
@@ -858,7 +1015,18 @@ class Component extends DCLogic {
           const c2 = document.createElement('canvas'); c2.width = Math.round(bmp.width * s2); c2.height = Math.round(bmp.height * s2);
           c2.getContext('2d').drawImage(bmp, 0, 0, c2.width, c2.height);
           patch.big = c2.toDataURL('image/jpeg', 0.9);
-          patch.status = bmp.width + ' × ' + bmp.height + ' · becomes an asset';
+          // A flyer's words are facts too: read them, and a picture that is mostly words is a
+          // source of text, not a background photo.
+          let words = '';
+          try {
+            this.setState({ intake: this.state.intake.map((x) => (x.id === it.id ? Object.assign({}, x, { status: 'Reading the text in it…' }) : x)) });
+            const T = await loadTess();
+            const r = await T.recognize(c2, 'eng');
+            words = String((r && r.data && r.data.text) || '').replace(/[ \t]+/g, ' ').trim();
+          } catch (e) { patch.ocrErr = (e && e.message) || String(e); }
+          patch.text = words;
+          patch.role = words.replace(/\s/g, '').length > 80 ? 'text' : 'real';
+          patch.status = bmp.width + ' × ' + bmp.height + (words ? ' · ' + words.length + ' characters of text read' : patch.ocrErr ? ' · text not read' : ' · no text in it');
         } else if (it.kind === 'pdf') {
           const lib = await loadPdfJs();
           const pdf = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
@@ -887,9 +1055,16 @@ class Component extends DCLogic {
     const st = this.state;
     const ready = st.intake.filter((x) => !x.failed);
     const sources = [];
-    if (st.pasteText.trim()) sources.push({ name: 'Pasted text', text: st.pasteText });
+    // a ticket's name is the campaign's own words: "Emaar Beachfront · Sea Haven" gives the
+    // developer and the area by the lists, and the project is the part after the dot
+    const tk = this.state.d.ticket;
+    if (tk && tk.name) {
+      const parts = tk.name.split(/\s+[·|–-]\s+/);
+      sources.push({ name: 'Ticket', text: tk.name + (parts.length > 1 ? '\nProject: ' + parts[parts.length - 1] : '\nProject: ' + tk.name) });
+    }
+    if (st.pasteText.trim()) sources.push({ name: tk && tk.name ? 'Ticket brief' : 'Pasted text', text: st.pasteText });
     ready.filter((x) => x.text).forEach((x) => sources.push({ name: x.name, text: x.text }));
-    const imgs = ready.filter((x) => x.kind === 'image' && x.thumb);
+    const imgs = ready.filter((x) => x.kind === 'image' && x.thumb && x.role !== 'text');
     const pdfs = ready.filter((x) => x.kind === 'pdf');
     const chars = sources.reduce((a, s) => a + s.text.length, 0);
     const steps = [
@@ -910,7 +1085,7 @@ class Component extends DCLogic {
     const missing = facts.filter((f) => !f.v && !f.internal);
     show(1, found ? 'ok' : 'warn', found + ' facts found · ' + toConfirm + ' to confirm' + (missing.length ? ' · missing: ' + missing.map((f) => f.label.toLowerCase()).join(', ') : ''));
 
-    const assets = imgs.map((x, i) => ({ id: 'img_' + String(i + 1).padStart(2, '0'), desc: x.name.replace(/\.[a-z0-9]+$/i, ''), real: !!x.real, thumb: x.thumb }));
+    const assets = imgs.map((x, i) => ({ id: 'img_' + String(i + 1).padStart(2, '0'), desc: x.name.replace(/\.[a-z0-9]+$/i, ''), real: x.role !== 'ill', thumb: x.thumb }));
     for (let i = 0; i < imgs.length; i++) { if (imgs[i].big) { try { await idbPut(LAB_DB, 'img:' + assets[i].id, imgs[i].big); } catch (e) {} } }
     show(2, 'run', 'Matching buyers to frameworks'); await wait(700);
     const g = generateVariants(facts, this.state.d.campaign, assets);
@@ -919,7 +1094,7 @@ class Component extends DCLogic {
     show(3, 'ok', g.considered + ' hooks written · ' + g.variants.length + ' kept (the 3 most complete per angle)');
     show(4, 'run', 'Scoring stop power, specificity, intent and compliance'); await wait(650);
 
-    const name = (facts.find((f) => f.k === 'project') || {}).v || 'New project';
+    const name = (facts.find((f) => f.k === 'project') || {}).v || (tk && tk.name) || 'New project';
     const next = clone(this.state.d);
     next.name = name; next.facts = facts; next.assets = assets; next.variants = g.variants;
     next.files = ready.map((x) => ({ name: x.name, meta: x.status })).concat(st.pasteText.trim() ? [{ name: 'Pasted text', meta: st.pasteText.trim().length + ' characters' }] : []);
@@ -943,6 +1118,8 @@ class Component extends DCLogic {
       st.pid = ws;
       localStorage.setItem('ws:' + ws + ':provident-ad-studio-v2', JSON.stringify(st));
       localStorage.setItem('ws:' + ws + ':adstudio-resume', '1');
+      // from a ticket: CAS's rsPickCheck adds this project to it as its next audience, as Pick up does
+      if (d.ticket && d.ticket.dd) localStorage.setItem('provident-rspick', JSON.stringify({ dd: d.ticket.dd, at: Date.now() }));
       const clip = (v.scenes[0] && v.scenes[0].clip) || '';
       const a = (d.assets || []).find((x) => clip.indexOf(x.id) >= 0);
       let photo = a ? await idbGet(LAB_DB, 'img:' + a.id) : null;
@@ -954,7 +1131,7 @@ class Component extends DCLogic {
       if (win) win.location.href = url; else window.open(url, '_blank');
       const blocks = this.analyse(d, v).errs.length;
       this.upd((dd) => { const x = dd.variants.find((y) => y.id === id); if (x) { x.cas = { ws, at: Date.now() }; } });
-      this.say(id + ' opened in CAS' + (/4:5/.test(v.format) ? ' · CAS has no 4:5 yet, use Portrait 3:4' : '') + (blocks ? ' · ' + blocks + ' red check' + (blocks > 1 ? 's' : '') + ' still open' : ''));
+      this.say(id + ' opened in CAS' + (d.ticket && d.ticket.dd ? ' · it joins ' + (d.ticket.name || 'the ticket') : '') +(/4:5/.test(v.format) ? ' · CAS has no 4:5 yet, use Portrait 3:4' : '') + (blocks ? ' · ' + blocks + ' red check' + (blocks > 1 ? 's' : '') + ' still open' : ''));
     } catch (e) {
       if (win) win.close();
       this.say('Could not open in CAS: ' + (e && e.message ? e.message : e));
@@ -1112,8 +1289,8 @@ class Component extends DCLogic {
       name: x.name, meta: kb(x.size) + ' · ' + x.status, isImg: x.kind === 'image',
       badge: x.kind === 'image' ? '' : x.kind === 'pdf' ? 'PDF' : x.kind === 'text' ? 'TXT' : '?',
       bg: x.thumb ? 'url(' + this.blobOf(x.id, x.thumb) + ')' : 'none',
-      realLabel: x.real ? 'Real render' : 'Illustrative', realCls: x.real ? 'on' : '',
-      toggleReal: () => this.setState({ intake: this.state.intake.map((y) => (y.id === x.id ? Object.assign({}, y, { real: !y.real }) : y)) }),
+      realLabel: x.role === 'text' ? 'Text only, not a photo' : x.role === 'ill' ? 'Illustrative photo' : 'Real render', realCls: x.role === 'real' ? 'on' : '',
+      toggleReal: () => this.setState({ intake: this.state.intake.map((y) => (y.id === x.id ? Object.assign({}, y, { role: y.role === 'real' ? 'ill' : y.role === 'ill' ? 'text' : 'real' }) : y)) }),
       remove: () => this.setState({ intake: this.state.intake.filter((y) => y.id !== x.id) })
     }));
     const reading = st.intake.some((x) => x.status === 'Reading…');
@@ -1121,11 +1298,14 @@ class Component extends DCLogic {
     const running = !!st.pipe && !st.pipeDone;
 
     // batch
+    // a variant's CAS preview, current with what it would hand to CAS, as a blob: background
+    const pvBg = (x) => (x.pv && x.pv.u && x.pv.k === this.previewKey(d, x)) ? 'url(' + this.blobOf('pv' + x.id + x.pv.k, x.pv.u) + ')' : null;
     const rows = d.variants.map((x) => {
       const a = A[x.id], s = STATUS[x.status] || STATUS.draft;
       return Object.assign({}, x, {
         hookR: R(x.hook), score: a.score.toFixed(1), statusLabel: s[0], scls: s[1], hasBlock: a.errs.length > 0,
-        blockLabel: a.errs.length + (a.errs.length === 1 ? ' blocker' : ' blockers'), bg: this.bgFor(d, x.scenes[0] && x.scenes[0].clip),
+        blockLabel: a.errs.length + (a.errs.length === 1 ? ' blocker' : ' blockers'), bg: pvBg(x) || this.bgFor(d, x.scenes[0] && x.scenes[0].clip),
+        hasPv: !!pvBg(x), noPv: !pvBg(x), bgSize: pvBg(x) ? 'contain' : 'cover',
         open: () => this.ui({ screen: 'editor', sel: x.id, scene: 0 })
       });
     });
@@ -1151,8 +1331,11 @@ class Component extends DCLogic {
     const playIdx = (() => { if (!st.playing && !st.t) return null; let a2 = 0; for (let i = 0; i < scenes.length; i++) { a2 += +scenes[i].dur || 0; if (st.t < a2) return i; } return scenes.length - 1; })();
     const curIdx = playIdx != null ? playIdx : Math.min(ui.scene || 0, Math.max(0, scenes.length - 1));
     const curS = scenes[curIdx] || { overlay: '', clip: '' };
-    const curBg = pv ? this.bgFor(d, curS.clip) : 'none';
-    const cur = { overlay: curIdx === 0 ? R(pv ? pv.hook : '') : R(curS.overlay), clip: curS.clip || '', isLast: !!pv && pa.isVideo && curIdx === scenes.length - 1, bg: curBg, noBg: curBg === 'none' };
+    // a static is shown as CAS draws it, once its preview is in; a video frame stays the storyboard's
+    const casPv = pv && !pa.isVideo ? pvBg(pv) : null;
+    const curBg = casPv || (pv ? this.bgFor(d, curS.clip) : 'none');
+    const cur = { overlay: curIdx === 0 ? R(pv ? pv.hook : '') : R(curS.overlay), clip: curS.clip || '', isLast: !!pv && pa.isVideo && curIdx === scenes.length - 1, bg: curBg, noBg: curBg === 'none',
+      raw: !casPv, isCas: !!casPv, size: casPv ? 'contain' : 'cover' };
     const sceneRows = scenes.map((s, i) => {
       const t0 = acc; acc += +s.dur || 0;
       return { beat: s.beat, range: t0 + '–' + acc + 's', overlay: i === 0 ? R(pv.hook) : R(s.overlay), clip: s.clip, vo: R(s.vo), sel: i === curIdx ? 'sel' : '', pick: () => this.ui({ scene: i }) };
@@ -1198,7 +1381,7 @@ class Component extends DCLogic {
     // review
     const queue = d.variants.filter((x) => x.status !== 'draft').map((x) => {
       const s = STATUS[x.status];
-      return { id: x.id, hookR: R(x.hook), format: x.format, statusLabel: s[0], scls: s[1], on: pv && pv.id === x.id ? 'on' : '', bg: this.bgFor(d, x.scenes[0] && x.scenes[0].clip), pick: () => this.ui({ sel: x.id, scene: 0 }) };
+      return { id: x.id, hookR: R(x.hook), format: x.format, statusLabel: s[0], scls: s[1], on: pv && pv.id === x.id ? 'on' : '', bg: pvBg(x) || this.bgFor(d, x.scenes[0] && x.scenes[0].clip), pick: () => this.ui({ sel: x.id, scene: 0 }) };
     });
     let rv = {};
     if (screen === 'review' && pv) {
@@ -1227,6 +1410,10 @@ class Component extends DCLogic {
       reset: () => { if (window.confirm('Reset the lab to the Hartland sample? Everything in the lab is replaced.')) { const dd = seed(); this.save(dd); this.setState({ d: dd, intake: [], pasteText: '', pipe: null, pipeDone: false }); this.ui({ screen: 'pack', sel: null, scene: 0 }); } },
       loadSample: () => { const dd = seed(); this.save(dd); this.setState({ d: dd, pipe: null, pipeDone: false }); this.say('Loaded the Hartland sample: 12 briefs'); },
       toast: st.toast, hasToast: !!st.toast,
+      pvErr: st.pvErr || '', hasPvErr: !!st.pvErr,
+      pvCount: d.variants.filter((x) => pvBg(x)).length,
+      hasTicket: !!(d.ticket && d.ticket.dd), ticketName: (d.ticket && d.ticket.name) || '',
+      ticketLine: d.ticket ? [d.ticket.deadline ? 'Due ' + d.ticket.deadline : '', (d.ticket.cells || []).length ? (d.ticket.cells || []).map((c) => c.market + ' · ' + c.aud).join(', ') : ''].filter(Boolean).join(' · ') : '',
       // pack
       intake, intakeCount: st.intake.length, intakeEmpty: !st.intake.length, pasteText: st.pasteText,
       onPaste: (e) => this.setState({ pasteText: e.target.value }),

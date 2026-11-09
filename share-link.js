@@ -919,6 +919,47 @@
     if (eng.newProject) eng.newProject();
     return true;
   }
+  // GENERATE WITH AD ENGINE (branch cas-framework only, 2026-11-09): an open ticket goes to the Ad
+  // Engine Lab instead of a blank project. The ticket's Brief files come down from Drive here,
+  // where the token is, and travel with the brief, the audiences and the ticket's dd link in the
+  // lab's own IndexedDB (provident-adlab › files › 'ticket'); the lab opens on #ticket=<dd>. Open in
+  // CAS there joins the ticket through rsPickCheck, as Pick up does.
+  const LAB_PAGE = 'Provident Ad Engine Lab.dc.html';
+  function labPut(key, val) {
+    return new Promise((res, rej) => {
+      const q = indexedDB.open('provident-adlab');
+      q.onupgradeneeded = () => { if (!q.result.objectStoreNames.contains('files')) q.result.createObjectStore('files'); };
+      q.onerror = () => rej(q.error);
+      q.onsuccess = () => {
+        const db = q.result, tr = db.transaction('files', 'readwrite');
+        tr.objectStore('files').put(val, key);
+        tr.oncomplete = () => { db.close(); res(); };
+        tr.onerror = () => rej(tr.error);
+      };
+    });
+  }
+  async function toEngine(det, btn) {
+    const win = window.open('about:blank', '_blank');   // inside the click, or it is blocked
+    const rs = (det && det.rs) || {}, tk = rs.ticket || {}, dd = (det && det.dd) || '';
+    const say = (s) => { if (btn && btn.lastChild) btn.lastChild.textContent = s; };
+    try {
+      const files = [];
+      for (const f of (tk.files || [])) {
+        say('Fetching ' + (files.length + 1) + ' of ' + tk.files.length + '…');
+        try {
+          const r = await dsFetch('/drive/v3/files/' + f.id + '?alt=media&supportsAllDrives=true');
+          const b = await r.blob();
+          files.push({ name: f.name, type: f.type || b.type || '', blob: b });
+        } catch (e) { files.push({ name: f.name, type: f.type || '', error: (e && e.message) || String(e) }); }
+      }
+      await labPut('ticket', { dd, name: rs.name || '', product: rs.product || '', brief: tk.brief || '', deadline: tk.deadline || '', cells: planCells(planOf(rs)), files, at: Date.now() });
+      const url = encodeURIComponent(LAB_PAGE) + '#ticket=' + encodeURIComponent(dd);
+      if (win) win.location.href = url; else window.open(url, '_blank');
+    } catch (e) {
+      if (win) win.close();
+      const d = busyDlg('Generate with Ad Engine', ''); d.fail((e && e.message) || String(e));
+    }
+  }
   // START ONE PLANNED CELL IN A NEW WINDOW (the Status page's placeholders). The window is a
   // new workspace, so the request travels in the address (#pick=…), not in localStorage.
   // START THE UNBRANDED (and, the same way, START THE ARABIC once the English exists): the English
@@ -4500,6 +4541,7 @@
     const a = t.dataset.a;
     if (a === 'back') { this.sel = null; this.det = null; this.addOpen = false; this.load(); }
     if (a === 'newt') { const h = this.eng.host; if (h) h.setState({ splashView: 'all' }, () => setTimeout(() => { const i = document.querySelector('.rsp [data-f="name"]'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 60)); return; }
+    if (a === 'engine') { t.disabled = true; await toEngine(this.det || { dd: this.sel }, t); t.disabled = false; t.lastChild.textContent = 'Generate with Ad Engine'; return; }
     if (a === 'pick') { const dd = (this.det && this.det.dd) || this.sel; t.disabled = true; t.lastChild.textContent = 'Opening…'; if (!pickUp(this.eng, dd)) { t.disabled = false; t.lastChild.textContent = 'Pick up'; } return; }
     if (a === 'open') window.open(rsLink(this.sel), '_blank', 'noopener');
     if (a === 'proj') window.open(rsLink(t.dataset.sid), '_blank', 'noopener');
@@ -4868,6 +4910,7 @@
       '<div class="rva-st"><span class="rv-pill" data-s="open">' + (tk.to ? 'Waiting for ' + esc(tk.to.email === myEmail() ? 'you' : (tk.to.name || tk.to.email)) : 'Waiting for a designer') + '</span><span>' + facts.map(esc).join(' · ') + '</span></div></div>' +
       '<div class="rva-da">' + (url ? '<a class="p-ghost rva-a" href="' + esc(rs.drive) + '" target="_blank" rel="noopener">' + ico('ext') + 'Drive folder</a>' : '') +
       '<button type="button" class="p-ghost rva-a" data-a="addopen" title="Pick up the ticket with a design that already exists: a project saved in the studio, or a project folder on this computer">' + ico('add') + 'Use an existing design</button>' +
+      '<button type="button" class="p-ghost rva-a" data-a="engine" title="Reads the brief and its files in the Ad Engine Lab and writes a batch of ad variants to choose from">' + ico('go') + '<span>Generate with Ad Engine</span></button>' +
       '<button type="button" class="p-btn" data-a="pick" title="Opens the campaign’s first audience in a new project, ready to design">' + ico('go') + '<span>Pick up</span></button></div></header>' +
       '<div class="rva-det rva-tk">' +
       (briefHtml(tk, true) || '<section class="rva-card"><h3>Brief</h3><p class="rva-sub">No brief or files were filed with this ticket.</p></section>') +

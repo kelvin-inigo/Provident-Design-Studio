@@ -123,6 +123,34 @@ second renderer: a static variant is drawn by CAS's own `buildOps` / `renderOpsT
 6. **Approve and export.** Approved statics export as a named set, the way CAS ad sets do today.
 7. **Prove it on one real developer pack**, end to end.
 
+**Built (2026-11-09): ticket → lab → previews → CAS.**
+- **Ticket page** (`share-link.js` `AV.ticketHtml`): **Generate with Ad Engine** beside Use an
+  existing design and Pick up. `toEngine()` downloads the ticket's Brief files with `dsFetch`
+  (the token lives on the home page, not the lab) and puts `{dd, name, product, brief, deadline,
+  cells, files:[{name,type,blob}]}` in IndexedDB `provident-adlab` › `files` › `ticket`, then opens
+  the lab on `#ticket=<dd>`. The tab is opened inside the click and pointed at the lab after.
+- **Lab `ticketIn()`**: the files go through the normal intake, the brief into the paste box (and
+  `d.ticket.brief`, so a reload keeps it), audiences become buyers (Family → End-user family,
+  Investor/Hybrid → GCC investor, International → European relocator). The ticket's name is the
+  first source: "Developer · Project" gives the developer and area by the lists and the project.
+- **Flyer text**: Tesseract.js 5.1.1 from jsdelivr reads every image; over 80 letters of text
+  marks it **Text only, not a photo** (cycle: Real render › Illustrative › Text only), so a flyer
+  feeds facts and never becomes a background.
+- **Previews**: a hidden CAS frame (`?ws=labpreview`) gives CAS's own engine; each variant is
+  `normState(casStateFor(…))` → `loadAssets(st, {adstudio-bg-0})` → `buildOps` → `renderOpsToCanvas`
+  at 0.34, stored as `v.pv {k,u}` and redrawn when `previewKey` (modules + photo + size) changes.
+  Statics show the CAS render in Batch, the editor frame and Review; videos show it as their first
+  frame on the cards. Nothing is saved into CAS by a preview.
+- **Open in CAS from a ticket** also writes `provident-rspick {dd}`, so CAS's `rsPickCheck` adds
+  the lab's project (not a blank one) to the ticket as its next audience.
+- Reading fixes found on the real brief: an area named as a distance ("15 minutes to Dubai
+  Marina") is skipped; "1–3 bedrooms" with an en dash is a range.
+- **Walked through on the stand-in, real clicks:** Status › Emaar Beachfront · Sea Haven ›
+  Generate with Ad Engine › brief and audiences arrived › flyer PNG read (127 letters, Text only) ›
+  Generate: 11 facts all right, 9 variants › 9 CAS previews › V02 Open in CAS › CAS joined the
+  ticket as Local · Family · English ("Picked up the ticket", "Added Local · Family · ENG") with the
+  lab's design. **Not exercised:** real Google Drive, a ticket with PDF files on Drive, Safari.
+
 **Phase 2 — Video.** Motion templates in the lab (hook frame, staging figure, plan line, offer
 card, image push-in, end card), driven by the storyboard and filled from the facts, drawn frame by
 frame to a canvas and encoded to MP4 in Chrome (WebCodecs plus a vendored MIT muxer), with a
