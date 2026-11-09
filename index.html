@@ -796,6 +796,7 @@ body{-webkit-tap-highlight-color:transparent;
     <a href="#/" data-nav="home">Home</a>
     <a href="#/status" data-nav="status">Status</a>
     <a href="#/projects" data-nav="projects">Projects</a>
+    <a href="Provident%20Ad%20Engine%20Lab.dc.html" data-nav="engine">Ad Engine</a>
     <a href="#/access" data-nav="access">Access <span class="uh-n" id="acc-n" hidden></span></a>
   </nav>
   <span class="sp"></span>
@@ -1337,6 +1338,9 @@ body{-webkit-tap-highlight-color:transparent;
     // Access is the admin's (everyone else's role and sign-out are in the account menu)
     var navTop = document.querySelector('[data-nav="projects"]'), navAcc = document.querySelector('[data-nav="access"]');
     if (navTop) navTop.hidden = !!data.r && !designs().length;
+    // Ad Engine Lab (branch cas-framework only): for whoever designs Campaign ads
+    var navEng = document.querySelector('[data-nav="engine"]');
+    if (navEng) navEng.hidden = !!data.r && designs().indexOf('cas') < 0;
     if (navAcc) navAcc.hidden = !!(me && me.email) && phase === 'in' && !isAdmin();
     var pend = isAdmin() && acc && acc.now ? acc.now().pending : 0, an = $('acc-n'); an.textContent = pend; an.hidden = !pend;
     var cs = canStart(data.r), nb = $('newbtn');
