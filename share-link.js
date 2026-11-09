@@ -919,47 +919,15 @@
     if (eng.newProject) eng.newProject();
     return true;
   }
-  // GENERATE WITH AD ENGINE (branch cas-framework only, 2026-11-09): an open ticket goes to the Ad
-  // Engine Lab instead of a blank project. The ticket's Brief files come down from Drive here,
-  // where the token is, and travel with the brief, the audiences and the ticket's dd link in the
-  // lab's own IndexedDB (provident-adlab › files › 'ticket'); the lab opens on #ticket=<dd>. Open in
-  // CAS there joins the ticket through rsPickCheck, as Pick up does.
-  const LAB_PAGE = 'Provident Ad Engine Lab.dc.html';
-  function labPut(key, val) {
-    return new Promise((res, rej) => {
-      const q = indexedDB.open('provident-adlab');
-      q.onupgradeneeded = () => { if (!q.result.objectStoreNames.contains('files')) q.result.createObjectStore('files'); };
-      q.onerror = () => rej(q.error);
-      q.onsuccess = () => {
-        const db = q.result, tr = db.transaction('files', 'readwrite');
-        tr.objectStore('files').put(val, key);
-        tr.oncomplete = () => { db.close(); res(); };
-        tr.onerror = () => rej(tr.error);
-      };
-    });
-  }
-  async function toEngine(det, btn) {
-    const win = window.open('about:blank', '_blank');   // inside the click, or it is blocked
-    const rs = (det && det.rs) || {}, tk = rs.ticket || {}, dd = (det && det.dd) || '';
-    const say = (s) => { if (btn && btn.lastChild) btn.lastChild.textContent = s; };
-    try {
-      const files = [];
-      for (const f of (tk.files || [])) {
-        say('Fetching ' + (files.length + 1) + ' of ' + tk.files.length + '…');
-        try {
-          const r = await dsFetch('/drive/v3/files/' + f.id + '?alt=media&supportsAllDrives=true');
-          const b = await r.blob();
-          files.push({ name: f.name, type: f.type || b.type || '', blob: b });
-        } catch (e) { files.push({ name: f.name, type: f.type || '', error: (e && e.message) || String(e) }); }
-      }
-      await labPut('ticket', { dd, name: rs.name || '', product: rs.product || '', brief: tk.brief || '', deadline: tk.deadline || '', cells: planCells(planOf(rs)), files, at: Date.now() });
-      const url = encodeURIComponent(LAB_PAGE) + '#ticket=' + encodeURIComponent(dd);
-      if (win) win.location.href = url; else window.open(url, '_blank');
-    } catch (e) {
-      if (win) win.close();
-      const d = busyDlg('Generate with Ad Engine', ''); d.fail((e && e.message) || String(e));
-    }
-  }
+  // AEL, THE AI ENGINE LAB (branch cas-framework only, 2026-11-09): it sits between the ticket (UH)
+  // and CAS. It opens on #ticket=<dd>, the ad set's designer link, and does the rest itself through
+  // providentDsKit: reads the ticket (rsget), downloads its Brief files, keeps its draft in the
+  // campaign's Drive folder (AEL/AEL draft.json) and writes the copy for every audience as the ad
+  // set's reply (rsset reply), which CAS fills from. Open in AEL is on the open ticket, on the ad
+  // set's page and in CAS's Ad set tab, so the designer can go back and forth.
+  const AEL_PAGE = 'Provident AI Engine Lab.dc.html';
+  const aelLink = (dd) => encodeURIComponent(AEL_PAGE) + '#ticket=' + encodeURIComponent(dd);
+  function toEngine(dd) { if (dd) window.open(aelLink(dd), '_blank'); }
   // START ONE PLANNED CELL IN A NEW WINDOW (the Status page's placeholders). The window is a
   // new workspace, so the request travels in the address (#pick=…), not in localStorage.
   // START THE UNBRANDED (and, the same way, START THE ARABIC once the English exists): the English
@@ -3115,7 +3083,9 @@
         '<p class="adt-lead">If it belongs to a campaign that is not on this computer’s Status list, paste that campaign’s designer link into Status first, then Look again.</p></section>';
     } else {
       // Claude's reply lives on the ad set: an empty tab (a new audience, another computer) takes it
-      if (rs.reply && this.brRead && !this.brRead().reply && this._adtReplied !== rs.reply) { this._adtReplied = rs.reply; setTimeout(() => this.brSet('reply', rs.reply), 0); }
+      // and a reply AEL wrote ("from":"AEL") follows AEL's later edits; one the designer pasted stays theirs
+      const brNow = this.brRead ? this.brRead().reply : '';
+      if (rs.reply && this.brRead && (!brNow || (/"from"\s*:\s*"AEL"/.test(brNow) && brNow !== rs.reply)) && this._adtReplied !== rs.reply) { this._adtReplied = rs.reply; setTimeout(() => this.brSet('reply', rs.reply), 0); }
       const ph = phOf(rs, it), auds = rsAuds(rs).filter(a => a.phase === ph), mine = auds.find(a => a.items.indexOf(it) >= 0), arb = it.lang === 'ARB';
       const nx = this.adtNext(), done = mine && mine.done;
       const back = !it.design ? null : !it.copy ? { act: 'design-open', label: 'Back to design' } : { act: 'copy-open', label: arb ? 'Reopen translation check' : 'Reopen copy check' };
@@ -3128,7 +3098,8 @@
         '<p class="adt-now" data-s="' + (done ? 'done' : 'prog') + '"><i></i>' + esc(now) + '</p></div>' +
         '<div class="adt-acts">' + (rs.tok && rs.tok.dd && !it.copy ? '<button type="button" class="adt-q" data-act="approved:' + esc(it.sid) + '" title="For an ad already signed off outside the review: marks it approved without the content team"' + (busy ? ' disabled' : '') + '>Already approved</button>' : '') +
         (back ? '<button type="button" class="adt-q" data-act="' + back.act + ':' + esc(it.sid) + '"' + (busy ? ' disabled' : '') + '>' + esc(back.label) + '</button>' : '') +
-        '<button type="button" class="p-ghost adt-ov" data-a="overview" title="Every audience and language of the campaign, rendered from the latest work">' + PICO.img.replace('<svg', '<svg class="adt-gi"') + '<span>Overview</span></button>' + '</div></div>' +
+        '<button type="button" class="p-ghost adt-ov" data-a="overview" title="Every audience and language of the campaign, rendered from the latest work">' + PICO.img.replace('<svg', '<svg class="adt-gi"') + '<span>Overview</span></button>' +
+        (rs.tok && rs.tok.dd ? '<a class="p-ghost adt-ov" href="' + esc(aelLink(rs.tok.dd)) + '" target="_blank" rel="noopener" title="AEL, the AI Engine Lab: back to the drafted hooks, copy and designs for every audience">' + PICO.go.replace('<svg', '<svg class="adt-gi"') + '<span>AEL</span></a>' : '') + '</div></div>' +
         (mine ? stepperHtml(mine.steps, false, true) : '') + '</section>';
       // the campaign's audiences: each planned cell, with its progress; the designer sets them here
       const cells = rsCells(rs), byK = {};
@@ -4541,7 +4512,7 @@
     const a = t.dataset.a;
     if (a === 'back') { this.sel = null; this.det = null; this.addOpen = false; this.load(); }
     if (a === 'newt') { const h = this.eng.host; if (h) h.setState({ splashView: 'all' }, () => setTimeout(() => { const i = document.querySelector('.rsp [data-f="name"]'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 60)); return; }
-    if (a === 'engine') { t.disabled = true; await toEngine(this.det || { dd: this.sel }, t); t.disabled = false; t.lastChild.textContent = 'Generate with Ad Engine'; return; }
+    if (a === 'engine') { toEngine((this.det && this.det.dd) || this.sel); return; }
     if (a === 'pick') { const dd = (this.det && this.det.dd) || this.sel; t.disabled = true; t.lastChild.textContent = 'Opening…'; if (!pickUp(this.eng, dd)) { t.disabled = false; t.lastChild.textContent = 'Pick up'; } return; }
     if (a === 'open') window.open(rsLink(this.sel), '_blank', 'noopener');
     if (a === 'proj') window.open(rsLink(t.dataset.sid), '_blank', 'noopener');
@@ -4809,6 +4780,8 @@
         return '';
       })() +
       (url ? '<a class="p-ghost" href="' + esc(drv) + '" target="_blank" rel="noopener">' + ico('ext') + 'Drive folder</a>' : '') +
+      (() => { let r = null; try { r = window.providentAccess && window.providentAccess.now().role; } catch (e) {} const dd = (rs.tok || {}).dd;
+        return dd && r !== 'ct' && r !== 'pm' ? '<a class="p-ghost" href="' + esc(aelLink(dd)) + '" target="_blank" rel="noopener" title="AEL, the AI Engine Lab: the drafted hooks, copy and designs for every audience">' + ico('go') + 'Open in AEL</a>' : ''; })() +
       '<button type="button" class="p-ghost rvd-ic" data-a="settings" title="Ad set settings — name, product, deadline, brief, markets, audiences and Arabic" aria-label="Ad set settings">' + PICO.tune.replace('<svg', '<svg class="rva-i"') + '</button></div></div>' +
       '<div class="rvd-hs">' + this.phTabsHtml(d, rs, phs, tab, allAuds) + steps + nowLine + '</div></header>';
     // AUDIENCES: one row each — who, where it stands, then a tile per language
@@ -4910,7 +4883,7 @@
       '<div class="rva-st"><span class="rv-pill" data-s="open">' + (tk.to ? 'Waiting for ' + esc(tk.to.email === myEmail() ? 'you' : (tk.to.name || tk.to.email)) : 'Waiting for a designer') + '</span><span>' + facts.map(esc).join(' · ') + '</span></div></div>' +
       '<div class="rva-da">' + (url ? '<a class="p-ghost rva-a" href="' + esc(rs.drive) + '" target="_blank" rel="noopener">' + ico('ext') + 'Drive folder</a>' : '') +
       '<button type="button" class="p-ghost rva-a" data-a="addopen" title="Pick up the ticket with a design that already exists: a project saved in the studio, or a project folder on this computer">' + ico('add') + 'Use an existing design</button>' +
-      '<button type="button" class="p-ghost rva-a" data-a="engine" title="Reads the brief and its files in the Ad Engine Lab and writes a batch of ad variants to choose from">' + ico('go') + '<span>Generate with Ad Engine</span></button>' +
+      '<button type="button" class="p-ghost rva-a" data-a="engine" title="AEL, the AI Engine Lab: reads the brief and its files, and drafts the hooks, copy and designs for every audience">' + ico('go') + '<span>Open in AEL</span></button>' +
       '<button type="button" class="p-btn" data-a="pick" title="Opens the campaign’s first audience in a new project, ready to design">' + ico('go') + '<span>Pick up</span></button></div></header>' +
       '<div class="rva-det rva-tk">' +
       (briefHtml(tk, true) || '<section class="rva-card"><h3>Brief</h3><p class="rva-sub">No brief or files were filed with this ticket.</p></section>') +

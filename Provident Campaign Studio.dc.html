@@ -13429,7 +13429,10 @@ class CampaignStudio extends StudioBase {
         // an unbranded audience ("Family · Unbranded") takes the block that says unbranded first
         const ub = /unbranded/i.test(X.aud), k = X.aud.toLowerCase().slice(0, 5);
         const hit = a => a.name.toLowerCase().indexOf(k) >= 0, u = a => /unbrand/i.test(a.name);
-        let i = P.auds.findIndex(a => hit(a) && u(a) === ub);
+        // a block named for this market too ("International · Investor", as AEL writes them) first
+        const mk = String(X.market || '').toLowerCase();
+        let i = mk ? P.auds.findIndex(a => a.name.toLowerCase().indexOf(mk + ' · ') === 0 && hit(a) && u(a) === ub) : -1;
+        if (i < 0) i = P.auds.findIndex(a => hit(a) && u(a) === ub);
         if (i < 0 && ub) i = P.auds.findIndex(u);
         if (i < 0) i = P.auds.findIndex(hit);
         if (i >= 0) return i;

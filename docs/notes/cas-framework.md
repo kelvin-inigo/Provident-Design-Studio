@@ -39,7 +39,7 @@ Private canvas: https://claude.ai/artifact/SqqsarGPT6ka67p69S9FuG
 4. **Review** — queue, Reels preview, weighted critic score, claims traced to sources,
    compliance checks, approve / edit copy / regenerate with a note, approval tiers.
 
-## The lab — `Provident Ad Engine Lab.dc.html` (working build of the four screens)
+## The lab — now AEL, `Provident AI Engine Lab.dc.html` (working build of the four screens)
 
 Open on the branch server: `http://localhost:8791/Provident%20Ad%20Engine%20Lab.dc.html`
 (started from the worktree: `python3 tools/share-dev/serve.py 8791`). No sign-in; it loads
@@ -150,6 +150,57 @@ second renderer: a static variant is drawn by CAS's own `buildOps` / `renderOpsT
   Generate: 11 facts all right, 9 variants › 9 CAS previews › V02 Open in CAS › CAS joined the
   ticket as Local · Family · English ("Picked up the ticket", "Added Local · Family · ENG") with the
   lab's design. **Not exercised:** real Google Drive, a ticket with PDF files on Drive, Safari.
+
+## AEL — the AI Engine Lab (named 2026-11-09, by request)
+
+The lab is **AEL** now: `Provident AI Engine Lab.dc.html` (was "Ad Engine Lab"). **UH** is the
+unified home. AEL is the draft maker between the ticket (UH) and CAS: it reads the brief, PDFs and
+images, writes hooks and copy for every audience on the angle the designer sets, places the images,
+and hands each audience to CAS to refine. The goal: nobody writes copy and then pastes it into CAS.
+
+- **Where it opens**: `AEL#ticket=<dd>` (the ad set's designer link) from **Open in AEL** on the open
+  ticket, **Open in AEL** on the ad set's page (designers only), the **AEL** button in CAS's Ad set
+  tab, and the **AEL** tab in UH's top bar (opens the last one on this computer). It loads
+  `studio-base.js` + `share-link.js` for `providentDsKit`, like UH does.
+- **Saved on the ticket, in Drive** (the user's choice): `<campaign folder>/AEL/AEL draft.json`
+  (everything but previews; `ticket` is re-read from the ad set) and `AEL/img_NN.jpg` (each picture's
+  2400px copy, `asset.drive`). Every change saves 2.5 s later (`draftSave`; previews use `updLocal` and
+  do not save). Opening a ticket opens its newest draft; with none it starts from the ticket: `rsget`
+  for the brief, plan and Brief files (downloaded with `dsFetch`). Status chip in the top bar.
+- **Positioning** (Pack's right rail): one card per audience — a ticket's planned cells
+  (market · audience), else the buyers chosen — with Buyer, **Angle** (`ANGLES`: Payment plan, Entry
+  price, Lifestyle and location, Handover timing, Space and layout, Investment case, The offer),
+  Framework (Auto or one), number of hooks (1–5) and a note (kept; the rules cannot read it). **Lead
+  every audience with the offer** puts the offer's hook first everywhere. `generateVariants(facts,
+  positions, assets, {leadOffer})` writes each audience's hooks on its angle, statics first
+  (`FORMATS`); the first is the audience's **lead** (the editor's "Make it the lead for …").
+- **The copy goes to CAS as the ad set's reply** (`casReply` → `rsset {reply}`), the user's choice of
+  "one copy set per audience": a ```cas-copy block, `"from": "AEL"`, one audience per cell named
+  `Market · Audience`, its lead hook as `headline` and the other hooks (no `[NEED]`, no banned phrase)
+  as `alts`, plus label, support, price, payment rows, proof and the CTA. CAS shows them as Heading
+  Main / Alternate 1, 2 and **Fill with the … copy**; "each other audience fills from this reply".
+  - `share-link.js` adtRender: a reply AEL wrote follows AEL's later edits; one the designer pasted
+    is never replaced.
+  - **CAS `brAudIdx` (branch change in the CAS file)**: a block named for the project's market too
+    ("International · Investor") is preferred, so two markets of one audience get their own copy.
+    Copy matching only; nothing that paints changed.
+- **Open in CAS** is per audience (Batch's audience header, the editor, Review): it saves first; an
+  audience that already has a CAS project opens it (`#share=<sid>`); one that has none gets a new
+  project from that variant's design, which joins the ticket as that very cell
+  (`provident-rspick {dd, cell:{market, aud, lang:'ENG'}}` → `rsPickCheck`).
+- **Reading fixes found on the Rockefeller Tower brief**: "from AED 4,000 per sq ft" is a price per
+  sq ft, not the starting price; Sheikh Zayed Road, DIFC and other addresses added to the areas.
+- **Walked through on the stand-in, real clicks:** Status › Rockefeller Tower › Open in AEL (the pane
+  opens popups in the same tab) › brief and both Investor cells arrived › angles set › Generate ›
+  saved to the ticket (AEL folder, draft, reply) › reopened from Drive with 6 variants › lead changed,
+  saved by itself, reply re-sent with both audiences › Open in CAS on International · Investor › CAS
+  joined it as that cell, headline = the lead hook, Copy panel lists both blocks and picks
+  International, Heading Main + Alternates 1–2, AEL link in the Ad set tab.
+  **Not exercised:** real Google Drive, Safari, the AEL link from the ad set page, reopening an
+  audience that already has a project. The first save made a second `AEL draft.json` (a race); saving
+  now looks before it creates and loading takes the newest.
+- **Known gaps:** the angle library is written for homes, so an office brief gets lines like "Still
+  renting in …"; notes are not read; currency per market (AED/USD/EUR) is not handled.
 
 **Phase 2 — Video.** Motion templates in the lab (hook frame, staging figure, plan line, offer
 card, image push-in, end card), driven by the storyboard and filled from the facts, drawn frame by

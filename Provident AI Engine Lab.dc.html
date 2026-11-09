@@ -3,15 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Provident Ad Engine Lab</title>
-<!-- LAB, branch cas-framework only (2026-11-09). The CAS screens for the AI Ad Creative
-     Engine spec: Pack > Batch > Editor (storyboard) > Review, in CAS's own chrome (top bar,
-     rails, grey stage, status bar; values measured off the running CAS). Self-contained on
-     purpose: it loads the DC runtime only, keeps its own state under one localStorage key, and
-     touches no studio file, so nothing here can reach the live CAS.
-     The pack reader and the variant writer are SIMULATED with rules in this page — no AI, no
-     network except pdf.js from unpkg for reading PDF text. See docs/notes/cas-framework.md. -->
+<title>AEL · AI Engine Lab</title>
+<!-- AEL, THE AI ENGINE LAB — branch cas-framework only (2026-11-09). The draft maker between the
+     ticket on the unified home (UH) and CAS: it reads the ticket's brief, PDFs and images, writes
+     hooks and copy for every audience on the angle the designer sets, places the images, and
+     hands each audience to CAS to refine. In CAS's own chrome (values measured off the running CAS).
+     studio-base.js + share-link.js give it the Drive kit (providentDsKit), the way the home page
+     loads them: the draft is saved in the campaign's Drive folder (AEL/AEL draft.json) and the copy
+     goes to the ad set as its reply, which CAS fills from. The reader and writer are SIMULATED
+     with rules in this page; pdf.js (unpkg) reads PDFs and Tesseract.js (jsdelivr) reads image
+     text. See docs/notes/cas-framework.md. -->
 <script src="./support.js"></script>
+<script src="./studio-base.js"></script>
+<script src="./share-link.js"></script>
 </head>
 <body>
 <x-dc>
@@ -136,8 +140,9 @@ select.in{padding:0 8px}
       <path d="M781.64,0h-387.07c-11.45,0-20.77,9.32-20.77,20.77v49.63c0,11.45,9.32,20.77,20.77,20.77h387.07c11.45,0,20.77-9.32,20.77-20.77V20.77c0-11.45-9.32-20.77-20.77-20.77ZM797.3,20.77v49.63c0,8.63-7.02,15.66-15.66,15.66h-387.07c-8.63,0-15.66-7.02-15.66-15.66V20.77c0-8.63,7.02-15.66,15.66-15.66h387.07c8.63,0,15.66,7.02,15.66,15.66Z"/>
       <path class="p-wm-d" d="M357.14,67.05c2.21,0,3.99-1.79,3.99-3.99s-1.79-3.99-3.99-3.99-3.99,1.79-3.99,3.99,1.79,3.99,3.99,3.99Z"/>
     </svg>
-    <span class="lab-tag">AD ENGINE LAB</span>
+    <span class="lab-tag" title="AI Engine Lab">AEL</span>
     <span class="sub" style="margin-left: 6px;">{{crumb}}</span>
+    <sc-if value="{{hasSync}}" hint-placeholder-val="{{false}}"><span class="chip {{syncCls}}" style="margin-left: 8px;">{{syncLabel}}</span></sc-if>
     <nav class="p-seg" aria-label="Steps" style="margin-left: auto;">
       <sc-for list="{{nav}}" as="n" hint-placeholder-count="4"><button type="button" class="{{n.cls}}" onClick="{{n.go}}">{{n.label}}</button></sc-for>
     </nav>
@@ -236,7 +241,29 @@ select.in{padding:0 8px}
     <aside class="rail rail-r" aria-label="Campaign">
       <div class="grp"><span class="rt">Campaign</span><span class="sub">Steers the angles the writer picks.</span></div>
       <div class="grp"><span class="gt">Goal</span><div class="p-seg sm" style="align-self: flex-start;"><sc-for list="{{goals}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div></div>
-      <div class="grp"><span class="gt">Buyers</span><div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{personas}}" as="o" hint-placeholder-count="5"><button type="button" class="chip tg {{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div></div>
+      <div class="grp">
+        <div style="display: flex; align-items: center; gap: 8px;"><span class="gt">Positioning</span><span class="sub" style="margin-left: auto;">{{posCount}} audiences</span></div>
+        <span class="sub">Each audience gets its own angle. Generate writes its hooks on that angle; the first is its lead.</span>
+        <sc-for list="{{positions}}" as="q" hint-placeholder-count="2">
+          <div style="border: 1px solid var(--hair); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 6px;"><span class="rt">{{q.label}}</span>
+              <sc-if value="{{q.canRemove}}" hint-placeholder-val="{{false}}"><button type="button" class="x" style="margin-left: auto;" onClick="{{q.remove}}" aria-label="Remove {{q.label}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></sc-if>
+            </div>
+            <label class="lbl">Buyer<select class="in" value="{{q.persona}}" onChange="{{q.onPersona}}"><sc-for list="{{personaOpts}}" as="o" hint-placeholder-count="5"><option value="{{o}}">{{o}}</option></sc-for></select></label>
+            <label class="lbl">Angle<select class="in" value="{{q.angle}}" onChange="{{q.onAngle}}"><sc-for list="{{angleOpts}}" as="o" hint-placeholder-count="7"><option value="{{o.v}}">{{o.l}}</option></sc-for></select></label>
+            <div style="display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 8px;">
+              <label class="lbl">Framework<select class="in" value="{{q.fw}}" onChange="{{q.onFw}}"><sc-for list="{{fwOpts}}" as="o" hint-placeholder-count="6"><option value="{{o.v}}">{{o.l}}</option></sc-for></select></label>
+              <label class="lbl">Hooks<input class="in" type="number" min="1" max="5" value="{{q.count}}" onChange="{{q.onCount}}"></label>
+            </div>
+            <label class="lbl">Note for this audience<textarea class="in" rows="2" value="{{q.note}}" onChange="{{q.onNote}}" placeholder="e.g. first-time buyers, upgrading from a rental"></textarea></label>
+          </div>
+        </sc-for>
+        <sc-if value="{{noTicket}}" hint-placeholder-val="{{true}}">
+          <label class="lbl">Add an audience<select class="in" value="" onChange="{{addPosition}}"><option value="">Choose a buyer…</option><sc-for list="{{personaOpts}}" as="o" hint-placeholder-count="5"><option value="{{o}}">{{o}}</option></sc-for></select></label>
+        </sc-if>
+        <button type="button" class="chip tg {{leadOfferCls}}" aria-pressed="{{leadOffer}}" onClick="{{toggleLeadOffer}}" style="align-self: flex-start;">Lead every audience with the offer</button>
+        <span class="sub">Notes are kept with the draft; the rules can’t read them yet, the real engine will.</span>
+      </div>
       <div class="grp"><span class="gt">Placements</span><div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{placements}}" as="o" hint-placeholder-count="3"><button type="button" class="chip tg {{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div></div>
       <div class="grp" style="border-bottom: 0;"><span class="gt">Languages</span><div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{langs}}" as="o" hint-placeholder-count="2"><button type="button" class="chip tg {{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div><span class="sub">Arabic adds an Arabic copy field, written rather than translated.</span></div>
     </aside>
@@ -276,7 +303,7 @@ select.in{padding:0 8px}
         </sc-if>
         <sc-for list="{{angles}}" as="g" hint-placeholder-count="3">
           <section style="display: flex; flex-direction: column; gap: 10px;">
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><span class="cvl">{{g.angle}}</span><span class="chip navy">{{g.persona}}</span><span class="chip navy">{{g.framework}}</span></div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><span class="cvl">{{g.angle}}</span><span class="chip navy">{{g.persona}}</span><span class="chip navy">{{g.framework}}</span><button class="p-btn sm" type="button" onClick="{{g.openCas}}" style="margin-left: auto;" title="Opens this audience in CAS with its lead design; its other hooks go along as headline choices">Open in CAS</button></div>
             <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px;">
               <sc-for list="{{g.vs}}" as="v" hint-placeholder-count="3">
                 <button class="vc" type="button" onClick="{{v.open}}">
@@ -284,7 +311,7 @@ select.in{padding:0 8px}
                   <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px;">
                     <span style="display: flex; align-items: center; gap: 8px;"><span class="sub" style="font-weight: 600;">{{v.id}}</span><span style="margin-left: auto;" class="score">{{v.score}}</span></span>
                     <span class="body">{{v.hookR}}</span>
-                    <span style="display: flex; flex-wrap: wrap; gap: 4px;"><span class="chip">{{v.hookType}}</span><span class="chip">{{v.format}}</span></span>
+                    <span style="display: flex; flex-wrap: wrap; gap: 4px;"><sc-if value="{{v.lead}}" hint-placeholder-val="{{false}}"><span class="chip ok">Lead</span></sc-if><span class="chip">{{v.hookType}}</span><span class="chip">{{v.format}}</span></span>
                     <span style="margin-top: auto; display: flex; gap: 4px; flex-wrap: wrap;"><span class="chip {{v.scls}}">{{v.statusLabel}}</span><sc-if value="{{v.hasBlock}}" hint-placeholder-val="{{false}}"><span class="chip err">{{v.blockLabel}}</span></sc-if></span>
                   </span>
                 </button>
@@ -326,6 +353,7 @@ select.in{padding:0 8px}
         <span class="body"><span class="sub">Buyer</span> {{v.persona}}</span>
         <span class="body"><span class="sub">Framework</span> {{v.framework}} · {{v.hookType}}</span>
         <span class="body"><span class="sub">Angle</span> {{v.angle}}</span>
+        <button class="p-btn sm" type="button" onClick="{{ed.makeLead}}" disabled="{{v.lead}}" style="align-self: flex-start;" title="The lead is the design Open in CAS starts from, and the first headline CAS offers">{{v.leadLabel}}</button>
       </div>
       <div class="grp">
         <span class="gt">Ad copy</span>
@@ -506,7 +534,7 @@ const PERSONAS = ['GCC investor', 'End-user family', 'European relocator', 'Indi
 const STATUS = { draft: ['Draft', ''], review: ['In review', 'navy'], approved: ['Approved', 'ok'], regen: ['Regenerate', 'warn'] };
 const APPROVERS = ['Loai', 'Marketing lead', 'Mahjoob', 'Sartak'];
 const DEVS = ['Emaar', 'Sobha', 'DAMAC', 'Binghatti', 'Beyond', 'Ohana', 'Ellington', 'Nakheel', 'Meraas', 'Aldar', 'Danube', 'Azizi', 'Select Group', 'Omniyat', 'Imtiaz', 'Samana', 'Arada', 'Wasl', 'Expo City', 'Dubai Properties', 'Majid Al Futtaim', 'Bloom', 'Reportage', 'Tiger', 'Deyaar', 'Union Properties', 'Meraki', 'Iman', 'Damac'];
-const AREAS = ['Mohammed Bin Rashid City', 'MBR City', 'Sobha Hartland', 'Dubai Hills', 'Downtown Dubai', 'Dubai Marina', 'Jumeirah Village Circle', 'JVC', 'Business Bay', 'Palm Jumeirah', 'Dubai Creek Harbour', 'Creek Harbour', 'Arjan', 'Dubai South', 'Al Furjan', 'Meydan', 'JLT', 'Dubai Islands', 'Damac Lagoons', 'Emaar Beachfront', 'Al Marjan Island', 'Saadiyat', 'Yas Island', 'Dubai Maritime City', 'Jumeirah Golf Estates', 'Tilal Al Ghaf', 'Dubailand', 'Motor City', 'Sports City', 'The Valley', 'Arabian Ranches', 'Bluewaters', 'City Walk', 'Al Reem Island', 'Expo City', 'Downtown'];
+const AREAS = ['Mohammed Bin Rashid City', 'MBR City', 'Sobha Hartland', 'Dubai Hills', 'Downtown Dubai', 'Dubai Marina', 'Jumeirah Village Circle', 'JVC', 'Business Bay', 'Palm Jumeirah', 'Dubai Creek Harbour', 'Creek Harbour', 'Arjan', 'Dubai South', 'Al Furjan', 'Meydan', 'JLT', 'Dubai Islands', 'Damac Lagoons', 'Emaar Beachfront', 'Al Marjan Island', 'Saadiyat', 'Yas Island', 'Dubai Maritime City', 'Jumeirah Golf Estates', 'Tilal Al Ghaf', 'Dubailand', 'Motor City', 'Sports City', 'The Valley', 'Arabian Ranches', 'Bluewaters', 'City Walk', 'Al Reem Island', 'Expo City', 'Sheikh Zayed Road', 'DIFC', 'Dubai Internet City', 'Dubai Media City', 'Al Barsha', 'Jumeirah', 'Al Wasl', 'Dubai Silicon Oasis', 'Mirdif', 'Deira', 'Bur Dubai', 'Al Quoz', 'Dubai Harbour', 'La Mer', 'Sobha One', 'Downtown'];
 const FACT_TEMPLATE = [
   { k: 'developer', label: 'Developer' }, { k: 'project', label: 'Project' }, { k: 'area', label: 'Area' }, { k: 'units', label: 'Unit types' },
   { k: 'price_from', label: 'Price from' }, { k: 'price_psf', label: 'Price per sq ft' }, { k: 'payment_plan', label: 'Payment plan' },
@@ -549,10 +577,12 @@ function extractFacts(sources) {
     let m = t.match(/(?:project|development|community|tower)\s*(?:name)?\s*[:\-–]\s*([^\n,.|]{3,48})/i);
     if (m) set('project', m[1].trim(), n, 0.9);
     m = t.match(/(?:from|starting(?:\s+(?:at|from))?|prices?\s+(?:from|start(?:ing)?\s+(?:at|from)))\s*:?\s*(?:AED|Dhs?\.?)\s*([\d][\d.,]*\s*(?:m(?:n|illion)?|k)?)\b/i);
+    // "from AED 4,000 per sq ft" is a price per sq ft, not the starting price
+    if (m && /^\s*(?:\/|per)\s*sq/i.test(t.slice(m.index + m[0].length, m.index + m[0].length + 12))) m = null;
     if (m) { const v = aed(m[1]); if (v) set('price_from', v, n, 0.9); }
     else {
       m = t.match(/(?:AED|Dhs?\.?)\s*([\d][\d.,]*\s*(?:m(?:n|illion)?|k)?)\b/i);
-      if (m) { const v = aed(m[1]); if (v && parseInt(v.replace(/\D/g, ''), 10) >= 200000) set('price_from', v, n, 0.7); }
+      if (m && !/^\s*(?:\/|per)\s*sq/i.test(t.slice(m.index + m[0].length, m.index + m[0].length + 12))) { const v = aed(m[1]); if (v && parseInt(v.replace(/\D/g, ''), 10) >= 200000) set('price_from', v, n, 0.7); }
     }
     m = t.match(/(?:AED\s*)?([\d][\d,]*)\s*(?:AED\s*)?(?:\/|per)\s*sq\.?\s*f(?:ee)?t/i);
     if (m) set('price_psf', 'AED ' + parseInt(m[1].replace(/,/g, ''), 10).toLocaleString('en-US'), n, 0.85);
@@ -597,56 +627,89 @@ function extractFacts(sources) {
 }
 
 // ---- the simulated writer: angles per buyer, hooks from the spec's hook types ---------------------
-function generateVariants(facts, campaign, assets) {
+// THE ANGLES a campaign is positioned on. Each audience gets one in AEL's Positioning, and its
+// hooks come from that angle; the offer angle is built from the facts (a waiver, a deadline).
+const ANGLES = {
+  plan: { label: 'Payment plan', fw: 'PAS', hooks: [['Specific number', '{booking} down. {payment_plan} to handover.'], ['Contrarian', 'Most buyers watch the price. Watch the plan.'], ['Curiosity gap', 'One line in this payment plan most buyers miss.'], ['Direct benefit', 'Start with {booking}. Pay the rest as it is built.']] },
+  price: { label: 'Entry price', fw: '4Ps', hooks: [['Specific number', '{area}, from {price_from}.'], ['Direct benefit', 'Own in {area} from {price_from}.'], ['Contrarian', 'You don’t need the full price to start.'], ['Question that qualifies', 'Still renting in {area}?']] },
+  lifestyle: { label: 'Lifestyle and location', fw: 'BAB', hooks: [['Direct benefit', '@USP@, at your door.'], ['Question that qualifies', 'Still renting in {area}?'], ['Direct benefit', 'Own a @UNIT@ in {area} with {booking} down.'], ['Story opener', 'A client asked me where to raise kids in Dubai.']] },
+  handover: { label: 'Handover timing', fw: 'FAB', hooks: [['Specific number', 'Keys in {handover}.'], ['Direct benefit', 'A finished home in {area} by {handover}.'], ['Curiosity gap', 'Why buyers in {area} book before handover.'], ['Specific number', 'Handover {handover}. From {price_from}.']] },
+  space: { label: 'Space and layout', fw: 'FAB', hooks: [['Pattern interrupt', 'Start with the floor plan, not the view.'], ['Direct benefit', '{units} in {area}, planned for real life.'], ['Specific number', '{price_psf} per sq ft in {area}.']] },
+  invest: { label: 'Investment case', fw: 'PAS', hooks: [['Contrarian', 'Most investors watch the price. Watch the plan.'], ['Specific number', '{price_psf} per sq ft in {area}.'], ['Insider', 'The payment plan worth asking an agent about.'], ['Specific number', '{area}, from {price_from}.']] },
+  offer: { label: 'The offer', fw: 'FAB', hooks: null }
+};
+const ANGLE_FOR = { 'GCC investor': 'plan', 'End-user family': 'lifestyle', 'European relocator': 'handover', 'Indian / Pakistani investor': 'price', 'Russian / CIS buyer': 'invest' };
+const ASK = { 'GCC investor': 'Ask for the payment schedule', 'End-user family': 'Ask for the floor plans', 'European relocator': 'Ask for the price list', 'Indian / Pakistani investor': 'Ask for the payment schedule', 'Russian / CIS buyer': 'Ask for the price list' };
+const FORMATS = ['Static 4:5', 'Static 9:16', 'Video 15s', 'Static 1:1', 'Video 6s'];
+
+// One position per audience: a ticket's planned cells (market · audience), or the buyers picked
+// when there is no ticket. The designer sets each one's buyer, angle, framework and hook count.
+function personaOf(c) {
+  if (/family/i.test(c.aud || '')) return 'End-user family';
+  return /international/i.test(c.market || '') ? 'European relocator' : 'GCC investor';
+}
+function positionsFrom(cells, personas) {
+  const out = [];
+  (cells || []).forEach((c) => {
+    if (!c || !c.aud) return;
+    const persona = personaOf(c), key = (c.market ? c.market + ' · ' : '') + c.aud;
+    if (out.some((p) => p.key === key)) return;
+    out.push({ key, label: key, aud: c.aud, market: c.market || '', persona, angle: ANGLE_FOR[persona] || 'plan', fw: 'auto', count: 3, note: '' });
+  });
+  if (!out.length) (personas || []).forEach((persona) => out.push({ key: persona, label: persona, aud: persona, market: '', persona, angle: ANGLE_FOR[persona] || 'plan', fw: 'auto', count: 3, note: '' }));
+  return out;
+}
+
+function offerHooks(F, has) {
+  const bits = has('usps') ? F.usps.split(' · ') : [];
+  const lead = bits.find((b) => /waiver|service charge|post-handover/i.test(b));
+  if (!lead && !has('deadline')) return null;
+  const cap = (lead || 'this offer').charAt(0).toUpperCase() + (lead || 'this offer').slice(1);
+  const h = [];
+  if (has('deadline')) h.push(['Loss / urgency', cap + '. Ends in {deadline}.']);
+  h.push(['Specific number', cap + '. {payment_plan} plan.'], ['Direct benefit', '{booking} on booking. ' + cap + '.'], ['Curiosity gap', 'One offer on this project worth reading twice.']);
+  return h;
+}
+
+function generateVariants(facts, positions, assets, opts) {
   const F = {}; facts.forEach((f) => { F[f.k] = f.v; });
   const has = (k) => !!(F[k] && String(F[k]).trim());
   const units = has('units') ? F.units.split(/,\s*/) : [];
   const unitLbl = (units.find((u) => /2BR/.test(u)) || units.filter((u) => u !== 'Studio')[0] || '').replace(/(\d)BR/, '$1-bed') || 'home';
-  const ask = { 'GCC investor': 'Ask for the payment schedule', 'End-user family': 'Ask for the floor plans', 'European relocator': 'Ask for the price list', 'Indian / Pakistani investor': 'Ask for the payment schedule', 'Russian / CIS buyer': 'Ask for the price list' };
-  const LIB = {
-    'GCC investor': { fw: 'PAS', angle: 'A payment plan that does the work', hooks: [['Specific number', '{booking} down. {payment_plan} to handover.'], ['Contrarian', 'Most investors watch the price. Watch the plan.'], ['Curiosity gap', 'One line in this payment plan most buyers miss.'], ['Direct benefit', 'Own in {area} from {price_from}.']] },
-    'End-user family': { fw: 'BAB', angle: 'From renting to owning in ' + (F.area || 'Dubai'), hooks: [['Question that qualifies', 'Still renting in {area}?'], ['Direct benefit', 'Own a ' + unitLbl + ' in {area} with {booking} down.'], ['Story opener', 'A client asked me where to raise kids in Dubai.'], ['Specific number', 'Keys in {handover}. The plan starts at {booking}.']] },
-    'European relocator': { fw: 'AIDA', angle: 'A planned move to ' + (F.area || 'Dubai'), hooks: [['Direct benefit', 'Handover {handover}. Plan your move now.'], ['Specific number', '{area}, from {price_from}.'], ['Pattern interrupt', 'Start with the floor plan, not the view.'], ['Comparison', 'Less than [NEED: a European benchmark price].']] },
-    'Indian / Pakistani investor': { fw: '4Ps', angle: 'An entry price that fits the plan', hooks: [['Specific number', '{price_from} to own in {area}.'], ['Direct benefit', 'Start with {booking}. Pay the rest as it is built.'], ['Contrarian', 'You don’t need the full price to start.'], ['Insider', 'The payment plan worth asking an agent about.']] },
-    'Russian / CIS buyer': { fw: 'FAB', angle: 'A handover you can plan around', hooks: [['Specific number', 'Handover {handover}. From {price_from}.'], ['Direct benefit', 'A finished home in {area} by {handover}.'], ['Curiosity gap', 'Why buyers in {area} book before handover.'], ['Pattern interrupt', 'Look at the balcony first.']] }
-  };
+  const usp1 = has('usps') ? F.usps.split(' · ').find((b) => !/waiver|service charge|post-handover/i.test(b)) || '' : '';
+  const lit = (s) => s.replace('@UNIT@', unitLbl).replace('@USP@', usp1 ? usp1.charAt(0).toUpperCase() + usp1.slice(1) : '[NEED: a feature of the place]');
   const TYPE_STOP = { 'Contrarian': 9, 'Curiosity gap': 8.5, 'Question that qualifies': 8.5, 'Loss / urgency': 9, 'Specific number': 8, 'Pattern interrupt': 8.5, 'Story opener': 7.5, 'Direct benefit': 7.5, 'Comparison': 8.5, 'Insider': 8 };
   const complete = (s) => !/\[NEED/.test(s) && (s.match(/\{([a-z_]+)\}/g) || []).every((t) => has(t.slice(1, -1)));
   const tokens = (s) => (s.match(/\{[a-z_]+\}/g) || []).length + (/\d/.test(s.replace(/\{[^}]*\}/g, '')) ? 1 : 0);
-  const real = assets.filter((a) => a.real), any = assets;
+  const real = assets.filter((a) => a.real), pool = real.length ? real : assets;
   const moves = ['slow push-in', 'pan', 'orbit', 'dolly'];
-  const clipAt = (i, j) => { const pool = real.length ? real : any; if (!pool.length) return 'Brand ground · animated'; const a = pool[(i + j) % pool.length]; return a.id + ' · ' + moves[(i + j) % moves.length] + (a.real ? '' : ' · illustrative'); };
-
-  const angles = [];
-  const offerBits = has('usps') ? F.usps.split(' · ') : [];
-  if (has('deadline') || /waiver|service charge|post-handover/i.test(F.usps || '')) {
-    const lead = offerBits.find((b) => /waiver|service charge|post-handover/i.test(b)) || offerBits[0] || 'this offer';
-    const cap = lead.charAt(0).toUpperCase() + lead.slice(1);
-    const hooks = [];
-    if (has('deadline')) hooks.push(['Loss / urgency', cap + '. Ends in {deadline}.']);
-    hooks.push(['Specific number', cap + '. {payment_plan} plan.'], ['Curiosity gap', 'One offer on this project worth reading twice.'], ['Direct benefit', '{booking} on booking. ' + cap + '.']);
-    angles.push({ persona: campaign.personas[0] || 'GCC investor', fw: 'FAB', angle: 'The offer: ' + lead, hooks, offer: true });
-  }
-  (campaign.personas.length ? campaign.personas : ['GCC investor']).forEach((p) => { if (LIB[p]) angles.push(Object.assign({ persona: p }, LIB[p])); });
+  const clipAt = (i, j) => { if (!pool.length) return 'Brand ground · animated'; const a = pool[(i + j) % pool.length]; return a.id + ' · ' + moves[(i + j) % moves.length] + (a.real ? '' : ' · illustrative'); };
+  const offer = offerHooks(F, has);
 
   const out = []; let n = 0, considered = 0;
-  angles.slice(0, 5).forEach((A, ai) => {
-    considered += A.hooks.length;
-    const ranked = A.hooks.map((h, i) => ({ h, i, ok: complete(h[1]) })).sort((a, b) => (b.ok - a.ok) || (a.i - b.i)).slice(0, 3);
-    const formats = A.offer ? ['Offer card 15s', 'Static 9:16', 'Video 6s'] : ['Video 15s', 'Video 15s', ai % 2 ? 'Static 1:1' : 'Static 4:5'];
+  (positions || []).forEach((P, ai) => {
+    const A = ANGLES[P.angle] || ANGLES.plan;
+    let hooks = P.angle === 'offer' ? (offer || ANGLES.plan.hooks) : A.hooks.slice();
+    // "Lead with the offer": the first hook of every audience is the offer's, when there is one
+    if (opts && opts.leadOffer && offer && P.angle !== 'offer') hooks = [offer[0]].concat(hooks);
+    hooks = hooks.map((h) => [h[0], lit(h[1])]);
+    considered += hooks.length;
+    const want = Math.max(1, Math.min(5, +P.count || 3));
+    const ranked = hooks.map((h, i) => ({ h, i, ok: complete(h[1]) })).sort((a, b) => (b.ok - a.ok) || (a.i - b.i)).slice(0, want);
+    const fw = P.fw && P.fw !== 'auto' ? P.fw : (P.angle === 'offer' ? 'FAB' : A.fw);
+    const askLine = ASK[P.persona] || 'Ask for the price list';
     ranked.forEach((r, hi) => {
       n++;
-      const id = 'V' + String(n).padStart(2, '0'), hook = r.h[1], fmt = formats[hi], jit = ((hsh(id + hook) % 7) - 3) / 10;
-      const askLine = ask[A.persona] || 'Ask for the price list';
+      const id = 'V' + String(n).padStart(2, '0'), hook = r.h[1], fmt = FORMATS[hi % FORMATS.length], jit = ((hsh(id + hook) % 7) - 3) / 10;
       const priceBit = has('price_from') ? 'From {price_from}' + (has('payment_plan') ? ' · {payment_plan}' : '') : (has('payment_plan') ? '{payment_plan} payment plan' : '{project}');
       const mid = [has('area') ? '{project} · {area}' : '{project}', priceBit, askLine];
       let scenes;
       if (/^Static/.test(fmt)) scenes = [{ beat: 'Static', dur: 0, overlay: '', clip: clipAt(ai, hi), vo: '' }];
       else if (/6s/.test(fmt)) scenes = [{ beat: 'Hook', dur: 3, overlay: '', clip: clipAt(ai, hi), vo: '' }, { beat: 'CTA', dur: 3, overlay: priceBit, clip: 'Brand ground · end card', vo: 'Message us.' }];
       else {
-        const beats = BEATS[A.fw] || BEATS.AIDA, durs = [3, 4, 5, 3];
+        const beats = BEATS[fw] || BEATS.AIDA, durs = [3, 4, 5, 3];
         const vos = ['', has('area') ? '{project}, in {area}.' : '{project}.', has('price_from') ? 'From {price_from}' + (has('booking') ? ', with {booking} on booking.' : '.') : '', 'Message us.'];
-        scenes = beats.map((b, i) => ({ beat: b, dur: durs[i], overlay: i === 0 ? '' : mid[i - 1], clip: i === 3 ? 'Brand ground · end card' : (A.offer && i === 0 ? 'Brand ground · animated offer' : clipAt(ai + i, hi)), vo: vos[i] }));
+        scenes = beats.map((b, i) => ({ beat: b, dur: durs[i], overlay: i === 0 ? '' : mid[i - 1], clip: i === 3 ? 'Brand ground · end card' : clipAt(ai + i, hi), vo: vos[i] }));
       }
       const pieces = [];
       if (has('price_from')) pieces.push('starts from {price_from}');
@@ -654,20 +717,41 @@ function generateVariants(facts, campaign, assets) {
       if (has('payment_plan')) pieces.push('on a {payment_plan} plan');
       let primary = hook + ' {project}' + (has('area') ? ' in {area}' : '') + (pieces.length ? ' ' + pieces.join(' ') : '') + '.';
       if (has('handover')) primary += ' Handover {handover}.';
-      if (A.offer && has('deadline')) primary += ' Offer ends in {deadline}.';
+      if (P.angle === 'offer' && has('deadline')) primary += ' Offer ends in {deadline}.';
       primary += ' ' + askLine.replace(/^Ask/, 'Message us and ask') + '.';
       const stop = Math.min(9.8, (TYPE_STOP[r.h[0]] || 8) + jit);
       out.push({
-        id, angle: A.angle, persona: A.persona, framework: A.fw, hookType: r.h[0], hook, format: fmt,
+        id, aud: P.key, lead: hi === 0, angle: P.label + ' · ' + (P.angle === 'offer' ? 'The offer' : A.label), persona: P.persona, framework: fw, hookType: r.h[0], hook, format: fmt,
         status: 'draft', note: '', decision: '', primary, primaryAr: '',
         headline: has('price_from') ? 'From {price_from}' + (has('payment_plan') ? ' · {payment_plan} plan' : '') : (has('payment_plan') ? '{payment_plan} payment plan' : '{project}'),
-        cta: 'Send message', target: (fmt.match(/(\d+)s/) || [0, 15])[1] * 1,
-        scores: { stop: Math.round(stop * 10) / 10, spec: Math.min(9.5, 5.5 + 1.5 * tokens(hook)), intent: /investor/i.test(A.persona) ? 8 : 7.5, comp: 9 },
+        cta: 'Send message', ask: askLine, target: (fmt.match(/(\d+)s/) || [0, 15])[1] * 1,
+        scores: { stop: Math.round(stop * 10) / 10, spec: Math.min(9.5, 5.5 + 1.5 * tokens(hook)), intent: /investor/i.test(P.persona) ? 8 : 7.5, comp: 9 },
         scenes
       });
     });
   });
-  return { variants: out, angles: angles.slice(0, 5).length, considered };
+  return { variants: out, angles: (positions || []).length, considered };
+}
+
+// Every batch, however it arrived (the sample, an older save, a Drive draft), has positions, each
+// variant names its audience, and each audience has exactly one lead.
+function normD(d) {
+  d.campaign = d.campaign || {};
+  if (!Array.isArray(d.campaign.personas)) d.campaign.personas = [];
+  if (!Array.isArray(d.positions) || !d.positions.length) {
+    d.positions = positionsFrom(d.ticket && d.ticket.cells, d.campaign.personas.length ? d.campaign.personas : (d.variants || []).map((v) => v.persona).filter((x, i, a) => x && a.indexOf(x) === i));
+  }
+  (d.variants || []).forEach((v) => {
+    if (!v.aud || !d.positions.some((p) => p.key === v.aud)) {
+      const p = d.positions.find((q) => q.persona === v.persona) || d.positions[0];
+      v.aud = p ? p.key : (v.persona || 'Audience');
+    }
+  });
+  d.positions.forEach((p) => {
+    const vs = (d.variants || []).filter((v) => v.aud === p.key);
+    if (vs.length && vs.filter((v) => v.lead).length !== 1) vs.forEach((v, i) => { v.lead = i === 0; });
+  });
+  return d;
 }
 
 function sceneSet(fw, mid, clips, vos) {
@@ -836,6 +920,7 @@ class Component extends DCLogic {
     let d = null;
     try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
     if (!d || d.v !== 1) d = seed();
+    normD(d);
     let ui = { screen: 'pack', sel: null, scene: 0, size: '9:16' };
     try { ui = Object.assign(ui, JSON.parse(sessionStorage.getItem(KEY + '-ui') || '{}')); } catch (e) {}
     this._blobs = {};
@@ -845,30 +930,152 @@ class Component extends DCLogic {
   componentDidMount() { this.ticketIn(); this.queuePreviews(); }
   componentDidUpdate() { this.queuePreviews(); }
 
-  // ---- a ticket from Status (#ticket=<dd>): its brief, files and audiences --------------------
+  // ---- THE TICKET, ON DRIVE ------------------------------------------------------------------------
+  // AEL opens on #ticket=<dd> (the ad set's designer link), from the open ticket, the ad set's page or
+  // CAS's Ad set tab. With a draft in the campaign's Drive folder (AEL/AEL draft.json) it opens that;
+  // without one it starts from the ticket: its brief, its Brief files and its audiences. Every change
+  // is saved back there a moment later, and the copy for every audience goes to the ad set as its
+  // reply, which CAS fills from. Pictures go to the same AEL folder, so another computer has them.
+  K() { const k = window.providentDsKit; if (!k) throw new Error('The Drive kit did not load.'); return k; }
+  who() { try { return (window.StudioBase && StudioBase.shareName && StudioBase.shareName()) || (window.providentDrive && providentDrive.alias()) || 'Designer'; } catch (e) { return 'Designer'; } }
+  sync(label, cls) { this.setState({ sync: label, syncCls: cls || '' }); }
+  async rsGet(dd) { return (await this.K().api('rsget', { id: dd })).rs; }
+  async aelFolder(rs) {
+    const D = window.providentDrive, root = D && D.id && D.id(rs.drive || '');
+    if (!root) throw new Error('This campaign has no Drive folder, so AEL cannot save to it.');
+    if (!this._aelDir || this._aelDir.root !== root) this._aelDir = { root, id: await this.K().dsFolder(root, 'AEL') };
+    return this._aelDir.id;
+  }
   async ticketIn() {
     const m = /^#ticket=(.+)$/.exec(location.hash || '');
     if (!m) return;
     history.replaceState(null, '', location.pathname + location.search);
-    let job = null;
-    try { job = await idbGet(LAB_DB, 'ticket'); } catch (e) {}
-    if (!job || job.dd !== decodeURIComponent(m[1])) { this.say('The ticket did not arrive. Open it again from Status.'); return; }
-    const files = (job.files || []).filter((f) => f.blob).map((f) => new File([f.blob], f.name, { type: f.type || f.blob.type || '' }));
-    const failed = (job.files || []).filter((f) => !f.blob);
-    const want = [];
-    (job.cells || []).forEach((c) => {
-      if (/family/i.test(c.aud || '')) want.push('End-user family');
-      if (/investor|hybrid/i.test(c.aud || '')) want.push(/international/i.test(c.market || '') ? 'European relocator' : 'GCC investor');
-    });
-    const personas = want.filter((x, i) => want.indexOf(x) === i);
-    this.upd((dd) => {
-      dd.ticket = { dd: job.dd, name: job.name, product: job.product, deadline: job.deadline, brief: job.brief || '', cells: job.cells || [] };
-      if (personas.length) dd.campaign.personas = personas;
-    });
-    this.setState({ intake: [], pasteText: job.brief || '', pipe: null, pipeDone: false });
+    const dd = decodeURIComponent(m[1]);
+    this.sync('Opening the ticket…');
+    let rs;
+    try { rs = await this.rsGet(dd); }
+    catch (e) { this.sync('Could not open the ticket: ' + ((e && e.message) || e), 'err'); return; }
+    this._rs = rs; this._replySent = rs.reply || '';
+    const tkt = rs.ticket || {};
+    const tk = { dd, name: rs.name || '', product: rs.product || '', deadline: tkt.deadline || '', brief: tkt.brief || '', cells: (Array.isArray(rs.plan) ? rs.plan : []).map((c) => ({ market: c.market, aud: c.aud, arb: !!c.arb })) };
+    // a draft already on the ticket: open it as it was left
+    let draft = null;
+    try {
+      const sub = await this.aelFolder(rs), hit = (await this.K().dsList(sub, 'AEL draft.json')).sort((a, b) => String(b.modifiedTime || '').localeCompare(String(a.modifiedTime || '')))[0];
+      if (hit) { draft = await this.K().dsRead(hit.id, true); this._draftId = hit.id; } else this._draftId = null;
+    } catch (e) { this.sync('Drive: ' + ((e && e.message) || e), 'err'); }
+    if (draft && draft.v === 1 && Array.isArray(draft.facts)) {
+      delete draft._w;
+      const d = normD(Object.assign(draft, { ticket: tk }));
+      this.save(d);
+      this.setState({ d, intake: [], pasteText: tk.brief, pipe: null, pipeDone: false });
+      this.ui({ screen: d.variants.length ? 'batch' : 'pack' });
+      this.sync('Opened the AEL draft saved on this ticket', 'ok');
+      return;
+    }
+    // no draft yet: the ticket's own brief, files and audiences
+    const d = normD({ v: 1, name: tk.name || 'New campaign', facts: FACT_TEMPLATE.map((f) => Object.assign({ v: '', src: 'Not in the pack', conf: 0 }, f)), files: [], assets: [], variants: [], ticket: tk,
+      campaign: { goal: 'Messages', personas: [], placements: ['9:16', '4:5', '1:1'], langs: tk.cells.some((c) => c.arb) ? ['English', 'Arabic'] : ['English'], leadOffer: false } });
+    this.save(d);
+    this.setState({ d, intake: [], pasteText: tk.brief, pipe: null, pipeDone: false });
     this.ui({ screen: 'pack' });
-    this.say('Ticket loaded: ' + (job.name || 'campaign') + (failed.length ? ' · ' + failed.length + ' file(s) could not be fetched' : ''));
+    const files = [];
+    for (const f of (tkt.files || [])) {
+      this.sync('Fetching ' + (files.length + 1) + ' of ' + tkt.files.length + ' files from the ticket…');
+      try { const b = await (await this.K().dsFetch('/drive/v3/files/' + f.id + '?alt=media&supportsAllDrives=true')).blob(); files.push(new File([b], f.name, { type: f.type || b.type || '' })); }
+      catch (e) {}
+    }
+    this.sync('Ticket opened' + ((tkt.files || []).length ? ': ' + files.length + ' of ' + tkt.files.length + ' files fetched' : ''), files.length === (tkt.files || []).length ? 'ok' : 'warn');
     if (files.length) await this.addFiles(files);
+  }
+  // what is saved on the ticket: everything but the previews, which are redrawn from it
+  draftOf(d) {
+    const o = clone(d);
+    delete o.ticket;
+    (o.variants || []).forEach((v) => { delete v.pv; delete v.cas; });
+    return o;
+  }
+  draftSave(now) {
+    clearTimeout(this._saveT);
+    if (!(this.state.d.ticket && this.state.d.ticket.dd)) return Promise.resolve();
+    const run = async () => {
+      if (this._saving) { this._saveAgain = true; return; }
+      this._saving = true;
+      const d = this.state.d;
+      try {
+        this.sync('Saving to the ticket…');
+        const K = this.K(), rs = this._rs || (this._rs = await this.rsGet(d.ticket.dd)), sub = await this.aelFolder(rs);
+        // the full-size pictures go up once each, so another computer (and CAS) can have them
+        for (const a of (d.assets || [])) {
+          if (a.drive) continue;
+          const big = await idbGet(LAB_DB, 'img:' + a.id);
+          if (!big) continue;
+          const f = await K.dsCreate(sub, a.id + '.jpg', await (await fetch(big)).blob());
+          this.upd((dd) => { const x = (dd.assets || []).find((y) => y.id === a.id); if (x) x.drive = f.id; });
+        }
+        const body = this.draftOf(this.state.d);
+        if (!this._draftId) { const hit = (await K.dsList(sub, 'AEL draft.json')).sort((a, b) => String(b.modifiedTime || '').localeCompare(String(a.modifiedTime || '')))[0]; if (hit) this._draftId = hit.id; }
+        if (this._draftId) await K.dsWrite(this._draftId, body);
+        else this._draftId = (await K.dsCreate(sub, 'AEL draft.json', K.dsJson(body))).id;
+        const reply = this.casReply(this.state.d);
+        if (reply && reply !== this._replySent) {
+          const r = await K.api('rsset', { id: d.ticket.dd }, { by: this.who(), reply });
+          this._replySent = reply; if (r && r.rs) this._rs = r.rs;
+        }
+        this.sync('Saved to the ticket · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), 'ok');
+      } catch (e) {
+        this.sync('Not saved: ' + ((e && e.message) || e), 'err');
+      } finally {
+        this._saving = false;
+        if (this._saveAgain) { this._saveAgain = false; this.draftSave(); }
+      }
+    };
+    if (now) return run();
+    this._saveT = setTimeout(run, 2500);
+    return Promise.resolve();
+  }
+  // a picture's full-size copy: this computer's, else the one on the ticket's Drive folder
+  async bigOf(a) {
+    if (!a) return null;
+    let u = await idbGet(LAB_DB, 'img:' + a.id).catch(() => null);
+    if (!u && a.drive) {
+      try {
+        const b = await (await this.K().dsFetch('/drive/v3/files/' + a.drive + '?alt=media&supportsAllDrives=true')).blob();
+        u = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b); });
+        await idbPut(LAB_DB, 'img:' + a.id, u);
+      } catch (e) {}
+    }
+    return u || a.thumb || null;
+  }
+  // THE COPY CAS FILLS FROM: one block per audience, its lead hook as the headline and the other
+  // hooks as alternates, in CAS's own cas-copy format. CAS matches a block to a project by the
+  // audience's name (Family, Investor), so one block per audience name.
+  casReply(d) {
+    const R = (s) => this.resolve(d, s), F = this.factMap(d), has = (k) => !!(F[k] && String(F[k].v || '').trim());
+    const ok = (h) => h && !/\[NEED/.test(h) && !BANNED.some((b) => h.toLowerCase().indexOf(b) >= 0);
+    const seen = {}, audiences = [];
+    (d.positions || []).forEach((p) => {
+      const vs = (d.variants || []).filter((v) => v.aud === p.key);
+      const nm = p.market ? p.market + ' · ' + p.aud : p.aud;
+      if (!vs.length || seen[nm]) return;
+      seen[nm] = 1;
+      const lead = vs.find((v) => v.lead) || vs[0], head = R(lead.hook);
+      const alts = vs.filter((v) => v !== lead).map((v) => R(v.hook)).filter((h, i, a) => ok(h) && h !== head && a.indexOf(h) === i);
+      audiences.push({
+        audience: nm,
+        pages: [{
+          label: [has('project') ? F.project.v : d.name, has('area') ? F.area.v : ''].filter(Boolean).join(' · '),
+          headline: ok(head) ? head : (alts.shift() || head), alts,
+          support: has('units') && has('area') ? F.units.v + ' in ' + F.area.v : '',
+          price: has('price_from') ? { label: 'From', figure: F.price_from.v } : { label: '', figure: '' },
+          payment: [has('booking') ? { label: 'On booking', value: F.booking.v } : null, has('payment_plan') ? { label: 'Payment plan', value: F.payment_plan.v } : null, has('handover') ? { label: 'Handover', value: F.handover.v } : null].filter(Boolean),
+          proof: has('usps') ? F.usps.v.split(' · ').slice(0, 3) : [],
+          cta: lead.ask || 'Ask for the price list'
+        }]
+      });
+    });
+    if (!audiences.length) return '';
+    return '```cas-copy\n' + JSON.stringify({ from: 'AEL', audiences, flags: [] }, null, 1) + '\n```';
   }
 
   // ---- previews: every variant drawn by CAS's own engine, in a hidden CAS frame ---------------
@@ -924,8 +1131,7 @@ class Component extends DCLogic {
     const st = casStateFor(d, v, (s) => this.resolve(d, s), this.factMap(d));
     C.normState(st);
     const clip = (v.scenes[0] && v.scenes[0].clip) || '', a = (d.assets || []).find((x) => clip.indexOf(x.id) >= 0);
-    let photo = a ? await idbGet(LAB_DB, 'img:' + a.id) : null;
-    if (!photo && a && a.thumb) photo = a.thumb;
+    const photo = a ? await this.bigOf(a) : null;
     const assets = await E.loadAssets(st, photo ? { 'adstudio-bg-0': { u: photo, s: 1, x: 0, y: 0 } } : {});
     const c = E.renderOpsToCanvas(E.buildOps(st, 0, casSize(v), assets), 0.34);
     return c.toDataURL('image/jpeg', 0.82);
@@ -947,14 +1153,15 @@ class Component extends DCLogic {
         let u;
         try { u = await this.renderPreview(d, v); }
         catch (e) { this._pvStop = true; this.setState({ pvErr: 'Previews are off: ' + ((e && e.message) || e) }); break; }
-        this.upd((dd) => { const x = dd.variants.find((y) => y.id === v.id); if (x) x.pv = { k, u }; });
+        this.updLocal((dd) => { const x = dd.variants.find((y) => y.id === v.id); if (x) x.pv = { k, u }; });
       }
     } finally { this._pvBusy = false; }
   }
   componentWillUnmount() { clearInterval(this._tick); clearTimeout(this._toastT); clearTimeout(this._pvT); Object.values(this._blobs).forEach((u) => { try { URL.revokeObjectURL(u); } catch (e) {} }); }
 
   save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch (e) { this.say('Could not save: the browser storage is full. Use fewer or smaller images.'); return false; } }
-  upd(fn) { const d = clone(this.state.d); fn(d); this.save(d); this.setState({ d }); }
+  updLocal(fn) { const d = clone(this.state.d); fn(d); this.save(d); this.setState({ d }); }
+  upd(fn) { const d = clone(this.state.d); fn(d); this.save(d); this.setState({ d }); if (d.ticket && d.ticket.dd && !this._saving) this.draftSave(); }
   ui(patch) {
     const ui = Object.assign({}, this.state.ui, patch);
     try { sessionStorage.setItem(KEY + '-ui', JSON.stringify(ui)); } catch (e) {}
@@ -1087,11 +1294,11 @@ class Component extends DCLogic {
 
     const assets = imgs.map((x, i) => ({ id: 'img_' + String(i + 1).padStart(2, '0'), desc: x.name.replace(/\.[a-z0-9]+$/i, ''), real: x.role !== 'ill', thumb: x.thumb }));
     for (let i = 0; i < imgs.length; i++) { if (imgs[i].big) { try { await idbPut(LAB_DB, 'img:' + assets[i].id, imgs[i].big); } catch (e) {} } }
-    show(2, 'run', 'Matching buyers to frameworks'); await wait(700);
-    const g = generateVariants(facts, this.state.d.campaign, assets);
-    show(2, 'ok', g.angles + ' angles for ' + (this.state.d.campaign.personas.join(', ') || 'GCC investor'));
+    show(2, 'run', 'Setting each audience on its angle'); await wait(700);
+    const g = generateVariants(facts, this.state.d.positions, assets, { leadOffer: !!this.state.d.campaign.leadOffer });
+    show(2, 'ok', (this.state.d.positions || []).map((p) => p.label + ' on ' + (p.angle === 'offer' ? 'the offer' : (ANGLES[p.angle] || ANGLES.plan).label.toLowerCase())).join(' · ') || 'No audiences set');
     show(3, 'run', 'Writing hooks from the hook library'); await wait(800);
-    show(3, 'ok', g.considered + ' hooks written · ' + g.variants.length + ' kept (the 3 most complete per angle)');
+    show(3, 'ok', g.considered + ' hooks written · ' + g.variants.length + ' kept (the most complete for each audience; the first is its lead)');
     show(4, 'run', 'Scoring stop power, specificity, intent and compliance'); await wait(650);
 
     const name = (facts.find((f) => f.k === 'project') || {}).v || (tk && tk.name) || 'New project';
@@ -1104,34 +1311,47 @@ class Component extends DCLogic {
     const blocked = g.variants.filter((v) => this.analyse(next, v).errs.length).length;
     show(4, blocked ? 'warn' : 'ok', g.variants.length + ' variants scored · ' + blocked + ' blocked until a fact is settled');
     this.setState({ pipeDone: true });
+    this.draftSave(true);
   }
 
+  // OPEN IN CAS, per audience. From a ticket: the draft and the copy are saved first (CAS fills from
+  // the ad set's reply), then an audience that already has a CAS project opens that project, and one
+  // that has none gets a new project made from this variant's design, which joins the ticket as that
+  // very audience (rsPickCheck with its cell), as Pick up does. With no ticket it opens on its own.
   async openInCas(id) {
     const d = this.state.d, v = d.variants.find((x) => x.id === id);
     if (!v) return;
+    const p = (d.positions || []).find((q) => q.key === v.aud) || {};
     // open the tab inside the click, or the browser blocks it; it is pointed at CAS once the writes land
     const win = window.open('about:blank', '_blank');
-    const ws = 'lab' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const go = (url) => { if (win) win.location.href = url; else window.open(url, '_blank'); };
     try {
-      const F = this.factMap(d), R = (s) => this.resolve(d, s);
-      const st = casStateFor(d, v, R, F);
+      const tk = d.ticket && d.ticket.dd ? d.ticket : null;
+      if (tk) {
+        this.say('Saving to the ticket before CAS opens…');
+        await this.draftSave(true);
+        const rs = this._rs = await this.rsGet(tk.dd);
+        const have = (rs.items || []).find((it) => it.aud === p.aud && (it.market || '') === (p.market || '') && it.lang !== 'ARB' && it.sid);
+        if (have) {
+          go('Provident%20Campaign%20Studio.dc.html#share=' + encodeURIComponent(have.sid));
+          this.say((p.label || 'This audience') + ' is already designed in CAS: opened it. AEL’s copy is in its Ad set tab, with every hook as a headline choice.');
+          return;
+        }
+      }
+      const ws = 'lab' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      const st = casStateFor(d, v, (s) => this.resolve(d, s), this.factMap(d));
       st.pid = ws;
       localStorage.setItem('ws:' + ws + ':provident-ad-studio-v2', JSON.stringify(st));
       localStorage.setItem('ws:' + ws + ':adstudio-resume', '1');
-      // from a ticket: CAS's rsPickCheck adds this project to it as its next audience, as Pick up does
-      if (d.ticket && d.ticket.dd) localStorage.setItem('provident-rspick', JSON.stringify({ dd: d.ticket.dd, at: Date.now() }));
+      if (tk) localStorage.setItem('provident-rspick', JSON.stringify(Object.assign({ dd: tk.dd, at: Date.now() }, p.market ? { cell: { market: p.market, aud: p.aud, lang: 'ENG' } } : {})));
       const clip = (v.scenes[0] && v.scenes[0].clip) || '';
-      const a = (d.assets || []).find((x) => clip.indexOf(x.id) >= 0);
-      let photo = a ? await idbGet(LAB_DB, 'img:' + a.id) : null;
-      if (!photo && a && a.thumb) photo = a.thumb;
+      const photo = await this.bigOf((d.assets || []).find((x) => clip.indexOf(x.id) >= 0));
       const store = 'provident-design-studio~' + ws;
       await idbPut(store, 'seed-purged-v1', 1);
       if (photo) await idbPut(store, '.image-slots.state.json', JSON.stringify({ 'adstudio-bg-0': { u: photo, s: 1, x: 0, y: 0 } }));
-      const url = 'Provident Campaign Studio.dc.html?ws=' + ws;
-      if (win) win.location.href = url; else window.open(url, '_blank');
+      go('Provident%20Campaign%20Studio.dc.html?ws=' + ws);
       const blocks = this.analyse(d, v).errs.length;
-      this.upd((dd) => { const x = dd.variants.find((y) => y.id === id); if (x) { x.cas = { ws, at: Date.now() }; } });
-      this.say(id + ' opened in CAS' + (d.ticket && d.ticket.dd ? ' · it joins ' + (d.ticket.name || 'the ticket') : '') +(/4:5/.test(v.format) ? ' · CAS has no 4:5 yet, use Portrait 3:4' : '') + (blocks ? ' · ' + blocks + ' red check' + (blocks > 1 ? 's' : '') + ' still open' : ''));
+      this.say(v.id + ' opened in CAS' + (tk ? ' as ' + (p.label || 'the next audience') + ' of ' + (tk.name || 'the ticket') : '') + (/4:5/.test(v.format) ? ' · CAS has no 4:5 yet, use Portrait 3:4' : '') + (blocks ? ' · ' + blocks + ' red check' + (blocks > 1 ? 's' : '') + ' still open' : ''));
     } catch (e) {
       if (win) win.close();
       this.say('Could not open in CAS: ' + (e && e.message ? e.message : e));
@@ -1244,7 +1464,8 @@ class Component extends DCLogic {
         if (Array.isArray(proj.files)) d.files = proj.files;
         if (Array.isArray(proj.assets)) d.assets = proj.assets;
       }
-      if (briefs.length) d.variants = briefs.map((b, i) => this.fromBrief(b, i));
+      if (briefs.length) { d.variants = briefs.map((b, i) => this.fromBrief(b, i)); d.positions = null; }
+      normD(d);
     });
     this.setState({ showImport: false, importText: '', importErr: '' });
     this.say('Imported ' + briefs.length + ' briefs');
@@ -1313,8 +1534,13 @@ class Component extends DCLogic {
       (st.fStatus === 'all' || (st.fStatus === 'blocked' ? A[x.id].errs.length > 0 : x.status === st.fStatus));
     const groups = [], gi = {};
     rows.filter(fOK).forEach((x) => {
-      const key = x.angle + '|' + x.persona + '|' + x.framework;
-      if (!(key in gi)) { gi[key] = groups.length; groups.push({ angle: x.angle, persona: x.persona, framework: x.framework, vs: [] }); }
+      const key = x.aud;
+      if (!(key in gi)) {
+        const P = (d.positions || []).find((q) => q.key === key) || { label: key, persona: x.persona, angle: '' };
+        const lead = d.variants.find((y) => y.aud === key && y.lead) || x;
+        gi[key] = groups.length;
+        groups.push({ angle: P.label, persona: P.persona, framework: P.angle === 'offer' ? 'The offer' : (ANGLES[P.angle] || ANGLES.plan).label, vs: [], openCas: () => this.openInCas(lead.id), leadId: lead.id });
+      }
       groups[gi[key]].vs.push(x);
     });
     const sendable = d.variants.filter((x) => (x.status === 'draft' || x.status === 'regen') && !A[x.id].errs.length);
@@ -1358,11 +1584,13 @@ class Component extends DCLogic {
       v = Object.assign({}, selV, a, { score: a.score.toFixed(1), scoreCls: a.score >= 7 ? 'ok' : 'warn', statusLabel: s[0], hasBlock: a.errs.length > 0,
         blockSummary: a.errs.length ? a.errs.length + ' red ' + (a.errs.length === 1 ? 'check' : 'checks') + ' to clear' : (a.warns.length ? a.warns.length + ' warnings, nothing blocking' : 'All checks pass'),
         blockCls: a.errs.length ? 'err' : (a.warns.length ? 'warn' : 'ok'),
-        isStatic: !a.isVideo, sendStyle: a.isVideo ? 'margin-left: auto;' : '' });
+        isStatic: !a.isVideo, sendStyle: a.isVideo ? 'margin-left: auto;' : '',
+        leadLabel: (selV.lead ? 'Lead for ' : 'Make it the lead for ') + (((d.positions || []).find((q) => q.key === selV.aud) || {}).label || 'its audience') });
       const set = (f) => (e) => { const val = e.target.value; editV((vv) => { vv[f] = val; }); };
       ed = {
         hook: set('hook'), primary: set('primary'), headline: set('headline'), cta: set('cta'), primaryAr: set('primaryAr'),
         openCas: () => this.openInCas(selV.id),
+        makeLead: () => this.upd((dd) => { dd.variants.forEach((x) => { if (x.aud === selV.aud) x.lead = x.id === selV.id; }); }),
         toReview: () => { this.upd((dd) => { dd.variants[selIdx].status = 'review'; dd.variants[selIdx].decision = ''; }); this.say(selV.id + ' sent to review'); }
       };
       const si = Math.min(ui.scene || 0, selV.scenes.length - 1), S = selV.scenes[si];
@@ -1407,9 +1635,23 @@ class Component extends DCLogic {
       onImportText: (e) => this.setState({ importText: e.target.value }), doImport: () => this.doImport(),
       importText: st.importText, importErr: st.importErr, hasImportErr: !!st.importErr, showImport: st.showImport,
       exportJson: () => this.exportJson(),
-      reset: () => { if (window.confirm('Reset the lab to the Hartland sample? Everything in the lab is replaced.')) { const dd = seed(); this.save(dd); this.setState({ d: dd, intake: [], pasteText: '', pipe: null, pipeDone: false }); this.ui({ screen: 'pack', sel: null, scene: 0 }); } },
-      loadSample: () => { const dd = seed(); this.save(dd); this.setState({ d: dd, pipe: null, pipeDone: false }); this.say('Loaded the Hartland sample: 12 briefs'); },
+      reset: () => { if (window.confirm('Reset the lab to the Hartland sample? Everything in the lab is replaced.')) { const dd = normD(seed()); this._draftId = null; this.save(dd); this.setState({ d: dd, intake: [], pasteText: '', pipe: null, pipeDone: false }); this.ui({ screen: 'pack', sel: null, scene: 0 }); } },
+      loadSample: () => { const dd = normD(seed()); if (this.state.d.ticket) { dd.ticket = this.state.d.ticket; dd.positions = positionsFrom(dd.ticket.cells, []); normD(dd); } this.save(dd); this.setState({ d: dd, pipe: null, pipeDone: false }); this.say('Loaded the Hartland sample: 12 briefs'); },
       toast: st.toast, hasToast: !!st.toast,
+      hasSync: !!st.sync, syncLabel: st.sync || '', syncCls: st.syncCls || '',
+      noTicket: !(d.ticket && d.ticket.dd), posCount: (d.positions || []).length,
+      personaOpts: PERSONAS, fwOpts: [{ v: 'auto', l: 'Auto' }].concat(Object.keys(BEATS).map((k) => ({ v: k, l: k }))),
+      angleOpts: Object.keys(ANGLES).map((k) => ({ v: k, l: ANGLES[k].label })),
+      positions: (d.positions || []).map((q, i) => {
+        const set = (f, num) => (e) => { const val = num ? Math.max(1, Math.min(5, parseInt(e.target.value, 10) || 3)) : e.target.value; this.upd((dd) => { dd.positions[i][f] = val; }); };
+        return Object.assign({}, q, { canRemove: !(d.ticket && d.ticket.dd) && d.positions.length > 1,
+          onPersona: (e) => { const val = e.target.value; this.upd((dd) => { dd.positions[i].persona = val; dd.positions[i].angle = ANGLE_FOR[val] || dd.positions[i].angle; }); },
+          onAngle: set('angle'), onFw: set('fw'), onCount: set('count', true), onNote: set('note'),
+          remove: () => this.upd((dd) => { const k = dd.positions[i].key; dd.positions.splice(i, 1); dd.variants = dd.variants.filter((v) => v.aud !== k); }) });
+      }),
+      addPosition: (e) => { const val = e.target.value; if (!val) return; e.target.value = ''; this.upd((dd) => { if (!dd.positions.some((q) => q.key === val)) dd.positions.push(positionsFrom([], [val])[0]); }); },
+      leadOffer: !!d.campaign.leadOffer, leadOfferCls: d.campaign.leadOffer ? 'on' : '',
+      toggleLeadOffer: () => this.upd((dd) => { dd.campaign.leadOffer = !dd.campaign.leadOffer; }),
       pvErr: st.pvErr || '', hasPvErr: !!st.pvErr,
       pvCount: d.variants.filter((x) => pvBg(x)).length,
       hasTicket: !!(d.ticket && d.ticket.dd), ticketName: (d.ticket && d.ticket.name) || '',
