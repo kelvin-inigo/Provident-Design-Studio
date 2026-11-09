@@ -368,7 +368,8 @@ select.in{padding:0 8px}
       </section>
       </sc-if>
       <div class="cvbar"><span>{{v.statusLabel}}</span><span class="chip">{{v.format}}</span><span class="chip {{v.blockCls}}">{{v.blockSummary}}</span>
-        <button class="p-pri sm" type="button" onClick="{{ed.toReview}}" disabled="{{v.hasBlock}}" style="margin-left: auto;">Send to review</button></div>
+        <sc-if value="{{v.isStatic}}" hint-placeholder-val="{{false}}"><button class="p-btn sm" type="button" onClick="{{ed.openCas}}" style="margin-left: auto;">Open in CAS</button></sc-if>
+        <button class="p-pri sm" type="button" onClick="{{ed.toReview}}" disabled="{{v.hasBlock}}" style="{{v.sendStyle}}">Send to review</button></div>
     </main>
 
     <aside class="rail rail-r" aria-label="Scene">
@@ -451,6 +452,7 @@ select.in{padding:0 8px}
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
           <button class="p-pri" type="button" onClick="{{approve}}" disabled="{{cantApprove}}">Approve</button>
           <button class="p-btn" type="button" onClick="{{editCopy}}">Edit copy</button>
+          <sc-if value="{{rv.isStatic}}" hint-placeholder-val="{{false}}"><button class="p-btn" type="button" onClick="{{rv.openCas}}">Open in CAS</button></sc-if>
         </div>
         <label class="lbl">Note for a regenerate<textarea class="in" rows="2" value="{{note}}" onChange="{{onNote}}" placeholder="What should change"></textarea></label>
         <button class="p-btn sm" type="button" onClick="{{regen}}" disabled="{{noNote}}" style="align-self: flex-start;">Regenerate</button>
@@ -719,6 +721,53 @@ function numKeys(s) {
   return out;
 }
 
+// ---- IndexedDB, plain: the lab's full-size pictures, and a CAS workspace's photo store ----------
+function idbOpen(name) {
+  return new Promise((res, rej) => {
+    const q = indexedDB.open(name);
+    q.onupgradeneeded = () => { if (!q.result.objectStoreNames.contains('files')) q.result.createObjectStore('files'); };
+    q.onsuccess = () => res(q.result);
+    q.onerror = () => rej(q.error);
+  });
+}
+async function idbPut(name, key, val) {
+  const db = await idbOpen(name);
+  await new Promise((res, rej) => { const tr = db.transaction('files', 'readwrite'); tr.objectStore('files').put(val, key); tr.oncomplete = res; tr.onerror = () => rej(tr.error); tr.onabort = () => rej(tr.error); });
+  db.close();
+}
+async function idbGet(name, key) {
+  const db = await idbOpen(name);
+  const v = await new Promise((res) => { const r = db.transaction('files').objectStore('files').get(key); r.onsuccess = () => res(r.result); r.onerror = () => res(undefined); });
+  db.close();
+  return v;
+}
+const LAB_DB = 'provident-adlab';
+
+// ---- THE HAND-OFF TO CAS (Phase 1, step 1) ------------------------------------------------------
+// A static variant becomes a CAS project in a workspace of its own, written the way CAS's own
+// applyProject writes one: the state under ws:<id>:provident-ad-studio-v2 with the resume flag,
+// the photo in that workspace's store (IndexedDB provident-design-studio~<id>, the sidecar map,
+// slot adstudio-bg-0). CAS's load() then runs normState on it and opens the editor. Nothing in
+// CAS changes, and no other tab's project is touched. CAS has no 4:5 yet: a 4:5 variant opens
+// with every size on, and Portrait 3:4 is the nearest (decision open, see the branch note).
+function casStateFor(d, v, R, F) {
+  const has = (k) => !!(F[k] && String(F[k].v || '').trim());
+  const mods = [];
+  const eyebrow = [has('project') ? F.project.v : d.name, has('area') ? F.area.v : ''].filter(Boolean).join(' · ');
+  if (eyebrow) mods.push({ id: 'm1', type: 'eyebrow', text: eyebrow });
+  mods.push({ id: 'm2', type: 'hero', text: R(v.hook) });
+  if (has('price_from')) mods.push({ id: 'm3', type: 'price', sub: 'From', text: F.price_from.v });
+  const chips = [has('booking') ? F.booking.v + ' on booking' : '', has('payment_plan') ? F.payment_plan.v + ' payment plan' : '', has('handover') ? 'Handover ' + F.handover.v : ''].filter(Boolean);
+  if (chips.length) mods.push({ id: 'm4', type: 'tags', chips });
+  mods.push({ id: 'm5', type: 'cta', text: /floor plan/i.test(v.primary || '') ? 'Ask for the floor plans' : /schedule/i.test(v.primary || '') ? 'Ask for the payment schedule' : 'Ask for the price list' });
+  return {
+    campaign: (has('project') ? F.project.v : d.name) + ' · ' + v.id + ' · ' + (v.hookType || 'static'),
+    screen: 'editor', activeVi: 0, adMode: 'single', storyOn: true, platform: 'meta',
+    qr: { show: true, corner: 'right' }, modules: mods,
+    variants: [{ name: 'Master', bg: 'dark', logoAlign: 'left', align: 'left' }]
+  };
+}
+
 let PDFJS = null;
 function loadPdfJs() {
   if (PDFJS) return PDFJS;
@@ -804,6 +853,11 @@ class Component extends DCLogic {
           const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
           c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
           patch.thumb = c.toDataURL('image/jpeg', 0.72);
+          // the export copy CAS gets: up to 2400 px on the long side, kept out of localStorage
+          const s2 = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+          const c2 = document.createElement('canvas'); c2.width = Math.round(bmp.width * s2); c2.height = Math.round(bmp.height * s2);
+          c2.getContext('2d').drawImage(bmp, 0, 0, c2.width, c2.height);
+          patch.big = c2.toDataURL('image/jpeg', 0.9);
           patch.status = bmp.width + ' × ' + bmp.height + ' · becomes an asset';
         } else if (it.kind === 'pdf') {
           const lib = await loadPdfJs();
@@ -857,6 +911,7 @@ class Component extends DCLogic {
     show(1, found ? 'ok' : 'warn', found + ' facts found · ' + toConfirm + ' to confirm' + (missing.length ? ' · missing: ' + missing.map((f) => f.label.toLowerCase()).join(', ') : ''));
 
     const assets = imgs.map((x, i) => ({ id: 'img_' + String(i + 1).padStart(2, '0'), desc: x.name.replace(/\.[a-z0-9]+$/i, ''), real: !!x.real, thumb: x.thumb }));
+    for (let i = 0; i < imgs.length; i++) { if (imgs[i].big) { try { await idbPut(LAB_DB, 'img:' + assets[i].id, imgs[i].big); } catch (e) {} } }
     show(2, 'run', 'Matching buyers to frameworks'); await wait(700);
     const g = generateVariants(facts, this.state.d.campaign, assets);
     show(2, 'ok', g.angles + ' angles for ' + (this.state.d.campaign.personas.join(', ') || 'GCC investor'));
@@ -874,6 +929,36 @@ class Component extends DCLogic {
     const blocked = g.variants.filter((v) => this.analyse(next, v).errs.length).length;
     show(4, blocked ? 'warn' : 'ok', g.variants.length + ' variants scored · ' + blocked + ' blocked until a fact is settled');
     this.setState({ pipeDone: true });
+  }
+
+  async openInCas(id) {
+    const d = this.state.d, v = d.variants.find((x) => x.id === id);
+    if (!v) return;
+    // open the tab inside the click, or the browser blocks it; it is pointed at CAS once the writes land
+    const win = window.open('about:blank', '_blank');
+    const ws = 'lab' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    try {
+      const F = this.factMap(d), R = (s) => this.resolve(d, s);
+      const st = casStateFor(d, v, R, F);
+      st.pid = ws;
+      localStorage.setItem('ws:' + ws + ':provident-ad-studio-v2', JSON.stringify(st));
+      localStorage.setItem('ws:' + ws + ':adstudio-resume', '1');
+      const clip = (v.scenes[0] && v.scenes[0].clip) || '';
+      const a = (d.assets || []).find((x) => clip.indexOf(x.id) >= 0);
+      let photo = a ? await idbGet(LAB_DB, 'img:' + a.id) : null;
+      if (!photo && a && a.thumb) photo = a.thumb;
+      const store = 'provident-design-studio~' + ws;
+      await idbPut(store, 'seed-purged-v1', 1);
+      if (photo) await idbPut(store, '.image-slots.state.json', JSON.stringify({ 'adstudio-bg-0': { u: photo, s: 1, x: 0, y: 0 } }));
+      const url = 'Provident Campaign Studio.dc.html?ws=' + ws;
+      if (win) win.location.href = url; else window.open(url, '_blank');
+      const blocks = this.analyse(d, v).errs.length;
+      this.upd((dd) => { const x = dd.variants.find((y) => y.id === id); if (x) { x.cas = { ws, at: Date.now() }; } });
+      this.say(id + ' opened in CAS' + (/4:5/.test(v.format) ? ' · CAS has no 4:5 yet, use Portrait 3:4' : '') + (blocks ? ' · ' + blocks + ' red check' + (blocks > 1 ? 's' : '') + ' still open' : ''));
+    } catch (e) {
+      if (win) win.close();
+      this.say('Could not open in CAS: ' + (e && e.message ? e.message : e));
+    }
   }
 
   // ---- facts -------------------------------------------------------------
@@ -1089,10 +1174,12 @@ class Component extends DCLogic {
       const a = A[selV.id], s = STATUS[selV.status] || STATUS.draft;
       v = Object.assign({}, selV, a, { score: a.score.toFixed(1), scoreCls: a.score >= 7 ? 'ok' : 'warn', statusLabel: s[0], hasBlock: a.errs.length > 0,
         blockSummary: a.errs.length ? a.errs.length + ' red ' + (a.errs.length === 1 ? 'check' : 'checks') + ' to clear' : (a.warns.length ? a.warns.length + ' warnings, nothing blocking' : 'All checks pass'),
-        blockCls: a.errs.length ? 'err' : (a.warns.length ? 'warn' : 'ok') });
+        blockCls: a.errs.length ? 'err' : (a.warns.length ? 'warn' : 'ok'),
+        isStatic: !a.isVideo, sendStyle: a.isVideo ? 'margin-left: auto;' : '' });
       const set = (f) => (e) => { const val = e.target.value; editV((vv) => { vv[f] = val; }); };
       ed = {
         hook: set('hook'), primary: set('primary'), headline: set('headline'), cta: set('cta'), primaryAr: set('primaryAr'),
+        openCas: () => this.openInCas(selV.id),
         toReview: () => { this.upd((dd) => { dd.variants[selIdx].status = 'review'; dd.variants[selIdx].decision = ''; }); this.say(selV.id + ' sent to review'); }
       };
       const si = Math.min(ui.scene || 0, selV.scenes.length - 1), S = selV.scenes[si];
@@ -1119,7 +1206,7 @@ class Component extends DCLogic {
       const part = (name, val) => ({ name, v: (Math.round(val * 10) / 10).toString(), w: Math.max(0, Math.min(100, val * 10)) + '%' });
       const prim = R(pv.primary);
       rv = {
-        id: pv.id, score: pa.score.toFixed(1), isVideo: pa.isVideo, cta: pv.cta, primaryShort: prim.length > 110 ? prim.slice(0, 108) + '…' : prim,
+        id: pv.id, score: pa.score.toFixed(1), isVideo: pa.isVideo, isStatic: !pa.isVideo, openCas: () => this.openInCas(pv.id), cta: pv.cta, primaryShort: prim.length > 110 ? prim.slice(0, 108) + '…' : prim,
         parts: [part('Stop power · 40%', +sc2.stop || 0), part('Specificity · 20%', +sc2.spec || 0), part('Enquiry intent · 25%', +sc2.intent || 0), part('Compliance · 15%', pa.comp)],
         claims: pa.claims, noClaims: !pa.claims.length, checks: pa.checks, scls: s[1], hasDecision: !!pv.decision, decision: pv.decision
       };
