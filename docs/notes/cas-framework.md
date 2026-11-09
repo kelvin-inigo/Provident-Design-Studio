@@ -103,6 +103,38 @@ also works. Importing replaces the batch.
 Not built: reading a pack (the engine's extraction), rendering video or statics, Meta upload,
 results. The thumbnails and frames are placeholders, not CAS renders.
 
+## Phases (agreed 2026-11-09: statics first, video second)
+
+**Phase 1 — Static ads from the framework (now).** The lab plans and checks; CAS renders. No
+second renderer: a static variant is drawn by CAS's own `buildOps` / `renderOpsToCanvas`.
+1. **Lab → CAS hand-off.** "Open in CAS" turns a static variant into a CAS project (the session
+   file format studio-mcp already writes): template, components filled from the facts and copy
+   (eyebrow, hook, price, plan chips, CTA, QR), the variant's image as the background, its size.
+   Opened in CAS on this branch only.
+2. **Real renders back in the lab.** CAS's export of that variant returns to the lab, so Batch
+   and Review show the actual ad instead of the placeholder frame.
+3. **Sizes.** CAS has 1:1, 3:4, 9:16 and 16:9; the spec's Feed size is 4:5 (1080×1350). Decide:
+   add 4:5 to CAS, or treat 3:4 as the Feed size.
+4. **Copy travels with the ad.** Primary text, headline and CTA go into CAS's Copy view; the
+   currency and language matrix (AED / USD / EUR, EN / AR) follows the existing
+   meta-ad-design-copy flow.
+5. **Checks hold in both places.** The lab's fact, banned-phrase, permit and hook checks also
+   block export in CAS for a framework variant.
+6. **Approve and export.** Approved statics export as a named set, the way CAS ad sets do today.
+7. **Prove it on one real developer pack**, end to end.
+
+**Phase 2 — Video.** Motion templates in the lab (hook frame, staging figure, plan line, offer
+card, image push-in, end card), driven by the storyboard and filled from the facts, drawn frame by
+frame to a canvas and encoded to MP4 in Chrome (WebCodecs plus a vendored MIT muxer), with a
+generated or licensed soundtrack. 9:16, 4:5 and 1:1 from one storyboard. The Claude Motion trial
+film (`https://claude.ai/artifact/Er7nQuCS5vPZX9Dy8cKuix`) is the reference for the first four
+templates.
+
+**Phase 3 — Generated media and automation (needs accounts, keys and a server).** Image-to-video
+on real renders (Higgsfield or similar) replacing the push-in template scene by scene, voiceover,
+Claude reading packs and writing briefs instead of the rules, Meta upload, results and the
+learning loop. Not local-only, so it needs its own decision before it starts.
+
 ## Open decisions
 
 - Whose brand leads: the spec asks for developer typography and grade; the binding brand rules
