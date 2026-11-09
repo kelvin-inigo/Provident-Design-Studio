@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provident Ad Engine Lab</title>
+<!-- LAB, branch cas-framework only (2026-11-09). The CAS screens for the AI Ad Creative
+     Engine spec: Pack > Batch > Editor (storyboard) > Review. Self-contained on purpose: it
+     loads the DC runtime only, keeps its own state under one localStorage key, and touches no
+     studio file, so nothing here can reach the live CAS. See docs/notes/cas-framework.md. -->
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/provident-estate-design-system-fefe9827-a837-4a34-8c55-259bc5c8a319/tokens/fonts.css">
+<style>
+body{margin:0;font-family:'Google Sans Flex',system-ui,sans-serif;color:#0A0B0D;background:#E4E5E8;-webkit-font-smoothing:antialiased}
+a{color:#1A2942}a:hover{color:#101A29}
+button{font:inherit}
+.top{display:flex;align-items:center;gap:14px;padding:10px 20px;min-height:56px;box-sizing:border-box;background:#fff;border-bottom:1px solid rgba(91,97,110,.14);flex-wrap:wrap;position:sticky;top:0;z-index:5}
+.wm{font-size:20px;font-weight:400;letter-spacing:-.01em}
+.crumb{font-size:13px;color:#5B616E;font-weight:300}
+.lab-tag{font-size:11px;font-weight:500;padding:3px 8px;border-radius:999px;background:#0A0B0D;color:#fff}
+.steps{display:flex;gap:4px;background:#EDEEF0;border-radius:999px;padding:4px;flex-wrap:wrap}
+.step{font-size:13px;padding:7px 14px;border-radius:999px;color:#3D434E;border:0;background:transparent;cursor:pointer}
+.step.on{background:#fff;color:#0A0B0D;box-shadow:0 0 0 1px rgba(91,97,110,.2)}
+.btn{font-size:13px;font-weight:500;border-radius:999px;padding:9px 16px;border:1px solid rgba(91,97,110,.28);background:#fff;color:#0A0B0D;cursor:pointer;min-height:40px}
+.btn:hover{background:#F6F6F7}
+.btn.pri{background:#1A2942;border-color:#1A2942;color:#fff}
+.btn.pri:hover{background:#22355A}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{min-height:32px;padding:5px 12px;font-size:12px}
+.card{background:#fff;border-radius:12px;border:1px solid rgba(91,97,110,.14)}
+.lab{font-size:12px;font-weight:500;color:#5B616E}
+.h2{font-size:16px;font-weight:400;margin:0}
+.h3{font-size:14px;font-weight:500;margin:0}
+.muted{font-size:12px;font-weight:300;color:#5B616E}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:999px;background:#EDEEF0;color:#3D434E;white-space:nowrap;border:0}
+.chip.ok{background:rgba(31,122,77,.12);color:#155C39}
+.chip.warn{background:rgba(138,98,6,.12);color:#6B4C05}
+.chip.err{background:rgba(180,35,24,.10);color:#9B1C12}
+.chip.navy{background:rgba(26,41,66,.08);color:#1A2942}
+.chip.lock{background:#0A0B0D;color:#fff}
+.chip.tok{background:#fff;box-shadow:inset 0 0 0 1px rgba(26,41,66,.35);color:#1A2942;cursor:pointer}
+.tg{cursor:pointer;border:0}
+.tg.on{background:#1A2942;color:#fff}
+.in{font:inherit;font-size:13px;font-weight:300;border:1px solid rgba(91,97,110,.28);border-radius:10px;padding:9px 12px;background:#fff;color:#0A0B0D;width:100%;box-sizing:border-box}
+.in:focus{outline:2px solid #1A2942;outline-offset:-1px}
+textarea.in{resize:vertical;line-height:1.45}
+.seg{display:inline-flex;gap:4px;background:#EDEEF0;border-radius:999px;padding:4px;flex-wrap:wrap}
+.seg button{font-size:12px;padding:6px 12px;border-radius:999px;color:#3D434E;border:0;background:transparent;cursor:pointer}
+.seg button.on{background:#fff;color:#0A0B0D;box-shadow:0 0 0 1px rgba(91,97,110,.2)}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr) 150px 150px;gap:12px;align-items:center;padding:9px 18px;border-top:1px solid rgba(91,97,110,.12);font-size:13px}
+.sec{padding:16px 18px;border-bottom:1px solid rgba(91,97,110,.14);display:flex;flex-direction:column;gap:10px}
+.kv{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px 10px;font-size:13px;margin:0}
+.kv dt{color:#5B616E;font-weight:300}.kv dd{margin:0}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:13px;font-weight:300}
+.dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:0 0 8px}
+.dot.ok{background:#155C39}.dot.warn{background:#B9781B}.dot.err{background:#9B1C12}
+.vc{border:1px solid rgba(91,97,110,.18);border-radius:12px;padding:10px;display:flex;gap:12px;background:#fff;text-align:left;cursor:pointer;width:100%;box-sizing:border-box;color:inherit}
+.vc:hover{border-color:#1A2942}
+.ad{background:#323A44;color:#FAF8F4;position:relative;overflow:hidden;border-radius:6px;flex:0 0 auto}
+.ad .t{position:absolute;left:8px;right:8px;top:12px;font-size:11px;line-height:1.2;font-weight:400}
+.ad .w{position:absolute;left:8px;bottom:9px;font-size:8px;font-weight:400}
+.score{font-size:20px;font-weight:400;line-height:1}
+.frame{background:#323A44;border-radius:4px;position:relative;overflow:hidden;box-shadow:0 1px 2px rgba(10,11,13,.12);color:#FAF8F4}
+.tl{display:grid;gap:4px}
+.trk{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:stretch}
+.blk{border-radius:8px;padding:7px 9px;font-size:12px;font-weight:300;line-height:1.3;min-width:0;overflow:hidden;background:#F6F6F7;border:1px solid rgba(91,97,110,.16);text-align:left;cursor:pointer;color:inherit}
+.blk.sel{border:2px solid #1A2942;background:#fff}
+.blk.clip{background:#323A44;color:#E9E5DD;border-color:#323A44}
+.blk.clip.sel{border-color:#1A2942;box-shadow:inset 0 0 0 2px #fff}
+.bar{height:6px;border-radius:999px;background:#EDEEF0;overflow:hidden}
+.bar i{display:block;height:100%;background:#1A2942;border-radius:999px}
+.q{display:flex;gap:10px;align-items:center;padding:10px;border-radius:10px;border:0;background:transparent;cursor:pointer;text-align:left;width:100%;color:inherit}
+.q.on{background:#F6F6F7;box-shadow:inset 0 0 0 1px rgba(91,97,110,.2)}
+.fr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:13px;padding:7px 0;border-top:1px solid rgba(91,97,110,.12)}
+.modal{position:fixed;inset:0;background:rgba(10,11,13,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0A0B0D;color:#fff;font-size:13px;padding:10px 16px;border-radius:999px;z-index:30}
+</style>
+</helmet>
+
+<div style="min-height: 100vh; display: flex; flex-direction: column;">
+  <header class="top">
+    <span class="wm">provident.</span>
+    <span class="lab-tag">LAB</span>
+    <span class="crumb">{{crumb}}</span>
+    <nav class="steps" aria-label="Steps" style="margin-left: auto;">
+      <sc-for list="{{nav}}" as="n" hint-placeholder-count="4">
+        <button class="step {{n.cls}}" type="button" onClick="{{n.go}}">{{n.label}}</button>
+      </sc-for>
+    </nav>
+    <button class="btn sm" type="button" onClick="{{openImport}}">Import</button>
+    <button class="btn sm" type="button" onClick="{{exportJson}}">Export</button>
+    <button class="btn sm" type="button" onClick="{{reset}}">Reset</button>
+  </header>
+
+  <!-- ============================== PACK ============================== -->
+  <sc-if value="{{isPack}}" hint-placeholder-val="{{true}}">
+  <main style="width: 100%; max-width: 1360px; margin: 0 auto; padding: 24px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+    <div style="flex: 1 1 320px; max-width: 390px; min-width: 0; display: flex; flex-direction: column; gap: 20px;">
+      <section class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 12px;">
+        <h2 class="h2">Developer pack</h2>
+        <p class="muted" style="margin: 0;">Reading the pack is the engine's job. Until it exists, Claude reads the pack and you bring the result in with Import.</p>
+        <sc-for list="{{files}}" as="f" hint-placeholder-count="4">
+          <div style="display: flex; gap: 10px; align-items: center; font-size: 13px; padding-top: 8px; border-top: 1px solid rgba(91,97,110,.12);">
+            <span style="flex: 1; min-width: 0;">{{f.name}}</span><span class="muted">{{f.meta}}</span>
+          </div>
+        </sc-for>
+        <button class="btn" type="button" onClick="{{openImport}}" style="align-self: flex-start;">Import facts and briefs</button>
+      </section>
+
+      <section class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 14px;">
+        <h2 class="h2">Campaign</h2>
+        <div style="display: flex; flex-direction: column; gap: 8px;"><span class="lab">Goal</span>
+          <div class="seg"><sc-for list="{{goals}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;"><span class="lab">Buyers</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{personas}}" as="o" hint-placeholder-count="5"><button type="button" class="chip tg {{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;"><span class="lab">Placements</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{placements}}" as="o" hint-placeholder-count="3"><button type="button" class="chip tg {{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;"><span class="lab">Languages</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{langs}}" as="o" hint-placeholder-count="2"><button type="button" class="chip tg {{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
+        </div>
+      </section>
+    </div>
+
+    <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px;">
+      <section class="card" style="overflow: hidden;">
+        <div style="padding: 16px 18px; display: flex; flex-direction: column; gap: 4px;">
+          <h2 class="h2">Project facts · {{projectName}}</h2>
+          <span class="muted">Every number in an ad has to come from this table. Copy uses fact chips, so changing a value here changes every variant.</span>
+        </div>
+        <div class="row" style="background: #F6F6F7; font-size: 12px; font-weight: 500; color: #5B616E;"><span>Field</span><span>Value</span><span>Read from</span><span>Status</span></div>
+        <sc-for list="{{facts}}" as="r" hint-placeholder-count="10">
+          <div class="row">
+            <label for="{{r.id}}" style="color: #3D434E;">{{r.label}}</label>
+            <input id="{{r.id}}" class="in" value="{{r.v}}" placeholder="{{r.ph}}" onChange="{{r.onVal}}">
+            <span class="muted">{{r.src}}</span>
+            <span style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+              <span class="chip {{r.cls}}">{{r.state}}</span>
+              <sc-if value="{{r.canConfirm}}" hint-placeholder-val="{{false}}"><button class="btn sm" type="button" onClick="{{r.confirm}}">Confirm</button></sc-if>
+            </span>
+          </div>
+        </sc-for>
+      </section>
+
+      <sc-if value="{{hasPackIssues}}" hint-placeholder-val="{{true}}">
+      <section class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;"><h2 class="h2">Before briefs are written</h2><span class="chip warn">{{packIssueCount}} to settle</span></div>
+        <sc-for list="{{packIssues}}" as="p" hint-placeholder-count="2">
+          <div class="check"><span class="dot {{p.cls}}"></span><span>{{p.text}}</span></div>
+        </sc-for>
+      </section>
+      </sc-if>
+
+      <div style="display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
+        <span class="muted" style="font-size: 13px;">{{packFootnote}}</span>
+        <sc-if value="{{noVariants}}" hint-placeholder-val="{{false}}"><button class="btn" type="button" onClick="{{loadSample}}">Load sample briefs</button></sc-if>
+        <button class="btn pri" type="button" onClick="{{goBatch}}" disabled="{{packBlocked}}">{{packCta}}</button>
+      </div>
+    </div>
+  </main>
+  </sc-if>
+
+  <!-- ============================== BATCH ============================== -->
+  <sc-if value="{{isBatch}}" hint-placeholder-val="{{false}}">
+  <main style="width: 100%; max-width: 1400px; margin: 0 auto; padding: 24px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+    <aside style="flex: 1 1 280px; max-width: 320px; min-width: 0; display: flex; flex-direction: column; gap: 20px;">
+      <section class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 10px;">
+        <span class="lab">Project</span>
+        <h2 class="h2" style="font-size: 20px;">{{projectName}}</h2>
+        <span class="muted" style="font-size: 13px;">{{projectLine}}</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{factChips}}" as="c" hint-placeholder-count="4"><span class="chip">{{c.v}}</span></sc-for></div>
+        <button class="btn sm" type="button" onClick="{{goPack}}" style="align-self: flex-start;">Edit facts</button>
+      </section>
+      <section class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 10px;">
+        <h2 class="h2">Assets</h2>
+        <sc-for list="{{assets}}" as="a" hint-placeholder-count="6">
+          <div style="display: flex; gap: 10px; align-items: center; font-size: 13px;">
+            <span style="width: 44px; height: 34px; border-radius: 6px; background: {{a.bg}}; flex: 0 0 44px;"></span>
+            <span style="flex: 1; min-width: 0;"><span style="display: block;">{{a.id}}</span><span class="muted">{{a.desc}}</span></span>
+            <span class="chip {{a.cls}}">{{a.kind}}</span>
+          </div>
+        </sc-for>
+        <span class="muted">Illustrative images are labelled on the ad and never stand in for the real building.</span>
+      </section>
+    </aside>
+
+    <section style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 16px;">
+      <div style="display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap;">
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+          <h1 style="margin: 0; font-size: 28px; font-weight: 400;">Batch 1 · {{variantCount}} variants</h1>
+          <span class="muted" style="font-size: 13px;">First batch for this project, so Loai or the marketing lead approves</span>
+        </div>
+        <div style="margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn pri" type="button" onClick="{{sendAll}}" disabled="{{noneSendable}}">{{sendLabel}}</button>
+        </div>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+        <div class="seg"><sc-for list="{{fFormats}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
+        <div class="seg"><sc-for list="{{fStatuses}}" as="o" hint-placeholder-count="5"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
+      </div>
+      <sc-if value="{{noVariants}}" hint-placeholder-val="{{false}}">
+        <div class="card" style="padding: 24px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;"><span style="font-size: 14px;">No briefs yet.</span><button class="btn" type="button" onClick="{{openImport}}">Import briefs</button><button class="btn" type="button" onClick="{{loadSample}}">Load sample briefs</button></div>
+      </sc-if>
+      <sc-for list="{{angles}}" as="g" hint-placeholder-count="3">
+        <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span style="font-size: 15px;">{{g.angle}}</span>
+            <span class="chip navy">{{g.persona}}</span>
+            <span class="chip navy">{{g.framework}}</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px;">
+            <sc-for list="{{g.vs}}" as="v" hint-placeholder-count="3">
+              <button class="vc" type="button" onClick="{{v.open}}">
+                <span class="ad" style="width: 84px; height: 150px; display: block;"><span class="t">{{v.hookR}}</span><span class="w">provident.</span></span>
+                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px;">
+                  <span style="display: flex; align-items: center; gap: 8px;"><span class="lab">{{v.id}}</span><span style="margin-left: auto;" class="score">{{v.score}}</span></span>
+                  <span style="font-size: 13px; line-height: 1.35;">{{v.hookR}}</span>
+                  <span style="display: flex; flex-wrap: wrap; gap: 4px;"><span class="chip">{{v.hookType}}</span><span class="chip">{{v.format}}</span></span>
+                  <span style="margin-top: auto; display: flex; gap: 4px; flex-wrap: wrap;"><span class="chip {{v.scls}}">{{v.statusLabel}}</span><sc-if value="{{v.hasBlock}}" hint-placeholder-val="{{false}}"><span class="chip err">{{v.blockLabel}}</span></sc-if></span>
+                </span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </section>
+  </main>
+  </sc-if>
+
+  <!-- ============================== EDITOR ============================== -->
+  <sc-if value="{{isEditor}}" hint-placeholder-val="{{false}}">
+  <sc-if value="{{noSel}}" hint-placeholder-val="{{false}}">
+    <div style="padding: 40px; text-align: center;"><span style="font-size: 14px;">Pick a variant in Batch to edit it.</span> <button class="btn" type="button" onClick="{{goBatch}}">Open batch</button></div>
+  </sc-if>
+  <sc-if value="{{hasSel}}" hint-placeholder-val="{{true}}">
+  <div style="display: flex; flex-wrap: wrap; flex: 1; align-items: stretch;">
+    <aside style="flex: 1 1 300px; max-width: 340px; min-width: 0; background: #fff; border-right: 1px solid rgba(91,97,110,.14);">
+      <section class="sec">
+        <div style="display: flex; align-items: center; gap: 8px;"><h2 class="h3">{{v.id}} · brief</h2><span class="chip {{v.scoreCls}}" style="margin-left: auto;">Critic {{v.score}}</span></div>
+        <dl class="kv">
+          <dt>Buyer</dt><dd>{{v.persona}}</dd>
+          <dt>Framework</dt><dd>{{v.framework}}</dd>
+          <dt>Angle</dt><dd>{{v.angle}}</dd>
+          <dt>Hook type</dt><dd>{{v.hookType}}</dd>
+          <dt>Format</dt><dd>{{v.format}}</dd>
+          <dt>Status</dt><dd>{{v.statusLabel}}</dd>
+        </dl>
+      </section>
+      <section class="sec">
+        <h2 class="h3">Ad copy</h2>
+        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Hook (first frame)</span><textarea class="in" rows="2" value="{{v.hook}}" onChange="{{ed.hook}}"></textarea></label>
+        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Primary text</span><textarea class="in" rows="5" value="{{v.primary}}" onChange="{{ed.primary}}"></textarea></label>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;"><span class="chip {{v.foldCls}}">{{v.foldLabel}}</span></div>
+        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Headline</span><input class="in" value="{{v.headline}}" onChange="{{ed.headline}}"></label>
+        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Button</span>
+          <select class="in" value="{{v.cta}}" onChange="{{ed.cta}}"><sc-for list="{{ctaOpts}}" as="o" hint-placeholder-count="5"><option value="{{o}}">{{o}}</option></sc-for></select>
+        </label>
+        <sc-if value="{{arOn}}" hint-placeholder-val="{{false}}">
+          <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Arabic primary text (written, not translated)</span><textarea class="in" rows="4" dir="rtl" lang="ar" value="{{v.primaryAr}}" onChange="{{ed.primaryAr}}"></textarea></label>
+        </sc-if>
+        <span class="lab">Fact chips · click to add to the primary text</span>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;"><sc-for list="{{tokens}}" as="k" hint-placeholder-count="5"><button type="button" class="chip tok" onClick="{{k.add}}" title="{{k.v}}">{{k.tok}}</button></sc-for></div>
+        <span class="muted">Write {price_from} style tokens anywhere in the copy; they show as the fact's value and follow it when the fact changes.</span>
+      </section>
+      <section class="sec" style="border-bottom: 0;">
+        <h2 class="h3">Checks</h2>
+        <sc-for list="{{v.checks}}" as="c" hint-placeholder-count="5">
+          <div class="check"><span class="dot {{c.cls}}"></span><span>{{c.text}}</span></div>
+        </sc-for>
+        <button class="btn pri" type="button" onClick="{{ed.toReview}}" disabled="{{v.hasBlock}}" style="align-self: flex-start;">Send to review</button>
+      </section>
+    </aside>
+
+    <section style="flex: 999 1 480px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 20px;">
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+        <div class="seg"><sc-for list="{{sizes}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
+        <sc-if value="{{v.isVideo}}" hint-placeholder-val="{{true}}"><div class="seg"><sc-for list="{{cuts}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div></sc-if>
+      </div>
+      <div class="frame" style="width: {{frame.w}}; height: {{frame.h}};">
+        <div style="position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: 11px; font-weight: 300; color: #C9C4BA; padding: 0 24px;">{{cur.clip}}</div>
+        <div style="position: absolute; left: 0; right: 0; top: 0; height: 40%; background: rgba(0,0,0,.42);"></div>
+        <div style="position: absolute; left: {{frame.side}}; right: {{frame.side}}; top: {{frame.top}}; bottom: {{frame.bot}}; border: 1px dashed rgba(250,248,244,.4);"></div>
+        <div style="position: absolute; left: {{frame.side}}; right: {{frame.side}}; top: {{frame.textTop}}; font-size: {{frame.fs}}; line-height: 1.12; font-weight: 400; white-space: pre-line;">{{cur.overlay}}</div>
+        <sc-if value="{{cur.isLast}}" hint-placeholder-val="{{false}}"><div style="position: absolute; left: {{frame.side}}; right: {{frame.side}}; bottom: {{frame.discBot}}; font-size: 9px; font-weight: 300; color: #ECE7DF;">{{endCard}}</div></sc-if>
+        <div style="position: absolute; left: {{frame.side}}; bottom: {{frame.wmBot}}; font-size: 15px; font-weight: 400;">provident.</div>
+      </div>
+      <sc-if value="{{v.isVideo}}" hint-placeholder-val="{{true}}">
+      <div style="display: flex; align-items: center; gap: 10px; width: 320px; max-width: 100%;">
+        <button class="btn sm" type="button" onClick="{{togglePlay}}" aria-label="Play or pause">{{playLabel}}</button>
+        <div class="bar" style="flex: 1;"><i style="width: {{progress}};"></i></div>
+        <span class="muted">{{clock}}</span>
+      </div>
+      </sc-if>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;"><sc-for list="{{v.frameChips}}" as="c" hint-placeholder-count="3"><span class="chip {{c.cls}}">{{c.text}}</span></sc-for></div>
+    </section>
+
+    <aside style="flex: 1 1 280px; max-width: 320px; min-width: 0; background: #fff; border-left: 1px solid rgba(91,97,110,.14);">
+      <section class="sec">
+        <span class="lab">Scene {{sc.n}} of {{sc.of}}</span>
+        <h2 class="h3" style="font-size: 16px; font-weight: 400;">{{sc.beat}} · {{sc.range}}</h2>
+      </section>
+      <section class="sec">
+        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Beat name</span><input class="in" value="{{sc.beat}}" onChange="{{sc.onBeat}}"></label>
+        <sc-if value="{{sc.isFirst}}" hint-placeholder-val="{{false}}"><span class="muted">Scene 1 shows the hook. Edit it on the left.</span></sc-if>
+        <sc-if value="{{sc.notFirst}}" hint-placeholder-val="{{true}}"><label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">On screen</span><textarea class="in" rows="2" value="{{sc.overlay}}" onChange="{{sc.onOverlay}}"></textarea></label></sc-if>
+        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Clip · source and camera move</span><input class="in" value="{{sc.clip}}" onChange="{{sc.onClip}}"></label>
+        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Voiceover</span><textarea class="in" rows="3" value="{{sc.vo}}" onChange="{{sc.onVo}}"></textarea></label>
+        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Length (seconds)</span><input class="in" type="number" min="1" max="30" step="0.5" value="{{sc.dur}}" onChange="{{sc.onDur}}"></label>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn sm" type="button" onClick="{{sc.addAfter}}">Add scene after</button>
+          <button class="btn sm" type="button" onClick="{{sc.remove}}" disabled="{{sc.only}}">Remove scene</button>
+        </div>
+        <span class="muted">The engine renders clips from real assets. This lab only plans them; no video is generated here.</span>
+      </section>
+    </aside>
+  </div>
+
+  <sc-if value="{{v.isVideo}}" hint-placeholder-val="{{true}}">
+  <section style="background: #fff; border-top: 1px solid rgba(91,97,110,.14); padding: 14px 20px 18px; display: flex; flex-direction: column; gap: 8px;">
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <h2 class="h3">Storyboard · {{totalLabel}}</h2>
+      <span class="muted">A cut every 2–3s in the first 6s · one CTA · music at −18 dB under voice</span>
+    </div>
+    <div class="trk"><span class="lab" style="align-self: center;">Beat</span><div class="tl" style="grid-template-columns: {{cols}};"><sc-for list="{{scenes}}" as="s" hint-placeholder-count="4"><span style="font-size: 12px; color: #3D434E;">{{s.beat}} · {{s.range}}</span></sc-for></div></div>
+    <div class="trk"><span class="lab" style="align-self: center;">On screen</span><div class="tl" style="grid-template-columns: {{cols}};"><sc-for list="{{scenes}}" as="s" hint-placeholder-count="4"><button type="button" class="blk {{s.sel}}" onClick="{{s.pick}}">{{s.overlay}}</button></sc-for></div></div>
+    <div class="trk"><span class="lab" style="align-self: center;">Clip</span><div class="tl" style="grid-template-columns: {{cols}};"><sc-for list="{{scenes}}" as="s" hint-placeholder-count="4"><button type="button" class="blk clip {{s.sel}}" onClick="{{s.pick}}">{{s.clip}}</button></sc-for></div></div>
+    <div class="trk"><span class="lab" style="align-self: center;">Voice</span><div class="tl" style="grid-template-columns: {{cols}};"><sc-for list="{{scenes}}" as="s" hint-placeholder-count="4"><button type="button" class="blk {{s.sel}}" onClick="{{s.pick}}">{{s.vo}}</button></sc-for></div></div>
+  </section>
+  </sc-if>
+  </sc-if>
+  </sc-if>
+
+  <!-- ============================== REVIEW ============================== -->
+  <sc-if value="{{isReview}}" hint-placeholder-val="{{false}}">
+  <main style="width: 100%; max-width: 1400px; margin: 0 auto; padding: 24px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+    <aside class="card" style="flex: 1 1 260px; max-width: 300px; min-width: 0; padding: 12px; display: flex; flex-direction: column; gap: 4px;">
+      <div style="display: flex; align-items: center; padding: 4px 6px 8px;"><h2 class="h3">Review queue</h2><span class="lab" style="margin-left: auto;">{{queueCount}}</span></div>
+      <sc-if value="{{queueEmpty}}" hint-placeholder-val="{{false}}"><p class="muted" style="margin: 6px;">Nothing in review. Send variants from Batch or the editor.</p></sc-if>
+      <sc-for list="{{queue}}" as="q" hint-placeholder-count="6">
+        <button class="q {{q.on}}" type="button" onClick="{{q.pick}}">
+          <span style="width: 34px; height: 60px; border-radius: 4px; background: #323A44; flex: 0 0 34px;"></span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 13px; line-height: 1.3;">{{q.hookR}}</span><span class="muted">{{q.id}} · {{q.format}}</span></span>
+          <span class="chip {{q.scls}}">{{q.statusLabel}}</span>
+        </button>
+      </sc-for>
+    </aside>
+
+    <sc-if value="{{rvHas}}" hint-placeholder-val="{{true}}">
+    <section style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 12px;">
+      <div style="width: 320px; height: 640px; border-radius: 36px; background: #0A0B0D; padding: 10px; box-sizing: border-box;">
+        <div style="width: 100%; height: 100%; border-radius: 28px; background: #323A44; position: relative; overflow: hidden; color: #FAF8F4;">
+          <div style="position: absolute; left: 0; right: 0; top: 0; height: 36%; background: rgba(0,0,0,.42);"></div>
+          <div style="position: absolute; left: 24px; right: 24px; top: 80px; font-size: 25px; line-height: 1.12; font-weight: 400; white-space: pre-line;">{{cur.overlay}}</div>
+          <div style="position: absolute; left: 24px; right: 24px; top: 52%; text-align: center; font-size: 11px; font-weight: 300; color: #C9C4BA;">{{cur.clip}}</div>
+          <div style="position: absolute; left: 14px; right: 56px; bottom: 56px; font-size: 12px; font-weight: 300; line-height: 1.35;"><span style="font-weight: 500;">providentestate</span> · Sponsored<br>{{rv.primaryShort}}</div>
+          <div style="position: absolute; left: 14px; right: 14px; bottom: 14px; height: 32px; border-radius: 8px; background: rgba(250,248,244,.18); font-size: 13px; display: flex; align-items: center; justify-content: center;">{{rv.cta}}</div>
+        </div>
+      </div>
+      <sc-if value="{{rv.isVideo}}" hint-placeholder-val="{{true}}">
+      <div style="width: 320px; display: flex; align-items: center; gap: 10px;">
+        <button class="btn sm" type="button" onClick="{{togglePlay}}">{{playLabel}}</button>
+        <div class="bar" style="flex: 1;"><i style="width: {{progress}};"></i></div>
+        <span class="muted">{{clock}}</span>
+      </div>
+      </sc-if>
+    </section>
+
+    <aside style="flex: 1 1 340px; max-width: 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px;">
+      <section class="card" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 8px;"><h2 class="h3">{{rv.id}} · critic score</h2><span style="margin-left: auto; font-size: 24px; font-weight: 400;">{{rv.score}}</span></div>
+        <sc-for list="{{rv.parts}}" as="s" hint-placeholder-count="4">
+          <div style="display: grid; grid-template-columns: 150px minmax(0, 1fr) 30px; gap: 10px; align-items: center; font-size: 13px;">
+            <span style="font-weight: 300;">{{s.name}}</span><div class="bar"><i style="width: {{s.w}};"></i></div><span style="text-align: right;">{{s.v}}</span>
+          </div>
+        </sc-for>
+      </section>
+      <section class="card" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 2px;">
+        <h2 class="h3" style="margin-bottom: 6px;">Every number, traced</h2>
+        <sc-if value="{{rv.noClaims}}" hint-placeholder-val="{{false}}"><span class="muted">This copy states no numbers.</span></sc-if>
+        <sc-for list="{{rv.claims}}" as="c" hint-placeholder-count="3"><div class="fr"><span>{{c.text}}</span><span class="lab" style="color: {{c.color}};">{{c.from}}</span></div></sc-for>
+      </section>
+      <section class="card" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 8px;">
+        <h2 class="h3">Checks</h2>
+        <sc-for list="{{rv.checks}}" as="c" hint-placeholder-count="5"><div class="check"><span class="dot {{c.cls}}"></span><span>{{c.text}}</span></div></sc-for>
+      </section>
+      <section class="card" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;">
+        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Approving as</span>
+          <select class="in" value="{{approver}}" onChange="{{pickApprover}}"><sc-for list="{{approvers}}" as="o" hint-placeholder-count="4"><option value="{{o}}">{{o}}</option></sc-for></select>
+        </label>
+        <span class="muted">{{approveWhy}}</span>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn pri" type="button" onClick="{{approve}}" disabled="{{cantApprove}}">Approve</button>
+          <button class="btn" type="button" onClick="{{editCopy}}">Edit copy</button>
+          <button class="btn" type="button" onClick="{{regen}}" disabled="{{noNote}}">Regenerate</button>
+        </div>
+        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Note for a regenerate</span><textarea class="in" rows="2" value="{{note}}" onChange="{{onNote}}" placeholder="What should change"></textarea></label>
+        <sc-if value="{{rv.hasDecision}}" hint-placeholder-val="{{false}}"><span class="chip {{rv.scls}}" style="align-self: flex-start;">{{rv.decision}}</span></sc-if>
+      </section>
+    </aside>
+    </sc-if>
+  </main>
+  </sc-if>
+
+  <!-- ============================== IMPORT ============================== -->
+  <sc-if value="{{showImport}}" hint-placeholder-val="{{false}}">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Import facts and briefs">
+    <div class="card" style="width: min(720px, 100%); padding: 20px; display: flex; flex-direction: column; gap: 12px; max-height: 90vh; overflow: auto;">
+      <h2 class="h2">Import facts and briefs</h2>
+      <p class="muted" style="margin: 0; font-size: 13px;">Paste the JSON Claude produced from a developer pack: an object with <code>project.facts</code> and <code>briefs</code> (the spec's ad brief shape), or just an array of briefs. Importing replaces this batch.</p>
+      <textarea class="in" rows="14" style="font-size: 12px;" value="{{importText}}" onChange="{{onImportText}}" placeholder="{&quot;project&quot;: {&quot;name&quot;: &quot;…&quot;, &quot;facts&quot;: [{&quot;k&quot;: &quot;price_from&quot;, &quot;label&quot;: &quot;Price from&quot;, &quot;v&quot;: &quot;AED 1,300,000&quot;, &quot;src&quot;: &quot;Price list p.2&quot;, &quot;conf&quot;: 0.97}]}, &quot;briefs&quot;: [{&quot;variant_id&quot;: &quot;V01&quot;, &quot;persona&quot;: &quot;…&quot;, &quot;framework&quot;: &quot;PAS&quot;, &quot;angle&quot;: &quot;…&quot;, &quot;hook_type&quot;: &quot;…&quot;, &quot;hook_text&quot;: &quot;…&quot;, &quot;format&quot;: &quot;Video 15s&quot;, &quot;script&quot;: [{&quot;t&quot;: &quot;0-3s&quot;, &quot;beat&quot;: &quot;Problem&quot;, &quot;vo&quot;: &quot;…&quot;, &quot;visual&quot;: &quot;…&quot;, &quot;overlay&quot;: &quot;…&quot;}], &quot;primary_text&quot;: &quot;…&quot;, &quot;headline&quot;: &quot;…&quot;, &quot;cta&quot;: &quot;Send message&quot;, &quot;scores&quot;: {&quot;stop&quot;: 8, &quot;spec&quot;: 7, &quot;intent&quot;: 8, &quot;comp&quot;: 9}}]}"></textarea>
+      <sc-if value="{{hasImportErr}}" hint-placeholder-val="{{false}}"><span class="chip err" style="align-self: flex-start; white-space: normal;">{{importErr}}</span></sc-if>
+      <div style="display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;">
+        <button class="btn" type="button" onClick="{{closeImport}}">Cancel</button>
+        <button class="btn pri" type="button" onClick="{{doImport}}">Import</button>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{hasToast}}" hint-placeholder-val="{{false}}"><div class="toast" role="status">{{toast}}</div></sc-if>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+const KEY = 'provident-adlab-v1';
+const BANNED = ['guaranteed return', 'guaranteed roi', 'risk-free', 'risk free', 'best investment', 'last chance', 'once in a lifetime'];
+const BEATS = { PAS: ['Problem', 'Agitate', 'Solve', 'CTA'], AIDA: ['Attention', 'Interest', 'Desire', 'Action'], BAB: ['Before', 'After', 'Bridge', 'CTA'], FAB: ['Feature', 'Advantage', 'Benefit', 'CTA'], '4Ps': ['Promise', 'Picture', 'Proof', 'Push'] };
+const CTAS = ['Send message', 'Sign up', 'Get quote', 'Contact us', 'Book now', 'Learn more'];
+const PERSONAS = ['GCC investor', 'End-user family', 'European relocator', 'Indian / Pakistani investor', 'Russian / CIS buyer'];
+const STATUS = { draft: ['Draft', ''], review: ['In review', 'navy'], approved: ['Approved', 'ok'], regen: ['Regenerate', 'warn'] };
+const APPROVERS = ['Loai', 'Marketing lead', 'Mahjoob', 'Sartak'];
+
+function clone(x) { return JSON.parse(JSON.stringify(x)); }
+
+function sceneSet(fw, hook, mid, clips, vos) {
+  const beats = BEATS[fw] || BEATS.AIDA, durs = [3, 4, 5, 3];
+  return beats.map((b, i) => ({ beat: b, dur: durs[i], overlay: i === 0 ? '' : mid[i - 1], clip: clips[i] || 'Brand ground', vo: vos[i] || '' }));
+}
+
+function seed() {
+  const facts = [
+    { k: 'developer', label: 'Developer', v: 'Sobha', src: 'Brochure p.1', conf: 0.99 },
+    { k: 'project', label: 'Project', v: 'Hartland II Waves', src: 'Brochure p.1', conf: 0.99 },
+    { k: 'area', label: 'Area', v: 'MBR City', src: 'Brochure p.3', conf: 0.96 },
+    { k: 'units', label: 'Unit types', v: '1BR, 2BR, 3BR', src: 'Floor plans', conf: 0.98 },
+    { k: 'price_from', label: 'Price from', v: 'AED 1,300,000', src: 'Price list p.2', conf: 0.97 },
+    { k: 'price_psf', label: 'Price per sq ft', v: 'AED 2,100', src: 'Price list p.2', conf: 0.93 },
+    { k: 'payment_plan', label: 'Payment plan', v: '60/40', src: 'Payment plan.png', conf: 0.95 },
+    { k: 'booking', label: 'On booking', v: '20%', src: 'Payment plan.png', conf: 0.95 },
+    { k: 'handover', label: 'Handover', v: 'Q4 2027', src: 'Brochure p.18', conf: 0.71 },
+    { k: 'usps', label: 'USPs', v: 'Lagoon access · no service charge for 3 years', src: 'Brochure p.4', conf: 0.92 },
+    { k: 'rera', label: 'RERA permit', v: '', src: 'Not in the pack', conf: 0, required: true },
+    { k: 'commission', label: 'Commission', v: '5%', src: 'Payment plan.png', conf: 0.95, internal: true }
+  ];
+  const P = (hook) => hook + ' {project} starts from {price_from} with {booking} on booking and {payment_plan} to handover. Message us for the price list.';
+  const mk = (id, angle, persona, fw, hookType, hook, format, sc, scenes) => ({
+    id, angle, persona, framework: fw, hookType, hook, format, status: 'draft', note: '', decision: '',
+    primary: P(hook), primaryAr: '', headline: 'From {price_from} · {payment_plan} plan', cta: 'Send message', target: 15,
+    scores: { stop: sc[0], spec: sc[1], intent: sc[2], comp: sc[3] }, scenes
+  });
+  const V = (fw, mid, clips, vos) => sceneSet(fw, '', mid, clips, vos);
+  const S = (clip) => [{ beat: 'Static', dur: 0, overlay: '', clip, vo: '' }];
+  const variants = [
+    mk('V07', 'Rental yield certainty vs volatile markets', 'GCC investor', 'PAS', 'Contrarian', 'Most Dubai investors are buying the wrong floor.', 'Video 15s', [9, 8, 8.5, 8.5],
+      V('PAS', ['Same tower. Different floor. Different return.', 'From {price_from} · {payment_plan}', 'Ask for the floor-by-floor sheet'], ['asset_12 · slow push-in, dusk', 'asset_07 orbit · asset_04 dolly', 'asset_02 · pan', 'Brand ground · end card'], ['Everyone chases the view.', 'The return is decided by the floor plan.', '{project}, {booking} on booking.', 'Message us.'])),
+    mk('V08', 'Rental yield certainty vs volatile markets', 'GCC investor', 'PAS', 'Specific number', '{price_psf} per sq ft. The lagoon is at your door.', 'Video 15s', [8, 9, 8, 8.5],
+      V('PAS', ['Lagoon access, not a lagoon view.', '{payment_plan} · {booking} on booking', 'Ask for the price list'], ['asset_02 · slow pan', 'asset_12 · push-in', 'asset_09 · aerial', 'Brand ground · end card'], ['', '', '', 'Message us.'])),
+    mk('V09', 'Rental yield certainty vs volatile markets', 'GCC investor', 'PAS', 'Direct benefit', '{booking} down. The rest on a {payment_plan} plan.', 'Static 4:5', [7, 8, 7.5, 9], S('asset_07 · tower against skyline')),
+    mk('V01', 'From renting to a lagoon home', 'End-user family', 'BAB', 'Question that qualifies', 'Earning over AED 40k a month and still renting?', 'Video 15s', [9, 8, 8.5, 8],
+      V('BAB', ['A 3-bed on the lagoon, kids in the water.', '{booking} on booking · {payment_plan}', 'Ask for the payment schedule'], ['Interior, rented flat · illustrative', 'asset_02 · lagoon beach', 'asset_04 · living room dolly', 'Brand ground · end card'], ['', '', '', 'Message us.'])),
+    mk('V02', 'From renting to a lagoon home', 'End-user family', 'BAB', 'Direct benefit', 'Own a Sobha 2-bed with {booking} down.', 'Video 15s', [8, 8, 8, 8.5],
+      V('BAB', ['Rent goes up every year.', 'Your own front door on the lagoon.', 'Ask for the 2-bed floor plan'], ['kv_01 · illustrative', 'asset_12 · push-in', 'asset_04 · dolly', 'Brand ground · end card'], ['', '', '', ''])),
+    mk('V03', 'From renting to a lagoon home', 'End-user family', 'BAB', 'Story opener', 'Your kids will learn to swim in a lagoon.', 'Video 6s', [7.5, 6, 7.5, 9],
+      [{ beat: 'Hook', dur: 3, overlay: '', clip: 'asset_02 · pan', vo: '' }, { beat: 'CTA', dur: 3, overlay: 'From {price_from}', clip: 'Brand ground · end card', vo: '' }]),
+    mk('V04', 'Lagoon living for the price of a Marina studio', 'European relocator', 'AIDA', 'Comparison', 'This lagoon view costs less than a Marina studio.', 'Video 15s', [9.5, 8, 8.5, 6],
+      V('AIDA', ['[NEED: Marina studio price] vs {price_from}', 'Morning swims, not morning traffic.', 'Ask for the price list'], ['asset_12 · push-in', 'asset_09 · aerial', 'kv_01 · illustrative', 'Brand ground · end card'], ['', '', '', ''])),
+    mk('V05', 'Lagoon living for the price of a Marina studio', 'European relocator', 'AIDA', 'Comparison', 'Same price as a Marina 1-bed. Twice the space.', 'Video 15s', [8.5, 8, 8, 6],
+      V('AIDA', ['[NEED: Marina 1-bed price and size]', 'Lagoon access from the lobby.', 'Ask for the floor plans'], ['asset_09 · aerial', 'asset_04 · dolly', 'asset_02 · pan', 'Brand ground · end card'], ['', '', '', ''])),
+    mk('V06', 'Lagoon living for the price of a Marina studio', 'European relocator', 'AIDA', 'Pattern interrupt', 'Look at this corridor. There isn’t one.', 'Video 15s', [8, 7, 7.5, 9],
+      V('AIDA', ['Every square foot is living space.', 'From {price_from}', 'Ask for the floor plans'], ['Floor plan, 2BR · zoom', 'asset_04 · dolly', 'asset_12 · push-in', 'Brand ground · end card'], ['', '', '', ''])),
+    mk('V10', 'No service charge for 3 years', 'GCC investor', 'FAB', 'Curiosity gap', 'One tower here has no service charge for 3 years.', 'Offer card 15s', [8.5, 8, 8, 9],
+      V('FAB', ['No service charge for 3 years', 'More of the rent stays yours.', 'Ask which tower'], ['Brand ground · animated offer', 'Brand ground · animated offer', 'asset_07 · orbit', 'Brand ground · end card'], ['', '', '', ''])),
+    mk('V11', 'No service charge for 3 years', 'GCC investor', 'FAB', 'Specific number', '{payment_plan}. {booking} on booking. No service charge for 3 years.', 'Static 9:16', [7.5, 9, 7.5, 9], S('asset_07 · tower against skyline')),
+    mk('V12', 'No service charge for 3 years', 'GCC investor', 'FAB', 'Direct benefit', 'Three years of zero service charge, in writing.', 'Static 1:1', [7, 7, 7, 9], S('asset_12 · lagoon view'))
+  ];
+  return {
+    v: 1, name: 'Hartland II Waves', facts,
+    files: [{ name: 'Hartland II Waves brochure.pdf', meta: '24 pages' }, { name: 'Price list.pdf', meta: '186 units' }, { name: 'Payment plan.png', meta: 'WhatsApp image' }, { name: 'Renders', meta: '12 images' }],
+    assets: [
+      { id: 'asset_12', desc: 'Lagoon view, 3BR balcony, dusk', real: true }, { id: 'asset_04', desc: 'Living room to balcony', real: true },
+      { id: 'asset_07', desc: 'Tower against skyline', real: true }, { id: 'asset_09', desc: 'Masterplan, aerial', real: true },
+      { id: 'asset_02', desc: 'Lagoon beach, day', real: true }, { id: 'kv_01', desc: 'Family at the pool', real: false }
+    ],
+    campaign: { goal: 'Messages', personas: ['GCC investor', 'End-user family', 'European relocator'], placements: ['9:16', '4:5', '1:1'], langs: ['English'] },
+    variants
+  };
+}
+
+// numbers as they appear in copy -> a comparable key (1.3M -> 1300000, 1,300,000 -> 1300000)
+function numKeys(s) {
+  const out = [];
+  String(s || '').replace(/\d[\d,]*(?:\.\d+)?(?:\s?[mMkK]\b)?(?:\/\d+)?%?/g, (m) => {
+    let k = m.replace(/[\s,]/g, '');
+    const mm = k.match(/^([\d.]+)([mMkK])$/);
+    if (mm) k = String(Math.round(parseFloat(mm[1]) * (/m/i.test(mm[2]) ? 1e6 : 1e3)));
+    out.push({ raw: m.trim(), k });
+    return m;
+  });
+  return out;
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!d || d.v !== 1) d = seed();
+    let ui = { screen: 'pack', sel: null, scene: 0, size: '9:16' };
+    try { ui = Object.assign(ui, JSON.parse(sessionStorage.getItem(KEY + '-ui') || '{}')); } catch (e) {}
+    this.state = { d, ui, playing: false, t: 0, fFormat: 'all', fStatus: 'all', showImport: false, importText: '', importErr: '', note: '', approver: 'Loai', toast: '' };
+  }
+  componentWillUnmount() { clearInterval(this._tick); clearTimeout(this._toastT); }
+
+  save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
+  upd(fn) { const d = clone(this.state.d); fn(d); this.save(d); this.setState({ d }); }
+  ui(patch) {
+    const ui = Object.assign({}, this.state.ui, patch);
+    try { sessionStorage.setItem(KEY + '-ui', JSON.stringify(ui)); } catch (e) {}
+    this.stop();
+    this.setState({ ui, t: 0 });
+  }
+  say(msg) { clearTimeout(this._toastT); this.setState({ toast: msg }); this._toastT = setTimeout(() => this.setState({ toast: '' }), 2600); }
+  stop() { clearInterval(this._tick); this._tick = null; if (this.state.playing) this.setState({ playing: false }); }
+  play(total) {
+    if (this.state.playing) { this.stop(); return; }
+    this.setState({ playing: true, t: this.state.t >= total ? 0 : this.state.t });
+    this._tick = setInterval(() => {
+      const t = Math.round((this.state.t + 0.1) * 10) / 10;
+      if (t >= total) { this.stop(); this.setState({ t: total }); } else this.setState({ t });
+    }, 100);
+  }
+
+  // ---- facts -------------------------------------------------------------
+  factMap(d) { const m = {}; d.facts.forEach((f) => { m[f.k] = f; }); m.project = m.project || { v: d.name }; return m; }
+  resolve(d, s) {
+    const m = this.factMap(d);
+    return String(s || '').replace(/\{([a-z0-9_]+)\}/gi, (all, k) => (m[k] && m[k].v ? m[k].v : '[NEED: ' + k + ']'));
+  }
+  factIssue(f) {
+    if (f.internal) return null;
+    if (f.required && !String(f.v || '').trim()) return { cls: 'err', state: 'Missing', text: f.label + ' is missing. It must be on every end card.' };
+    if (f.conf < 0.8 && !f.confirmed) return { cls: 'warn', state: Math.round(f.conf * 100) + '% · confirm', text: f.label + ' was read at ' + Math.round(f.conf * 100) + '% confidence. Confirm it or correct it.' };
+    return null;
+  }
+
+  // ---- checks for one variant ------------------------------------------------
+  analyse(d, v) {
+    const R = (s) => this.resolve(d, s);
+    const isVideo = !/^static/i.test(v.format);
+    const hook = R(v.hook);
+    const texts = [hook, R(v.primary), R(v.headline)].concat(v.scenes.slice(1).map((s) => R(s.overlay)));
+    const all = texts.join('\n');
+    const errs = [], warns = [], oks = [];
+    // facts
+    d.facts.forEach((f) => { const i = this.factIssue(f); if (i && i.cls === 'err') errs.push(i.text); });
+    d.facts.forEach((f) => { const i = this.factIssue(f); if (i && i.cls === 'warn') warns.push(i.text); });
+    // placeholders
+    const needs = all.match(/\[NEED:[^\]]*\]/g) || [];
+    needs.forEach((n) => errs.push('Missing fact in the copy: ' + n));
+    // banned phrases
+    const low = all.toLowerCase();
+    const banned = BANNED.filter((b) => low.indexOf(b) >= 0);
+    if (banned.length) banned.forEach((b) => errs.push('Banned phrase: “' + b + '”')); else oks.push('No banned phrases');
+    // numbers
+    const idx = {}, internal = {};
+    d.facts.forEach((f) => numKeys(f.v).forEach((n) => { if (f.internal) internal[n.k] = f; else if (!idx[n.k]) idx[n.k] = f; }));
+    const claims = [], seen = {};
+    let unmatched = 0;
+    numKeys(all.replace(/\[NEED:[^\]]*\]/g, '')).forEach((n) => {
+      if (seen[n.k]) return; seen[n.k] = 1;
+      if (internal[n.k] && !idx[n.k]) { errs.push(internal[n.k].label + ' (' + n.raw + ') is internal and cannot appear in an ad'); claims.push({ text: n.raw, from: 'Internal only', color: '#9B1C12' }); return; }
+      if (idx[n.k]) claims.push({ text: n.raw, from: idx[n.k].label + ' · ' + idx[n.k].src, color: '#5B616E' });
+      else { unmatched++; errs.push('Number not in the project facts: ' + n.raw); claims.push({ text: n.raw, from: 'Not in the facts', color: '#9B1C12' }); }
+    });
+    if (!unmatched) oks.push('Every number matches a project fact');
+    // hook rules
+    const words = hook.trim().split(/\s+/).filter(Boolean).length;
+    const nm = (this.factMap(d).project || {}).v || '';
+    const first3 = hook.split(/\s+/).slice(0, 3).join(' ').toLowerCase();
+    const nameEarly = nm && nm.split(/\s+/)[0] && first3.indexOf(nm.split(/\s+/)[0].toLowerCase()) >= 0;
+    if (words >= 8) warns.push('Hook is ' + words + ' words. The spec asks for under 8.'); else oks.push('Hook is ' + words + ' words');
+    if (nameEarly) warns.push('Lead with the buyer’s gain. The project name should come after the hook.');
+    const lines = Math.max(1, Math.ceil(hook.length / 18));
+    const cover = Math.round((lines * 108 * 880) / (1080 * 1920) * 100);
+    if (cover > 20) warns.push('First frame text covers about ' + cover + '%. Keep it under 20%.');
+    // primary text fold
+    const prim = R(v.primary);
+    const hookInFold = prim.slice(0, 125).indexOf(hook.slice(0, Math.min(24, hook.length))) >= 0;
+    if (!hookInFold) warns.push('The hook should sit in the first 125 characters of the primary text.');
+    // arabic
+    if (d.campaign.langs.indexOf('Arabic') >= 0 && !String(v.primaryAr || '').trim()) warns.push('Arabic copy not written yet.');
+    // video
+    const total = v.scenes.reduce((a, s) => a + (+s.dur || 0), 0);
+    if (isVideo) {
+      oks.push('“Visuals are artistic renders” added to the end card');
+      if (Math.abs(total - (v.target || 15)) > 0.01) warns.push('Scenes add up to ' + total + 's; this cut is ' + (v.target || 15) + 's.');
+    }
+    const rera = this.factMap(d).rera;
+    if (rera && rera.v) oks.push('RERA permit on the end card');
+    const sc = v.scores || {};
+    const comp = errs.length ? Math.min(+sc.comp || 0, 4) : (+sc.comp || 0);
+    const score = Math.round(((+sc.stop || 0) * 0.4 + (+sc.spec || 0) * 0.2 + (+sc.intent || 0) * 0.25 + comp * 0.15) * 10) / 10;
+    const checks = errs.map((t) => ({ cls: 'err', text: t })).concat(warns.map((t) => ({ cls: 'warn', text: t })), oks.map((t) => ({ cls: 'ok', text: t })));
+    return {
+      isVideo, hook, words, cover, total, errs, warns, claims, score, checks, comp,
+      foldLabel: hookInFold ? 'Hook is inside the first 125 characters (' + prim.length + ' total)' : 'Hook is past the 125 character fold',
+      foldCls: hookInFold ? 'ok' : 'warn',
+      frameChips: [
+        { text: 'Text covers ≈' + cover + '% · limit 20%', cls: cover > 20 ? 'warn' : 'ok' },
+        { text: words + ' words · under 8', cls: words >= 8 ? 'warn' : 'ok' },
+        { text: nameEarly ? 'Project name too early' : 'Project name after the hook', cls: nameEarly ? 'warn' : 'ok' }
+      ]
+    };
+  }
+
+  // ---- import / export ---------------------------------------------------------
+  fromBrief(b, i) {
+    const fw = b.framework || 'AIDA';
+    const script = Array.isArray(b.script) ? b.script : [];
+    const scenes = script.map((s, j) => {
+      const m = String(s.t || '').match(/([\d.]+)\s*-\s*([\d.]+)/);
+      return { beat: s.beat || (BEATS[fw] || [])[j] || ('Scene ' + (j + 1)), dur: m ? Math.max(0.5, parseFloat(m[2]) - parseFloat(m[1])) : 3, overlay: j === 0 ? '' : (s.overlay || ''), clip: s.visual || '', vo: s.vo || '' };
+    });
+    const format = b.format || (scenes.length ? 'Video 15s' : 'Static 4:5');
+    const sc = b.scores || {};
+    return {
+      id: b.variant_id || ('V' + String(i + 1).padStart(2, '0')), angle: b.angle || 'Untitled angle', persona: b.persona || '', framework: fw,
+      hookType: b.hook_type || '', hook: b.hook_text || (script[0] && script[0].overlay) || '', format,
+      status: 'draft', note: '', decision: '', primary: b.primary_text || '', primaryAr: b.primary_text_ar || '', headline: b.headline || '', cta: b.cta || 'Send message',
+      target: (format.match(/(\d+)s/) || [0, 15])[1] * 1,
+      scores: { stop: sc.stop != null ? sc.stop : 7, spec: sc.spec != null ? sc.spec : 7, intent: sc.intent != null ? sc.intent : 7, comp: sc.comp != null ? sc.comp : 7 },
+      scenes: scenes.length ? scenes : [{ beat: 'Static', dur: 0, overlay: '', clip: (b.visual || ''), vo: '' }]
+    };
+  }
+  doImport() {
+    let j;
+    try { j = JSON.parse(this.state.importText); } catch (e) { this.setState({ importErr: 'That is not valid JSON: ' + e.message }); return; }
+    const briefs = Array.isArray(j) ? j : (j.briefs || []);
+    const proj = Array.isArray(j) ? null : (j.project || null);
+    if (!briefs.length && !(proj && proj.facts)) { this.setState({ importErr: 'Found no briefs and no project facts.' }); return; }
+    this.upd((d) => {
+      if (proj) {
+        if (proj.name) d.name = proj.name;
+        if (Array.isArray(proj.facts) && proj.facts.length) d.facts = proj.facts.map((f) => ({ k: f.k, label: f.label || f.k, v: f.v == null ? '' : String(f.v), src: f.src || '', conf: f.conf == null ? 1 : +f.conf, required: !!f.required || f.k === 'rera', internal: !!f.internal }));
+        if (Array.isArray(proj.files)) d.files = proj.files;
+        if (Array.isArray(proj.assets)) d.assets = proj.assets;
+      }
+      if (briefs.length) d.variants = briefs.map((b, i) => this.fromBrief(b, i));
+    });
+    this.setState({ showImport: false, importText: '', importErr: '' });
+    this.say('Imported ' + briefs.length + ' briefs');
+  }
+  exportJson() {
+    const blob = new Blob([JSON.stringify(this.state.d, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = (this.state.d.name || 'batch').replace(/[^\w-]+/g, '_') + '_batch1.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // ---- render ----------------------------------------------------------------------
+  renderVals() {
+    const st = this.state, d = st.d, ui = st.ui;
+    const screen = ui.screen;
+    const go = (s) => () => this.ui({ screen: s });
+    const R = (s) => this.resolve(d, s);
+    const A = {}; d.variants.forEach((v) => { A[v.id] = this.analyse(d, v); });
+    const packIssues = d.facts.map((f) => this.factIssue(f)).filter(Boolean);
+    const packBlocked = false; // missing facts block approval per variant, not opening the batch
+    const selV = d.variants.find((v) => v.id === ui.sel) || null;
+    const selIdx = selV ? d.variants.indexOf(selV) : -1;
+    const editV = (fn) => this.upd((dd) => { const v = dd.variants[selIdx]; fn(v); if (v.status === 'approved' || v.status === 'review') { v.status = 'draft'; v.decision = ''; } });
+
+    // nav
+    const nav = [['pack', 'Pack'], ['batch', 'Batch'], ['editor', 'Editor'], ['review', 'Review']].map(([k, label]) => ({ label, cls: screen === k ? 'on' : '', go: go(k) }));
+    const toggle = (field, val) => () => this.upd((dd) => { const a = dd.campaign[field]; const i = a.indexOf(val); if (i >= 0) a.splice(i, 1); else a.push(val); });
+    const chipsOf = (field, list) => list.map((x) => { const on = d.campaign[field].indexOf(x.v || x) >= 0; return { label: x.l || x, on, cls: on ? 'on' : '', pick: toggle(field, x.v || x) }; });
+
+    // facts rows
+    const facts = d.facts.map((f, i) => {
+      const iss = this.factIssue(f);
+      return {
+        id: 'fact-' + f.k, label: f.label, v: f.v, src: f.src, ph: f.required ? '[NEED: ' + f.label + ']' : '',
+        cls: f.internal ? 'lock' : (iss ? iss.cls : 'ok'), state: f.internal ? 'Internal only' : (iss ? iss.state : (f.confirmed ? 'Confirmed' : Math.round((f.conf || 0) * 100) + '%')),
+        canConfirm: !!(iss && iss.cls === 'warn'),
+        confirm: () => this.upd((dd) => { dd.facts[i].confirmed = true; }),
+        onVal: (e) => { const val = e.target.value; this.upd((dd) => { dd.facts[i].v = val; dd.facts[i].confirmed = true; if (dd.facts[i].src === 'Not in the pack') dd.facts[i].src = 'Entered by hand'; }); }
+      };
+    });
+
+    // batch
+    const rows = d.variants.map((v) => {
+      const a = A[v.id], s = STATUS[v.status] || STATUS.draft;
+      return Object.assign({}, v, {
+        hookR: R(v.hook), score: a.score.toFixed(1), statusLabel: s[0], scls: s[1], hasBlock: a.errs.length > 0,
+        blockLabel: a.errs.length + (a.errs.length === 1 ? ' blocker' : ' blockers'),
+        open: () => this.ui({ screen: 'editor', sel: v.id, scene: 0 })
+      });
+    });
+    const fOK = (v) => (st.fFormat === 'all' || (st.fFormat === 'video') === A[v.id].isVideo) &&
+      (st.fStatus === 'all' || (st.fStatus === 'blocked' ? A[v.id].errs.length > 0 : v.status === st.fStatus));
+    const groups = [], gi = {};
+    rows.filter(fOK).forEach((v) => {
+      const key = v.angle + '|' + v.persona + '|' + v.framework;
+      if (!(key in gi)) { gi[key] = groups.length; groups.push({ angle: v.angle, persona: v.persona, framework: v.framework, vs: [] }); }
+      groups[gi[key]].vs.push(v);
+    });
+    const sendable = d.variants.filter((v) => (v.status === 'draft' || v.status === 'regen') && !A[v.id].errs.length);
+    const nVideo = d.variants.filter((v) => A[v.id].isVideo).length;
+    const seg = (cur, key, list) => list.map(([k, l]) => ({ label: l, cls: cur === k ? 'on' : '', pick: () => this.setState({ [key]: k }) }));
+    const cnt = (f) => d.variants.filter(f).length;
+
+    // editor / review shared playback
+    const pv = screen === 'review' ? (d.variants.find((v) => v.id === ui.sel && v.status !== 'draft') || d.variants.find((v) => v.status !== 'draft') || null) : selV;
+    const pa = pv ? A[pv.id] : null;
+    const scenes = pv ? pv.scenes : [];
+    const total = pa ? pa.total : 0;
+    let acc = 0;
+    const playIdx = (() => { if (!st.playing && !st.t) return null; let a2 = 0; for (let i = 0; i < scenes.length; i++) { a2 += +scenes[i].dur || 0; if (st.t < a2) return i; } return scenes.length - 1; })();
+    const curIdx = playIdx != null ? playIdx : Math.min(ui.scene || 0, Math.max(0, scenes.length - 1));
+    const curS = scenes[curIdx] || { overlay: '', clip: '' };
+    const cur = { overlay: curIdx === 0 ? R(pv ? pv.hook : '') : R(curS.overlay), clip: curS.clip || '', isLast: !!pv && pa.isVideo && curIdx === scenes.length - 1 };
+    const sceneRows = scenes.map((s, i) => {
+      const t0 = acc; acc += +s.dur || 0;
+      return { beat: s.beat, range: t0 + '–' + acc + 's', overlay: i === 0 ? R(pv.hook) : R(s.overlay), clip: s.clip, vo: R(s.vo), sel: i === curIdx ? 'sel' : '', pick: () => this.ui({ scene: i }) };
+    });
+    const cols = scenes.map((s) => Math.max(0.5, +s.dur || 1) + 'fr').join(' ') || '1fr';
+    const sizeDims = { '9:16': [300, 533], '4:5': [360, 450], '1:1': [380, 380] };
+    const dim = (pv && !pa.isVideo && /1:1/.test(pv.format)) ? sizeDims['1:1'] : sizeDims[ui.size] || sizeDims['9:16'];
+    const k = dim[0] / 1080;
+    const tall = dim[1] / dim[0] > 1.5;
+    const frame = {
+      w: dim[0] + 'px', h: dim[1] + 'px', side: Math.round((tall ? 100 : 80) * k) + 'px', top: Math.round((tall ? 260 : 80) * k) + 'px', bot: Math.round((tall ? 460 : 80) * k) + 'px',
+      textTop: Math.round((tall ? 280 : 100) * k) + 'px', fs: Math.round(96 * k) + 'px', wmBot: Math.round((tall ? 500 : 110) * k) + 'px', discBot: Math.round((tall ? 470 : 84) * k) + 'px'
+    };
+    const rera = (this.factMap(d).rera || {}).v;
+    const endCard = 'RERA permit ' + (rera || '[NEED]') + ' · Visuals are artistic renders';
+
+    let v = null, sc = {}, ed = {};
+    if (selV) {
+      const a = A[selV.id], s = STATUS[selV.status] || STATUS.draft;
+      v = Object.assign({}, selV, a, { score: a.score.toFixed(1), scoreCls: a.score >= 7 ? 'ok' : 'warn', statusLabel: s[0], hasBlock: a.errs.length > 0 });
+      const set = (f) => (e) => { const val = e.target.value; editV((vv) => { vv[f] = val; }); };
+      ed = {
+        hook: set('hook'), primary: set('primary'), headline: set('headline'), cta: set('cta'), primaryAr: set('primaryAr'),
+        toReview: () => { this.upd((dd) => { dd.variants[selIdx].status = 'review'; dd.variants[selIdx].decision = ''; }); this.say(selV.id + ' sent to review'); }
+      };
+      const si = Math.min(ui.scene || 0, selV.scenes.length - 1), S = selV.scenes[si];
+      const setS = (f, num) => (e) => { const val = num ? Math.max(0.5, parseFloat(e.target.value) || 0.5) : e.target.value; editV((vv) => { vv.scenes[si][f] = val; }); };
+      let t0 = 0; for (let i = 0; i < si; i++) t0 += +selV.scenes[i].dur || 0;
+      sc = {
+        n: si + 1, of: selV.scenes.length, beat: S.beat, range: a.isVideo ? t0 + '–' + (t0 + (+S.dur || 0)) + 's' : 'static',
+        overlay: S.overlay, clip: S.clip, vo: S.vo, dur: S.dur, isFirst: si === 0, notFirst: si > 0, only: selV.scenes.length < 2,
+        onBeat: setS('beat'), onOverlay: setS('overlay'), onClip: setS('clip'), onVo: setS('vo'), onDur: setS('dur', true),
+        addAfter: () => { editV((vv) => { vv.scenes.splice(si + 1, 0, { beat: 'Scene', dur: 2, overlay: '', clip: '', vo: '' }); }); this.ui({ scene: si + 1 }); },
+        remove: () => { editV((vv) => { vv.scenes.splice(si, 1); }); this.ui({ scene: Math.max(0, si - 1) }); }
+      };
+    }
+    const tokens = d.facts.filter((f) => !f.internal && f.v).map((f) => ({ tok: '{' + f.k + '}', v: f.v, add: () => editV((vv) => { vv.primary = (vv.primary || '').replace(/\s*$/, '') + ' {' + f.k + '}'; }) }));
+
+    // review
+    const queue = d.variants.filter((x) => x.status !== 'draft').map((x) => {
+      const s = STATUS[x.status];
+      return { id: x.id, hookR: R(x.hook), format: x.format, statusLabel: s[0], scls: s[1], on: pv && pv.id === x.id ? 'on' : '', pick: () => this.ui({ sel: x.id, scene: 0 }) };
+    });
+    let rv = {};
+    if (screen === 'review' && pv) {
+      const s = STATUS[pv.status], sc2 = pv.scores || {};
+      const part = (name, val) => ({ name, v: (Math.round(val * 10) / 10).toString(), w: Math.max(0, Math.min(100, val * 10)) + '%' });
+      const prim = R(pv.primary);
+      rv = {
+        id: pv.id, score: pa.score.toFixed(1), isVideo: pa.isVideo, cta: pv.cta, primaryShort: prim.length > 110 ? prim.slice(0, 108) + '…' : prim,
+        parts: [part('Stop power · 40%', +sc2.stop || 0), part('Specificity · 20%', +sc2.spec || 0), part('Enquiry intent · 25%', +sc2.intent || 0), part('Compliance · 15%', pa.comp)],
+        claims: pa.claims, noClaims: !pa.claims.length, checks: pa.checks, scls: s[1],
+        hasDecision: !!pv.decision, decision: pv.decision
+      };
+    }
+    const pIdx = pv ? d.variants.indexOf(pv) : -1;
+    const firstBatch = true;
+    const okApprover = !firstBatch || st.approver === 'Loai' || st.approver === 'Marketing lead';
+    const blockedRv = pa ? pa.errs.length > 0 : true;
+    const approveWhy = !pv ? '' : blockedRv ? 'Clear the red checks before approving. Flags are cleared in the editor, by name.' : !okApprover ? 'The first batch for a new project is approved by Loai or the marketing lead.' : pv.status === 'approved' ? 'Already approved.' : 'Approving queues the final quality render and adds it to the Meta ad set for Akash.';
+
+    const fmtT = (x) => '0:' + String(Math.floor(x)).padStart(2, '0');
+
+    return {
+      crumb: 'Ad Engine · ' + d.name + (selV && screen === 'editor' ? ' · ' + selV.id : ''),
+      nav, isPack: screen === 'pack', isBatch: screen === 'batch', isEditor: screen === 'editor', isReview: screen === 'review',
+      openImport: () => this.setState({ showImport: true, importErr: '' }), closeImport: () => this.setState({ showImport: false }),
+      onImportText: (e) => this.setState({ importText: e.target.value }), doImport: () => this.doImport(),
+      importText: st.importText, importErr: st.importErr, hasImportErr: !!st.importErr, showImport: st.showImport,
+      exportJson: () => this.exportJson(),
+      reset: () => { if (window.confirm('Reset the lab to the sample batch? Your edits here are lost.')) { const dd = seed(); this.save(dd); this.setState({ d: dd }); this.ui({ screen: 'pack', sel: null, scene: 0 }); } },
+      loadSample: () => { const s0 = seed(); this.upd((dd) => { dd.variants = s0.variants; }); this.say('Loaded 12 sample briefs'); },
+      toast: st.toast, hasToast: !!st.toast,
+      // pack
+      files: d.files || [], projectName: d.name, facts,
+      goals: ['Messages', 'Lead form', 'Landing page'].map((g) => ({ label: g, cls: d.campaign.goal === g ? 'on' : '', pick: () => this.upd((dd) => { dd.campaign.goal = g; }) })),
+      personas: chipsOf('personas', PERSONAS), placements: chipsOf('placements', [{ v: '9:16', l: '9:16 Reels and Stories' }, { v: '4:5', l: '4:5 Feed' }, { v: '1:1', l: '1:1 Carousel' }]),
+      langs: chipsOf('langs', ['English', 'Arabic']),
+      packIssues, hasPackIssues: packIssues.length > 0, packIssueCount: packIssues.length,
+      packFootnote: packIssues.length ? 'Missing facts don’t stop the batch, but every ad stays blocked from approval until they are settled.' : 'Facts are settled.',
+      noVariants: !d.variants.length, packBlocked, packCta: d.variants.length ? 'Open batch (' + d.variants.length + ')' : 'Open batch', goBatch: go('batch'), goPack: go('pack'),
+      // batch
+      projectLine: [this.factMap(d).developer, this.factMap(d).area, this.factMap(d).handover].map((f) => f && f.v).filter(Boolean).join(' · '),
+      factChips: ['price_from', 'payment_plan', 'booking', 'price_psf'].map((kk) => this.factMap(d)[kk]).filter((f) => f && f.v).map((f) => ({ v: f.v })),
+      assets: (d.assets || []).map((x) => ({ id: x.id, desc: x.desc, kind: x.real ? 'Real' : 'Illustrative', cls: x.real ? 'ok' : 'warn', bg: x.real ? '#323A44' : '#5A5148' })),
+      variantCount: d.variants.length, angles: groups,
+      sendAll: () => { const ids = sendable.map((x) => x.id); this.upd((dd) => { dd.variants.forEach((x) => { if (ids.indexOf(x.id) >= 0) { x.status = 'review'; x.decision = ''; } }); }); this.say(ids.length + ' sent to review'); },
+      noneSendable: !sendable.length, sendLabel: 'Send ' + sendable.length + ' to review',
+      fFormats: seg(st.fFormat, 'fFormat', [['all', 'All ' + d.variants.length], ['video', 'Video ' + nVideo], ['static', 'Static ' + (d.variants.length - nVideo)]]),
+      fStatuses: seg(st.fStatus, 'fStatus', [['all', 'Any status'], ['blocked', 'Blocked ' + cnt((x) => A[x.id].errs.length > 0)], ['draft', 'Draft ' + cnt((x) => x.status === 'draft')], ['review', 'In review ' + cnt((x) => x.status === 'review')], ['approved', 'Approved ' + cnt((x) => x.status === 'approved')]]),
+      // editor
+      hasSel: !!selV, noSel: !selV, v: v || { checks: [], frameChips: [] }, ed, sc, tokens, ctaOpts: CTAS, arOn: d.campaign.langs.indexOf('Arabic') >= 0,
+      sizes: [['9:16', '9:16'], ['4:5', '4:5'], ['1:1', '1:1']].map(([kk, l]) => ({ label: l, cls: ui.size === kk ? 'on' : '', pick: () => this.ui({ size: kk }) })),
+      cuts: [6, 15, 30].map((n) => ({ label: n + 's', cls: selV && selV.target === n ? 'on' : '', pick: () => editV((vv) => { vv.target = n; }) })),
+      frame, cur, endCard, scenes: sceneRows, cols, totalLabel: total + 's of ' + ((pv && pv.target) || 15) + 's',
+      togglePlay: () => this.play(total), playLabel: st.playing ? 'Pause' : 'Play',
+      progress: (total ? Math.min(100, (st.t / total) * 100) : 0) + '%', clock: fmtT(st.t) + ' / ' + fmtT(total),
+      // review
+      queue, queueCount: queue.length, queueEmpty: !queue.length, rvHas: !!(screen === 'review' && pv), rv,
+      approvers: APPROVERS, approver: st.approver, pickApprover: (e) => this.setState({ approver: e.target.value }),
+      approveWhy, cantApprove: !pv || blockedRv || !okApprover || pv.status === 'approved',
+      approve: () => { const who = st.approver; this.upd((dd) => { const x = dd.variants[pIdx]; x.status = 'approved'; x.decision = 'Approved by ' + who + ' · ' + new Date().toLocaleString(); }); this.say(pv.id + ' approved'); },
+      editCopy: () => this.ui({ screen: 'editor', sel: pv && pv.id, scene: 0 }),
+      note: st.note, onNote: (e) => this.setState({ note: e.target.value }), noNote: !pv || !st.note.trim(),
+      regen: () => { const n = st.note.trim(), who = st.approver; this.upd((dd) => { const x = dd.variants[pIdx]; x.status = 'regen'; x.note = n; x.decision = 'Regenerate, asked by ' + who + ': ' + n; }); this.setState({ note: '' }); this.say(pv.id + ' sent back to regenerate'); }
+    };
+  }
+}
+</script>
+</body>
+</html>

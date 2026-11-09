@@ -39,6 +39,45 @@ Private canvas: https://claude.ai/artifact/SqqsarGPT6ka67p69S9FuG
 4. **Review** — queue, Reels preview, weighted critic score, claims traced to sources,
    compliance checks, approve / edit copy / regenerate with a note, approval tiers.
 
+## The lab — `Provident Ad Engine Lab.dc.html` (working build of the four screens)
+
+Open on the branch server: `http://localhost:8791/Provident%20Ad%20Engine%20Lab.dc.html`
+(started from the worktree: `python3 tools/share-dev/serve.py 8791`). No sign-in; it loads
+`support.js` only and keeps everything under `localStorage['provident-adlab-v1']` (screen and
+selection in `sessionStorage`). It reads and writes no studio file or key, so it cannot reach the
+live CAS. **Reset** goes back to the Hartland II Waves sample; **Export** downloads the batch JSON.
+
+What works, and was walked through in the browser (2026-11-09):
+
+- **Pack** — facts editable; a required fact left empty (RERA) is an error; a fact read under
+  80% confidence needs Confirm; commission is internal only. Campaign goal, buyers, placements,
+  languages (Arabic on adds an Arabic primary-text field and a check).
+- **Batch** — grouped by angle; critic score; filters by format and status; *Send N to review*
+  sends only drafts with no red checks.
+- **Editor** — hook, primary text, headline, CTA; `{fact_key}` tokens resolve to the fact and
+  follow it; scenes (beat, on-screen text, clip, voiceover, length) on a timeline sized by
+  duration; Play steps through the scenes; 9:16 / 4:5 / 1:1 frames with the Reels safe margins;
+  6 / 15 / 30s cut target.
+- **Checks (live, per variant)** — red: missing or unconfirmed facts, `[NEED: …]` placeholders,
+  banned phrases, any number in the copy that matches no fact (1.3M and 1,300,000 compare equal),
+  an internal fact in the copy. Amber: hook 8+ words, project name in the hook's first words,
+  first-frame text over ~20% (estimated from hook length), hook past the 125-character fold,
+  Arabic missing, scenes not adding up to the cut. Red caps the compliance part of the score at 4.
+- **Review** — queue of everything not in draft; phone preview with playback; weighted score
+  (40 / 20 / 25 / 15); every number traced to its fact and source; approver tiers (first batch:
+  Loai or the marketing lead); Approve stamps name and time; Regenerate needs a note; any edit
+  sends an approved variant back to draft.
+
+**Import format** (what Claude produces from a pack): `{ "project": { "name", "facts": [{ "k",
+"label", "v", "src", "conf", "required"?, "internal"? }], "files"?, "assets"? }, "briefs": [ the
+spec's ad brief: "variant_id", "persona", "framework", "angle", "hook_type", "hook_text",
+"format", "script": [{ "t": "0-3s", "beat", "vo", "visual", "overlay" }], "primary_text",
+"headline", "cta", "scores": { "stop", "spec", "intent", "comp" } ] }`. A bare array of briefs
+also works. Importing replaces the batch.
+
+Not built: reading a pack (the engine's extraction), rendering video or statics, Meta upload,
+results. The thumbnails and frames are placeholders, not CAS renders.
+
 ## Open decisions
 
 - Whose brand leads: the spec asks for developer typography and grade; the binding brand rules
