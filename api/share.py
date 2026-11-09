@@ -1451,8 +1451,97 @@ def hub_team(d):
     return ok({'designers': out})
 
 
+# ── AEL WRITES ITS COPY WITH A REAL MODEL (2026-11-09, by request) ───────────────────────────
+# AEL's Generate sends the pack (facts, brief text) and the variant slots its hook library laid
+# out; op 'aelcopy' asks GPT-6 Sol through TokenRouter for each slot's hook, primary text and
+# headline. TOKENROUTER_API_KEY lives in Vercel env and the local .env only; AEL_MODEL can change
+# the model. Facts stay {tokens}, so every price and date is still the pack's: a returned line with
+# a digit of its own, an unknown token or a banned phrase is dropped and AEL keeps the library's.
+AEL_API = 'https://api.tokenrouter.com/v1/chat/completions'
+AEL_MODEL = 'openai/gpt-6-sol'
+AEL_TOKENS = ('project', 'developer', 'area', 'units', 'price_from', 'price_psf', 'payment_plan', 'booking', 'handover', 'usps', 'deadline', 'rera')
+AEL_BANNED = ('guaranteed return', 'guaranteed roi', 'risk-free', 'risk free', 'best investment', 'last chance', 'once in a lifetime')
+AEL_HOOKS = ('Specific number', 'Contrarian', 'Curiosity gap', 'Direct benefit', 'Question that qualifies', 'Story opener',
+             'Pattern interrupt', 'Loss / urgency', 'Comparison', 'Insider')
+AEL_RULES = """You write Meta ad copy for Provident Real Estate, Dubai. Reply with JSON only:
+{"variants": [{"id": "...", "hookType": "...", "hook": "...", "primary": "...", "headline": "..."}]}
+One entry for every slot you are given, with the slot's id.
+
+Facts are written as tokens, never as values: %(tokens)s. Use only tokens whose fact is given.
+Never write a digit, price, percentage, date or year yourself; every number comes from a token.
+The hook: under 8 words, the buyer's gain first, the project name not in its first three words.
+hookType is one of: %(hooks)s. Use the slot's hookType unless another fits the angle better.
+Within one audience every hook is different in type and wording.
+The primary text: 2 to 4 short sentences, at most 400 characters. It starts with the hook word for
+word, names {project}, and ends with the slot's ask, as "Message us and ask for ...".
+The headline: at most 40 characters, a fact-led line such as "From {price_from} · {payment_plan} plan".
+Write to the slot's buyer, angle and framework. Plain, calm and specific: no emoji, no exclamation
+marks, no hashtags, no ALL CAPS. Never promise returns or certainty. Never use: %(banned)s.
+Write in English."""
+_ael_tok = re.compile(r'\{([a-z_]+)\}')
+
+
+def ael_line(s, have, n):
+    s = ' '.join(str(s or '').split())[:n]
+    if not s or re.search(r'\d', _ael_tok.sub('', s)):
+        return None
+    if any(t not in have for t in _ael_tok.findall(s)) or any(b in s.lower() for b in AEL_BANNED):
+        return None
+    return s
+
+
+def ael_copy(d):
+    email, _ = acc_who(d.get('tok'))
+    me = acc_users().get(email)
+    if email != acc_admin() and not (me and me.get('status') == 'active'):
+        raise Fail(403, 'Only people with access can write copy with AEL.')
+    key = (os.environ.get('TOKENROUTER_API_KEY') or '').strip()
+    if not key:
+        raise Fail(503, 'AEL’s writer is not connected on this site (TOKENROUTER_API_KEY).')
+    facts = [f for f in (d.get('facts') or []) if isinstance(f, dict) and f.get('k') in AEL_TOKENS and str(f.get('v') or '').strip()][:20]
+    have = {f['k'] for f in facts}
+    slots = [s for s in (d.get('slots') or []) if isinstance(s, dict) and s.get('id')][:40]
+    if not slots:
+        raise Fail(400, 'Nothing to write: no variants were laid out.')
+    pack = {'facts': [{'token': '{' + f['k'] + '}', 'label': str(f.get('label') or '')[:40], 'value': str(f['v'])[:200]} for f in facts],
+            'audiences': [{k: str(p.get(k) or '')[:300] for k in ('key', 'persona', 'angle', 'framework', 'note')} for p in (d.get('positions') or [])[:12] if isinstance(p, dict)],
+            'slots': [{k: str(s.get(k) or '')[:160] for k in ('id', 'aud', 'angle', 'persona', 'framework', 'hookType', 'format', 'ask')} for s in slots],
+            'brief': str(d.get('brief') or '')[:24000]}
+    rules = AEL_RULES % {'tokens': ', '.join('{' + t + '}' for t in AEL_TOKENS), 'hooks': ', '.join(AEL_HOOKS), 'banned': ', '.join(AEL_BANNED)}
+    body = {'model': os.environ.get('AEL_MODEL') or AEL_MODEL, 'response_format': {'type': 'json_object'}, 'max_completion_tokens': 16000,
+            'messages': [{'role': 'system', 'content': rules}, {'role': 'user', 'content': json.dumps(pack, ensure_ascii=False)}]}
+    req = urllib.request.Request(AEL_API, data=json.dumps(body).encode(), method='POST',
+                                 headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'User-Agent': 'provident-studio'})
+    try:
+        with urllib.request.urlopen(req, timeout=110) as r:
+            out = json.loads(r.read() or b'{}')
+    except urllib.error.HTTPError as e:
+        try:
+            err = (json.loads(e.read() or b'{}').get('error') or {}).get('message') or ''
+        except Exception:  # noqa: BLE001
+            err = ''
+        raise Fail(502, 'The writer refused (HTTP %d%s).' % (e.code, ': ' + err[:160] if err else ''))
+    except Exception as e:  # noqa: BLE001
+        raise Fail(502, 'Could not reach the writer (%s).' % e.__class__.__name__)
+    try:
+        got = json.loads(out['choices'][0]['message']['content']).get('variants') or []
+    except Exception:  # noqa: BLE001
+        raise Fail(502, 'The writer did not answer in the expected shape.')
+    ids, res, dropped = {s['id'] for s in slots}, [], 0
+    for v in got:
+        if not isinstance(v, dict) or v.get('id') not in ids:
+            continue
+        hook, prim, head = ael_line(v.get('hook'), have, 90), ael_line(v.get('primary'), have, 500), ael_line(v.get('headline'), have, 60)
+        if not (hook and prim and head):
+            dropped += 1
+            continue
+        ht = v.get('hookType') if v.get('hookType') in AEL_HOOKS else None
+        res.append({'id': v['id'], 'hookType': ht, 'hook': hook, 'primary': prim, 'headline': head})
+    return ok({'variants': res, 'dropped': dropped, 'model': body['model'], 'usage': out.get('usage') or {}})
+
+
 ACC_OPS = {'accme': acc_me, 'accreq': acc_req, 'acclist': acc_list, 'accset': acc_set, 'accteam': acc_team, 'accperms': acc_setperms,
-           'hubpush': hub_push, 'hubtasks': hub_list, 'hubteam': hub_team, 'hubseen': hub_seen}
+           'hubpush': hub_push, 'hubtasks': hub_list, 'hubteam': hub_team, 'hubseen': hub_seen, 'aelcopy': ael_copy}
 
 
 # Named route, not app: Vercel's Python runtime treats a module-level `app` as a WSGI/ASGI app.

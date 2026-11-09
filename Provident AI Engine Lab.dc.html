@@ -194,7 +194,7 @@ select.in{padding:0 8px}
       </div>
       <div class="grp" style="border-bottom: 0;">
         <button class="p-pri" type="button" onClick="{{generate}}" disabled="{{cantGenerate}}" style="width: 100%; height: 40px;">{{genLabel}}</button>
-        <span class="sub">Simulated engine: simple rules in this page read the files and write the variants. The real engine would use Claude for both.</span>
+        <span class="sub">Rules in this page read the facts; GPT-6 Sol writes the hooks, primary text and headlines (sign in with Google Drive). Every number still comes from the facts.</span>
         <button class="p-btn sm" type="button" onClick="{{loadSample}}" style="align-self: flex-start;">Load the Hartland sample</button>
       </div>
     </aside>
@@ -203,7 +203,7 @@ select.in{padding:0 8px}
       <div class="stage-in">
         <sc-if value="{{showPipe}}" hint-placeholder-val="{{false}}">
         <section class="card" style="padding: 16px 18px; display: flex; flex-direction: column;">
-          <div style="display: flex; align-items: center; gap: 10px; padding-bottom: 8px;"><span class="rt" style="font-size: 15px; font-weight: 400;">{{pipeTitle}}</span><span class="chip navy">Simulated</span>
+          <div style="display: flex; align-items: center; gap: 10px; padding-bottom: 8px;"><span class="rt" style="font-size: 15px; font-weight: 400;">{{pipeTitle}}</span><span class="chip navy">GPT-6 Sol</span>
             <sc-if value="{{pipeDone}}" hint-placeholder-val="{{false}}"><button class="p-pri sm" type="button" onClick="{{goBatch}}" style="margin-left: auto;">Open batch</button></sc-if>
           </div>
           <sc-for list="{{pipe}}" as="p" hint-placeholder-count="5">
@@ -1297,8 +1297,13 @@ class Component extends DCLogic {
     show(2, 'run', 'Setting each audience on its angle'); await wait(700);
     const g = generateVariants(facts, this.state.d.positions, assets, { leadOffer: !!this.state.d.campaign.leadOffer });
     show(2, 'ok', (this.state.d.positions || []).map((p) => p.label + ' on ' + (p.angle === 'offer' ? 'the offer' : (ANGLES[p.angle] || ANGLES.plan).label.toLowerCase())).join(' · ') || 'No audiences set');
-    show(3, 'run', 'Writing hooks from the hook library'); await wait(800);
-    show(3, 'ok', g.considered + ' hooks written · ' + g.variants.length + ' kept (the most complete for each audience; the first is its lead)');
+    // THE COPYWRITER IS A REAL MODEL (2026-11-09): the library lays out each audience's slots, then
+    // the server's writer (api/share.py op aelcopy, GPT-6 Sol through TokenRouter) words each one.
+    // Signed in with Drive or not, a refusal or an error keeps the library's words for that run.
+    show(3, 'run', 'Writing hooks, primary text and headlines with GPT-6 Sol');
+    const wrote = await this.aiCopy(facts, sources, g.variants);
+    if (wrote.n) show(3, wrote.dropped ? 'warn' : 'ok', wrote.n + ' of ' + g.variants.length + ' variants written by GPT-6 Sol' + (wrote.dropped ? ' · ' + wrote.dropped + ' kept from the hook library (a number or phrase the checks refuse)' : '') + ' · the first of each audience is its lead');
+    else show(3, 'warn', 'GPT-6 Sol did not write this batch (' + wrote.why + '). ' + g.variants.length + ' variants from the hook library instead.');
     show(4, 'run', 'Scoring stop power, specificity, intent and compliance'); await wait(650);
 
     const name = (facts.find((f) => f.k === 'project') || {}).v || (tk && tk.name) || 'New project';
@@ -1312,6 +1317,25 @@ class Component extends DCLogic {
     show(4, blocked ? 'warn' : 'ok', g.variants.length + ' variants scored · ' + blocked + ' blocked until a fact is settled');
     this.setState({ pipeDone: true });
     this.draftSave(true);
+  }
+
+  // The writer, through the server: the key never reaches the page. The Drive sign-in proves who
+  // asks. Each answer replaces that variant's hook, primary text and headline; the rest stays.
+  async aiCopy(facts, sources, variants) {
+    const D = window.providentDrive, tok = D && D.valid && D.valid() ? D.tok.at : '';
+    if (!tok) return { n: 0, why: 'sign in with Google Drive first' };
+    const positions = (this.state.d.positions || []).map((p) => ({ key: p.key, persona: p.persona, angle: p.angle === 'offer' ? 'The offer' : (ANGLES[p.angle] || ANGLES.plan).label, framework: p.fw, note: p.note }));
+    const slots = variants.map((v) => ({ id: v.id, aud: v.aud, angle: v.angle, persona: v.persona, framework: v.framework, hookType: v.hookType, format: v.format, ask: v.ask }));
+    try {
+      const r = await fetch(StudioBase.shareBase() + '/api/share?op=aelcopy', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tok, facts: facts.filter((f) => !f.internal), positions, slots, brief: sources.map((s) => '## ' + s.name + '\n' + s.text).join('\n\n') }) });
+      let j = {}; try { j = await r.json(); } catch (e) {}
+      if (!r.ok) return { n: 0, why: j.error || 'HTTP ' + r.status };
+      const by = {}; (j.variants || []).forEach((x) => { by[x.id] = x; });
+      let n = 0;
+      variants.forEach((v) => { const x = by[v.id]; if (!x) return; n++; v.hook = x.hook; v.primary = x.primary; v.headline = x.headline; if (x.hookType) v.hookType = x.hookType; v.by = j.model || 'AI'; });
+      return { n, dropped: variants.length - n };
+    } catch (e) { return { n: 0, why: e && e.message ? e.message : String(e) }; }
   }
 
   // OPEN IN CAS, per audience. From a ticket: the draft and the copy are saved first (CAS fills from

@@ -221,3 +221,23 @@ learning loop. Not local-only, so it needs its own decision before it starts.
 - Does free composition survive beside framework batches, or does CAS move to locked formats?
 - Does editing a video's on-screen words re-run only assembly (cheap) or generation (a regen)?
 - One review surface: CAS ad sets / Status, or the engine's app — not both.
+
+## AEL's copywriter is GPT-6 Sol (2026-11-09, by request)
+
+Generate's Copywriter step now asks a real model. The hook library (`generateVariants`) still lays
+out each audience's slots (angle, framework, format, scenes, scores); `aiCopy` then sends the
+facts (not internal ones), the brief text (24k chars max), the positions and the slots to
+`api/share.py` op **`aelcopy`**, which calls **GPT-6 Sol through TokenRouter**
+(`https://api.tokenrouter.com/v1/chat/completions`, JSON mode, `max_completion_tokens` — the model
+refuses `max_tokens`). Each answer replaces that slot's hook, primary text, headline (and hook type).
+
+- **Key**: `TOKENROUTER_API_KEY`, server only (main checkout's `.env`; Vercel once this branch
+  ships). `AEL_MODEL` switches model. The key also has Claude Sonnet 5.5 and Haiku 5.5.
+- **Who may**: the Drive sign-in token (`providentDrive.valid()`), checked by `acc_who` + active user,
+  as `accteam` does. AEL does not load access.js.
+- **Safety**: facts stay `{tokens}`; the server drops a line with a digit of its own, an unknown or
+  missing token, or a banned phrase, and that variant keeps the library's words. A refusal or error
+  keeps the whole batch on the library and the step says why (warn).
+- **Verified** on the dev server (8798) with the Drive stand-in: a pasted Sea Haven brief → 9 of 9
+  variants written by GPT-6 Sol in one call (~15–25 s); unsigned → 401. **Regenerate with a note
+  still uses nothing AI** — the next step if wanted. Vercel's function time limit is untested.
