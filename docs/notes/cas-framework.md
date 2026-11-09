@@ -47,6 +47,31 @@ Open on the branch server: `http://localhost:8791/Provident%20Ad%20Engine%20Lab.
 selection in `sessionStorage`). It reads and writes no studio file or key, so it cannot reach the
 live CAS. **Reset** goes back to the Hartland II Waves sample; **Export** downloads the batch JSON.
 
+**CAS chrome (second pass, same day, by request "keep the UI similar to CAS").** Top bar with the
+CAS wordmark SVG, rails left and right with `grp` sections, grey stage with a white status bar,
+pill buttons 14/600, navy primary 13.5/600, grey segmented controls, filled inputs — values
+measured off the running CAS, not read from its sheet. It does not link CAS's stylesheet.
+
+**Pack intake, simulated (by request).** Drop or choose files, or paste text. PDFs are read with
+pdf.js 3.11.174 from unpkg (text layer only; a scanned PDF reports "no text layer"); images are
+shrunk to a 360px JPEG thumb and become assets (Real or Illustrative toggle); .txt/.md/.csv read
+as text. **Generate batch** runs five visible stages and then:
+- `extractFacts()` — regex rules over all sources, first source to answer wins (USPs merge across
+  sources): developer and area from lists, price (1.3M / 1,300,000), price per sq ft, payment
+  plan (two numbers adding to 100), booking %, handover, unit types ("1, 2 and 3 bedroom"), DLD
+  waiver, no service charge, post-handover, deadline ("next 3 days"), commission (internal),
+  RERA permit. Whitespace is collapsed first: pdf.js text carries double spaces.
+- `generateVariants()` — an offer angle when there is a waiver/deadline, then one angle per
+  selected buyer, each with a framework and four hooks from the spec's hook types; the three
+  whose facts all exist are kept. Scenes, clips (the uploaded images, rotated), voiceover,
+  primary text and headline are built only from facts that exist, so `[NEED: …]` appears only
+  where a hook truly lacks one.
+- Image thumbs are stored as data URLs but rendered through `blob:` URLs, because the DC style
+  parser splits style strings on `;`.
+
+Tested with a one-page brochure PDF, one image and a pasted WhatsApp offer: 12 of 13 facts read
+correctly (RERA correctly missing), 4 angles, 16 hooks, 12 variants, 11 using the image.
+
 What works, and was walked through in the browser (2026-11-09):
 
 - **Pack** — facts editable; a required fact left empty (RERA) is an error; a fact read under

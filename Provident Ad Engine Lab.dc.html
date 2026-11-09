@@ -5,9 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Provident Ad Engine Lab</title>
 <!-- LAB, branch cas-framework only (2026-11-09). The CAS screens for the AI Ad Creative
-     Engine spec: Pack > Batch > Editor (storyboard) > Review. Self-contained on purpose: it
-     loads the DC runtime only, keeps its own state under one localStorage key, and touches no
-     studio file, so nothing here can reach the live CAS. See docs/notes/cas-framework.md. -->
+     Engine spec: Pack > Batch > Editor (storyboard) > Review, in CAS's own chrome (top bar,
+     rails, grey stage, status bar; values measured off the running CAS). Self-contained on
+     purpose: it loads the DC runtime only, keeps its own state under one localStorage key, and
+     touches no studio file, so nothing here can reach the live CAS.
+     The pack reader and the variant writer are SIMULATED with rules in this page — no AI, no
+     network except pdf.js from unpkg for reading PDF text. See docs/notes/cas-framework.md. -->
 <script src="./support.js"></script>
 </head>
 <body>
@@ -15,410 +18,458 @@
 <helmet>
 <link rel="stylesheet" href="_ds/provident-estate-design-system-fefe9827-a837-4a34-8c55-259bc5c8a319/tokens/fonts.css">
 <style>
-body{margin:0;font-family:'Google Sans Flex',system-ui,sans-serif;color:#0A0B0D;background:#E4E5E8;-webkit-font-smoothing:antialiased}
-a{color:#1A2942}a:hover{color:#101A29}
-button{font:inherit}
-.top{display:flex;align-items:center;gap:14px;padding:10px 20px;min-height:56px;box-sizing:border-box;background:#fff;border-bottom:1px solid rgba(91,97,110,.14);flex-wrap:wrap;position:sticky;top:0;z-index:5}
-.wm{font-size:20px;font-weight:400;letter-spacing:-.01em}
-.crumb{font-size:13px;color:#5B616E;font-weight:300}
-.lab-tag{font-size:11px;font-weight:500;padding:3px 8px;border-radius:999px;background:#0A0B0D;color:#fff}
-.steps{display:flex;gap:4px;background:#EDEEF0;border-radius:999px;padding:4px;flex-wrap:wrap}
-.step{font-size:13px;padding:7px 14px;border-radius:999px;color:#3D434E;border:0;background:transparent;cursor:pointer}
-.step.on{background:#fff;color:#0A0B0D;box-shadow:0 0 0 1px rgba(91,97,110,.2)}
-.btn{font-size:13px;font-weight:500;border-radius:999px;padding:9px 16px;border:1px solid rgba(91,97,110,.28);background:#fff;color:#0A0B0D;cursor:pointer;min-height:40px}
-.btn:hover{background:#F6F6F7}
-.btn.pri{background:#1A2942;border-color:#1A2942;color:#fff}
-.btn.pri:hover{background:#22355A}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.btn.sm{min-height:32px;padding:5px 12px;font-size:12px}
-.card{background:#fff;border-radius:12px;border:1px solid rgba(91,97,110,.14)}
-.lab{font-size:12px;font-weight:500;color:#5B616E}
-.h2{font-size:16px;font-weight:400;margin:0}
-.h3{font-size:14px;font-weight:500;margin:0}
-.muted{font-size:12px;font-weight:300;color:#5B616E}
-.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:999px;background:#EDEEF0;color:#3D434E;white-space:nowrap;border:0}
-.chip.ok{background:rgba(31,122,77,.12);color:#155C39}
-.chip.warn{background:rgba(138,98,6,.12);color:#6B4C05}
-.chip.err{background:rgba(180,35,24,.10);color:#9B1C12}
-.chip.navy{background:rgba(26,41,66,.08);color:#1A2942}
-.chip.lock{background:#0A0B0D;color:#fff}
-.chip.tok{background:#fff;box-shadow:inset 0 0 0 1px rgba(26,41,66,.35);color:#1A2942;cursor:pointer}
-.tg{cursor:pointer;border:0}
-.tg.on{background:#1A2942;color:#fff}
-.in{font:inherit;font-size:13px;font-weight:300;border:1px solid rgba(91,97,110,.28);border-radius:10px;padding:9px 12px;background:#fff;color:#0A0B0D;width:100%;box-sizing:border-box}
-.in:focus{outline:2px solid #1A2942;outline-offset:-1px}
-textarea.in{resize:vertical;line-height:1.45}
-.seg{display:inline-flex;gap:4px;background:#EDEEF0;border-radius:999px;padding:4px;flex-wrap:wrap}
-.seg button{font-size:12px;padding:6px 12px;border-radius:999px;color:#3D434E;border:0;background:transparent;cursor:pointer}
-.seg button.on{background:#fff;color:#0A0B0D;box-shadow:0 0 0 1px rgba(91,97,110,.2)}
-.row{display:grid;grid-template-columns:150px minmax(0,1fr) 150px 150px;gap:12px;align-items:center;padding:9px 18px;border-top:1px solid rgba(91,97,110,.12);font-size:13px}
-.sec{padding:16px 18px;border-bottom:1px solid rgba(91,97,110,.14);display:flex;flex-direction:column;gap:10px}
-.kv{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px 10px;font-size:13px;margin:0}
-.kv dt{color:#5B616E;font-weight:300}.kv dd{margin:0}
-.check{display:flex;gap:8px;align-items:flex-start;font-size:13px;font-weight:300}
-.dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:0 0 8px}
-.dot.ok{background:#155C39}.dot.warn{background:#B9781B}.dot.err{background:#9B1C12}
-.vc{border:1px solid rgba(91,97,110,.18);border-radius:12px;padding:10px;display:flex;gap:12px;background:#fff;text-align:left;cursor:pointer;width:100%;box-sizing:border-box;color:inherit}
-.vc:hover{border-color:#1A2942}
-.ad{background:#323A44;color:#FAF8F4;position:relative;overflow:hidden;border-radius:6px;flex:0 0 auto}
+/* Chrome values measured off Provident Campaign Studio (Coinbase skin, navy accent), 2026-11-09. */
+:root{--ink:#0A0B0D;--ink2:#3D434E;--mute:#5B616E;--hair:rgba(91,97,110,.14);--line:rgba(91,97,110,.20);--fill:#EDEEF0;--fillh:#E4E5E8;--fillon:#DADDE1;--card:#fff;--cardh:#F6F6F7;--stage:#E4E5E8;--navy:#1A2942;--navyh:#22355A;--ok:#155C39;--okq:rgba(31,122,77,.12);--warn:#6B4C05;--warnq:rgba(138,98,6,.12);--err:#9B1C12;--errq:rgba(180,35,24,.10)}
+body{margin:0;font-family:'Google Sans Flex',system-ui,sans-serif;color:var(--ink);background:var(--stage);-webkit-font-smoothing:antialiased}
+a{color:var(--navy)}a:hover{color:#101A29}
+button{font:inherit;color:inherit}
+.p-top{display:flex;align-items:center;gap:10px;height:56px;padding:0 16px;background:#fff;border-bottom:1px solid var(--hair);box-sizing:border-box;position:sticky;top:0;z-index:5}
+.p-wm-a{height:16px;width:auto;display:block;fill:var(--navy)}
+.p-wm-d{fill:#F3793C}
+.lab-tag{font-size:11px;font-weight:600;letter-spacing:.04em;padding:3px 8px;border-radius:9999px;background:var(--ink);color:#fff}
+.p-ghost{height:34px;padding:0 14px;border:0;border-radius:9999px;background:transparent;font-size:14px;font-weight:600;letter-spacing:.16px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.p-ghost:hover{background:var(--fill)}
+.p-seg{display:inline-flex;gap:2px;padding:3px;border-radius:9999px;background:var(--fill);border:1px solid var(--hair)}
+.p-seg button{height:30px;padding:0 14px;border:0;border-radius:9999px;background:transparent;font-size:14px;font-weight:600;letter-spacing:.16px;color:var(--ink2);cursor:pointer}
+.p-seg button.on{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--hair)}
+.p-seg.sm button{height:28px;padding:0 10px;font-size:12.5px;font-weight:500;letter-spacing:0;white-space:nowrap}
+.p-seg.sm button.on{background:var(--fillon);color:var(--navy);box-shadow:none}
+.p-pri{height:34px;padding:0 16px;border:0;border-radius:9999px;background:var(--navy);color:#fff !important;font-size:13.5px;font-weight:600;letter-spacing:.135px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.p-pri:hover{background:var(--navyh)}
+.p-btn{height:36px;padding:0 16px;border:1px solid var(--line);border-radius:9999px;background:#fff;font-size:14px;font-weight:600;letter-spacing:.16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.p-btn:hover{background:var(--cardh)}
+.p-btn.sm,.p-pri.sm{height:30px;padding:0 12px;font-size:13px}
+.p-pri:disabled,.p-btn:disabled{opacity:.4;cursor:not-allowed}
+.shell{display:flex;align-items:stretch;min-height:calc(100vh - 56px)}
+.rail{background:#fff;flex:0 0 auto;overflow:auto;max-height:calc(100vh - 56px);position:sticky;top:56px}
+.rail-l{width:272px;border-right:1px solid var(--hair)}
+.rail-r{width:300px;border-left:1px solid var(--hair)}
+.grp{padding:15px 16px 16px;border-bottom:1px solid var(--hair);display:flex;flex-direction:column;gap:9px}
+.rt{font-size:13px;font-weight:600;color:var(--ink)}
+.gt{font-size:13px;font-weight:600;color:var(--ink2)}
+.sub{font-size:11.5px;font-weight:500;color:var(--mute);line-height:1.3}
+.body{font-size:13px;line-height:1.4}
+.stage{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--stage)}
+.stage-in{flex:1;padding:28px;display:flex;flex-direction:column;gap:20px}
+.cvbar{position:sticky;bottom:0;background:#fff;height:45px;padding:0 28px;display:flex;align-items:center;gap:10px;font-size:12px;font-weight:500;color:var(--ink2);border-top:1px solid var(--hair)}
+.cvl{font-size:15px;font-weight:400;letter-spacing:-.225px}
+.card{background:#fff;border-radius:12px;border:1px solid var(--hair)}
+.in{font:inherit;font-size:14px;font-weight:400;background:var(--fill);border:1px solid transparent;border-radius:8px;min-height:36px;padding:0 12px;color:var(--ink);width:100%;box-sizing:border-box}
+textarea.in{padding:9px 12px;line-height:1.45;resize:vertical}
+select.in{padding:0 8px}
+.in:focus{outline:none;background:#fff;border-color:rgba(26,41,66,.55)}
+.lbl{display:flex;flex-direction:column;gap:6px;font-size:11.5px;font-weight:500;color:var(--mute)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;padding:4px 9px;border-radius:9999px;background:var(--fill);color:var(--ink2);white-space:nowrap;border:0}
+.chip.ok{background:var(--okq);color:var(--ok)}.chip.warn{background:var(--warnq);color:var(--warn)}.chip.err{background:var(--errq);color:var(--err)}
+.chip.navy{background:rgba(26,41,66,.08);color:var(--navy)}.chip.lock{background:var(--ink);color:#fff}
+.chip.tok{background:#fff;box-shadow:inset 0 0 0 1px rgba(26,41,66,.35);color:var(--navy);cursor:pointer}
+.chip.tg{cursor:pointer;height:28px;padding:0 11px;font-size:12.5px}
+.chip.tg.on{background:var(--fillon);color:var(--navy)}
+.drop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 12px;border:1px dashed rgba(91,97,110,.45);border-radius:10px;text-align:center;cursor:pointer;background:var(--cardh)}
+.drop.over{border-color:var(--navy);background:rgba(26,41,66,.06)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.file{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--hair)}
+.file:first-of-type{border-top:0}
+.fico{width:34px;height:34px;border-radius:8px;background:var(--fill);flex:0 0 34px;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:var(--ink2)}
+.x{width:28px;height:28px;border:0;border-radius:9999px;background:transparent;cursor:pointer;color:var(--mute);display:inline-flex;align-items:center;justify-content:center}
+.x:hover{background:var(--fill);color:var(--ink)}
+.row{display:grid;grid-template-columns:140px minmax(0,1fr) 140px 150px;gap:12px;align-items:center;padding:8px 18px;border-top:1px solid var(--hair);font-size:13px}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.4}
+.dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex:0 0 8px;background:var(--fillon)}
+.dot.ok{background:#1F7A4D}.dot.warn{background:#B9781B}.dot.err{background:#B42318}.dot.run{background:var(--navy);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.dot.run{animation:none}}
+.vc{border:1px solid var(--hair);border-radius:12px;padding:10px;display:flex;gap:12px;background:#fff;text-align:left;cursor:pointer;width:100%;box-sizing:border-box}
+.vc:hover{border-color:var(--navy)}
+.ad{background-color:#323A44;background-size:cover;background-position:center;color:#FAF8F4;position:relative;overflow:hidden;border-radius:6px;flex:0 0 auto;display:block}
+.ad .sh{position:absolute;inset:0;background:rgba(0,0,0,.38)}
 .ad .t{position:absolute;left:8px;right:8px;top:12px;font-size:11px;line-height:1.2;font-weight:400}
 .ad .w{position:absolute;left:8px;bottom:9px;font-size:8px;font-weight:400}
 .score{font-size:20px;font-weight:400;line-height:1}
-.frame{background:#323A44;border-radius:4px;position:relative;overflow:hidden;box-shadow:0 1px 2px rgba(10,11,13,.12);color:#FAF8F4}
+.frame{background-color:#323A44;background-size:cover;background-position:center;position:relative;overflow:hidden;color:#FAF8F4;box-shadow:0 1px 2px rgba(10,11,13,.12)}
+.dock{display:inline-flex;align-items:center;gap:8px;padding:4px;border-radius:9999px;background:#fff;border:1px solid var(--line)}
+.tlp{background:#fff;border-top:1px solid var(--hair);padding:12px 28px 14px;display:flex;flex-direction:column;gap:6px}
 .tl{display:grid;gap:4px}
-.trk{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:stretch}
-.blk{border-radius:8px;padding:7px 9px;font-size:12px;font-weight:300;line-height:1.3;min-width:0;overflow:hidden;background:#F6F6F7;border:1px solid rgba(91,97,110,.16);text-align:left;cursor:pointer;color:inherit}
-.blk.sel{border:2px solid #1A2942;background:#fff}
+.trk{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;align-items:stretch}
+.blk{border-radius:8px;padding:6px 8px;font-size:11.5px;line-height:1.3;min-width:0;overflow:hidden;background:var(--cardh);border:1px solid var(--hair);text-align:left;cursor:pointer;max-height:46px}
+.blk.sel{border:2px solid var(--navy);background:#fff}
 .blk.clip{background:#323A44;color:#E9E5DD;border-color:#323A44}
-.blk.clip.sel{border-color:#1A2942;box-shadow:inset 0 0 0 2px #fff}
-.bar{height:6px;border-radius:999px;background:#EDEEF0;overflow:hidden}
-.bar i{display:block;height:100%;background:#1A2942;border-radius:999px}
-.q{display:flex;gap:10px;align-items:center;padding:10px;border-radius:10px;border:0;background:transparent;cursor:pointer;text-align:left;width:100%;color:inherit}
-.q.on{background:#F6F6F7;box-shadow:inset 0 0 0 1px rgba(91,97,110,.2)}
-.fr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:13px;padding:7px 0;border-top:1px solid rgba(91,97,110,.12)}
+.blk.clip.sel{border-color:var(--navy);box-shadow:inset 0 0 0 2px #fff}
+.bar{height:6px;border-radius:9999px;background:var(--fill);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--navy);border-radius:9999px}
+.q{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;border:0;background:transparent;cursor:pointer;text-align:left;width:100%}
+.q:hover{background:var(--cardh)}
+.q.on{background:var(--fillon)}
+.fr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:12.5px;padding:6px 0;border-top:1px solid var(--hair)}
+.stg{display:grid;grid-template-columns:16px minmax(0,1fr);gap:4px 10px;align-items:start;padding:8px 0;border-top:1px solid var(--hair)}
 .modal{position:fixed;inset:0;background:rgba(10,11,13,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0A0B0D;color:#fff;font-size:13px;padding:10px 16px;border-radius:999px;z-index:30}
+.toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:13px;font-weight:500;padding:10px 16px;border-radius:9999px;z-index:30}
+@media (max-width:1100px){.shell{flex-wrap:wrap}.rail{position:static;max-height:none;width:100%;border:0}.rail-r{order:3}}
 </style>
 </helmet>
 
-<div style="min-height: 100vh; display: flex; flex-direction: column;">
-  <header class="top">
-    <span class="wm">provident.</span>
-    <span class="lab-tag">LAB</span>
-    <span class="crumb">{{crumb}}</span>
-    <nav class="steps" aria-label="Steps" style="margin-left: auto;">
-      <sc-for list="{{nav}}" as="n" hint-placeholder-count="4">
-        <button class="step {{n.cls}}" type="button" onClick="{{n.go}}">{{n.label}}</button>
-      </sc-for>
+<div>
+  <header class="p-top">
+    <svg class="p-wm-a" viewBox="0 0 802.41 91.17" role="img" aria-label="Provident Design Studio">
+      <path d="M344.32,29.82v-4.79h-9.63v-10.16h-5.26v10.16h-6.32v4.79h6.32v26.24c0,4.11.87,6.94,2.61,8.51,1.74,1.54,3.84,2.31,6.29,2.31.74,0,1.48-.07,2.24-.2.76-.1,1.51-.27,2.24-.51.76-.24,1.14-.35,1.14-.35v-4.98s-.38.12-1.14.35c-.74.24-1.37.41-1.91.51-.54.08-1.14.12-1.8.12-1.4,0-2.49-.42-3.27-1.26-.76-.84-1.14-2.38-1.14-4.63v-26.12h9.63Z"/>
+      <path d="M300.57,24.33c-2.65,0-5.11.68-7.39,2.04-2.25,1.36-4,3.06-5.22,5.1v-6.43h-5.18v41.15h5.26v-23.65c0-3.79,1.12-6.86,3.35-9.22,2.25-2.38,4.94-3.57,8.05-3.57,3.41,0,5.87,1.05,7.39,3.14,1.52,2.09,2.28,4.8,2.28,8.12v25.18h5.26v-26.16c0-4.63-1.21-8.39-3.64-11.3-2.4-2.93-5.78-4.39-10.15-4.39Z"/>
+      <path d="M253.71,24.33c-5.37,0-9.99,2.01-13.86,6.04-3.87,4-5.81,9.07-5.81,15.22s1.94,11.27,5.81,15.3c3.87,4,8.54,6,14.01,6,2.92,0,5.44-.42,7.57-1.26,2.13-.86,4.02-2.12,5.66-3.77,1.64-1.67,3.13-3.94,4.45-6.79l-4.67-2.24c-1.25,2.2-2.48,3.88-3.68,5.06-1.18,1.15-2.52,2.04-4.04,2.67-1.52.6-3.28.9-5.29.9-3.75,0-7.11-1.48-10.07-4.43-2.67-2.68-4.13-6.04-4.4-10.08h32.93v-3.22c0-5.6-1.72-10.22-5.15-13.89-3.41-3.69-7.89-5.53-13.46-5.53ZM239.69,41.9c.57-2.93,1.87-5.48,3.88-7.65,2.84-3.06,6.23-4.59,10.15-4.59s6.9,1.16,9.3,3.49c2.4,2.33,3.65,5.24,3.75,8.75h-27.08Z"/>
+      <path d="M218.42,31.67c-1.25-2.08-3.08-3.77-5.51-5.07-2.84-1.52-5.96-2.28-9.34-2.28-5.25,0-9.73,2-13.46,6-3.73,3.97-5.59,9.06-5.59,15.26s1.84,11.14,5.51,15.22c3.7,4.05,8.14,6.08,13.31,6.08,3.48,0,6.65-.76,9.52-2.28,2.48-1.34,4.35-3.07,5.63-5.21v6.78h5.18V10.01h-5.26v21.66ZM214.74,56.96c-2.65,3.06-6.09,4.59-10.33,4.59s-7.66-1.44-10.4-4.32c-2.75-2.88-4.12-6.76-4.12-11.65s1.36-8.71,4.08-11.61c2.72-2.9,6.2-4.35,10.44-4.35s7.5,1.49,10.22,4.47c2.72,2.95,4.08,6.79,4.08,11.49s-1.32,8.29-3.97,11.38Z"/>
+      <rect x="168.05" y="25.03" width="5.26" height="41.15"/>
+      <path d="M170.64,12.17c-1.01,0-1.88.36-2.6,1.08-.72.72-1.09,1.59-1.09,2.6s.36,1.95,1.09,2.68c.72.72,1.59,1.08,2.6,1.08s1.95-.36,2.68-1.08c.72-.72,1.09-1.62,1.09-2.68s-.36-1.88-1.09-2.6-1.62-1.08-2.68-1.08Z"/>
+      <polygon points="140.63 57.75 140.52 57.98 140.41 57.75 128.2 25.03 122.61 25.03 138.2 66.18 142.5 66.18 158.13 25.03 152.87 25.03 140.63 57.75"/>
+      <path d="M94.94,24.33c-5.64,0-10.36,2.11-14.15,6.32-3.8,4.18-5.7,9.17-5.7,14.94s1.9,10.84,5.7,15.02c3.8,4.18,8.52,6.28,14.15,6.28s10.33-2.09,14.15-6.28c3.85-4.18,5.77-9.19,5.77-15.02s-1.92-10.76-5.77-14.94c-3.82-4.21-8.54-6.32-14.15-6.32ZM105.16,56.84c-2.87,3.01-6.27,4.51-10.22,4.51s-7.34-1.5-10.18-4.51c-2.84-3.03-4.27-6.79-4.27-11.26s1.42-8.2,4.27-11.18c2.84-3.01,6.24-4.51,10.18-4.51s7.35,1.5,10.22,4.51c2.87,2.98,4.3,6.71,4.3,11.18s-1.43,8.22-4.3,11.26Z"/>
+      <path d="M67.06,24.4c-.51-.05-.92-.08-1.21-.08-2.06,0-4.07.59-6.03,1.77-1.96,1.15-3.66,2.97-5.11,5.45v-6.51h-5.18v41.15h5.26v-23.06c0-4.16,1.1-7.41,3.31-9.77,2.21-2.38,4.77-3.57,7.68-3.57.29,0,.75.03,1.36.08.61.05,1.13.13,1.54.24.44.08.66.12.66.12v-5.49s-.25-.04-.74-.12c-.49-.1-1-.17-1.54-.2Z"/>
+      <path d="M20.33,24.33c-3.48,0-6.58.72-9.3,2.16-2.7,1.44-4.64,3.22-5.85,5.33v-6.79H0v56.13h5.26v-21.6c1.25,2.06,3.08,3.74,5.51,5.04,2.84,1.52,5.94,2.27,9.3,2.27,5.27,0,9.77-1.99,13.49-5.96,3.73-4,5.59-9.11,5.59-15.34s-1.85-11.09-5.55-15.14c-3.68-4.08-8.1-6.12-13.27-6.12ZM29.67,57.24c-2.72,2.9-6.2,4.35-10.44,4.35s-7.5-1.48-10.22-4.43c-2.7-2.98-4.04-6.84-4.04-11.57s1.32-8.28,3.97-11.34c2.65-3.06,6.08-4.59,10.29-4.59s7.66,1.44,10.4,4.31c2.77,2.88,4.15,6.75,4.15,11.61s-1.37,8.75-4.12,11.65Z"/>
+      <path d="M409.61,29.23h-10.58v32.71h10.58c4.96,0,9-1.52,12.02-4.51,3.02-2.99,4.55-6.99,4.55-11.89s-1.54-8.85-4.57-11.83c-3.03-2.98-7.07-4.48-12.01-4.48ZM404.86,34.77h4.62c3.35,0,6.02.95,7.93,2.82,1.91,1.87,2.88,4.55,2.88,7.95s-.97,6.16-2.88,8.07c-1.89,1.89-4.54,2.85-7.86,2.85h-.07s-4.62,0-4.62,0v-21.7Z"/>
+      <polygon points="440.69 56.38 440.69 48.23 453.14 48.23 453.64 48.23 453.64 47.73 453.64 43.46 453.64 42.96 453.14 42.96 440.69 42.96 440.69 34.79 453.83 34.79 454.33 34.79 454.33 34.29 454.33 29.73 454.33 29.23 453.83 29.23 435.41 29.23 434.91 29.23 434.91 29.73 434.91 61.44 434.91 61.94 435.41 61.94 454.1 61.94 454.6 61.94 454.6 61.44 454.6 56.88 454.6 56.38 454.1 56.38 440.69 56.38"/>
+      <path d="M476.17,42.48c-4.01-1.32-5.47-2.21-5.98-2.72-.72-.71-1.07-1.48-1.07-2.37,0-1.07.42-1.91,1.27-2.56.89-.67,2.06-1.02,3.47-1.02.86,0,1.64.13,2.32.4.67.26,1.26.65,1.77,1.14.51.5,1,1.25,1.46,2.21l.21.43.44-.18,4.27-1.79.49-.21-.23-.48c-.85-1.73-1.75-3.06-2.68-3.97-.94-.92-2.09-1.63-3.42-2.13-1.32-.49-2.82-.74-4.47-.74-3.09,0-5.67.88-7.67,2.6-2.02,1.74-3.04,3.93-3.04,6.49,0,2.25.73,4.18,2.18,5.74,1.42,1.53,3.9,2.9,7.39,4.08,2.71.9,4.57,1.79,5.52,2.64.9.81,1.34,1.72,1.34,2.79,0,1.35-.48,2.41-1.46,3.24-.99.84-2.32,1.27-3.95,1.27-1.03,0-1.97-.18-2.79-.54-.81-.36-1.51-.88-2.08-1.55-.58-.69-1.24-1.91-1.96-3.64l-.19-.46-.46.19-4.38,1.79-.46.19.18.46c.96,2.4,1.94,4.18,2.9,5.28.98,1.12,2.24,2.01,3.76,2.65,1.51.64,3.25.96,5.19.96,3.29,0,6.05-.9,8.19-2.66,2.17-1.79,3.27-4.24,3.27-7.29,0-2.41-.79-4.49-2.34-6.19-1.53-1.67-3.88-3.03-6.99-4.05Z"/>
+      <polygon points="494.33 29.23 493.83 29.23 493.83 29.73 493.83 61.44 493.83 61.94 494.33 61.94 499.2 61.94 499.7 61.94 499.7 61.44 499.7 29.73 499.7 29.23 499.2 29.23 494.33 29.23"/>
+      <path d="M541.48,43.67h-16.6v5.16h10.86c-.33,2.53-1.36,4.55-3.07,5.99-1.83,1.56-4.24,2.35-7.16,2.35-3.14,0-5.82-1.1-7.98-3.26-2.16-2.17-3.25-4.98-3.25-8.37s1.09-6.19,3.24-8.29c2.15-2.1,4.85-3.17,8.02-3.17,1.01,0,1.97.11,2.86.32.89.21,1.7.52,2.43.92.72.4,1.67,1.17,2.8,2.27l.36.35.35-.36,3.28-3.39.35-.36-.36-.35c-1.46-1.4-2.77-2.42-3.9-3.04-1.14-.62-2.43-1.11-3.85-1.44-1.41-.33-2.9-.5-4.42-.5-4.72,0-8.78,1.64-12.05,4.88-3.28,3.24-4.94,7.33-4.94,12.14s1.65,8.84,4.91,12.12c3.25,3.28,7.31,4.97,12.06,5.03,4.73,0,8.64-1.49,11.63-4.42,2.99-2.93,4.51-6.82,4.51-11.54l-.04-2.56v-.49Z"/>
+      <polygon points="570.08 29.23 569.58 29.23 569.58 29.73 569.58 47.25 569.71 51.56 555.74 29.47 555.59 29.23 555.31 29.23 549.87 29.23 549.37 29.23 549.37 29.73 549.37 61.44 549.37 61.94 549.87 61.94 554.63 61.94 555.13 61.94 555.13 61.44 555.13 42.86 555 38.54 569.73 61.71 569.87 61.94 570.15 61.94 574.84 61.94 575.34 61.94 575.34 61.44 575.34 29.73 575.34 29.23 574.84 29.23 570.08 29.23"/>
+      <path d="M613.06,42.48c-4.01-1.32-5.47-2.21-5.98-2.72-.72-.71-1.07-1.48-1.07-2.37,0-1.07.42-1.91,1.27-2.56.89-.67,2.06-1.02,3.47-1.02.86,0,1.64.13,2.32.4.67.26,1.26.65,1.77,1.14.51.5,1,1.25,1.46,2.21l.21.43.44-.18,4.27-1.79.49-.21-.23-.48c-.85-1.73-1.75-3.06-2.68-3.97-.94-.92-2.09-1.63-3.42-2.13-1.32-.49-2.82-.74-4.47-.74-3.09,0-5.67.88-7.67,2.6-2.02,1.74-3.04,3.93-3.04,6.49,0,2.25.73,4.18,2.18,5.74,1.42,1.53,3.9,2.9,7.39,4.08,2.71.9,4.57,1.79,5.52,2.64.9.81,1.34,1.72,1.34,2.79,0,1.35-.48,2.41-1.46,3.24-.99.84-2.32,1.27-3.95,1.27-1.03,0-1.97-.18-2.79-.54-.81-.36-1.51-.88-2.08-1.55-.58-.69-1.24-1.91-1.96-3.64l-.19-.46-.46.19-4.38,1.79-.46.19.18.46c.96,2.4,1.94,4.18,2.9,5.28.98,1.12,2.24,2.01,3.76,2.65,1.51.64,3.25.96,5.19.96,3.29,0,6.05-.9,8.19-2.66,2.17-1.79,3.27-4.24,3.27-7.29,0-2.41-.79-4.49-2.35-6.19-1.53-1.67-3.88-3.03-6.99-4.05Z"/>
+      <polygon points="628.32 29.23 627.82 29.23 627.82 29.73 627.82 34.29 627.82 34.79 628.32 34.79 636.61 34.79 636.61 61.44 636.61 61.94 637.11 61.94 641.96 61.94 642.46 61.94 642.46 61.44 642.46 34.79 650.71 34.79 651.21 34.79 651.21 34.29 651.21 29.73 651.21 29.23 650.71 29.23 628.32 29.23"/>
+      <path d="M678.14,29.23h-.5v20.45c0,2.31-.61,4.16-1.8,5.49-1.2,1.33-2.81,1.98-4.92,1.98s-3.72-.65-4.9-1.98c-1.18-1.33-1.78-3.18-1.78-5.49v-20.45h-5.85v20.3c0,3.85,1.16,7.03,3.43,9.46,2.29,2.44,5.35,3.68,9.09,3.68s6.89-1.22,9.14-3.61c2.24-2.39,3.38-5.59,3.38-9.53v-20.3h-5.3Z"/>
+      <path d="M703.63,29.23h-10.58v32.71h10.58c4.96,0,9-1.52,12.02-4.51,3.02-2.99,4.55-6.99,4.55-11.89s-1.54-8.85-4.57-11.83c-3.03-2.97-7.07-4.48-12.01-4.48ZM714.31,45.54c0,3.45-.97,6.16-2.88,8.07-1.89,1.89-4.54,2.85-7.86,2.85h-.07s-4.62,0-4.62,0v-21.7h4.62c3.35,0,6.02.95,7.93,2.82,1.91,1.87,2.88,4.55,2.88,7.95Z"/>
+      <polygon points="729.43 29.23 728.93 29.23 728.93 29.73 728.93 61.44 728.93 61.94 729.43 61.94 734.3 61.94 734.8 61.94 734.8 61.44 734.8 29.73 734.8 29.23 734.3 29.23 729.43 29.23"/>
+      <path d="M760.36,28.5c-4.68,0-8.69,1.62-11.94,4.83-3.25,3.2-4.9,7.31-4.9,12.19s1.64,9.03,4.87,12.27c3.23,3.24,7.26,4.89,11.97,4.89s8.71-1.65,11.95-4.91c3.23-3.26,4.87-7.37,4.87-12.22s-1.65-9.03-4.91-12.23c-3.26-3.2-7.26-4.82-11.91-4.82ZM771.31,45.54c0,3.3-1.06,6.07-3.14,8.23-2.08,2.15-4.7,3.25-7.81,3.25s-5.74-1.09-7.82-3.25c-2.09-2.16-3.15-4.94-3.15-8.26s1.07-6.05,3.17-8.17c2.1-2.12,4.72-3.2,7.8-3.2s5.68,1.07,7.78,3.18c2.1,2.11,3.16,4.88,3.16,8.21Z"/>
+      <path d="M781.64,0h-387.07c-11.45,0-20.77,9.32-20.77,20.77v49.63c0,11.45,9.32,20.77,20.77,20.77h387.07c11.45,0,20.77-9.32,20.77-20.77V20.77c0-11.45-9.32-20.77-20.77-20.77ZM797.3,20.77v49.63c0,8.63-7.02,15.66-15.66,15.66h-387.07c-8.63,0-15.66-7.02-15.66-15.66V20.77c0-8.63,7.02-15.66,15.66-15.66h387.07c8.63,0,15.66,7.02,15.66,15.66Z"/>
+      <path class="p-wm-d" d="M357.14,67.05c2.21,0,3.99-1.79,3.99-3.99s-1.79-3.99-3.99-3.99-3.99,1.79-3.99,3.99,1.79,3.99,3.99,3.99Z"/>
+    </svg>
+    <span class="lab-tag">AD ENGINE LAB</span>
+    <span class="sub" style="margin-left: 6px;">{{crumb}}</span>
+    <nav class="p-seg" aria-label="Steps" style="margin-left: auto;">
+      <sc-for list="{{nav}}" as="n" hint-placeholder-count="4"><button type="button" class="{{n.cls}}" onClick="{{n.go}}">{{n.label}}</button></sc-for>
     </nav>
-    <button class="btn sm" type="button" onClick="{{openImport}}">Import</button>
-    <button class="btn sm" type="button" onClick="{{exportJson}}">Export</button>
-    <button class="btn sm" type="button" onClick="{{reset}}">Reset</button>
+    <span style="flex: 1;"></span>
+    <button class="p-ghost" type="button" onClick="{{openImport}}">Import JSON</button>
+    <button class="p-ghost" type="button" onClick="{{exportJson}}">Export</button>
+    <button class="p-ghost" type="button" onClick="{{reset}}">Reset</button>
   </header>
 
-  <!-- ============================== PACK ============================== -->
+  <!-- ================================= PACK ================================= -->
   <sc-if value="{{isPack}}" hint-placeholder-val="{{true}}">
-  <main style="width: 100%; max-width: 1360px; margin: 0 auto; padding: 24px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
-    <div style="flex: 1 1 320px; max-width: 390px; min-width: 0; display: flex; flex-direction: column; gap: 20px;">
-      <section class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 12px;">
-        <h2 class="h2">Developer pack</h2>
-        <p class="muted" style="margin: 0;">Reading the pack is the engine's job. Until it exists, Claude reads the pack and you bring the result in with Import.</p>
-        <sc-for list="{{files}}" as="f" hint-placeholder-count="4">
-          <div style="display: flex; gap: 10px; align-items: center; font-size: 13px; padding-top: 8px; border-top: 1px solid rgba(91,97,110,.12);">
-            <span style="flex: 1; min-width: 0;">{{f.name}}</span><span class="muted">{{f.meta}}</span>
-          </div>
-        </sc-for>
-        <button class="btn" type="button" onClick="{{openImport}}" style="align-self: flex-start;">Import facts and briefs</button>
-      </section>
-
-      <section class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 14px;">
-        <h2 class="h2">Campaign</h2>
-        <div style="display: flex; flex-direction: column; gap: 8px;"><span class="lab">Goal</span>
-          <div class="seg"><sc-for list="{{goals}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
-        </div>
-        <div style="display: flex; flex-direction: column; gap: 8px;"><span class="lab">Buyers</span>
-          <div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{personas}}" as="o" hint-placeholder-count="5"><button type="button" class="chip tg {{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
-        </div>
-        <div style="display: flex; flex-direction: column; gap: 8px;"><span class="lab">Placements</span>
-          <div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{placements}}" as="o" hint-placeholder-count="3"><button type="button" class="chip tg {{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
-        </div>
-        <div style="display: flex; flex-direction: column; gap: 8px;"><span class="lab">Languages</span>
-          <div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{langs}}" as="o" hint-placeholder-count="2"><button type="button" class="chip tg {{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
-        </div>
-      </section>
-    </div>
-
-    <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px;">
-      <section class="card" style="overflow: hidden;">
-        <div style="padding: 16px 18px; display: flex; flex-direction: column; gap: 4px;">
-          <h2 class="h2">Project facts · {{projectName}}</h2>
-          <span class="muted">Every number in an ad has to come from this table. Copy uses fact chips, so changing a value here changes every variant.</span>
-        </div>
-        <div class="row" style="background: #F6F6F7; font-size: 12px; font-weight: 500; color: #5B616E;"><span>Field</span><span>Value</span><span>Read from</span><span>Status</span></div>
-        <sc-for list="{{facts}}" as="r" hint-placeholder-count="10">
-          <div class="row">
-            <label for="{{r.id}}" style="color: #3D434E;">{{r.label}}</label>
-            <input id="{{r.id}}" class="in" value="{{r.v}}" placeholder="{{r.ph}}" onChange="{{r.onVal}}">
-            <span class="muted">{{r.src}}</span>
-            <span style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-              <span class="chip {{r.cls}}">{{r.state}}</span>
-              <sc-if value="{{r.canConfirm}}" hint-placeholder-val="{{false}}"><button class="btn sm" type="button" onClick="{{r.confirm}}">Confirm</button></sc-if>
-            </span>
-          </div>
-        </sc-for>
-      </section>
-
-      <sc-if value="{{hasPackIssues}}" hint-placeholder-val="{{true}}">
-      <section class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 10px;">
-        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;"><h2 class="h2">Before briefs are written</h2><span class="chip warn">{{packIssueCount}} to settle</span></div>
-        <sc-for list="{{packIssues}}" as="p" hint-placeholder-count="2">
-          <div class="check"><span class="dot {{p.cls}}"></span><span>{{p.text}}</span></div>
-        </sc-for>
-      </section>
-      </sc-if>
-
-      <div style="display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
-        <span class="muted" style="font-size: 13px;">{{packFootnote}}</span>
-        <sc-if value="{{noVariants}}" hint-placeholder-val="{{false}}"><button class="btn" type="button" onClick="{{loadSample}}">Load sample briefs</button></sc-if>
-        <button class="btn pri" type="button" onClick="{{goBatch}}" disabled="{{packBlocked}}">{{packCta}}</button>
-      </div>
-    </div>
-  </main>
-  </sc-if>
-
-  <!-- ============================== BATCH ============================== -->
-  <sc-if value="{{isBatch}}" hint-placeholder-val="{{false}}">
-  <main style="width: 100%; max-width: 1400px; margin: 0 auto; padding: 24px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
-    <aside style="flex: 1 1 280px; max-width: 320px; min-width: 0; display: flex; flex-direction: column; gap: 20px;">
-      <section class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 10px;">
-        <span class="lab">Project</span>
-        <h2 class="h2" style="font-size: 20px;">{{projectName}}</h2>
-        <span class="muted" style="font-size: 13px;">{{projectLine}}</span>
-        <div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{factChips}}" as="c" hint-placeholder-count="4"><span class="chip">{{c.v}}</span></sc-for></div>
-        <button class="btn sm" type="button" onClick="{{goPack}}" style="align-self: flex-start;">Edit facts</button>
-      </section>
-      <section class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 10px;">
-        <h2 class="h2">Assets</h2>
-        <sc-for list="{{assets}}" as="a" hint-placeholder-count="6">
-          <div style="display: flex; gap: 10px; align-items: center; font-size: 13px;">
-            <span style="width: 44px; height: 34px; border-radius: 6px; background: {{a.bg}}; flex: 0 0 44px;"></span>
-            <span style="flex: 1; min-width: 0;"><span style="display: block;">{{a.id}}</span><span class="muted">{{a.desc}}</span></span>
-            <span class="chip {{a.cls}}">{{a.kind}}</span>
-          </div>
-        </sc-for>
-        <span class="muted">Illustrative images are labelled on the ad and never stand in for the real building.</span>
-      </section>
-    </aside>
-
-    <section style="flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 16px;">
-      <div style="display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap;">
-        <div style="display: flex; flex-direction: column; gap: 4px;">
-          <h1 style="margin: 0; font-size: 28px; font-weight: 400;">Batch 1 · {{variantCount}} variants</h1>
-          <span class="muted" style="font-size: 13px;">First batch for this project, so Loai or the marketing lead approves</span>
-        </div>
-        <div style="margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap;">
-          <button class="btn pri" type="button" onClick="{{sendAll}}" disabled="{{noneSendable}}">{{sendLabel}}</button>
-        </div>
-      </div>
-      <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-        <div class="seg"><sc-for list="{{fFormats}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
-        <div class="seg"><sc-for list="{{fStatuses}}" as="o" hint-placeholder-count="5"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
-      </div>
-      <sc-if value="{{noVariants}}" hint-placeholder-val="{{false}}">
-        <div class="card" style="padding: 24px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;"><span style="font-size: 14px;">No briefs yet.</span><button class="btn" type="button" onClick="{{openImport}}">Import briefs</button><button class="btn" type="button" onClick="{{loadSample}}">Load sample briefs</button></div>
-      </sc-if>
-      <sc-for list="{{angles}}" as="g" hint-placeholder-count="3">
-        <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px;">
-          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-            <span style="font-size: 15px;">{{g.angle}}</span>
-            <span class="chip navy">{{g.persona}}</span>
-            <span class="chip navy">{{g.framework}}</span>
-          </div>
-          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px;">
-            <sc-for list="{{g.vs}}" as="v" hint-placeholder-count="3">
-              <button class="vc" type="button" onClick="{{v.open}}">
-                <span class="ad" style="width: 84px; height: 150px; display: block;"><span class="t">{{v.hookR}}</span><span class="w">provident.</span></span>
-                <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px;">
-                  <span style="display: flex; align-items: center; gap: 8px;"><span class="lab">{{v.id}}</span><span style="margin-left: auto;" class="score">{{v.score}}</span></span>
-                  <span style="font-size: 13px; line-height: 1.35;">{{v.hookR}}</span>
-                  <span style="display: flex; flex-wrap: wrap; gap: 4px;"><span class="chip">{{v.hookType}}</span><span class="chip">{{v.format}}</span></span>
-                  <span style="margin-top: auto; display: flex; gap: 4px; flex-wrap: wrap;"><span class="chip {{v.scls}}">{{v.statusLabel}}</span><sc-if value="{{v.hasBlock}}" hint-placeholder-val="{{false}}"><span class="chip err">{{v.blockLabel}}</span></sc-if></span>
-                </span>
-              </button>
-            </sc-for>
-          </div>
-        </div>
-      </sc-for>
-    </section>
-  </main>
-  </sc-if>
-
-  <!-- ============================== EDITOR ============================== -->
-  <sc-if value="{{isEditor}}" hint-placeholder-val="{{false}}">
-  <sc-if value="{{noSel}}" hint-placeholder-val="{{false}}">
-    <div style="padding: 40px; text-align: center;"><span style="font-size: 14px;">Pick a variant in Batch to edit it.</span> <button class="btn" type="button" onClick="{{goBatch}}">Open batch</button></div>
-  </sc-if>
-  <sc-if value="{{hasSel}}" hint-placeholder-val="{{true}}">
-  <div style="display: flex; flex-wrap: wrap; flex: 1; align-items: stretch;">
-    <aside style="flex: 1 1 300px; max-width: 340px; min-width: 0; background: #fff; border-right: 1px solid rgba(91,97,110,.14);">
-      <section class="sec">
-        <div style="display: flex; align-items: center; gap: 8px;"><h2 class="h3">{{v.id}} · brief</h2><span class="chip {{v.scoreCls}}" style="margin-left: auto;">Critic {{v.score}}</span></div>
-        <dl class="kv">
-          <dt>Buyer</dt><dd>{{v.persona}}</dd>
-          <dt>Framework</dt><dd>{{v.framework}}</dd>
-          <dt>Angle</dt><dd>{{v.angle}}</dd>
-          <dt>Hook type</dt><dd>{{v.hookType}}</dd>
-          <dt>Format</dt><dd>{{v.format}}</dd>
-          <dt>Status</dt><dd>{{v.statusLabel}}</dd>
-        </dl>
-      </section>
-      <section class="sec">
-        <h2 class="h3">Ad copy</h2>
-        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Hook (first frame)</span><textarea class="in" rows="2" value="{{v.hook}}" onChange="{{ed.hook}}"></textarea></label>
-        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Primary text</span><textarea class="in" rows="5" value="{{v.primary}}" onChange="{{ed.primary}}"></textarea></label>
-        <div style="display: flex; gap: 6px; flex-wrap: wrap;"><span class="chip {{v.foldCls}}">{{v.foldLabel}}</span></div>
-        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Headline</span><input class="in" value="{{v.headline}}" onChange="{{ed.headline}}"></label>
-        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Button</span>
-          <select class="in" value="{{v.cta}}" onChange="{{ed.cta}}"><sc-for list="{{ctaOpts}}" as="o" hint-placeholder-count="5"><option value="{{o}}">{{o}}</option></sc-for></select>
+  <div class="shell">
+    <aside class="rail rail-l" aria-label="Developer pack">
+      <div class="grp">
+        <span class="rt">Developer pack</span>
+        <span class="sub">Brochures, price lists, payment plans, flyers, renders, a WhatsApp message. Files are read in this browser.</span>
+        <label class="drop {{dropCls}}" onDragOver="{{onDragOver}}" onDragLeave="{{onDragLeave}}" onDrop="{{onDrop}}">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3D434E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"></path><path d="M7 9l5-5 5 5"></path><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path></svg>
+          <span style="font-size: 13px; font-weight: 600;">Drop files here</span>
+          <span class="sub">or click to choose · PDF, JPG, PNG, WebP, TXT</span>
+          <input class="vh" type="file" multiple accept=".pdf,.txt,.md,.csv,image/*" onChange="{{onFiles}}">
         </label>
-        <sc-if value="{{arOn}}" hint-placeholder-val="{{false}}">
-          <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Arabic primary text (written, not translated)</span><textarea class="in" rows="4" dir="rtl" lang="ar" value="{{v.primaryAr}}" onChange="{{ed.primaryAr}}"></textarea></label>
-        </sc-if>
-        <span class="lab">Fact chips · click to add to the primary text</span>
-        <div style="display: flex; gap: 6px; flex-wrap: wrap;"><sc-for list="{{tokens}}" as="k" hint-placeholder-count="5"><button type="button" class="chip tok" onClick="{{k.add}}" title="{{k.v}}">{{k.tok}}</button></sc-for></div>
-        <span class="muted">Write {price_from} style tokens anywhere in the copy; they show as the fact's value and follow it when the fact changes.</span>
-      </section>
-      <section class="sec" style="border-bottom: 0;">
-        <h2 class="h3">Checks</h2>
-        <sc-for list="{{v.checks}}" as="c" hint-placeholder-count="5">
-          <div class="check"><span class="dot {{c.cls}}"></span><span>{{c.text}}</span></div>
+        <label class="lbl">Paste text<textarea class="in" rows="5" value="{{pasteText}}" onChange="{{onPaste}}" placeholder="Paste a WhatsApp offer, an email or notes"></textarea></label>
+      </div>
+      <div class="grp">
+        <span class="gt">In this pack · {{intakeCount}}</span>
+        <sc-if value="{{intakeEmpty}}" hint-placeholder-val="{{false}}"><span class="sub">Nothing added yet.</span></sc-if>
+        <div>
+        <sc-for list="{{intake}}" as="f" hint-placeholder-count="3">
+          <div class="file">
+            <span class="fico" style="background-image: {{f.bg}};">{{f.badge}}</span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;">
+              <span style="font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{f.name}}</span>
+              <span class="sub">{{f.meta}}</span>
+              <sc-if value="{{f.isImg}}" hint-placeholder-val="{{false}}"><button type="button" class="chip tg {{f.realCls}}" onClick="{{f.toggleReal}}" style="align-self: flex-start; height: 22px; font-size: 11px;">{{f.realLabel}}</button></sc-if>
+            </span>
+            <button type="button" class="x" onClick="{{f.remove}}" aria-label="Remove {{f.name}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+          </div>
         </sc-for>
-        <button class="btn pri" type="button" onClick="{{ed.toReview}}" disabled="{{v.hasBlock}}" style="align-self: flex-start;">Send to review</button>
-      </section>
+        </div>
+      </div>
+      <div class="grp" style="border-bottom: 0;">
+        <button class="p-pri" type="button" onClick="{{generate}}" disabled="{{cantGenerate}}" style="width: 100%; height: 40px;">{{genLabel}}</button>
+        <span class="sub">Simulated engine: simple rules in this page read the files and write the variants. The real engine would use Claude for both.</span>
+        <button class="p-btn sm" type="button" onClick="{{loadSample}}" style="align-self: flex-start;">Load the Hartland sample</button>
+      </div>
     </aside>
 
-    <section style="flex: 999 1 480px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 20px;">
-      <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
-        <div class="seg"><sc-for list="{{sizes}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
-        <sc-if value="{{v.isVideo}}" hint-placeholder-val="{{true}}"><div class="seg"><sc-for list="{{cuts}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div></sc-if>
-      </div>
-      <div class="frame" style="width: {{frame.w}}; height: {{frame.h}};">
-        <div style="position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: 11px; font-weight: 300; color: #C9C4BA; padding: 0 24px;">{{cur.clip}}</div>
-        <div style="position: absolute; left: 0; right: 0; top: 0; height: 40%; background: rgba(0,0,0,.42);"></div>
-        <div style="position: absolute; left: {{frame.side}}; right: {{frame.side}}; top: {{frame.top}}; bottom: {{frame.bot}}; border: 1px dashed rgba(250,248,244,.4);"></div>
-        <div style="position: absolute; left: {{frame.side}}; right: {{frame.side}}; top: {{frame.textTop}}; font-size: {{frame.fs}}; line-height: 1.12; font-weight: 400; white-space: pre-line;">{{cur.overlay}}</div>
-        <sc-if value="{{cur.isLast}}" hint-placeholder-val="{{false}}"><div style="position: absolute; left: {{frame.side}}; right: {{frame.side}}; bottom: {{frame.discBot}}; font-size: 9px; font-weight: 300; color: #ECE7DF;">{{endCard}}</div></sc-if>
-        <div style="position: absolute; left: {{frame.side}}; bottom: {{frame.wmBot}}; font-size: 15px; font-weight: 400;">provident.</div>
-      </div>
-      <sc-if value="{{v.isVideo}}" hint-placeholder-val="{{true}}">
-      <div style="display: flex; align-items: center; gap: 10px; width: 320px; max-width: 100%;">
-        <button class="btn sm" type="button" onClick="{{togglePlay}}" aria-label="Play or pause">{{playLabel}}</button>
-        <div class="bar" style="flex: 1;"><i style="width: {{progress}};"></i></div>
-        <span class="muted">{{clock}}</span>
-      </div>
-      </sc-if>
-      <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;"><sc-for list="{{v.frameChips}}" as="c" hint-placeholder-count="3"><span class="chip {{c.cls}}">{{c.text}}</span></sc-for></div>
-    </section>
+    <main class="stage">
+      <div class="stage-in">
+        <sc-if value="{{showPipe}}" hint-placeholder-val="{{false}}">
+        <section class="card" style="padding: 16px 18px; display: flex; flex-direction: column;">
+          <div style="display: flex; align-items: center; gap: 10px; padding-bottom: 8px;"><span class="rt" style="font-size: 15px; font-weight: 400;">{{pipeTitle}}</span><span class="chip navy">Simulated</span>
+            <sc-if value="{{pipeDone}}" hint-placeholder-val="{{false}}"><button class="p-pri sm" type="button" onClick="{{goBatch}}" style="margin-left: auto;">Open batch</button></sc-if>
+          </div>
+          <sc-for list="{{pipe}}" as="p" hint-placeholder-count="5">
+            <div class="stg"><span class="dot {{p.cls}}"></span><span style="display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 13px; font-weight: 600;">{{p.title}}</span><span class="sub">{{p.detail}}</span></span></div>
+          </sc-for>
+        </section>
+        </sc-if>
 
-    <aside style="flex: 1 1 280px; max-width: 320px; min-width: 0; background: #fff; border-left: 1px solid rgba(91,97,110,.14);">
-      <section class="sec">
-        <span class="lab">Scene {{sc.n}} of {{sc.of}}</span>
-        <h2 class="h3" style="font-size: 16px; font-weight: 400;">{{sc.beat}} · {{sc.range}}</h2>
-      </section>
-      <section class="sec">
-        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Beat name</span><input class="in" value="{{sc.beat}}" onChange="{{sc.onBeat}}"></label>
-        <sc-if value="{{sc.isFirst}}" hint-placeholder-val="{{false}}"><span class="muted">Scene 1 shows the hook. Edit it on the left.</span></sc-if>
-        <sc-if value="{{sc.notFirst}}" hint-placeholder-val="{{true}}"><label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">On screen</span><textarea class="in" rows="2" value="{{sc.overlay}}" onChange="{{sc.onOverlay}}"></textarea></label></sc-if>
-        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Clip · source and camera move</span><input class="in" value="{{sc.clip}}" onChange="{{sc.onClip}}"></label>
-        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Voiceover</span><textarea class="in" rows="3" value="{{sc.vo}}" onChange="{{sc.onVo}}"></textarea></label>
-        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Length (seconds)</span><input class="in" type="number" min="1" max="30" step="0.5" value="{{sc.dur}}" onChange="{{sc.onDur}}"></label>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button class="btn sm" type="button" onClick="{{sc.addAfter}}">Add scene after</button>
-          <button class="btn sm" type="button" onClick="{{sc.remove}}" disabled="{{sc.only}}">Remove scene</button>
-        </div>
-        <span class="muted">The engine renders clips from real assets. This lab only plans them; no video is generated here.</span>
-      </section>
+        <div style="display: flex; align-items: baseline; gap: 10px;"><span class="cvl">Project facts</span><span class="sub">{{projectName}}</span></div>
+        <section class="card" style="overflow: hidden;">
+          <div style="padding: 12px 18px;" class="sub">Every number in an ad has to come from this table. Copy uses fact chips, so a change here reaches every variant.</div>
+          <div class="row" style="background: var(--cardh); font-size: 11.5px; font-weight: 500; color: var(--mute);"><span>Field</span><span>Value</span><span>Read from</span><span>Status</span></div>
+          <sc-for list="{{facts}}" as="r" hint-placeholder-count="10">
+            <div class="row">
+              <label for="{{r.id}}" style="color: var(--ink2);">{{r.label}}</label>
+              <input id="{{r.id}}" class="in" value="{{r.v}}" placeholder="{{r.ph}}" onChange="{{r.onVal}}">
+              <span class="sub" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{r.src}}</span>
+              <span style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                <span class="chip {{r.cls}}">{{r.state}}</span>
+                <sc-if value="{{r.canConfirm}}" hint-placeholder-val="{{false}}"><button class="p-btn sm" type="button" onClick="{{r.confirm}}" style="height: 26px; font-size: 12px;">Confirm</button></sc-if>
+              </span>
+            </div>
+          </sc-for>
+        </section>
+        <sc-if value="{{hasPackIssues}}" hint-placeholder-val="{{true}}">
+        <section class="card" style="padding: 14px 18px; display: flex; flex-direction: column; gap: 8px;">
+          <span class="gt">To settle before anything is approved · {{packIssueCount}}</span>
+          <sc-for list="{{packIssues}}" as="p" hint-placeholder-count="2"><div class="check"><span class="dot {{p.cls}}"></span><span>{{p.text}}</span></div></sc-for>
+        </section>
+        </sc-if>
+      </div>
+      <div class="cvbar"><span>{{projectName}}</span><span class="chip">{{factCountLabel}}</span><span class="chip {{packChipCls}}">{{packChip}}</span><span style="margin-left: auto;" class="chip">{{variantCount}} variants in the batch</span></div>
+    </main>
+
+    <aside class="rail rail-r" aria-label="Campaign">
+      <div class="grp"><span class="rt">Campaign</span><span class="sub">Steers the angles the writer picks.</span></div>
+      <div class="grp"><span class="gt">Goal</span><div class="p-seg sm" style="align-self: flex-start;"><sc-for list="{{goals}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div></div>
+      <div class="grp"><span class="gt">Buyers</span><div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{personas}}" as="o" hint-placeholder-count="5"><button type="button" class="chip tg {{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div></div>
+      <div class="grp"><span class="gt">Placements</span><div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{placements}}" as="o" hint-placeholder-count="3"><button type="button" class="chip tg {{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div></div>
+      <div class="grp" style="border-bottom: 0;"><span class="gt">Languages</span><div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{langs}}" as="o" hint-placeholder-count="2"><button type="button" class="chip tg {{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div><span class="sub">Arabic adds an Arabic copy field, written rather than translated.</span></div>
     </aside>
   </div>
-
-  <sc-if value="{{v.isVideo}}" hint-placeholder-val="{{true}}">
-  <section style="background: #fff; border-top: 1px solid rgba(91,97,110,.14); padding: 14px 20px 18px; display: flex; flex-direction: column; gap: 8px;">
-    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-      <h2 class="h3">Storyboard · {{totalLabel}}</h2>
-      <span class="muted">A cut every 2–3s in the first 6s · one CTA · music at −18 dB under voice</span>
-    </div>
-    <div class="trk"><span class="lab" style="align-self: center;">Beat</span><div class="tl" style="grid-template-columns: {{cols}};"><sc-for list="{{scenes}}" as="s" hint-placeholder-count="4"><span style="font-size: 12px; color: #3D434E;">{{s.beat}} · {{s.range}}</span></sc-for></div></div>
-    <div class="trk"><span class="lab" style="align-self: center;">On screen</span><div class="tl" style="grid-template-columns: {{cols}};"><sc-for list="{{scenes}}" as="s" hint-placeholder-count="4"><button type="button" class="blk {{s.sel}}" onClick="{{s.pick}}">{{s.overlay}}</button></sc-for></div></div>
-    <div class="trk"><span class="lab" style="align-self: center;">Clip</span><div class="tl" style="grid-template-columns: {{cols}};"><sc-for list="{{scenes}}" as="s" hint-placeholder-count="4"><button type="button" class="blk clip {{s.sel}}" onClick="{{s.pick}}">{{s.clip}}</button></sc-for></div></div>
-    <div class="trk"><span class="lab" style="align-self: center;">Voice</span><div class="tl" style="grid-template-columns: {{cols}};"><sc-for list="{{scenes}}" as="s" hint-placeholder-count="4"><button type="button" class="blk {{s.sel}}" onClick="{{s.pick}}">{{s.vo}}</button></sc-for></div></div>
-  </section>
-  </sc-if>
-  </sc-if>
   </sc-if>
 
-  <!-- ============================== REVIEW ============================== -->
-  <sc-if value="{{isReview}}" hint-placeholder-val="{{false}}">
-  <main style="width: 100%; max-width: 1400px; margin: 0 auto; padding: 24px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
-    <aside class="card" style="flex: 1 1 260px; max-width: 300px; min-width: 0; padding: 12px; display: flex; flex-direction: column; gap: 4px;">
-      <div style="display: flex; align-items: center; padding: 4px 6px 8px;"><h2 class="h3">Review queue</h2><span class="lab" style="margin-left: auto;">{{queueCount}}</span></div>
-      <sc-if value="{{queueEmpty}}" hint-placeholder-val="{{false}}"><p class="muted" style="margin: 6px;">Nothing in review. Send variants from Batch or the editor.</p></sc-if>
-      <sc-for list="{{queue}}" as="q" hint-placeholder-count="6">
-        <button class="q {{q.on}}" type="button" onClick="{{q.pick}}">
-          <span style="width: 34px; height: 60px; border-radius: 4px; background: #323A44; flex: 0 0 34px;"></span>
-          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 13px; line-height: 1.3;">{{q.hookR}}</span><span class="muted">{{q.id}} · {{q.format}}</span></span>
-          <span class="chip {{q.scls}}">{{q.statusLabel}}</span>
-        </button>
-      </sc-for>
-    </aside>
-
-    <sc-if value="{{rvHas}}" hint-placeholder-val="{{true}}">
-    <section style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 12px;">
-      <div style="width: 320px; height: 640px; border-radius: 36px; background: #0A0B0D; padding: 10px; box-sizing: border-box;">
-        <div style="width: 100%; height: 100%; border-radius: 28px; background: #323A44; position: relative; overflow: hidden; color: #FAF8F4;">
-          <div style="position: absolute; left: 0; right: 0; top: 0; height: 36%; background: rgba(0,0,0,.42);"></div>
-          <div style="position: absolute; left: 24px; right: 24px; top: 80px; font-size: 25px; line-height: 1.12; font-weight: 400; white-space: pre-line;">{{cur.overlay}}</div>
-          <div style="position: absolute; left: 24px; right: 24px; top: 52%; text-align: center; font-size: 11px; font-weight: 300; color: #C9C4BA;">{{cur.clip}}</div>
-          <div style="position: absolute; left: 14px; right: 56px; bottom: 56px; font-size: 12px; font-weight: 300; line-height: 1.35;"><span style="font-weight: 500;">providentestate</span> · Sponsored<br>{{rv.primaryShort}}</div>
-          <div style="position: absolute; left: 14px; right: 14px; bottom: 14px; height: 32px; border-radius: 8px; background: rgba(250,248,244,.18); font-size: 13px; display: flex; align-items: center; justify-content: center;">{{rv.cta}}</div>
+  <!-- ================================= BATCH ================================= -->
+  <sc-if value="{{isBatch}}" hint-placeholder-val="{{false}}">
+  <div class="shell">
+    <aside class="rail rail-l" aria-label="Project">
+      <div class="grp">
+        <span class="rt">{{projectName}}</span>
+        <span class="sub">{{projectLine}}</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{factChips}}" as="c" hint-placeholder-count="4"><span class="chip">{{c.v}}</span></sc-for></div>
+        <button class="p-btn sm" type="button" onClick="{{goPack}}" style="align-self: flex-start;">Edit facts</button>
+      </div>
+      <div class="grp" style="border-bottom: 0;">
+        <span class="gt">Assets · {{assetCount}}</span>
+        <sc-if value="{{noAssets}}" hint-placeholder-val="{{false}}"><span class="sub">No images in this pack. Clips fall back to animated brand grounds.</span></sc-if>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
+          <sc-for list="{{assets}}" as="a" hint-placeholder-count="4">
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <span class="ad" style="aspect-ratio: 4 / 3; background-image: {{a.bg}};"></span>
+              <span style="font-size: 11.5px; font-weight: 600;">{{a.id}}</span>
+              <span class="sub" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{a.desc}}</span>
+              <span class="chip {{a.cls}}" style="align-self: flex-start;">{{a.kind}}</span>
+            </div>
+          </sc-for>
         </div>
       </div>
-      <sc-if value="{{rv.isVideo}}" hint-placeholder-val="{{true}}">
-      <div style="width: 320px; display: flex; align-items: center; gap: 10px;">
-        <button class="btn sm" type="button" onClick="{{togglePlay}}">{{playLabel}}</button>
-        <div class="bar" style="flex: 1;"><i style="width: {{progress}};"></i></div>
-        <span class="muted">{{clock}}</span>
+    </aside>
+
+    <main class="stage">
+      <div class="stage-in">
+        <sc-if value="{{noVariants}}" hint-placeholder-val="{{false}}">
+          <div class="card" style="padding: 24px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;"><span class="body">No variants yet. Add a pack on Pack and generate, or load the sample.</span><button class="p-btn sm" type="button" onClick="{{goPack}}">Go to Pack</button></div>
+        </sc-if>
+        <sc-for list="{{angles}}" as="g" hint-placeholder-count="3">
+          <section style="display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"><span class="cvl">{{g.angle}}</span><span class="chip navy">{{g.persona}}</span><span class="chip navy">{{g.framework}}</span></div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px;">
+              <sc-for list="{{g.vs}}" as="v" hint-placeholder-count="3">
+                <button class="vc" type="button" onClick="{{v.open}}">
+                  <span class="ad" style="width: 84px; height: 150px; background-image: {{v.bg}};"><span class="sh"></span><span class="t">{{v.hookR}}</span><span class="w">provident.</span></span>
+                  <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px;">
+                    <span style="display: flex; align-items: center; gap: 8px;"><span class="sub" style="font-weight: 600;">{{v.id}}</span><span style="margin-left: auto;" class="score">{{v.score}}</span></span>
+                    <span class="body">{{v.hookR}}</span>
+                    <span style="display: flex; flex-wrap: wrap; gap: 4px;"><span class="chip">{{v.hookType}}</span><span class="chip">{{v.format}}</span></span>
+                    <span style="margin-top: auto; display: flex; gap: 4px; flex-wrap: wrap;"><span class="chip {{v.scls}}">{{v.statusLabel}}</span><sc-if value="{{v.hasBlock}}" hint-placeholder-val="{{false}}"><span class="chip err">{{v.blockLabel}}</span></sc-if></span>
+                  </span>
+                </button>
+              </sc-for>
+            </div>
+          </section>
+        </sc-for>
+      </div>
+      <div class="cvbar"><span>Batch 1</span><span class="chip">{{variantCount}} variants</span><span class="chip err">{{nBlocked}} blocked</span><span class="chip navy">{{nReview}} in review</span><span class="chip ok">{{nApproved}} approved</span><span style="margin-left: auto;">First batch for a project · Loai or the marketing lead approves</span></div>
+    </main>
+
+    <aside class="rail rail-r" aria-label="Show and send">
+      <div class="grp"><span class="rt">Show</span>
+        <span class="gt">Format</span><div class="p-seg sm" style="align-self: flex-start;"><sc-for list="{{fFormats}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
+        <span class="gt">Status</span><div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{fStatuses}}" as="o" hint-placeholder-count="5"><button type="button" class="chip tg {{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
+      </div>
+      <div class="grp" style="border-bottom: 0;"><span class="rt">Review</span>
+        <span class="sub">Only drafts with no red checks can go. Blocked ones list what they need on their card and in the editor.</span>
+        <button class="p-pri" type="button" onClick="{{sendAll}}" disabled="{{noneSendable}}" style="width: 100%;">{{sendLabel}}</button>
+      </div>
+    </aside>
+  </div>
+  </sc-if>
+
+  <!-- ================================= EDITOR ================================= -->
+  <sc-if value="{{isEditor}}" hint-placeholder-val="{{false}}">
+  <sc-if value="{{noSel}}" hint-placeholder-val="{{false}}">
+    <div class="stage-in" style="align-items: center;"><span class="body">Pick a variant in Batch to edit it.</span><button class="p-btn sm" type="button" onClick="{{goBatch}}">Open batch</button></div>
+  </sc-if>
+  <sc-if value="{{hasSel}}" hint-placeholder-val="{{true}}">
+  <div class="shell">
+    <aside class="rail rail-l" aria-label="Brief and copy">
+      <div class="grp">
+        <div style="display: flex; align-items: center; gap: 8px;"><span class="rt">{{v.id}} · brief</span><span class="chip {{v.scoreCls}}" style="margin-left: auto;">Critic {{v.score}}</span></div>
+        <span class="body"><span class="sub">Buyer</span> {{v.persona}}</span>
+        <span class="body"><span class="sub">Framework</span> {{v.framework}} · {{v.hookType}}</span>
+        <span class="body"><span class="sub">Angle</span> {{v.angle}}</span>
+      </div>
+      <div class="grp">
+        <span class="gt">Ad copy</span>
+        <label class="lbl">Hook · first frame<textarea class="in" rows="2" value="{{v.hook}}" onChange="{{ed.hook}}"></textarea></label>
+        <label class="lbl">Primary text<textarea class="in" rows="5" value="{{v.primary}}" onChange="{{ed.primary}}"></textarea></label>
+        <span class="chip {{v.foldCls}}" style="align-self: flex-start; white-space: normal;">{{v.foldLabel}}</span>
+        <label class="lbl">Headline<input class="in" value="{{v.headline}}" onChange="{{ed.headline}}"></label>
+        <label class="lbl">Button<select class="in" value="{{v.cta}}" onChange="{{ed.cta}}"><sc-for list="{{ctaOpts}}" as="o" hint-placeholder-count="5"><option value="{{o}}">{{o}}</option></sc-for></select></label>
+        <sc-if value="{{arOn}}" hint-placeholder-val="{{false}}"><label class="lbl">Arabic primary text<textarea class="in" rows="4" dir="rtl" lang="ar" value="{{v.primaryAr}}" onChange="{{ed.primaryAr}}"></textarea></label></sc-if>
+      </div>
+      <div class="grp">
+        <span class="gt">Fact chips</span>
+        <span class="sub">Click to add one to the primary text. Tokens show the fact's value and follow it.</span>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;"><sc-for list="{{tokens}}" as="k" hint-placeholder-count="5"><button type="button" class="chip tok" onClick="{{k.add}}" title="{{k.v}}">{{k.tok}}</button></sc-for></div>
+      </div>
+      <div class="grp" style="border-bottom: 0;">
+        <span class="gt">Checks</span>
+        <sc-for list="{{v.checks}}" as="c" hint-placeholder-count="5"><div class="check"><span class="dot {{c.cls}}"></span><span>{{c.text}}</span></div></sc-for>
+      </div>
+    </aside>
+
+    <main class="stage">
+      <div class="stage-in" style="align-items: center;">
+        <div style="display: flex; align-items: center; gap: 10px; width: 100%; flex-wrap: wrap;">
+          <span class="cvl">{{v.id}}</span><span class="chip">{{sc.beat}} · {{sc.range}}</span>
+          <div class="p-seg sm" style="margin-left: auto;"><sc-for list="{{sizes}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
+        </div>
+        <div class="frame" style="width: {{frame.w}}; height: {{frame.h}}; background-image: {{cur.bg}};">
+          <div style="position: absolute; inset: 0; background: rgba(0,0,0,.25);"></div>
+          <div style="position: absolute; left: 0; right: 0; top: 0; height: 42%; background: rgba(0,0,0,.35);"></div>
+          <sc-if value="{{cur.noBg}}" hint-placeholder-val="{{true}}"><div style="position: absolute; left: 0; right: 0; top: 52%; text-align: center; font-size: 11px; font-weight: 300; color: #C9C4BA; padding: 0 24px;">{{cur.clip}}</div></sc-if>
+          <div style="position: absolute; left: {{frame.side}}; right: {{frame.side}}; top: {{frame.top}}; bottom: {{frame.bot}}; border: 1px dashed rgba(250,248,244,.4);"></div>
+          <div style="position: absolute; left: {{frame.side}}; right: {{frame.side}}; top: {{frame.textTop}}; font-size: {{frame.fs}}; line-height: 1.12; font-weight: 400;">{{cur.overlay}}</div>
+          <sc-if value="{{cur.isLast}}" hint-placeholder-val="{{false}}"><div style="position: absolute; left: {{frame.side}}; right: {{frame.side}}; bottom: {{frame.discBot}}; font-size: 9px; font-weight: 300; color: #ECE7DF;">{{endCard}}</div></sc-if>
+          <div style="position: absolute; left: {{frame.side}}; bottom: {{frame.wmBot}}; font-size: 15px; font-weight: 400;">provident.</div>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;"><sc-for list="{{v.frameChips}}" as="c" hint-placeholder-count="3"><span class="chip {{c.cls}}">{{c.text}}</span></sc-for></div>
+        <sc-if value="{{v.isVideo}}" hint-placeholder-val="{{true}}">
+        <div class="dock">
+          <button class="p-pri sm" type="button" onClick="{{togglePlay}}">{{playLabel}}</button>
+          <span class="sub" style="padding: 0 6px; min-width: 70px; text-align: center;">{{clock}}</span>
+          <div class="p-seg sm"><sc-for list="{{cuts}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div>
+        </div>
+        </sc-if>
+      </div>
+      <sc-if value="{{v.isVideo}}" hint-placeholder-val="{{true}}">
+      <section class="tlp" aria-label="Storyboard">
+        <div style="display: flex; align-items: center; gap: 10px;"><span class="gt">Storyboard · {{totalLabel}}</span><span class="sub">A cut every 2–3s in the first 6s · one CTA · music at −18 dB under voice</span></div>
+        <div class="trk"><span class="sub" style="align-self: center;">On screen</span><div class="tl" style="grid-template-columns: {{cols}};"><sc-for list="{{scenes}}" as="s" hint-placeholder-count="4"><button type="button" class="blk {{s.sel}}" onClick="{{s.pick}}"><b style="font-weight: 600;">{{s.beat}} {{s.range}}</b> · {{s.overlay}}</button></sc-for></div></div>
+        <div class="trk"><span class="sub" style="align-self: center;">Clip</span><div class="tl" style="grid-template-columns: {{cols}};"><sc-for list="{{scenes}}" as="s" hint-placeholder-count="4"><button type="button" class="blk clip {{s.sel}}" onClick="{{s.pick}}">{{s.clip}}</button></sc-for></div></div>
+        <div class="trk"><span class="sub" style="align-self: center;">Voice</span><div class="tl" style="grid-template-columns: {{cols}};"><sc-for list="{{scenes}}" as="s" hint-placeholder-count="4"><button type="button" class="blk {{s.sel}}" onClick="{{s.pick}}">{{s.vo}}</button></sc-for></div></div>
+      </section>
+      </sc-if>
+      <div class="cvbar"><span>{{v.statusLabel}}</span><span class="chip">{{v.format}}</span><span class="chip {{v.blockCls}}">{{v.blockSummary}}</span>
+        <button class="p-pri sm" type="button" onClick="{{ed.toReview}}" disabled="{{v.hasBlock}}" style="margin-left: auto;">Send to review</button></div>
+    </main>
+
+    <aside class="rail rail-r" aria-label="Scene">
+      <div class="grp"><span class="sub">Scene {{sc.n}} of {{sc.of}}</span><span class="rt" style="font-size: 15px; font-weight: 400;">{{sc.beat}} · {{sc.range}}</span></div>
+      <div class="grp">
+        <label class="lbl">Beat name<input class="in" value="{{sc.beat}}" onChange="{{sc.onBeat}}"></label>
+        <sc-if value="{{sc.isFirst}}" hint-placeholder-val="{{false}}"><span class="sub">Scene 1 shows the hook. Edit it on the left.</span></sc-if>
+        <sc-if value="{{sc.notFirst}}" hint-placeholder-val="{{true}}"><label class="lbl">On screen<textarea class="in" rows="2" value="{{sc.overlay}}" onChange="{{sc.onOverlay}}"></textarea></label></sc-if>
+        <label class="lbl">Clip · asset and camera move<input class="in" value="{{sc.clip}}" onChange="{{sc.onClip}}"></label>
+        <label class="lbl">Voiceover<textarea class="in" rows="3" value="{{sc.vo}}" onChange="{{sc.onVo}}"></textarea></label>
+        <label class="lbl">Length in seconds<input class="in" type="number" min="1" max="30" step="0.5" value="{{sc.dur}}" onChange="{{sc.onDur}}"></label>
+      </div>
+      <div class="grp" style="border-bottom: 0;">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;"><button class="p-btn sm" type="button" onClick="{{sc.addAfter}}">Add scene after</button><button class="p-btn sm" type="button" onClick="{{sc.remove}}" disabled="{{sc.only}}">Remove</button></div>
+        <span class="sub">The engine renders clips from real assets. The lab only plans them.</span>
+      </div>
+    </aside>
+  </div>
+  </sc-if>
+  </sc-if>
+
+  <!-- ================================= REVIEW ================================= -->
+  <sc-if value="{{isReview}}" hint-placeholder-val="{{false}}">
+  <div class="shell">
+    <aside class="rail rail-l" aria-label="Review queue">
+      <div class="grp"><div style="display: flex; align-items: center;"><span class="rt">Review queue</span><span class="sub" style="margin-left: auto;">{{queueCount}}</span></div></div>
+      <div class="grp" style="border-bottom: 0; gap: 2px;">
+        <sc-if value="{{queueEmpty}}" hint-placeholder-val="{{false}}"><span class="sub">Nothing in review. Send variants from Batch or the editor.</span></sc-if>
+        <sc-for list="{{queue}}" as="q" hint-placeholder-count="6">
+          <button class="q {{q.on}}" type="button" onClick="{{q.pick}}">
+            <span class="ad" style="width: 34px; height: 60px; background-image: {{q.bg}};"></span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 12.5px; line-height: 1.3;">{{q.hookR}}</span><span class="sub">{{q.id}} · {{q.format}}</span></span>
+            <span class="chip {{q.scls}}">{{q.statusLabel}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </aside>
+
+    <main class="stage">
+      <div class="stage-in" style="align-items: center;">
+        <sc-if value="{{rvHas}}" hint-placeholder-val="{{true}}">
+        <div style="width: 320px; height: 640px; border-radius: 36px; background: #0A0B0D; padding: 10px; box-sizing: border-box;">
+          <div style="width: 100%; height: 100%; border-radius: 28px; background-color: #323A44; background-size: cover; background-position: center; background-image: {{cur.bg}}; position: relative; overflow: hidden; color: #FAF8F4;">
+            <div style="position: absolute; inset: 0; background: rgba(0,0,0,.25);"></div>
+            <div style="position: absolute; left: 0; right: 0; top: 0; height: 36%; background: rgba(0,0,0,.35);"></div>
+            <div style="position: absolute; left: 24px; right: 24px; top: 80px; font-size: 25px; line-height: 1.12; font-weight: 400;">{{cur.overlay}}</div>
+            <sc-if value="{{cur.noBg}}" hint-placeholder-val="{{true}}"><div style="position: absolute; left: 24px; right: 24px; top: 52%; text-align: center; font-size: 11px; font-weight: 300; color: #C9C4BA;">{{cur.clip}}</div></sc-if>
+            <div style="position: absolute; left: 14px; right: 56px; bottom: 56px; font-size: 12px; font-weight: 300; line-height: 1.35;"><span style="font-weight: 500;">providentestate</span> · Sponsored<br>{{rv.primaryShort}}</div>
+            <div style="position: absolute; left: 14px; right: 14px; bottom: 14px; height: 32px; border-radius: 8px; background: rgba(250,248,244,.18); font-size: 13px; display: flex; align-items: center; justify-content: center;">{{rv.cta}}</div>
+          </div>
+        </div>
+        <sc-if value="{{rv.isVideo}}" hint-placeholder-val="{{true}}">
+        <div class="dock"><button class="p-pri sm" type="button" onClick="{{togglePlay}}">{{playLabel}}</button><span class="sub" style="padding: 0 10px;">{{clock}}</span></div>
+        </sc-if>
+        </sc-if>
+        <sc-if value="{{rvNone}}" hint-placeholder-val="{{false}}"><span class="body">Nothing to review yet.</span></sc-if>
+      </div>
+      <div class="cvbar"><span>Review</span><span class="chip navy">{{queueCount}} in the queue</span><span style="margin-left: auto;">{{approveWhy}}</span></div>
+    </main>
+
+    <aside class="rail rail-r" aria-label="Decision">
+      <sc-if value="{{rvHas}}" hint-placeholder-val="{{true}}">
+      <div class="grp">
+        <div style="display: flex; align-items: center; gap: 8px;"><span class="rt">{{rv.id}} · critic</span><span style="margin-left: auto; font-size: 22px; font-weight: 400;">{{rv.score}}</span></div>
+        <sc-for list="{{rv.parts}}" as="s" hint-placeholder-count="4">
+          <div style="display: grid; grid-template-columns: 118px minmax(0, 1fr) 26px; gap: 8px; align-items: center; font-size: 12px;"><span class="sub">{{s.name}}</span><div class="bar"><i style="width: {{s.w}};"></i></div><span style="text-align: right;">{{s.v}}</span></div>
+        </sc-for>
+      </div>
+      <div class="grp">
+        <span class="gt">Every number, traced</span>
+        <sc-if value="{{rv.noClaims}}" hint-placeholder-val="{{false}}"><span class="sub">This copy states no numbers.</span></sc-if>
+        <div><sc-for list="{{rv.claims}}" as="c" hint-placeholder-count="3"><div class="fr"><span>{{c.text}}</span><span class="sub" style="color: {{c.color}};">{{c.from}}</span></div></sc-for></div>
+      </div>
+      <div class="grp">
+        <span class="gt">Checks</span>
+        <sc-for list="{{rv.checks}}" as="c" hint-placeholder-count="5"><div class="check"><span class="dot {{c.cls}}"></span><span>{{c.text}}</span></div></sc-for>
+      </div>
+      <div class="grp" style="border-bottom: 0;">
+        <label class="lbl">Approving as<select class="in" value="{{approver}}" onChange="{{pickApprover}}"><sc-for list="{{approvers}}" as="o" hint-placeholder-count="4"><option value="{{o}}">{{o}}</option></sc-for></select></label>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="p-pri" type="button" onClick="{{approve}}" disabled="{{cantApprove}}">Approve</button>
+          <button class="p-btn" type="button" onClick="{{editCopy}}">Edit copy</button>
+        </div>
+        <label class="lbl">Note for a regenerate<textarea class="in" rows="2" value="{{note}}" onChange="{{onNote}}" placeholder="What should change"></textarea></label>
+        <button class="p-btn sm" type="button" onClick="{{regen}}" disabled="{{noNote}}" style="align-self: flex-start;">Regenerate</button>
+        <sc-if value="{{rv.hasDecision}}" hint-placeholder-val="{{false}}"><span class="chip {{rv.scls}}" style="align-self: flex-start; white-space: normal;">{{rv.decision}}</span></sc-if>
       </div>
       </sc-if>
-    </section>
-
-    <aside style="flex: 1 1 340px; max-width: 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px;">
-      <section class="card" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;">
-        <div style="display: flex; align-items: center; gap: 8px;"><h2 class="h3">{{rv.id}} · critic score</h2><span style="margin-left: auto; font-size: 24px; font-weight: 400;">{{rv.score}}</span></div>
-        <sc-for list="{{rv.parts}}" as="s" hint-placeholder-count="4">
-          <div style="display: grid; grid-template-columns: 150px minmax(0, 1fr) 30px; gap: 10px; align-items: center; font-size: 13px;">
-            <span style="font-weight: 300;">{{s.name}}</span><div class="bar"><i style="width: {{s.w}};"></i></div><span style="text-align: right;">{{s.v}}</span>
-          </div>
-        </sc-for>
-      </section>
-      <section class="card" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 2px;">
-        <h2 class="h3" style="margin-bottom: 6px;">Every number, traced</h2>
-        <sc-if value="{{rv.noClaims}}" hint-placeholder-val="{{false}}"><span class="muted">This copy states no numbers.</span></sc-if>
-        <sc-for list="{{rv.claims}}" as="c" hint-placeholder-count="3"><div class="fr"><span>{{c.text}}</span><span class="lab" style="color: {{c.color}};">{{c.from}}</span></div></sc-for>
-      </section>
-      <section class="card" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 8px;">
-        <h2 class="h3">Checks</h2>
-        <sc-for list="{{rv.checks}}" as="c" hint-placeholder-count="5"><div class="check"><span class="dot {{c.cls}}"></span><span>{{c.text}}</span></div></sc-for>
-      </section>
-      <section class="card" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;">
-        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Approving as</span>
-          <select class="in" value="{{approver}}" onChange="{{pickApprover}}"><sc-for list="{{approvers}}" as="o" hint-placeholder-count="4"><option value="{{o}}">{{o}}</option></sc-for></select>
-        </label>
-        <span class="muted">{{approveWhy}}</span>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button class="btn pri" type="button" onClick="{{approve}}" disabled="{{cantApprove}}">Approve</button>
-          <button class="btn" type="button" onClick="{{editCopy}}">Edit copy</button>
-          <button class="btn" type="button" onClick="{{regen}}" disabled="{{noNote}}">Regenerate</button>
-        </div>
-        <label style="display: flex; flex-direction: column; gap: 6px;"><span class="lab">Note for a regenerate</span><textarea class="in" rows="2" value="{{note}}" onChange="{{onNote}}" placeholder="What should change"></textarea></label>
-        <sc-if value="{{rv.hasDecision}}" hint-placeholder-val="{{false}}"><span class="chip {{rv.scls}}" style="align-self: flex-start;">{{rv.decision}}</span></sc-if>
-      </section>
     </aside>
-    </sc-if>
-  </main>
+  </div>
   </sc-if>
 
-  <!-- ============================== IMPORT ============================== -->
+  <!-- ================================= IMPORT JSON ================================= -->
   <sc-if value="{{showImport}}" hint-placeholder-val="{{false}}">
   <div class="modal" role="dialog" aria-modal="true" aria-label="Import facts and briefs">
     <div class="card" style="width: min(720px, 100%); padding: 20px; display: flex; flex-direction: column; gap: 12px; max-height: 90vh; overflow: auto;">
-      <h2 class="h2">Import facts and briefs</h2>
-      <p class="muted" style="margin: 0; font-size: 13px;">Paste the JSON Claude produced from a developer pack: an object with <code>project.facts</code> and <code>briefs</code> (the spec's ad brief shape), or just an array of briefs. Importing replaces this batch.</p>
-      <textarea class="in" rows="14" style="font-size: 12px;" value="{{importText}}" onChange="{{onImportText}}" placeholder="{&quot;project&quot;: {&quot;name&quot;: &quot;…&quot;, &quot;facts&quot;: [{&quot;k&quot;: &quot;price_from&quot;, &quot;label&quot;: &quot;Price from&quot;, &quot;v&quot;: &quot;AED 1,300,000&quot;, &quot;src&quot;: &quot;Price list p.2&quot;, &quot;conf&quot;: 0.97}]}, &quot;briefs&quot;: [{&quot;variant_id&quot;: &quot;V01&quot;, &quot;persona&quot;: &quot;…&quot;, &quot;framework&quot;: &quot;PAS&quot;, &quot;angle&quot;: &quot;…&quot;, &quot;hook_type&quot;: &quot;…&quot;, &quot;hook_text&quot;: &quot;…&quot;, &quot;format&quot;: &quot;Video 15s&quot;, &quot;script&quot;: [{&quot;t&quot;: &quot;0-3s&quot;, &quot;beat&quot;: &quot;Problem&quot;, &quot;vo&quot;: &quot;…&quot;, &quot;visual&quot;: &quot;…&quot;, &quot;overlay&quot;: &quot;…&quot;}], &quot;primary_text&quot;: &quot;…&quot;, &quot;headline&quot;: &quot;…&quot;, &quot;cta&quot;: &quot;Send message&quot;, &quot;scores&quot;: {&quot;stop&quot;: 8, &quot;spec&quot;: 7, &quot;intent&quot;: 8, &quot;comp&quot;: 9}}]}"></textarea>
+      <span class="rt" style="font-size: 16px;">Import facts and briefs as JSON</span>
+      <span class="sub" style="font-size: 12.5px;">For briefs Claude wrote from a pack: an object with project.facts and briefs (the spec's ad brief shape), or an array of briefs. Importing replaces the batch.</span>
+      <textarea class="in" rows="14" style="font-size: 12px;" value="{{importText}}" onChange="{{onImportText}}" placeholder="{ &quot;project&quot;: { &quot;name&quot;: &quot;…&quot;, &quot;facts&quot;: [ { &quot;k&quot;: &quot;price_from&quot;, &quot;label&quot;: &quot;Price from&quot;, &quot;v&quot;: &quot;AED 1,300,000&quot;, &quot;src&quot;: &quot;Price list p.2&quot;, &quot;conf&quot;: 0.97 } ] }, &quot;briefs&quot;: [ { &quot;variant_id&quot;: &quot;V01&quot;, &quot;persona&quot;: &quot;…&quot;, &quot;framework&quot;: &quot;PAS&quot;, &quot;angle&quot;: &quot;…&quot;, &quot;hook_type&quot;: &quot;…&quot;, &quot;hook_text&quot;: &quot;…&quot;, &quot;format&quot;: &quot;Video 15s&quot;, &quot;script&quot;: [ { &quot;t&quot;: &quot;0-3s&quot;, &quot;beat&quot;: &quot;Problem&quot;, &quot;vo&quot;: &quot;…&quot;, &quot;visual&quot;: &quot;…&quot;, &quot;overlay&quot;: &quot;…&quot; } ], &quot;primary_text&quot;: &quot;…&quot;, &quot;headline&quot;: &quot;…&quot;, &quot;cta&quot;: &quot;Send message&quot;, &quot;scores&quot;: { &quot;stop&quot;: 8, &quot;spec&quot;: 7, &quot;intent&quot;: 8, &quot;comp&quot;: 9 } } ] }"></textarea>
       <sc-if value="{{hasImportErr}}" hint-placeholder-val="{{false}}"><span class="chip err" style="align-self: flex-start; white-space: normal;">{{importErr}}</span></sc-if>
-      <div style="display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;">
-        <button class="btn" type="button" onClick="{{closeImport}}">Cancel</button>
-        <button class="btn pri" type="button" onClick="{{doImport}}">Import</button>
-      </div>
+      <div style="display: flex; gap: 8px; justify-content: flex-end;"><button class="p-btn" type="button" onClick="{{closeImport}}">Cancel</button><button class="p-pri" type="button" onClick="{{doImport}}">Import</button></div>
     </div>
   </div>
   </sc-if>
@@ -435,10 +486,163 @@ const CTAS = ['Send message', 'Sign up', 'Get quote', 'Contact us', 'Book now', 
 const PERSONAS = ['GCC investor', 'End-user family', 'European relocator', 'Indian / Pakistani investor', 'Russian / CIS buyer'];
 const STATUS = { draft: ['Draft', ''], review: ['In review', 'navy'], approved: ['Approved', 'ok'], regen: ['Regenerate', 'warn'] };
 const APPROVERS = ['Loai', 'Marketing lead', 'Mahjoob', 'Sartak'];
+const DEVS = ['Emaar', 'Sobha', 'DAMAC', 'Binghatti', 'Beyond', 'Ohana', 'Ellington', 'Nakheel', 'Meraas', 'Aldar', 'Danube', 'Azizi', 'Select Group', 'Omniyat', 'Imtiaz', 'Samana', 'Arada', 'Wasl', 'Expo City', 'Dubai Properties', 'Majid Al Futtaim', 'Bloom', 'Reportage', 'Tiger', 'Deyaar', 'Union Properties', 'Meraki', 'Iman', 'Damac'];
+const AREAS = ['Mohammed Bin Rashid City', 'MBR City', 'Sobha Hartland', 'Dubai Hills', 'Downtown Dubai', 'Dubai Marina', 'Jumeirah Village Circle', 'JVC', 'Business Bay', 'Palm Jumeirah', 'Dubai Creek Harbour', 'Creek Harbour', 'Arjan', 'Dubai South', 'Al Furjan', 'Meydan', 'JLT', 'Dubai Islands', 'Damac Lagoons', 'Emaar Beachfront', 'Al Marjan Island', 'Saadiyat', 'Yas Island', 'Dubai Maritime City', 'Jumeirah Golf Estates', 'Tilal Al Ghaf', 'Dubailand', 'Motor City', 'Sports City', 'The Valley', 'Arabian Ranches', 'Bluewaters', 'City Walk', 'Al Reem Island', 'Expo City', 'Downtown'];
+const FACT_TEMPLATE = [
+  { k: 'developer', label: 'Developer' }, { k: 'project', label: 'Project' }, { k: 'area', label: 'Area' }, { k: 'units', label: 'Unit types' },
+  { k: 'price_from', label: 'Price from' }, { k: 'price_psf', label: 'Price per sq ft' }, { k: 'payment_plan', label: 'Payment plan' },
+  { k: 'booking', label: 'On booking' }, { k: 'handover', label: 'Handover' }, { k: 'usps', label: 'USPs and offer' },
+  { k: 'deadline', label: 'Offer deadline' }, { k: 'rera', label: 'RERA permit', required: true }, { k: 'commission', label: 'Commission', internal: true }
+];
 
 function clone(x) { return JSON.parse(JSON.stringify(x)); }
+function hsh(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
+function kb(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+function aed(raw) {
+  const t = String(raw).trim().replace(/,/g, '');
+  const m = t.match(/^([\d.]+)\s*(m|mn|million|k)?$/i);
+  if (!m) return null;
+  let n = parseFloat(m[1]); const u = (m[2] || '').toLowerCase();
+  if (u === 'k') n *= 1e3; else if (u) n *= 1e6;
+  if (!isFinite(n) || n < 1000) return null;
+  return 'AED ' + Math.round(n).toLocaleString('en-US');
+}
+function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
-function sceneSet(fw, hook, mid, clips, vos) {
+// ---- the simulated pack reader: rules over the text, first source that answers wins -----------
+function extractFacts(sources) {
+  const out = FACT_TEMPLATE.map((f) => Object.assign({ v: '', src: 'Not in the pack', conf: 0 }, f));
+  const set = (k, v, src, conf) => { const f = out.find((x) => x.k === k); if (f && !f.v && v) { f.v = v; f.src = src; f.conf = conf; } };
+  const uspAll = [], uspSrc = [];
+  sources.forEach((s) => {
+    const t = (s.text || '').replace(/[ \t ]+/g, ' '), n = s.name, low = t.toLowerCase();
+    for (const d of DEVS) { if (new RegExp('\\b' + escRe(d) + '\\b', 'i').test(t)) { set('developer', d === 'Damac' ? 'DAMAC' : d, n, 0.92); break; } }
+    for (const a of AREAS) { if (low.indexOf(a.toLowerCase()) >= 0) { set('area', a === 'Mohammed Bin Rashid City' ? 'MBR City' : a, n, 0.85); break; } }
+    let m = t.match(/(?:project|development|community|tower)\s*(?:name)?\s*[:\-–]\s*([^\n,.|]{3,48})/i);
+    if (m) set('project', m[1].trim(), n, 0.9);
+    m = t.match(/(?:from|starting(?:\s+(?:at|from))?|prices?\s+(?:from|start(?:ing)?\s+(?:at|from)))\s*:?\s*(?:AED|Dhs?\.?)\s*([\d][\d.,]*\s*(?:m(?:n|illion)?|k)?)\b/i);
+    if (m) { const v = aed(m[1]); if (v) set('price_from', v, n, 0.9); }
+    else {
+      m = t.match(/(?:AED|Dhs?\.?)\s*([\d][\d.,]*\s*(?:m(?:n|illion)?|k)?)\b/i);
+      if (m) { const v = aed(m[1]); if (v && parseInt(v.replace(/\D/g, ''), 10) >= 200000) set('price_from', v, n, 0.7); }
+    }
+    m = t.match(/(?:AED\s*)?([\d][\d,]*)\s*(?:AED\s*)?(?:\/|per)\s*sq\.?\s*f(?:ee)?t/i);
+    if (m) set('price_psf', 'AED ' + parseInt(m[1].replace(/,/g, ''), 10).toLocaleString('en-US'), n, 0.85);
+    const pp = [...t.matchAll(/\b(\d{1,2})\s*\/\s*(\d{1,2})\b/g)].find((x) => +x[1] + +x[2] === 100);
+    if (pp) set('payment_plan', pp[1] + '/' + pp[2], n, 0.9);
+    m = t.match(/(\d{1,2})\s*%\s*(?:on|at|upon)?\s*(?:booking|down\s*payment|reservation)/i) || t.match(/(?:booking|down\s*payment|reservation)\s*(?:of|:)?\s*(\d{1,2})\s*%/i);
+    if (m) set('booking', m[1] + '%', n, 0.9);
+    m = t.match(/(?:handover|completion|ready)\s*(?:in|by|on|:|date)?\s*:?\s*(Q[1-4]\s*20\d\d|20\d\d)/i);
+    if (m) set('handover', m[1].toUpperCase().replace(/\s+/, ' '), n, 0.88);
+    else { m = t.match(/\b(Q[1-4]\s*20\d\d)\b/i); if (m) set('handover', m[1].toUpperCase().replace(/\s+/, ' '), n, 0.72); }
+    const units = [];
+    for (const x of t.matchAll(/\b(studio)s?\b|\b((?:[1-7]\s*(?:,|and|&|or|-|to)\s*)*[1-7])\s*(?:-\s*)?(?:br|bed(?:room)?s?|b\/r)\b/gi)) {
+      if (x[1]) { if (units.indexOf('Studio') < 0) units.push('Studio'); continue; }
+      const nums = (x[2].match(/[1-7]/g) || []);
+      const range = /-|to/.test(x[2]) && nums.length === 2 ? Array.from({ length: Math.max(0, nums[1] - nums[0] + 1) }, (_, i) => String(+nums[0] + i)) : nums;
+      range.forEach((q) => { if (units.indexOf(q + 'BR') < 0) units.push(q + 'BR'); });
+    }
+    if (units.length) set('units', units.sort().join(', '), n, 0.9);
+    const usps = []; let d;
+    if ((d = t.match(/(\d{1,2}(?:\.\d+)?)\s*%\s*DLD/i))) usps.push(d[1] + '% DLD waiver'); else if (/DLD\s*(?:fee\s*)?(?:waiver|waived|free)/i.test(t)) usps.push('DLD fee waiver');
+    if ((d = t.match(/no\s+service\s+charges?(?:\s+for\s+(\d+)\s*years?)?/i))) usps.push('no service charge' + (d[1] ? ' for ' + d[1] + ' years' : ''));
+    if (/post[\s-]?handover/i.test(t)) usps.push('post-handover payment plan');
+    ['crystal lagoon', 'lagoon', 'private beach', 'beach access', 'sea view', 'golf', 'metro'].some((w) => { if (low.indexOf(w) >= 0) { usps.push(w + (/(lagoon|beach|golf)$/.test(w) ? ' access' : '')); return true; } return false; });
+    usps.forEach((u) => { if (!uspAll.some((x) => x.toLowerCase() === u.toLowerCase())) { uspAll.push(u); if (uspSrc.indexOf(n) < 0) uspSrc.push(n); } });
+    m = t.match(/(?:next|only|within|ends?\s+in|valid\s+for)\s+(\d{1,3})\s*(days?|hours?)/i);
+    if (m) set('deadline', m[1] + ' ' + m[2].toLowerCase(), n, 0.8);
+    else { m = t.match(/(?:until|till|valid\s+(?:until|till)|ends?|deadline)\s*:?\s*(\d{1,2}(?:st|nd|rd|th)?\s+[A-Z][a-z]{2,8}(?:\s+20\d\d)?)/); if (m) set('deadline', m[1], n, 0.8); }
+    m = t.match(/(\d{1,2}(?:\.\d+)?)\s*%\s*(?:agent\s+|broker\s+)?commission/i) || t.match(/commission\s*(?:of|:)?\s*(\d{1,2}(?:\.\d+)?)\s*%/i);
+    if (m) set('commission', m[1] + '%', n, 0.95);
+    m = t.match(/(?:RERA|trakheesi|advertis\w*\s*(?:permit|no\.?)|permit\s*(?:no\.?|number|#))[^\d\n]{0,24}(\d{5,})/i);
+    if (m) set('rera', m[1], n, 0.9);
+  });
+  if (uspAll.length) set('usps', uspAll.join(' · '), uspSrc.join(' + '), 0.85);
+  const proj = out.find((f) => f.k === 'project');
+  if (!proj.v) {
+    for (const s of sources) {
+      const line = (s.text || '').split(/\n/).map((x) => x.trim()).find((x) => x.length >= 4 && x.length <= 48 && /[A-Za-z]{3}/.test(x) && !/[:@]|https?|aed|\d{3,}/i.test(x));
+      if (line) { set('project', line.replace(/[*_#]+/g, '').trim(), s.name + ' · first line', 0.55); break; }
+    }
+  }
+  return out;
+}
+
+// ---- the simulated writer: angles per buyer, hooks from the spec's hook types ---------------------
+function generateVariants(facts, campaign, assets) {
+  const F = {}; facts.forEach((f) => { F[f.k] = f.v; });
+  const has = (k) => !!(F[k] && String(F[k]).trim());
+  const units = has('units') ? F.units.split(/,\s*/) : [];
+  const unitLbl = (units.find((u) => /2BR/.test(u)) || units.filter((u) => u !== 'Studio')[0] || '').replace(/(\d)BR/, '$1-bed') || 'home';
+  const ask = { 'GCC investor': 'Ask for the payment schedule', 'End-user family': 'Ask for the floor plans', 'European relocator': 'Ask for the price list', 'Indian / Pakistani investor': 'Ask for the payment schedule', 'Russian / CIS buyer': 'Ask for the price list' };
+  const LIB = {
+    'GCC investor': { fw: 'PAS', angle: 'A payment plan that does the work', hooks: [['Specific number', '{booking} down. {payment_plan} to handover.'], ['Contrarian', 'Most investors watch the price. Watch the plan.'], ['Curiosity gap', 'One line in this payment plan most buyers miss.'], ['Direct benefit', 'Own in {area} from {price_from}.']] },
+    'End-user family': { fw: 'BAB', angle: 'From renting to owning in ' + (F.area || 'Dubai'), hooks: [['Question that qualifies', 'Still renting in {area}?'], ['Direct benefit', 'Own a ' + unitLbl + ' in {area} with {booking} down.'], ['Story opener', 'A client asked me where to raise kids in Dubai.'], ['Specific number', 'Keys in {handover}. The plan starts at {booking}.']] },
+    'European relocator': { fw: 'AIDA', angle: 'A planned move to ' + (F.area || 'Dubai'), hooks: [['Direct benefit', 'Handover {handover}. Plan your move now.'], ['Specific number', '{area}, from {price_from}.'], ['Pattern interrupt', 'Start with the floor plan, not the view.'], ['Comparison', 'Less than [NEED: a European benchmark price].']] },
+    'Indian / Pakistani investor': { fw: '4Ps', angle: 'An entry price that fits the plan', hooks: [['Specific number', '{price_from} to own in {area}.'], ['Direct benefit', 'Start with {booking}. Pay the rest as it is built.'], ['Contrarian', 'You don’t need the full price to start.'], ['Insider', 'The payment plan worth asking an agent about.']] },
+    'Russian / CIS buyer': { fw: 'FAB', angle: 'A handover you can plan around', hooks: [['Specific number', 'Handover {handover}. From {price_from}.'], ['Direct benefit', 'A finished home in {area} by {handover}.'], ['Curiosity gap', 'Why buyers in {area} book before handover.'], ['Pattern interrupt', 'Look at the balcony first.']] }
+  };
+  const TYPE_STOP = { 'Contrarian': 9, 'Curiosity gap': 8.5, 'Question that qualifies': 8.5, 'Loss / urgency': 9, 'Specific number': 8, 'Pattern interrupt': 8.5, 'Story opener': 7.5, 'Direct benefit': 7.5, 'Comparison': 8.5, 'Insider': 8 };
+  const complete = (s) => !/\[NEED/.test(s) && (s.match(/\{([a-z_]+)\}/g) || []).every((t) => has(t.slice(1, -1)));
+  const tokens = (s) => (s.match(/\{[a-z_]+\}/g) || []).length + (/\d/.test(s.replace(/\{[^}]*\}/g, '')) ? 1 : 0);
+  const real = assets.filter((a) => a.real), any = assets;
+  const moves = ['slow push-in', 'pan', 'orbit', 'dolly'];
+  const clipAt = (i, j) => { const pool = real.length ? real : any; if (!pool.length) return 'Brand ground · animated'; const a = pool[(i + j) % pool.length]; return a.id + ' · ' + moves[(i + j) % moves.length] + (a.real ? '' : ' · illustrative'); };
+
+  const angles = [];
+  const offerBits = has('usps') ? F.usps.split(' · ') : [];
+  if (has('deadline') || /waiver|service charge|post-handover/i.test(F.usps || '')) {
+    const lead = offerBits.find((b) => /waiver|service charge|post-handover/i.test(b)) || offerBits[0] || 'this offer';
+    const cap = lead.charAt(0).toUpperCase() + lead.slice(1);
+    const hooks = [];
+    if (has('deadline')) hooks.push(['Loss / urgency', cap + '. Ends in {deadline}.']);
+    hooks.push(['Specific number', cap + '. {payment_plan} plan.'], ['Curiosity gap', 'One offer on this project worth reading twice.'], ['Direct benefit', '{booking} on booking. ' + cap + '.']);
+    angles.push({ persona: campaign.personas[0] || 'GCC investor', fw: 'FAB', angle: 'The offer: ' + lead, hooks, offer: true });
+  }
+  (campaign.personas.length ? campaign.personas : ['GCC investor']).forEach((p) => { if (LIB[p]) angles.push(Object.assign({ persona: p }, LIB[p])); });
+
+  const out = []; let n = 0, considered = 0;
+  angles.slice(0, 5).forEach((A, ai) => {
+    considered += A.hooks.length;
+    const ranked = A.hooks.map((h, i) => ({ h, i, ok: complete(h[1]) })).sort((a, b) => (b.ok - a.ok) || (a.i - b.i)).slice(0, 3);
+    const formats = A.offer ? ['Offer card 15s', 'Static 9:16', 'Video 6s'] : ['Video 15s', 'Video 15s', ai % 2 ? 'Static 1:1' : 'Static 4:5'];
+    ranked.forEach((r, hi) => {
+      n++;
+      const id = 'V' + String(n).padStart(2, '0'), hook = r.h[1], fmt = formats[hi], jit = ((hsh(id + hook) % 7) - 3) / 10;
+      const askLine = ask[A.persona] || 'Ask for the price list';
+      const priceBit = has('price_from') ? 'From {price_from}' + (has('payment_plan') ? ' · {payment_plan}' : '') : (has('payment_plan') ? '{payment_plan} payment plan' : '{project}');
+      const mid = [has('area') ? '{project} · {area}' : '{project}', priceBit, askLine];
+      let scenes;
+      if (/^Static/.test(fmt)) scenes = [{ beat: 'Static', dur: 0, overlay: '', clip: clipAt(ai, hi), vo: '' }];
+      else if (/6s/.test(fmt)) scenes = [{ beat: 'Hook', dur: 3, overlay: '', clip: clipAt(ai, hi), vo: '' }, { beat: 'CTA', dur: 3, overlay: priceBit, clip: 'Brand ground · end card', vo: 'Message us.' }];
+      else {
+        const beats = BEATS[A.fw] || BEATS.AIDA, durs = [3, 4, 5, 3];
+        const vos = ['', has('area') ? '{project}, in {area}.' : '{project}.', has('price_from') ? 'From {price_from}' + (has('booking') ? ', with {booking} on booking.' : '.') : '', 'Message us.'];
+        scenes = beats.map((b, i) => ({ beat: b, dur: durs[i], overlay: i === 0 ? '' : mid[i - 1], clip: i === 3 ? 'Brand ground · end card' : (A.offer && i === 0 ? 'Brand ground · animated offer' : clipAt(ai + i, hi)), vo: vos[i] }));
+      }
+      const pieces = [];
+      if (has('price_from')) pieces.push('starts from {price_from}');
+      if (has('booking')) pieces.push('with {booking} on booking');
+      if (has('payment_plan')) pieces.push('on a {payment_plan} plan');
+      let primary = hook + ' {project}' + (has('area') ? ' in {area}' : '') + (pieces.length ? ' ' + pieces.join(' ') : '') + '.';
+      if (has('handover')) primary += ' Handover {handover}.';
+      if (A.offer && has('deadline')) primary += ' Offer ends in {deadline}.';
+      primary += ' ' + askLine.replace(/^Ask/, 'Message us and ask') + '.';
+      const stop = Math.min(9.8, (TYPE_STOP[r.h[0]] || 8) + jit);
+      out.push({
+        id, angle: A.angle, persona: A.persona, framework: A.fw, hookType: r.h[0], hook, format: fmt,
+        status: 'draft', note: '', decision: '', primary, primaryAr: '',
+        headline: has('price_from') ? 'From {price_from}' + (has('payment_plan') ? ' · {payment_plan} plan' : '') : (has('payment_plan') ? '{payment_plan} payment plan' : '{project}'),
+        cta: 'Send message', target: (fmt.match(/(\d+)s/) || [0, 15])[1] * 1,
+        scores: { stop: Math.round(stop * 10) / 10, spec: Math.min(9.5, 5.5 + 1.5 * tokens(hook)), intent: /investor/i.test(A.persona) ? 8 : 7.5, comp: 9 },
+        scenes
+      });
+    });
+  });
+  return { variants: out, angles: angles.slice(0, 5).length, considered };
+}
+
+function sceneSet(fw, mid, clips, vos) {
   const beats = BEATS[fw] || BEATS.AIDA, durs = [3, 4, 5, 3];
   return beats.map((b, i) => ({ beat: b, dur: durs[i], overlay: i === 0 ? '' : mid[i - 1], clip: clips[i] || 'Brand ground', vo: vos[i] || '' }));
 }
@@ -454,38 +658,38 @@ function seed() {
     { k: 'payment_plan', label: 'Payment plan', v: '60/40', src: 'Payment plan.png', conf: 0.95 },
     { k: 'booking', label: 'On booking', v: '20%', src: 'Payment plan.png', conf: 0.95 },
     { k: 'handover', label: 'Handover', v: 'Q4 2027', src: 'Brochure p.18', conf: 0.71 },
-    { k: 'usps', label: 'USPs', v: 'Lagoon access · no service charge for 3 years', src: 'Brochure p.4', conf: 0.92 },
+    { k: 'usps', label: 'USPs and offer', v: 'Lagoon access · no service charge for 3 years', src: 'Brochure p.4', conf: 0.92 },
+    { k: 'deadline', label: 'Offer deadline', v: '', src: 'Not in the pack', conf: 0 },
     { k: 'rera', label: 'RERA permit', v: '', src: 'Not in the pack', conf: 0, required: true },
     { k: 'commission', label: 'Commission', v: '5%', src: 'Payment plan.png', conf: 0.95, internal: true }
   ];
   const P = (hook) => hook + ' {project} starts from {price_from} with {booking} on booking and {payment_plan} to handover. Message us for the price list.';
   const mk = (id, angle, persona, fw, hookType, hook, format, sc, scenes) => ({
     id, angle, persona, framework: fw, hookType, hook, format, status: 'draft', note: '', decision: '',
-    primary: P(hook), primaryAr: '', headline: 'From {price_from} · {payment_plan} plan', cta: 'Send message', target: 15,
+    primary: P(hook), primaryAr: '', headline: 'From {price_from} · {payment_plan} plan', cta: 'Send message', target: (format.match(/(\d+)s/) || [0, 15])[1] * 1,
     scores: { stop: sc[0], spec: sc[1], intent: sc[2], comp: sc[3] }, scenes
   });
-  const V = (fw, mid, clips, vos) => sceneSet(fw, '', mid, clips, vos);
   const S = (clip) => [{ beat: 'Static', dur: 0, overlay: '', clip, vo: '' }];
   const variants = [
     mk('V07', 'Rental yield certainty vs volatile markets', 'GCC investor', 'PAS', 'Contrarian', 'Most Dubai investors are buying the wrong floor.', 'Video 15s', [9, 8, 8.5, 8.5],
-      V('PAS', ['Same tower. Different floor. Different return.', 'From {price_from} · {payment_plan}', 'Ask for the floor-by-floor sheet'], ['asset_12 · slow push-in, dusk', 'asset_07 orbit · asset_04 dolly', 'asset_02 · pan', 'Brand ground · end card'], ['Everyone chases the view.', 'The return is decided by the floor plan.', '{project}, {booking} on booking.', 'Message us.'])),
+      sceneSet('PAS', ['Same tower. Different floor. Different return.', 'From {price_from} · {payment_plan}', 'Ask for the floor-by-floor sheet'], ['asset_12 · slow push-in, dusk', 'asset_07 orbit · asset_04 dolly', 'asset_02 · pan', 'Brand ground · end card'], ['Everyone chases the view.', 'The return is decided by the floor plan.', '{project}, {booking} on booking.', 'Message us.'])),
     mk('V08', 'Rental yield certainty vs volatile markets', 'GCC investor', 'PAS', 'Specific number', '{price_psf} per sq ft. The lagoon is at your door.', 'Video 15s', [8, 9, 8, 8.5],
-      V('PAS', ['Lagoon access, not a lagoon view.', '{payment_plan} · {booking} on booking', 'Ask for the price list'], ['asset_02 · slow pan', 'asset_12 · push-in', 'asset_09 · aerial', 'Brand ground · end card'], ['', '', '', 'Message us.'])),
+      sceneSet('PAS', ['Lagoon access, not a lagoon view.', '{payment_plan} · {booking} on booking', 'Ask for the price list'], ['asset_02 · slow pan', 'asset_12 · push-in', 'asset_09 · aerial', 'Brand ground · end card'], ['', '', '', 'Message us.'])),
     mk('V09', 'Rental yield certainty vs volatile markets', 'GCC investor', 'PAS', 'Direct benefit', '{booking} down. The rest on a {payment_plan} plan.', 'Static 4:5', [7, 8, 7.5, 9], S('asset_07 · tower against skyline')),
     mk('V01', 'From renting to a lagoon home', 'End-user family', 'BAB', 'Question that qualifies', 'Earning over AED 40k a month and still renting?', 'Video 15s', [9, 8, 8.5, 8],
-      V('BAB', ['A 3-bed on the lagoon, kids in the water.', '{booking} on booking · {payment_plan}', 'Ask for the payment schedule'], ['Interior, rented flat · illustrative', 'asset_02 · lagoon beach', 'asset_04 · living room dolly', 'Brand ground · end card'], ['', '', '', 'Message us.'])),
+      sceneSet('BAB', ['A 3-bed on the lagoon, kids in the water.', '{booking} on booking · {payment_plan}', 'Ask for the payment schedule'], ['Interior, rented flat · illustrative', 'asset_02 · lagoon beach', 'asset_04 · living room dolly', 'Brand ground · end card'], ['', '', '', 'Message us.'])),
     mk('V02', 'From renting to a lagoon home', 'End-user family', 'BAB', 'Direct benefit', 'Own a Sobha 2-bed with {booking} down.', 'Video 15s', [8, 8, 8, 8.5],
-      V('BAB', ['Rent goes up every year.', 'Your own front door on the lagoon.', 'Ask for the 2-bed floor plan'], ['kv_01 · illustrative', 'asset_12 · push-in', 'asset_04 · dolly', 'Brand ground · end card'], ['', '', '', ''])),
+      sceneSet('BAB', ['Rent goes up every year.', 'Your own front door on the lagoon.', 'Ask for the 2-bed floor plan'], ['kv_01 · illustrative', 'asset_12 · push-in', 'asset_04 · dolly', 'Brand ground · end card'], ['', '', '', ''])),
     mk('V03', 'From renting to a lagoon home', 'End-user family', 'BAB', 'Story opener', 'Your kids will learn to swim in a lagoon.', 'Video 6s', [7.5, 6, 7.5, 9],
       [{ beat: 'Hook', dur: 3, overlay: '', clip: 'asset_02 · pan', vo: '' }, { beat: 'CTA', dur: 3, overlay: 'From {price_from}', clip: 'Brand ground · end card', vo: '' }]),
     mk('V04', 'Lagoon living for the price of a Marina studio', 'European relocator', 'AIDA', 'Comparison', 'This lagoon view costs less than a Marina studio.', 'Video 15s', [9.5, 8, 8.5, 6],
-      V('AIDA', ['[NEED: Marina studio price] vs {price_from}', 'Morning swims, not morning traffic.', 'Ask for the price list'], ['asset_12 · push-in', 'asset_09 · aerial', 'kv_01 · illustrative', 'Brand ground · end card'], ['', '', '', ''])),
+      sceneSet('AIDA', ['[NEED: Marina studio price] vs {price_from}', 'Morning swims, not morning traffic.', 'Ask for the price list'], ['asset_12 · push-in', 'asset_09 · aerial', 'kv_01 · illustrative', 'Brand ground · end card'], ['', '', '', ''])),
     mk('V05', 'Lagoon living for the price of a Marina studio', 'European relocator', 'AIDA', 'Comparison', 'Same price as a Marina 1-bed. Twice the space.', 'Video 15s', [8.5, 8, 8, 6],
-      V('AIDA', ['[NEED: Marina 1-bed price and size]', 'Lagoon access from the lobby.', 'Ask for the floor plans'], ['asset_09 · aerial', 'asset_04 · dolly', 'asset_02 · pan', 'Brand ground · end card'], ['', '', '', ''])),
+      sceneSet('AIDA', ['[NEED: Marina 1-bed price and size]', 'Lagoon access from the lobby.', 'Ask for the floor plans'], ['asset_09 · aerial', 'asset_04 · dolly', 'asset_02 · pan', 'Brand ground · end card'], ['', '', '', ''])),
     mk('V06', 'Lagoon living for the price of a Marina studio', 'European relocator', 'AIDA', 'Pattern interrupt', 'Look at this corridor. There isn’t one.', 'Video 15s', [8, 7, 7.5, 9],
-      V('AIDA', ['Every square foot is living space.', 'From {price_from}', 'Ask for the floor plans'], ['Floor plan, 2BR · zoom', 'asset_04 · dolly', 'asset_12 · push-in', 'Brand ground · end card'], ['', '', '', ''])),
+      sceneSet('AIDA', ['Every square foot is living space.', 'From {price_from}', 'Ask for the floor plans'], ['Floor plan, 2BR · zoom', 'asset_04 · dolly', 'asset_12 · push-in', 'Brand ground · end card'], ['', '', '', ''])),
     mk('V10', 'No service charge for 3 years', 'GCC investor', 'FAB', 'Curiosity gap', 'One tower here has no service charge for 3 years.', 'Offer card 15s', [8.5, 8, 8, 9],
-      V('FAB', ['No service charge for 3 years', 'More of the rent stays yours.', 'Ask which tower'], ['Brand ground · animated offer', 'Brand ground · animated offer', 'asset_07 · orbit', 'Brand ground · end card'], ['', '', '', ''])),
+      sceneSet('FAB', ['No service charge for 3 years', 'More of the rent stays yours.', 'Ask which tower'], ['Brand ground · animated offer', 'Brand ground · animated offer', 'asset_07 · orbit', 'Brand ground · end card'], ['', '', '', ''])),
     mk('V11', 'No service charge for 3 years', 'GCC investor', 'FAB', 'Specific number', '{payment_plan}. {booking} on booking. No service charge for 3 years.', 'Static 9:16', [7.5, 9, 7.5, 9], S('asset_07 · tower against skyline')),
     mk('V12', 'No service charge for 3 years', 'GCC investor', 'FAB', 'Direct benefit', 'Three years of zero service charge, in writing.', 'Static 1:1', [7, 7, 7, 9], S('asset_12 · lagoon view'))
   ];
@@ -515,6 +719,20 @@ function numKeys(s) {
   return out;
 }
 
+let PDFJS = null;
+function loadPdfJs() {
+  if (PDFJS) return PDFJS;
+  PDFJS = new Promise((res, rej) => {
+    if (window.pdfjsLib) { res(window.pdfjsLib); return; }
+    const s = document.createElement('script');
+    s.src = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js';
+    s.onload = () => { try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; res(window.pdfjsLib); } catch (e) { rej(e); } };
+    s.onerror = () => { PDFJS = null; rej(new Error('Could not load the PDF reader')); };
+    document.head.appendChild(s);
+  });
+  return PDFJS;
+}
+
 class Component extends DCLogic {
   constructor(props) {
     super(props);
@@ -523,11 +741,13 @@ class Component extends DCLogic {
     if (!d || d.v !== 1) d = seed();
     let ui = { screen: 'pack', sel: null, scene: 0, size: '9:16' };
     try { ui = Object.assign(ui, JSON.parse(sessionStorage.getItem(KEY + '-ui') || '{}')); } catch (e) {}
-    this.state = { d, ui, playing: false, t: 0, fFormat: 'all', fStatus: 'all', showImport: false, importText: '', importErr: '', note: '', approver: 'Loai', toast: '' };
+    this._blobs = {};
+    this.state = { d, ui, playing: false, t: 0, fFormat: 'all', fStatus: 'all', showImport: false, importText: '', importErr: '', note: '', approver: 'Loai', toast: '',
+      intake: [], pasteText: '', over: false, pipe: null, pipeDone: false };
   }
-  componentWillUnmount() { clearInterval(this._tick); clearTimeout(this._toastT); }
+  componentWillUnmount() { clearInterval(this._tick); clearTimeout(this._toastT); Object.values(this._blobs).forEach((u) => { try { URL.revokeObjectURL(u); } catch (e) {} }); }
 
-  save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
+  save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch (e) { this.say('Could not save: the browser storage is full. Use fewer or smaller images.'); return false; } }
   upd(fn) { const d = clone(this.state.d); fn(d); this.save(d); this.setState({ d }); }
   ui(patch) {
     const ui = Object.assign({}, this.state.ui, patch);
@@ -535,7 +755,7 @@ class Component extends DCLogic {
     this.stop();
     this.setState({ ui, t: 0 });
   }
-  say(msg) { clearTimeout(this._toastT); this.setState({ toast: msg }); this._toastT = setTimeout(() => this.setState({ toast: '' }), 2600); }
+  say(msg) { clearTimeout(this._toastT); this.setState({ toast: msg }); this._toastT = setTimeout(() => this.setState({ toast: '' }), 2800); }
   stop() { clearInterval(this._tick); this._tick = null; if (this.state.playing) this.setState({ playing: false }); }
   play(total) {
     if (this.state.playing) { this.stop(); return; }
@@ -546,8 +766,118 @@ class Component extends DCLogic {
     }, 100);
   }
 
+  // an image thumb lives in storage as a data URL; the style parser splits on ";", so the
+  // markup gets a blob: URL made from it instead
+  blobOf(key, dataUrl) {
+    if (!dataUrl) return null;
+    if (this._blobs[key + '|' + dataUrl.length]) return this._blobs[key + '|' + dataUrl.length];
+    try {
+      const [head, b64] = dataUrl.split(',');
+      const mime = (head.match(/data:([^;]+)/) || [0, 'image/jpeg'])[1];
+      const bin = atob(b64), arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      const u = URL.createObjectURL(new Blob([arr], { type: mime }));
+      this._blobs[key + '|' + dataUrl.length] = u;
+      return u;
+    } catch (e) { return null; }
+  }
+  bgFor(d, clip) {
+    const a = (d.assets || []).find((x) => x.thumb && String(clip || '').indexOf(x.id) >= 0);
+    const u = a ? this.blobOf(a.id, a.thumb) : null;
+    return u ? 'url(' + u + ')' : 'none';
+  }
+
+  // ---- intake: files in, text out ------------------------------------------------------------
+  async addFiles(list) {
+    const files = Array.from(list || []);
+    if (!files.length) return;
+    const base = Date.now();
+    const items = files.map((f, i) => ({ id: 'f' + base + i, name: f.name, size: f.size, kind: /^image\//.test(f.type) ? 'image' : (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) ? 'pdf' : (/^text\//.test(f.type) || /\.(txt|md|csv)$/i.test(f.name)) ? 'text' : 'other', status: 'Reading…', text: '', thumb: '', real: true, pages: 0 }));
+    this.setState({ intake: this.state.intake.concat(items) });
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i], it = items[i];
+      const patch = {};
+      try {
+        if (it.kind === 'image') {
+          const bmp = await createImageBitmap(f);
+          const sc = Math.min(1, 360 / Math.max(bmp.width, bmp.height));
+          const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+          c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+          patch.thumb = c.toDataURL('image/jpeg', 0.72);
+          patch.status = bmp.width + ' × ' + bmp.height + ' · becomes an asset';
+        } else if (it.kind === 'pdf') {
+          const lib = await loadPdfJs();
+          const pdf = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+          let text = '';
+          for (let p = 1; p <= Math.min(pdf.numPages, 60); p++) {
+            const page = await pdf.getPage(p); const tc = await page.getTextContent();
+            let line = '', lastY = null;
+            tc.items.forEach((x) => { const y = x.transform ? Math.round(x.transform[5]) : 0; if (lastY !== null && Math.abs(y - lastY) > 2) { text += line + '\n'; line = ''; } line += (line && !/\s$/.test(line) ? ' ' : '') + x.str; lastY = y; });
+            text += line + '\n';
+          }
+          patch.text = text; patch.pages = pdf.numPages;
+          patch.status = pdf.numPages + (pdf.numPages === 1 ? ' page' : ' pages') + ' · ' + (text.trim().length ? text.trim().length.toLocaleString('en-US') + ' characters read' : 'no text layer (scanned) — the engine would OCR it');
+        } else if (it.kind === 'text') {
+          patch.text = await f.text();
+          patch.status = patch.text.length.toLocaleString('en-US') + ' characters read';
+        } else {
+          patch.status = 'Not supported in the lab';
+        }
+      } catch (e) { patch.status = 'Could not read: ' + (e && e.message ? e.message : e); patch.failed = true; }
+      this.setState({ intake: this.state.intake.map((x) => (x.id === it.id ? Object.assign({}, x, patch) : x)) });
+    }
+  }
+
+  // ---- the simulated pipeline ------------------------------------------------------------------
+  async runPipeline() {
+    const st = this.state;
+    const ready = st.intake.filter((x) => !x.failed);
+    const sources = [];
+    if (st.pasteText.trim()) sources.push({ name: 'Pasted text', text: st.pasteText });
+    ready.filter((x) => x.text).forEach((x) => sources.push({ name: x.name, text: x.text }));
+    const imgs = ready.filter((x) => x.kind === 'image' && x.thumb);
+    const pdfs = ready.filter((x) => x.kind === 'pdf');
+    const chars = sources.reduce((a, s) => a + s.text.length, 0);
+    const steps = [
+      { title: 'Read the pack', detail: '' }, { title: 'Extract the project facts', detail: '' },
+      { title: 'Strategist · angles and buyers', detail: '' }, { title: 'Copywriter · hooks, scripts, captions', detail: '' }, { title: 'Critic · score and check', detail: '' }
+    ].map((s) => Object.assign(s, { cls: '' }));
+    const show = (i, cls, detail) => { steps[i] = Object.assign({}, steps[i], { cls, detail: detail != null ? detail : steps[i].detail }); this.setState({ pipe: steps.slice() }); };
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    this.setState({ pipe: steps.slice(), pipeDone: false });
+
+    show(0, 'run', 'Opening ' + (ready.length + (st.pasteText.trim() ? 1 : 0)) + ' sources'); await wait(650);
+    show(0, 'ok', [ready.length + ' files', pdfs.length ? pdfs.length + ' PDF' + (pdfs.length > 1 ? 's' : '') + ' (' + pdfs.reduce((a, x) => a + (x.pages || 0), 0) + ' pages)' : '', imgs.length ? imgs.length + ' image' + (imgs.length > 1 ? 's' : '') : '', st.pasteText.trim() ? 'pasted text' : '', chars.toLocaleString('en-US') + ' characters of text'].filter(Boolean).join(' · '));
+
+    show(1, 'run', 'Looking for prices, plans, dates, units and permits'); await wait(800);
+    const facts = extractFacts(sources);
+    const found = facts.filter((f) => f.v && !f.internal).length;
+    const toConfirm = facts.filter((f) => f.v && !f.internal && f.conf < 0.8).length;
+    const missing = facts.filter((f) => !f.v && !f.internal);
+    show(1, found ? 'ok' : 'warn', found + ' facts found · ' + toConfirm + ' to confirm' + (missing.length ? ' · missing: ' + missing.map((f) => f.label.toLowerCase()).join(', ') : ''));
+
+    const assets = imgs.map((x, i) => ({ id: 'img_' + String(i + 1).padStart(2, '0'), desc: x.name.replace(/\.[a-z0-9]+$/i, ''), real: !!x.real, thumb: x.thumb }));
+    show(2, 'run', 'Matching buyers to frameworks'); await wait(700);
+    const g = generateVariants(facts, this.state.d.campaign, assets);
+    show(2, 'ok', g.angles + ' angles for ' + (this.state.d.campaign.personas.join(', ') || 'GCC investor'));
+    show(3, 'run', 'Writing hooks from the hook library'); await wait(800);
+    show(3, 'ok', g.considered + ' hooks written · ' + g.variants.length + ' kept (the 3 most complete per angle)');
+    show(4, 'run', 'Scoring stop power, specificity, intent and compliance'); await wait(650);
+
+    const name = (facts.find((f) => f.k === 'project') || {}).v || 'New project';
+    const next = clone(this.state.d);
+    next.name = name; next.facts = facts; next.assets = assets; next.variants = g.variants;
+    next.files = ready.map((x) => ({ name: x.name, meta: x.status })).concat(st.pasteText.trim() ? [{ name: 'Pasted text', meta: st.pasteText.trim().length + ' characters' }] : []);
+    const ok = this.save(next);
+    if (!ok) { next.assets = assets.map((a) => Object.assign({}, a, { thumb: '' })); this.save(next); }
+    this.setState({ d: next });
+    const blocked = g.variants.filter((v) => this.analyse(next, v).errs.length).length;
+    show(4, blocked ? 'warn' : 'ok', g.variants.length + ' variants scored · ' + blocked + ' blocked until a fact is settled');
+    this.setState({ pipeDone: true });
+  }
+
   // ---- facts -------------------------------------------------------------
-  factMap(d) { const m = {}; d.facts.forEach((f) => { m[f.k] = f; }); m.project = m.project || { v: d.name }; return m; }
+  factMap(d) { const m = {}; d.facts.forEach((f) => { m[f.k] = f; }); if (!m.project) m.project = { v: d.name }; return m; }
   resolve(d, s) {
     const m = this.factMap(d);
     return String(s || '').replace(/\{([a-z0-9_]+)\}/gi, (all, k) => (m[k] && m[k].v ? m[k].v : '[NEED: ' + k + ']'));
@@ -555,7 +885,7 @@ class Component extends DCLogic {
   factIssue(f) {
     if (f.internal) return null;
     if (f.required && !String(f.v || '').trim()) return { cls: 'err', state: 'Missing', text: f.label + ' is missing. It must be on every end card.' };
-    if (f.conf < 0.8 && !f.confirmed) return { cls: 'warn', state: Math.round(f.conf * 100) + '% · confirm', text: f.label + ' was read at ' + Math.round(f.conf * 100) + '% confidence. Confirm it or correct it.' };
+    if (f.v && f.conf < 0.8 && !f.confirmed) return { cls: 'warn', state: Math.round(f.conf * 100) + '% · confirm', text: f.label + ' was read at ' + Math.round(f.conf * 100) + '% confidence. Confirm or correct it.' };
     return null;
   }
 
@@ -567,17 +897,14 @@ class Component extends DCLogic {
     const texts = [hook, R(v.primary), R(v.headline)].concat(v.scenes.slice(1).map((s) => R(s.overlay)));
     const all = texts.join('\n');
     const errs = [], warns = [], oks = [];
-    // facts
     d.facts.forEach((f) => { const i = this.factIssue(f); if (i && i.cls === 'err') errs.push(i.text); });
     d.facts.forEach((f) => { const i = this.factIssue(f); if (i && i.cls === 'warn') warns.push(i.text); });
-    // placeholders
     const needs = all.match(/\[NEED:[^\]]*\]/g) || [];
-    needs.forEach((n) => errs.push('Missing fact in the copy: ' + n));
-    // banned phrases
+    needs.filter((x, i) => needs.indexOf(x) === i).forEach((n) => errs.push('Missing fact in the copy: ' + n));
     const low = all.toLowerCase();
-    const banned = BANNED.filter((b) => low.indexOf(b) >= 0);
+    const hasDeadline = !!(this.factMap(d).deadline || {}).v;
+    const banned = BANNED.filter((b) => low.indexOf(b) >= 0 && !(b === 'last chance' && hasDeadline));
     if (banned.length) banned.forEach((b) => errs.push('Banned phrase: “' + b + '”')); else oks.push('No banned phrases');
-    // numbers
     const idx = {}, internal = {};
     d.facts.forEach((f) => numKeys(f.v).forEach((n) => { if (f.internal) internal[n.k] = f; else if (!idx[n.k]) idx[n.k] = f; }));
     const claims = [], seen = {};
@@ -589,38 +916,32 @@ class Component extends DCLogic {
       else { unmatched++; errs.push('Number not in the project facts: ' + n.raw); claims.push({ text: n.raw, from: 'Not in the facts', color: '#9B1C12' }); }
     });
     if (!unmatched) oks.push('Every number matches a project fact');
-    // hook rules
     const words = hook.trim().split(/\s+/).filter(Boolean).length;
     const nm = (this.factMap(d).project || {}).v || '';
     const first3 = hook.split(/\s+/).slice(0, 3).join(' ').toLowerCase();
-    const nameEarly = nm && nm.split(/\s+/)[0] && first3.indexOf(nm.split(/\s+/)[0].toLowerCase()) >= 0;
+    const nameEarly = !!(nm && nm.split(/\s+/)[0] && first3.indexOf(nm.split(/\s+/)[0].toLowerCase()) >= 0);
     if (words >= 8) warns.push('Hook is ' + words + ' words. The spec asks for under 8.'); else oks.push('Hook is ' + words + ' words');
     if (nameEarly) warns.push('Lead with the buyer’s gain. The project name should come after the hook.');
     const lines = Math.max(1, Math.ceil(hook.length / 18));
     const cover = Math.round((lines * 108 * 880) / (1080 * 1920) * 100);
     if (cover > 20) warns.push('First frame text covers about ' + cover + '%. Keep it under 20%.');
-    // primary text fold
     const prim = R(v.primary);
     const hookInFold = prim.slice(0, 125).indexOf(hook.slice(0, Math.min(24, hook.length))) >= 0;
     if (!hookInFold) warns.push('The hook should sit in the first 125 characters of the primary text.');
-    // arabic
     if (d.campaign.langs.indexOf('Arabic') >= 0 && !String(v.primaryAr || '').trim()) warns.push('Arabic copy not written yet.');
-    // video
     const total = v.scenes.reduce((a, s) => a + (+s.dur || 0), 0);
     if (isVideo) {
       oks.push('“Visuals are artistic renders” added to the end card');
       if (Math.abs(total - (v.target || 15)) > 0.01) warns.push('Scenes add up to ' + total + 's; this cut is ' + (v.target || 15) + 's.');
     }
-    const rera = this.factMap(d).rera;
-    if (rera && rera.v) oks.push('RERA permit on the end card');
+    if ((this.factMap(d).rera || {}).v) oks.push('RERA permit on the end card');
     const sc = v.scores || {};
     const comp = errs.length ? Math.min(+sc.comp || 0, 4) : (+sc.comp || 0);
     const score = Math.round(((+sc.stop || 0) * 0.4 + (+sc.spec || 0) * 0.2 + (+sc.intent || 0) * 0.25 + comp * 0.15) * 10) / 10;
     const checks = errs.map((t) => ({ cls: 'err', text: t })).concat(warns.map((t) => ({ cls: 'warn', text: t })), oks.map((t) => ({ cls: 'ok', text: t })));
     return {
       isVideo, hook, words, cover, total, errs, warns, claims, score, checks, comp,
-      foldLabel: hookInFold ? 'Hook is inside the first 125 characters (' + prim.length + ' total)' : 'Hook is past the 125 character fold',
-      foldCls: hookInFold ? 'ok' : 'warn',
+      foldLabel: hookInFold ? 'Hook is inside the first 125 characters' : 'Hook is past the 125 character fold', foldCls: hookInFold ? 'ok' : 'warn',
       frameChips: [
         { text: 'Text covers ≈' + cover + '% · limit 20%', cls: cover > 20 ? 'warn' : 'ok' },
         { text: words + ' words · under 8', cls: words >= 8 ? 'warn' : 'ok' },
@@ -629,7 +950,7 @@ class Component extends DCLogic {
     };
   }
 
-  // ---- import / export ---------------------------------------------------------
+  // ---- JSON import / export -----------------------------------------------------------------
   fromBrief(b, i) {
     const fw = b.framework || 'AIDA';
     const script = Array.isArray(b.script) ? b.script : [];
@@ -675,60 +996,69 @@ class Component extends DCLogic {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  // ---- render ----------------------------------------------------------------------
+  // ---- render -------------------------------------------------------------------------------
   renderVals() {
     const st = this.state, d = st.d, ui = st.ui;
     const screen = ui.screen;
     const go = (s) => () => this.ui({ screen: s });
     const R = (s) => this.resolve(d, s);
-    const A = {}; d.variants.forEach((v) => { A[v.id] = this.analyse(d, v); });
+    const A = {}; d.variants.forEach((x) => { A[x.id] = this.analyse(d, x); });
     const packIssues = d.facts.map((f) => this.factIssue(f)).filter(Boolean);
-    const packBlocked = false; // missing facts block approval per variant, not opening the batch
-    const selV = d.variants.find((v) => v.id === ui.sel) || null;
+    const selV = d.variants.find((x) => x.id === ui.sel) || null;
     const selIdx = selV ? d.variants.indexOf(selV) : -1;
-    const editV = (fn) => this.upd((dd) => { const v = dd.variants[selIdx]; fn(v); if (v.status === 'approved' || v.status === 'review') { v.status = 'draft'; v.decision = ''; } });
+    const editV = (fn) => this.upd((dd) => { const vv = dd.variants[selIdx]; if (!vv) return; fn(vv); if (vv.status === 'approved' || vv.status === 'review') { vv.status = 'draft'; vv.decision = ''; } });
 
-    // nav
     const nav = [['pack', 'Pack'], ['batch', 'Batch'], ['editor', 'Editor'], ['review', 'Review']].map(([k, label]) => ({ label, cls: screen === k ? 'on' : '', go: go(k) }));
     const toggle = (field, val) => () => this.upd((dd) => { const a = dd.campaign[field]; const i = a.indexOf(val); if (i >= 0) a.splice(i, 1); else a.push(val); });
-    const chipsOf = (field, list) => list.map((x) => { const on = d.campaign[field].indexOf(x.v || x) >= 0; return { label: x.l || x, on, cls: on ? 'on' : '', pick: toggle(field, x.v || x) }; });
+    const chipsOf = (field, list) => list.map((x) => { const val = x.v || x; const on = d.campaign[field].indexOf(val) >= 0; return { label: x.l || x, on, cls: on ? 'on' : '', pick: toggle(field, val) }; });
 
-    // facts rows
+    // pack
     const facts = d.facts.map((f, i) => {
       const iss = this.factIssue(f);
       return {
-        id: 'fact-' + f.k, label: f.label, v: f.v, src: f.src, ph: f.required ? '[NEED: ' + f.label + ']' : '',
-        cls: f.internal ? 'lock' : (iss ? iss.cls : 'ok'), state: f.internal ? 'Internal only' : (iss ? iss.state : (f.confirmed ? 'Confirmed' : Math.round((f.conf || 0) * 100) + '%')),
+        id: 'fact-' + f.k, label: f.label, v: f.v, src: f.src, ph: f.required ? '[NEED: ' + f.label + ']' : 'Not found',
+        cls: f.internal ? 'lock' : (iss ? iss.cls : (f.v ? 'ok' : '')), state: f.internal ? 'Internal only' : (iss ? iss.state : (!f.v ? 'Not found' : f.confirmed ? 'Confirmed' : Math.round((f.conf || 0) * 100) + '%')),
         canConfirm: !!(iss && iss.cls === 'warn'),
         confirm: () => this.upd((dd) => { dd.facts[i].confirmed = true; }),
         onVal: (e) => { const val = e.target.value; this.upd((dd) => { dd.facts[i].v = val; dd.facts[i].confirmed = true; if (dd.facts[i].src === 'Not in the pack') dd.facts[i].src = 'Entered by hand'; }); }
       };
     });
+    const intake = st.intake.map((x) => ({
+      name: x.name, meta: kb(x.size) + ' · ' + x.status, isImg: x.kind === 'image',
+      badge: x.kind === 'image' ? '' : x.kind === 'pdf' ? 'PDF' : x.kind === 'text' ? 'TXT' : '?',
+      bg: x.thumb ? 'url(' + this.blobOf(x.id, x.thumb) + ')' : 'none',
+      realLabel: x.real ? 'Real render' : 'Illustrative', realCls: x.real ? 'on' : '',
+      toggleReal: () => this.setState({ intake: this.state.intake.map((y) => (y.id === x.id ? Object.assign({}, y, { real: !y.real }) : y)) }),
+      remove: () => this.setState({ intake: this.state.intake.filter((y) => y.id !== x.id) })
+    }));
+    const reading = st.intake.some((x) => x.status === 'Reading…');
+    const hasInput = st.intake.some((x) => !x.failed) || !!st.pasteText.trim();
+    const running = !!st.pipe && !st.pipeDone;
 
     // batch
-    const rows = d.variants.map((v) => {
-      const a = A[v.id], s = STATUS[v.status] || STATUS.draft;
-      return Object.assign({}, v, {
-        hookR: R(v.hook), score: a.score.toFixed(1), statusLabel: s[0], scls: s[1], hasBlock: a.errs.length > 0,
-        blockLabel: a.errs.length + (a.errs.length === 1 ? ' blocker' : ' blockers'),
-        open: () => this.ui({ screen: 'editor', sel: v.id, scene: 0 })
+    const rows = d.variants.map((x) => {
+      const a = A[x.id], s = STATUS[x.status] || STATUS.draft;
+      return Object.assign({}, x, {
+        hookR: R(x.hook), score: a.score.toFixed(1), statusLabel: s[0], scls: s[1], hasBlock: a.errs.length > 0,
+        blockLabel: a.errs.length + (a.errs.length === 1 ? ' blocker' : ' blockers'), bg: this.bgFor(d, x.scenes[0] && x.scenes[0].clip),
+        open: () => this.ui({ screen: 'editor', sel: x.id, scene: 0 })
       });
     });
-    const fOK = (v) => (st.fFormat === 'all' || (st.fFormat === 'video') === A[v.id].isVideo) &&
-      (st.fStatus === 'all' || (st.fStatus === 'blocked' ? A[v.id].errs.length > 0 : v.status === st.fStatus));
+    const fOK = (x) => (st.fFormat === 'all' || (st.fFormat === 'video') === A[x.id].isVideo) &&
+      (st.fStatus === 'all' || (st.fStatus === 'blocked' ? A[x.id].errs.length > 0 : x.status === st.fStatus));
     const groups = [], gi = {};
-    rows.filter(fOK).forEach((v) => {
-      const key = v.angle + '|' + v.persona + '|' + v.framework;
-      if (!(key in gi)) { gi[key] = groups.length; groups.push({ angle: v.angle, persona: v.persona, framework: v.framework, vs: [] }); }
-      groups[gi[key]].vs.push(v);
+    rows.filter(fOK).forEach((x) => {
+      const key = x.angle + '|' + x.persona + '|' + x.framework;
+      if (!(key in gi)) { gi[key] = groups.length; groups.push({ angle: x.angle, persona: x.persona, framework: x.framework, vs: [] }); }
+      groups[gi[key]].vs.push(x);
     });
-    const sendable = d.variants.filter((v) => (v.status === 'draft' || v.status === 'regen') && !A[v.id].errs.length);
-    const nVideo = d.variants.filter((v) => A[v.id].isVideo).length;
+    const sendable = d.variants.filter((x) => (x.status === 'draft' || x.status === 'regen') && !A[x.id].errs.length);
+    const nVideo = d.variants.filter((x) => A[x.id].isVideo).length;
     const seg = (cur, key, list) => list.map(([k, l]) => ({ label: l, cls: cur === k ? 'on' : '', pick: () => this.setState({ [key]: k }) }));
     const cnt = (f) => d.variants.filter(f).length;
 
-    // editor / review shared playback
-    const pv = screen === 'review' ? (d.variants.find((v) => v.id === ui.sel && v.status !== 'draft') || d.variants.find((v) => v.status !== 'draft') || null) : selV;
+    // shared playback (editor + review)
+    const pv = screen === 'review' ? (d.variants.find((x) => x.id === ui.sel && x.status !== 'draft') || d.variants.find((x) => x.status !== 'draft') || null) : selV;
     const pa = pv ? A[pv.id] : null;
     const scenes = pv ? pv.scenes : [];
     const total = pa ? pa.total : 0;
@@ -736,16 +1066,17 @@ class Component extends DCLogic {
     const playIdx = (() => { if (!st.playing && !st.t) return null; let a2 = 0; for (let i = 0; i < scenes.length; i++) { a2 += +scenes[i].dur || 0; if (st.t < a2) return i; } return scenes.length - 1; })();
     const curIdx = playIdx != null ? playIdx : Math.min(ui.scene || 0, Math.max(0, scenes.length - 1));
     const curS = scenes[curIdx] || { overlay: '', clip: '' };
-    const cur = { overlay: curIdx === 0 ? R(pv ? pv.hook : '') : R(curS.overlay), clip: curS.clip || '', isLast: !!pv && pa.isVideo && curIdx === scenes.length - 1 };
+    const curBg = pv ? this.bgFor(d, curS.clip) : 'none';
+    const cur = { overlay: curIdx === 0 ? R(pv ? pv.hook : '') : R(curS.overlay), clip: curS.clip || '', isLast: !!pv && pa.isVideo && curIdx === scenes.length - 1, bg: curBg, noBg: curBg === 'none' };
     const sceneRows = scenes.map((s, i) => {
       const t0 = acc; acc += +s.dur || 0;
       return { beat: s.beat, range: t0 + '–' + acc + 's', overlay: i === 0 ? R(pv.hook) : R(s.overlay), clip: s.clip, vo: R(s.vo), sel: i === curIdx ? 'sel' : '', pick: () => this.ui({ scene: i }) };
     });
     const cols = scenes.map((s) => Math.max(0.5, +s.dur || 1) + 'fr').join(' ') || '1fr';
     const sizeDims = { '9:16': [300, 533], '4:5': [360, 450], '1:1': [380, 380] };
-    const dim = (pv && !pa.isVideo && /1:1/.test(pv.format)) ? sizeDims['1:1'] : sizeDims[ui.size] || sizeDims['9:16'];
-    const k = dim[0] / 1080;
-    const tall = dim[1] / dim[0] > 1.5;
+    const fmtSize = pv && !pa.isVideo ? (/1:1/.test(pv.format) ? '1:1' : /4:5/.test(pv.format) ? '4:5' : /9:16/.test(pv.format) ? '9:16' : null) : null;
+    const dim = sizeDims[fmtSize || ui.size] || sizeDims['9:16'];
+    const k = dim[0] / 1080, tall = dim[1] / dim[0] > 1.5;
     const frame = {
       w: dim[0] + 'px', h: dim[1] + 'px', side: Math.round((tall ? 100 : 80) * k) + 'px', top: Math.round((tall ? 260 : 80) * k) + 'px', bot: Math.round((tall ? 460 : 80) * k) + 'px',
       textTop: Math.round((tall ? 280 : 100) * k) + 'px', fs: Math.round(96 * k) + 'px', wmBot: Math.round((tall ? 500 : 110) * k) + 'px', discBot: Math.round((tall ? 470 : 84) * k) + 'px'
@@ -756,7 +1087,9 @@ class Component extends DCLogic {
     let v = null, sc = {}, ed = {};
     if (selV) {
       const a = A[selV.id], s = STATUS[selV.status] || STATUS.draft;
-      v = Object.assign({}, selV, a, { score: a.score.toFixed(1), scoreCls: a.score >= 7 ? 'ok' : 'warn', statusLabel: s[0], hasBlock: a.errs.length > 0 });
+      v = Object.assign({}, selV, a, { score: a.score.toFixed(1), scoreCls: a.score >= 7 ? 'ok' : 'warn', statusLabel: s[0], hasBlock: a.errs.length > 0,
+        blockSummary: a.errs.length ? a.errs.length + ' red ' + (a.errs.length === 1 ? 'check' : 'checks') + ' to clear' : (a.warns.length ? a.warns.length + ' warnings, nothing blocking' : 'All checks pass'),
+        blockCls: a.errs.length ? 'err' : (a.warns.length ? 'warn' : 'ok') });
       const set = (f) => (e) => { const val = e.target.value; editV((vv) => { vv[f] = val; }); };
       ed = {
         hook: set('hook'), primary: set('primary'), headline: set('headline'), cta: set('cta'), primaryAr: set('primaryAr'),
@@ -778,7 +1111,7 @@ class Component extends DCLogic {
     // review
     const queue = d.variants.filter((x) => x.status !== 'draft').map((x) => {
       const s = STATUS[x.status];
-      return { id: x.id, hookR: R(x.hook), format: x.format, statusLabel: s[0], scls: s[1], on: pv && pv.id === x.id ? 'on' : '', pick: () => this.ui({ sel: x.id, scene: 0 }) };
+      return { id: x.id, hookR: R(x.hook), format: x.format, statusLabel: s[0], scls: s[1], on: pv && pv.id === x.id ? 'on' : '', bg: this.bgFor(d, x.scenes[0] && x.scenes[0].clip), pick: () => this.ui({ sel: x.id, scene: 0 }) };
     });
     let rv = {};
     if (screen === 'review' && pv) {
@@ -788,54 +1121,68 @@ class Component extends DCLogic {
       rv = {
         id: pv.id, score: pa.score.toFixed(1), isVideo: pa.isVideo, cta: pv.cta, primaryShort: prim.length > 110 ? prim.slice(0, 108) + '…' : prim,
         parts: [part('Stop power · 40%', +sc2.stop || 0), part('Specificity · 20%', +sc2.spec || 0), part('Enquiry intent · 25%', +sc2.intent || 0), part('Compliance · 15%', pa.comp)],
-        claims: pa.claims, noClaims: !pa.claims.length, checks: pa.checks, scls: s[1],
-        hasDecision: !!pv.decision, decision: pv.decision
+        claims: pa.claims, noClaims: !pa.claims.length, checks: pa.checks, scls: s[1], hasDecision: !!pv.decision, decision: pv.decision
       };
     }
     const pIdx = pv ? d.variants.indexOf(pv) : -1;
-    const firstBatch = true;
-    const okApprover = !firstBatch || st.approver === 'Loai' || st.approver === 'Marketing lead';
+    const okApprover = st.approver === 'Loai' || st.approver === 'Marketing lead';
     const blockedRv = pa ? pa.errs.length > 0 : true;
-    const approveWhy = !pv ? '' : blockedRv ? 'Clear the red checks before approving. Flags are cleared in the editor, by name.' : !okApprover ? 'The first batch for a new project is approved by Loai or the marketing lead.' : pv.status === 'approved' ? 'Already approved.' : 'Approving queues the final quality render and adds it to the Meta ad set for Akash.';
-
+    const approveWhy = !pv ? '' : blockedRv ? 'Clear the red checks in the editor before approving.' : !okApprover ? 'The first batch for a new project is approved by Loai or the marketing lead.' : pv.status === 'approved' ? 'Approved.' : 'Approving queues the final render and adds it to the Meta ad set for Akash.';
     const fmtT = (x) => '0:' + String(Math.floor(x)).padStart(2, '0');
 
     return {
-      crumb: 'Ad Engine · ' + d.name + (selV && screen === 'editor' ? ' · ' + selV.id : ''),
+      crumb: d.name + (selV && screen === 'editor' ? ' · ' + selV.id : ''),
       nav, isPack: screen === 'pack', isBatch: screen === 'batch', isEditor: screen === 'editor', isReview: screen === 'review',
       openImport: () => this.setState({ showImport: true, importErr: '' }), closeImport: () => this.setState({ showImport: false }),
       onImportText: (e) => this.setState({ importText: e.target.value }), doImport: () => this.doImport(),
       importText: st.importText, importErr: st.importErr, hasImportErr: !!st.importErr, showImport: st.showImport,
       exportJson: () => this.exportJson(),
-      reset: () => { if (window.confirm('Reset the lab to the sample batch? Your edits here are lost.')) { const dd = seed(); this.save(dd); this.setState({ d: dd }); this.ui({ screen: 'pack', sel: null, scene: 0 }); } },
-      loadSample: () => { const s0 = seed(); this.upd((dd) => { dd.variants = s0.variants; }); this.say('Loaded 12 sample briefs'); },
+      reset: () => { if (window.confirm('Reset the lab to the Hartland sample? Everything in the lab is replaced.')) { const dd = seed(); this.save(dd); this.setState({ d: dd, intake: [], pasteText: '', pipe: null, pipeDone: false }); this.ui({ screen: 'pack', sel: null, scene: 0 }); } },
+      loadSample: () => { const dd = seed(); this.save(dd); this.setState({ d: dd, pipe: null, pipeDone: false }); this.say('Loaded the Hartland sample: 12 briefs'); },
       toast: st.toast, hasToast: !!st.toast,
       // pack
-      files: d.files || [], projectName: d.name, facts,
+      intake, intakeCount: st.intake.length, intakeEmpty: !st.intake.length, pasteText: st.pasteText,
+      onPaste: (e) => this.setState({ pasteText: e.target.value }),
+      onFiles: (e) => { const fl = e.target.files; this.addFiles(fl); e.target.value = ''; },
+      dropCls: st.over ? 'over' : '',
+      onDragOver: (e) => { e.preventDefault(); if (!this.state.over) this.setState({ over: true }); },
+      onDragLeave: () => this.setState({ over: false }),
+      onDrop: (e) => { e.preventDefault(); this.setState({ over: false }); this.addFiles(e.dataTransfer && e.dataTransfer.files); },
+      cantGenerate: !hasInput || reading || running,
+      genLabel: running ? 'Generating…' : reading ? 'Reading files…' : 'Generate batch',
+      generate: () => {
+        if (d.variants.some((x) => x.status !== 'draft') && !window.confirm('Replace the current batch? Variants in review or approved are lost.')) return;
+        this.runPipeline();
+      },
+      showPipe: !!st.pipe, pipe: st.pipe || [], pipeDone: st.pipeDone, pipeTitle: st.pipeDone ? 'Batch ready' : 'Generating the batch',
+      projectName: d.name, facts,
+      factCountLabel: d.facts.filter((f) => f.v && !f.internal).length + ' facts',
+      packChip: packIssues.length ? packIssues.length + ' to settle' : 'Facts settled', packChipCls: packIssues.some((p) => p.cls === 'err') ? 'err' : packIssues.length ? 'warn' : 'ok',
       goals: ['Messages', 'Lead form', 'Landing page'].map((g) => ({ label: g, cls: d.campaign.goal === g ? 'on' : '', pick: () => this.upd((dd) => { dd.campaign.goal = g; }) })),
-      personas: chipsOf('personas', PERSONAS), placements: chipsOf('placements', [{ v: '9:16', l: '9:16 Reels and Stories' }, { v: '4:5', l: '4:5 Feed' }, { v: '1:1', l: '1:1 Carousel' }]),
+      personas: chipsOf('personas', PERSONAS), placements: chipsOf('placements', [{ v: '9:16', l: '9:16 Reels' }, { v: '4:5', l: '4:5 Feed' }, { v: '1:1', l: '1:1 Carousel' }]),
       langs: chipsOf('langs', ['English', 'Arabic']),
       packIssues, hasPackIssues: packIssues.length > 0, packIssueCount: packIssues.length,
-      packFootnote: packIssues.length ? 'Missing facts don’t stop the batch, but every ad stays blocked from approval until they are settled.' : 'Facts are settled.',
-      noVariants: !d.variants.length, packBlocked, packCta: d.variants.length ? 'Open batch (' + d.variants.length + ')' : 'Open batch', goBatch: go('batch'), goPack: go('pack'),
+      noVariants: !d.variants.length, goBatch: go('batch'), goPack: go('pack'),
       // batch
-      projectLine: [this.factMap(d).developer, this.factMap(d).area, this.factMap(d).handover].map((f) => f && f.v).filter(Boolean).join(' · '),
+      projectLine: ['developer', 'area', 'handover'].map((kk) => (this.factMap(d)[kk] || {}).v).filter(Boolean).join(' · ') || 'Facts not settled yet',
       factChips: ['price_from', 'payment_plan', 'booking', 'price_psf'].map((kk) => this.factMap(d)[kk]).filter((f) => f && f.v).map((f) => ({ v: f.v })),
-      assets: (d.assets || []).map((x) => ({ id: x.id, desc: x.desc, kind: x.real ? 'Real' : 'Illustrative', cls: x.real ? 'ok' : 'warn', bg: x.real ? '#323A44' : '#5A5148' })),
+      assets: (d.assets || []).map((x) => ({ id: x.id, desc: x.desc, kind: x.real ? 'Real' : 'Illustrative', cls: x.real ? 'ok' : 'warn', bg: x.thumb ? 'url(' + this.blobOf(x.id, x.thumb) + ')' : 'none' })),
+      assetCount: (d.assets || []).length, noAssets: !(d.assets || []).length,
       variantCount: d.variants.length, angles: groups,
+      nBlocked: cnt((x) => A[x.id].errs.length > 0), nReview: cnt((x) => x.status === 'review'), nApproved: cnt((x) => x.status === 'approved'),
       sendAll: () => { const ids = sendable.map((x) => x.id); this.upd((dd) => { dd.variants.forEach((x) => { if (ids.indexOf(x.id) >= 0) { x.status = 'review'; x.decision = ''; } }); }); this.say(ids.length + ' sent to review'); },
       noneSendable: !sendable.length, sendLabel: 'Send ' + sendable.length + ' to review',
       fFormats: seg(st.fFormat, 'fFormat', [['all', 'All ' + d.variants.length], ['video', 'Video ' + nVideo], ['static', 'Static ' + (d.variants.length - nVideo)]]),
-      fStatuses: seg(st.fStatus, 'fStatus', [['all', 'Any status'], ['blocked', 'Blocked ' + cnt((x) => A[x.id].errs.length > 0)], ['draft', 'Draft ' + cnt((x) => x.status === 'draft')], ['review', 'In review ' + cnt((x) => x.status === 'review')], ['approved', 'Approved ' + cnt((x) => x.status === 'approved')]]),
+      fStatuses: seg(st.fStatus, 'fStatus', [['all', 'Any'], ['blocked', 'Blocked ' + cnt((x) => A[x.id].errs.length > 0)], ['draft', 'Draft ' + cnt((x) => x.status === 'draft')], ['review', 'In review ' + cnt((x) => x.status === 'review')], ['approved', 'Approved ' + cnt((x) => x.status === 'approved')]]),
       // editor
       hasSel: !!selV, noSel: !selV, v: v || { checks: [], frameChips: [] }, ed, sc, tokens, ctaOpts: CTAS, arOn: d.campaign.langs.indexOf('Arabic') >= 0,
-      sizes: [['9:16', '9:16'], ['4:5', '4:5'], ['1:1', '1:1']].map(([kk, l]) => ({ label: l, cls: ui.size === kk ? 'on' : '', pick: () => this.ui({ size: kk }) })),
+      sizes: [['9:16', '9:16'], ['4:5', '4:5'], ['1:1', '1:1']].map(([kk, l]) => ({ label: l, cls: (fmtSize || ui.size) === kk ? 'on' : '', pick: () => this.ui({ size: kk }) })),
       cuts: [6, 15, 30].map((n) => ({ label: n + 's', cls: selV && selV.target === n ? 'on' : '', pick: () => editV((vv) => { vv.target = n; }) })),
       frame, cur, endCard, scenes: sceneRows, cols, totalLabel: total + 's of ' + ((pv && pv.target) || 15) + 's',
       togglePlay: () => this.play(total), playLabel: st.playing ? 'Pause' : 'Play',
-      progress: (total ? Math.min(100, (st.t / total) * 100) : 0) + '%', clock: fmtT(st.t) + ' / ' + fmtT(total),
+      clock: fmtT(st.t) + ' / ' + fmtT(total),
       // review
-      queue, queueCount: queue.length, queueEmpty: !queue.length, rvHas: !!(screen === 'review' && pv), rv,
+      queue, queueCount: queue.length, queueEmpty: !queue.length, rvHas: !!(screen === 'review' && pv), rvNone: !(screen === 'review' && pv), rv,
       approvers: APPROVERS, approver: st.approver, pickApprover: (e) => this.setState({ approver: e.target.value }),
       approveWhy, cantApprove: !pv || blockedRv || !okApprover || pv.status === 'approved',
       approve: () => { const who = st.approver; this.upd((dd) => { const x = dd.variants[pIdx]; x.status = 'approved'; x.decision = 'Approved by ' + who + ' · ' + new Date().toLocaleString(); }); this.say(pv.id + ' approved'); },
