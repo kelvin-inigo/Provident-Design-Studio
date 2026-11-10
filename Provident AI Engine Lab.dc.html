@@ -194,7 +194,7 @@ select.in{padding:0 8px}
       </div>
       <div class="grp" style="border-bottom: 0;">
         <button class="p-pri" type="button" onClick="{{generate}}" disabled="{{cantGenerate}}" style="width: 100%; height: 40px;">{{genLabel}}</button>
-        <span class="sub">Rules in this page read the facts; GPT-6 Sol writes the hooks, primary text and headlines (sign in with Google Drive). Every number still comes from the facts.</span>
+        <span class="sub">Four steps, signed in: a reader pulls the facts with the line each came from, a strategist picks the angle per audience, a writer drafts, and a second model scores every variant. Every number still comes from the facts.</span>
         <button class="p-btn sm" type="button" onClick="{{loadSample}}" style="align-self: flex-start;">Load the Hartland sample</button>
       </div>
     </aside>
@@ -243,14 +243,15 @@ select.in{padding:0 8px}
       <div class="grp"><span class="gt">Goal</span><div class="p-seg sm" style="align-self: flex-start;"><sc-for list="{{goals}}" as="o" hint-placeholder-count="3"><button type="button" class="{{o.cls}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div></div>
       <div class="grp">
         <div style="display: flex; align-items: center; gap: 8px;"><span class="gt">Positioning</span><span class="sub" style="margin-left: auto;">{{posCount}} audiences</span></div>
-        <span class="sub">Each audience gets its own angle. Generate writes its hooks on that angle; the first is its lead.</span>
+        <span class="sub">Each audience gets its own angle. On Auto the strategist reads the pack and picks it; Generate writes its hooks on that angle, and the best scored is its lead.</span>
         <sc-for list="{{positions}}" as="q" hint-placeholder-count="2">
           <div style="border: 1px solid var(--hair); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
             <div style="display: flex; align-items: center; gap: 6px;"><span class="rt">{{q.label}}</span>
               <sc-if value="{{q.canRemove}}" hint-placeholder-val="{{false}}"><button type="button" class="x" style="margin-left: auto;" onClick="{{q.remove}}" aria-label="Remove {{q.label}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></sc-if>
             </div>
             <label class="lbl">Buyer<select class="in" value="{{q.persona}}" onChange="{{q.onPersona}}"><sc-for list="{{personaOpts}}" as="o" hint-placeholder-count="5"><option value="{{o}}">{{o}}</option></sc-for></select></label>
-            <label class="lbl">Angle<select class="in" value="{{q.angle}}" onChange="{{q.onAngle}}"><sc-for list="{{angleOpts}}" as="o" hint-placeholder-count="7"><option value="{{o.v}}">{{o.l}}</option></sc-for></select></label>
+            <label class="lbl">Angle<select class="in" value="{{q.angle}}" onChange="{{q.onAngle}}"><sc-for list="{{angleOpts}}" as="o" hint-placeholder-count="8"><option value="{{o.v}}">{{o.l}}</option></sc-for></select></label>
+            <sc-if value="{{q.hasPlan}}" hint-placeholder-val="{{false}}"><span class="sub"><strong style="font-weight: 600;">{{q.planTitle}}</strong> · {{q.planWhy}}</span></sc-if>
             <div style="display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 8px;">
               <label class="lbl">Framework<select class="in" value="{{q.fw}}" onChange="{{q.onFw}}"><sc-for list="{{fwOpts}}" as="o" hint-placeholder-count="6"><option value="{{o.v}}">{{o.l}}</option></sc-for></select></label>
               <label class="lbl">Hooks<input class="in" type="number" min="1" max="5" value="{{q.count}}" onChange="{{q.onCount}}"></label>
@@ -262,7 +263,7 @@ select.in{padding:0 8px}
           <label class="lbl">Add an audience<select class="in" value="" onChange="{{addPosition}}"><option value="">Choose a buyer…</option><sc-for list="{{personaOpts}}" as="o" hint-placeholder-count="5"><option value="{{o}}">{{o}}</option></sc-for></select></label>
         </sc-if>
         <button type="button" class="chip tg {{leadOfferCls}}" aria-pressed="{{leadOffer}}" onClick="{{toggleLeadOffer}}" style="align-self: flex-start;">Lead every audience with the offer</button>
-        <span class="sub">Notes are kept with the draft; the rules can’t read them yet, the real engine will.</span>
+        <span class="sub">The strategist and the writer both read each audience’s note.</span>
       </div>
       <div class="grp"><span class="gt">Placements</span><div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{placements}}" as="o" hint-placeholder-count="3"><button type="button" class="chip tg {{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div></div>
       <div class="grp" style="border-bottom: 0;"><span class="gt">Languages</span><div style="display: flex; flex-wrap: wrap; gap: 6px;"><sc-for list="{{langs}}" as="o" hint-placeholder-count="2"><button type="button" class="chip tg {{o.cls}}" aria-pressed="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div><span class="sub">Arabic adds an Arabic copy field, written rather than translated.</span></div>
@@ -353,6 +354,7 @@ select.in{padding:0 8px}
         <span class="body"><span class="sub">Buyer</span> {{v.persona}}</span>
         <span class="body"><span class="sub">Framework</span> {{v.framework}} · {{v.hookType}}</span>
         <span class="body"><span class="sub">Angle</span> {{v.angle}}</span>
+        <sc-if value="{{v.hasWhy}}" hint-placeholder-val="{{false}}"><span class="sub">{{v.whyLine}}</span></sc-if>
         <button class="p-btn sm" type="button" onClick="{{ed.makeLead}}" disabled="{{v.lead}}" style="align-self: flex-start;" title="The lead is the design Open in CAS starts from, and the first headline CAS offers">{{v.leadLabel}}</button>
       </div>
       <div class="grp">
@@ -482,6 +484,7 @@ select.in{padding:0 8px}
         <sc-for list="{{rv.parts}}" as="s" hint-placeholder-count="4">
           <div style="display: grid; grid-template-columns: 118px minmax(0, 1fr) 26px; gap: 8px; align-items: center; font-size: 12px;"><span class="sub">{{s.name}}</span><div class="bar"><i style="width: {{s.w}};"></i></div><span style="text-align: right;">{{s.v}}</span></div>
         </sc-for>
+        <span class="sub">{{rv.whyLine}}</span>
       </div>
       <div class="grp">
         <span class="gt">Every number, traced</span>
@@ -499,8 +502,8 @@ select.in{padding:0 8px}
           <button class="p-btn" type="button" onClick="{{editCopy}}">Edit copy</button>
           <sc-if value="{{rv.isStatic}}" hint-placeholder-val="{{false}}"><button class="p-btn" type="button" onClick="{{rv.openCas}}">Open in CAS</button></sc-if>
         </div>
-        <label class="lbl">Note for a regenerate<textarea class="in" rows="2" value="{{note}}" onChange="{{onNote}}" placeholder="What should change"></textarea></label>
-        <button class="p-btn sm" type="button" onClick="{{regen}}" disabled="{{noNote}}" style="align-self: flex-start;">Regenerate</button>
+        <label class="lbl">Note for a rewrite<textarea class="in" rows="2" value="{{note}}" onChange="{{onNote}}" placeholder="What should change"></textarea></label>
+        <button class="p-btn sm" type="button" onClick="{{regen}}" disabled="{{noNote}}" style="align-self: flex-start;">{{regenLabel}}</button>
         <sc-if value="{{rv.hasDecision}}" hint-placeholder-val="{{false}}"><span class="chip {{rv.scls}}" style="align-self: flex-start; white-space: normal;">{{rv.decision}}</span></sc-if>
       </div>
       </sc-if>
@@ -638,6 +641,37 @@ const ANGLES = {
   invest: { label: 'Investment case', fw: 'PAS', hooks: [['Contrarian', 'Most investors watch the price. Watch the plan.'], ['Specific number', '{price_psf} per sq ft in {area}.'], ['Insider', 'The payment plan worth asking an agent about.'], ['Specific number', '{area}, from {price_from}.']] },
   offer: { label: 'The offer', fw: 'FAB', hooks: null }
 };
+// AUTO (2026-11-10): the strategist (api/share.py op aelplan) picks the angle from the pack and
+// leaves it on the position as plan {title, why, framework, ask, base}. base is the nearest
+// library angle: it lays out the slots and is the fallback when the writer does not answer.
+const baseOf = (P) => (P.angle !== 'auto' ? P.angle : ((P.plan && ANGLES[P.plan.base] ? P.plan.base : '') || ANGLE_FOR[P.persona] || 'plan'));
+const angleName = (P) => (P.angle === 'auto' && P.plan && P.plan.title ? P.plan.title : (baseOf(P) === 'offer' ? 'The offer' : (ANGLES[baseOf(P)] || ANGLES.plan).label));
+const weigh = (sc) => Math.round(((+sc.stop || 0) * 0.4 + (+sc.spec || 0) * 0.2 + (+sc.intent || 0) * 0.25 + (+sc.comp || 0) * 0.15) * 10) / 10;
+const MODEL_NAME = { 'openai/gpt-6-sol': 'GPT-6 Sol', 'anthropic/claude-sonnet-5.5': 'Claude Sonnet 5.5', 'anthropic/claude-haiku-5.5': 'Claude Haiku 5.5' };
+const modelName = (m) => MODEL_NAME[m] || m || 'the model';
+
+// THE READER'S TWO OPINIONS. The rules (extractFacts) and the model (op aelread) each read the
+// pack. Agreement is a high-confidence fact; the model alone counts when the server found its
+// quote in the source; a disagreement, an unquoted value, or a value only the rules saw comes
+// in under 80%, which is where AEL asks a person to confirm.
+function mergeFacts(rx, ai) {
+  const by = {}; (ai || []).forEach((f) => { by[f.k] = f; });
+  const nrm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  return rx.map((f) => {
+    const a = by[f.k];
+    if (f.internal) return f;
+    if (!a || !a.v) return f.v ? Object.assign({}, f, { conf: Math.min(f.conf, 0.75), src: f.src + ' · the rules only' }) : f;
+    const where = (a.src || 'the pack') + (a.quote ? ' · “' + (a.quote.length > 90 ? a.quote.slice(0, 88) + '…' : a.quote) + '”' : '');
+    if (!f.v || f.k === 'usps') return Object.assign({}, f, { v: a.v, src: where, conf: a.grounded ? Math.min(a.conf, 0.9) : Math.min(a.conf, 0.6) });
+    if (nrm(f.v) === nrm(a.v)) return Object.assign({}, f, { src: where, conf: a.grounded ? Math.max(f.conf, 0.95) : f.conf });
+    // A real disagreement is two different numbers. Wording ("1BR, 2BR" against "1 and 2 bedroom
+    // apartments") is not one, and on a field with no number a quoted reading beats a pattern.
+    const dg = (x) => (String(x || '').match(/\d+(?:\.\d+)?/g) || []).join(',');
+    if (a.grounded && (dg(f.v) === dg(a.v) || !dg(a.v))) return Object.assign({}, f, { v: a.v, src: where, conf: Math.min(a.conf, dg(a.v) ? 0.95 : 0.9) });
+    return Object.assign({}, f, { v: a.grounded ? a.v : f.v, src: where + ' · the rules read “' + (a.grounded ? f.v : a.v) + '”', conf: 0.6 });
+  });
+}
+
 const ANGLE_FOR = { 'GCC investor': 'plan', 'End-user family': 'lifestyle', 'European relocator': 'handover', 'Indian / Pakistani investor': 'price', 'Russian / CIS buyer': 'invest' };
 const ASK = { 'GCC investor': 'Ask for the payment schedule', 'End-user family': 'Ask for the floor plans', 'European relocator': 'Ask for the price list', 'Indian / Pakistani investor': 'Ask for the payment schedule', 'Russian / CIS buyer': 'Ask for the price list' };
 const FORMATS = ['Static 4:5', 'Static 9:16', 'Video 15s', 'Static 1:1', 'Video 6s'];
@@ -654,9 +688,9 @@ function positionsFrom(cells, personas) {
     if (!c || !c.aud) return;
     const persona = personaOf(c), key = (c.market ? c.market + ' · ' : '') + c.aud;
     if (out.some((p) => p.key === key)) return;
-    out.push({ key, label: key, aud: c.aud, market: c.market || '', persona, angle: ANGLE_FOR[persona] || 'plan', fw: 'auto', count: 3, note: '' });
+    out.push({ key, label: key, aud: c.aud, market: c.market || '', persona, angle: 'auto', fw: 'auto', count: 3, note: '' });
   });
-  if (!out.length) (personas || []).forEach((persona) => out.push({ key: persona, label: persona, aud: persona, market: '', persona, angle: ANGLE_FOR[persona] || 'plan', fw: 'auto', count: 3, note: '' }));
+  if (!out.length) (personas || []).forEach((persona) => out.push({ key: persona, label: persona, aud: persona, market: '', persona, angle: 'auto', fw: 'auto', count: 3, note: '' }));
   return out;
 }
 
@@ -688,16 +722,16 @@ function generateVariants(facts, positions, assets, opts) {
 
   const out = []; let n = 0, considered = 0;
   (positions || []).forEach((P, ai) => {
-    const A = ANGLES[P.angle] || ANGLES.plan;
-    let hooks = P.angle === 'offer' ? (offer || ANGLES.plan.hooks) : A.hooks.slice();
+    const ang = baseOf(P), A = ANGLES[ang] || ANGLES.plan, plan = P.angle === 'auto' && P.plan ? P.plan : {};
+    let hooks = ang === 'offer' ? (offer || ANGLES.plan.hooks) : A.hooks.slice();
     // "Lead with the offer": the first hook of every audience is the offer's, when there is one
-    if (opts && opts.leadOffer && offer && P.angle !== 'offer') hooks = [offer[0]].concat(hooks);
+    if (opts && opts.leadOffer && offer && ang !== 'offer') hooks = [offer[0]].concat(hooks);
     hooks = hooks.map((h) => [h[0], lit(h[1])]);
     considered += hooks.length;
     const want = Math.max(1, Math.min(5, +P.count || 3));
     const ranked = hooks.map((h, i) => ({ h, i, ok: complete(h[1]) })).sort((a, b) => (b.ok - a.ok) || (a.i - b.i)).slice(0, want);
-    const fw = P.fw && P.fw !== 'auto' ? P.fw : (P.angle === 'offer' ? 'FAB' : A.fw);
-    const askLine = ASK[P.persona] || 'Ask for the price list';
+    const fw = P.fw && P.fw !== 'auto' ? P.fw : (BEATS[plan.framework] ? plan.framework : (ang === 'offer' ? 'FAB' : A.fw));
+    const askLine = plan.ask || ASK[P.persona] || 'Ask for the price list';
     ranked.forEach((r, hi) => {
       n++;
       const id = 'V' + String(n).padStart(2, '0'), hook = r.h[1], fmt = FORMATS[hi % FORMATS.length], jit = ((hsh(id + hook) % 7) - 3) / 10;
@@ -717,15 +751,15 @@ function generateVariants(facts, positions, assets, opts) {
       if (has('payment_plan')) pieces.push('on a {payment_plan} plan');
       let primary = hook + ' {project}' + (has('area') ? ' in {area}' : '') + (pieces.length ? ' ' + pieces.join(' ') : '') + '.';
       if (has('handover')) primary += ' Handover {handover}.';
-      if (P.angle === 'offer' && has('deadline')) primary += ' Offer ends in {deadline}.';
+      if (ang === 'offer' && has('deadline')) primary += ' Offer ends in {deadline}.';
       primary += ' ' + askLine.replace(/^Ask/, 'Message us and ask') + '.';
       const stop = Math.min(9.8, (TYPE_STOP[r.h[0]] || 8) + jit);
       out.push({
-        id, aud: P.key, lead: hi === 0, angle: P.label + ' · ' + (P.angle === 'offer' ? 'The offer' : A.label), persona: P.persona, framework: fw, hookType: r.h[0], hook, format: fmt,
+        id, aud: P.key, lead: hi === 0, angle: P.label + ' · ' + angleName(P), persona: P.persona, framework: fw, hookType: r.h[0], hook, format: fmt,
         status: 'draft', note: '', decision: '', primary, primaryAr: '',
         headline: has('price_from') ? 'From {price_from}' + (has('payment_plan') ? ' · {payment_plan} plan' : '') : (has('payment_plan') ? '{payment_plan} payment plan' : '{project}'),
         cta: 'Send message', ask: askLine, target: (fmt.match(/(\d+)s/) || [0, 15])[1] * 1,
-        scores: { stop: Math.round(stop * 10) / 10, spec: Math.min(9.5, 5.5 + 1.5 * tokens(hook)), intent: /investor/i.test(P.persona) ? 8 : 7.5, comp: 9 },
+        scores: { stop: Math.round(stop * 10) / 10, spec: Math.min(9.5, 5.5 + 1.5 * tokens(hook)), intent: plan.intent ? Math.min(9.5, plan.intent) : (/investor/i.test(P.persona) ? 8 : 7.5), comp: 9 },
         scenes
       });
     });
@@ -1285,57 +1319,137 @@ class Component extends DCLogic {
     show(0, 'run', 'Opening ' + (ready.length + (st.pasteText.trim() ? 1 : 0)) + ' sources'); await wait(650);
     show(0, 'ok', [ready.length + ' files', pdfs.length ? pdfs.length + ' PDF' + (pdfs.length > 1 ? 's' : '') + ' (' + pdfs.reduce((a, x) => a + (x.pages || 0), 0) + ' pages)' : '', imgs.length ? imgs.length + ' image' + (imgs.length > 1 ? 's' : '') : '', st.pasteText.trim() ? 'pasted text' : '', chars.toLocaleString('en-US') + ' characters of text'].filter(Boolean).join(' · '));
 
-    show(1, 'run', 'Looking for prices, plans, dates, units and permits'); await wait(800);
-    const facts = extractFacts(sources);
+    // THE BRAIN IS THE SPEC'S CHAIN (2026-11-10): reader, strategist, copywriter, critic, each a
+    // call to the server (api/share.py ops aelread, aelplan, aelcopy, aelcritic). Every step has
+    // a fallback that needs no model (the rules reader, the angle library, the hook library, the
+    // estimated scores), so a refusal, an error or no sign-in still ends in a batch, and says so.
+    const brief = sources.map((s) => '## ' + s.name + '\n' + s.text).join('\n\n');
+    show(1, 'run', 'Reading the pack for prices, plans, dates, units and permits');
+    const rx = extractFacts(sources);
+    const read = await this.aiRead(sources);
+    const facts = read.facts ? mergeFacts(rx, read.facts) : rx;
     const found = facts.filter((f) => f.v && !f.internal).length;
     const toConfirm = facts.filter((f) => f.v && !f.internal && f.conf < 0.8).length;
     const missing = facts.filter((f) => !f.v && !f.internal);
-    show(1, found ? 'ok' : 'warn', found + ' facts found · ' + toConfirm + ' to confirm' + (missing.length ? ' · missing: ' + missing.map((f) => f.label.toLowerCase()).join(', ') : ''));
+    show(1, found && read.facts ? 'ok' : 'warn', found + ' facts found · ' + toConfirm + ' to confirm' + (missing.length ? ' · missing: ' + missing.map((f) => f.label.toLowerCase()).join(', ') : '') +
+      (read.facts ? ' · read by ' + modelName(read.model) + ', every value checked against its quote' + (read.kind ? ' · selling: ' + read.kind : '') : ' · the reader did not answer (' + read.why + '), read by the rules only'));
 
     const assets = imgs.map((x, i) => ({ id: 'img_' + String(i + 1).padStart(2, '0'), desc: x.name.replace(/\.[a-z0-9]+$/i, ''), real: x.role !== 'ill', thumb: x.thumb }));
     for (let i = 0; i < imgs.length; i++) { if (imgs[i].big) { try { await idbPut(LAB_DB, 'img:' + assets[i].id, imgs[i].big); } catch (e) {} } }
-    show(2, 'run', 'Setting each audience on its angle'); await wait(700);
-    const g = generateVariants(facts, this.state.d.positions, assets, { leadOffer: !!this.state.d.campaign.leadOffer });
-    show(2, 'ok', (this.state.d.positions || []).map((p) => p.label + ' on ' + (p.angle === 'offer' ? 'the offer' : (ANGLES[p.angle] || ANGLES.plan).label.toLowerCase())).join(' · ') || 'No audiences set');
-    // THE COPYWRITER IS A REAL MODEL (2026-11-09): the library lays out each audience's slots, then
-    // the server's writer (api/share.py op aelcopy, GPT-6 Sol through TokenRouter) words each one.
-    // Signed in with Drive or not, a refusal or an error keeps the library's words for that run.
-    show(3, 'run', 'Writing hooks, primary text and headlines with GPT-6 Sol');
-    const wrote = await this.aiCopy(facts, sources, g.variants);
-    if (wrote.n) show(3, wrote.dropped ? 'warn' : 'ok', wrote.n + ' of ' + g.variants.length + ' variants written by GPT-6 Sol' + (wrote.dropped ? ' · ' + wrote.dropped + ' kept from the hook library (a number or phrase the checks refuse)' : '') + ' · the first of each audience is its lead');
-    else show(3, 'warn', 'GPT-6 Sol did not write this batch (' + wrote.why + '). ' + g.variants.length + ' variants from the hook library instead.');
-    show(4, 'run', 'Scoring stop power, specificity, intent and compliance'); await wait(650);
+    const pos = clone(this.state.d.positions || []);
+    const autos = pos.filter((p) => p.angle === 'auto');
+    let planned = { n: 0 };
+    if (autos.length) {
+      show(2, 'run', 'Choosing the angle for ' + autos.length + (autos.length === 1 ? ' audience' : ' audiences'));
+      planned = await this.aiPlan(facts, brief, autos, read.kind);
+      autos.forEach((p) => { if (planned.by && planned.by[p.key]) p.plan = planned.by[p.key]; else delete p.plan; });
+    }
+    const g = generateVariants(facts, pos, assets, { leadOffer: !!this.state.d.campaign.leadOffer });
+    show(2, autos.length && planned.n < autos.length ? 'warn' : 'ok', (pos.map((p) => p.label + ' on “' + angleName(p) + '”').join(' · ') || 'No audiences set') +
+      (autos.length && !planned.n ? ' · the strategist did not answer (' + planned.why + '), angles from the library' : ''));
+
+    show(3, 'run', 'Writing hooks, primary text and headlines');
+    const wrote = await this.aiCopy(facts, brief, g.variants, pos);
+    if (wrote.n) show(3, wrote.dropped ? 'warn' : 'ok', wrote.n + ' of ' + g.variants.length + ' variants written by ' + modelName(wrote.model) + (wrote.dropped ? ' · ' + wrote.dropped + ' kept from the hook library (a number or phrase the checks refuse)' : ''));
+    else show(3, 'warn', 'The writer did not write this batch (' + wrote.why + '). ' + g.variants.length + ' variants from the hook library instead.');
+
+    show(4, 'run', 'Scoring stop power, specificity, intent and compliance');
+    const crit = await this.aiCritic(facts, g.variants, read.kind);
+    let rewrote = 0, weakLeft = 0;
+    if (crit.n) {
+      const weak = g.variants.filter((v) => v.critic && weigh(v.scores) < 7);
+      if (weak.length && wrote.n) {
+        show(4, 'run', weak.length + ' scored under 7 · one rewrite each on the critic’s note, then scored again');
+        const fx = {}; weak.forEach((v) => { fx[v.id] = v.fix || v.why || 'Make the hook more specific to this project and this buyer.'; });
+        const w2 = await this.aiCopy(facts, brief, weak, pos, fx);
+        if (w2.n) { rewrote = w2.n; await this.aiCritic(facts, weak, read.kind); }
+      }
+      g.variants.forEach((v) => { v.weak = !!(v.critic && weigh(v.scores) < 7); if (v.weak) weakLeft++; });
+      // the lead of each audience is its best scored variant, never one still under 7 if another passed
+      pos.forEach((p) => {
+        const vs = g.variants.filter((v) => v.aud === p.key);
+        if (!vs.length) return;
+        const best = vs.slice().sort((x, y) => weigh(y.scores) - weigh(x.scores))[0];
+        vs.forEach((v) => { v.lead = v === best; });
+      });
+    }
 
     const name = (facts.find((f) => f.k === 'project') || {}).v || (tk && tk.name) || 'New project';
     const next = clone(this.state.d);
-    next.name = name; next.facts = facts; next.assets = assets; next.variants = g.variants;
+    next.name = name; next.facts = facts; next.assets = assets; next.variants = g.variants; next.positions = pos; next.kind = read.kind || '';
     next.files = ready.map((x) => ({ name: x.name, meta: x.status })).concat(st.pasteText.trim() ? [{ name: 'Pasted text', meta: st.pasteText.trim().length + ' characters' }] : []);
     const ok = this.save(next);
     if (!ok) { next.assets = assets.map((a) => Object.assign({}, a, { thumb: '' })); this.save(next); }
     this.setState({ d: next });
     const blocked = g.variants.filter((v) => this.analyse(next, v).errs.length).length;
-    show(4, blocked ? 'warn' : 'ok', g.variants.length + ' variants scored · ' + blocked + ' blocked until a fact is settled');
+    if (crit.n) show(4, blocked || weakLeft ? 'warn' : 'ok', crit.n + ' of ' + g.variants.length + ' scored by ' + modelName(crit.model) + (rewrote ? ' · ' + rewrote + ' rewritten once' : '') + (weakLeft ? ' · ' + weakLeft + ' still under 7, flagged' : '') + ' · the best of each audience is its lead · ' + blocked + ' blocked until a fact is settled');
+    else show(4, 'warn', 'The critic did not score this batch (' + crit.why + '). Scores are estimates from the hook type · ' + blocked + ' blocked until a fact is settled');
     this.setState({ pipeDone: true });
     this.draftSave(true);
   }
 
-  // The writer, through the server: the key never reaches the page. The Drive sign-in proves who
-  // asks. Each answer replaces that variant's hook, primary text and headline; the rest stays.
-  async aiCopy(facts, sources, variants) {
+  // The four model steps, through the server: the key never reaches the page, and the Drive
+  // sign-in proves who asks. Each returns { n, why } and changes nothing when it fails.
+  async aiAsk(op, body) {
     const D = window.providentDrive, tok = D && D.valid && D.valid() ? D.tok.at : '';
-    if (!tok) return { n: 0, why: 'sign in with Google Drive first' };
-    const positions = (this.state.d.positions || []).map((p) => ({ key: p.key, persona: p.persona, angle: p.angle === 'offer' ? 'The offer' : (ANGLES[p.angle] || ANGLES.plan).label, framework: p.fw, note: p.note }));
-    const slots = variants.map((v) => ({ id: v.id, aud: v.aud, angle: v.angle, persona: v.persona, framework: v.framework, hookType: v.hookType, format: v.format, ask: v.ask }));
+    if (!tok) return { err: 'sign in with Google Drive first' };
     try {
-      const r = await fetch(StudioBase.shareBase() + '/api/share?op=aelcopy', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tok, facts: facts.filter((f) => !f.internal), positions, slots, brief: sources.map((s) => '## ' + s.name + '\n' + s.text).join('\n\n') }) });
+      const r = await fetch(StudioBase.shareBase() + '/api/share?op=' + op, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ tok }, body)) });
       let j = {}; try { j = await r.json(); } catch (e) {}
-      if (!r.ok) return { n: 0, why: j.error || 'HTTP ' + r.status };
-      const by = {}; (j.variants || []).forEach((x) => { by[x.id] = x; });
-      let n = 0;
-      variants.forEach((v) => { const x = by[v.id]; if (!x) return; n++; v.hook = x.hook; v.primary = x.primary; v.headline = x.headline; if (x.hookType) v.hookType = x.hookType; v.by = j.model || 'AI'; });
-      return { n, dropped: variants.length - n };
-    } catch (e) { return { n: 0, why: e && e.message ? e.message : String(e) }; }
+      return r.ok ? j : { err: j.error || 'HTTP ' + r.status };
+    } catch (e) { return { err: e && e.message ? e.message : String(e) }; }
+  }
+  async aiRead(sources) {
+    const j = await this.aiAsk('aelread', { sources });
+    return j.err ? { why: j.err } : { facts: j.facts || [], kind: j.kind || '', model: j.model };
+  }
+  async aiPlan(facts, brief, positions, kind) {
+    const j = await this.aiAsk('aelplan', { facts: facts.filter((f) => !f.internal), brief, kind, goal: this.state.d.campaign.goal,
+      positions: positions.map((p) => ({ key: p.key, persona: p.persona, market: p.market, aud: p.aud, note: p.note })) });
+    if (j.err) return { n: 0, why: j.err };
+    const by = {}; (j.angles || []).forEach((a) => { by[a.key] = { title: a.title, why: a.why, framework: a.framework, ask: a.ask, base: a.base, intent: a.intent, by: j.model }; });
+    return { n: Object.keys(by).length, by, model: j.model, why: 'no angle came back' };
+  }
+  // Each answer replaces that variant's hook, primary text and headline; the rest stays. fixes
+  // {id: note} makes it a rewrite: the slot carries the hook that failed and what to change.
+  async aiCopy(facts, brief, variants, positions, fixes) {
+    const pos = (positions || []).map((p) => ({ key: p.key, persona: p.persona, angle: angleName(p), why: (p.angle === 'auto' && p.plan && p.plan.why) || '', framework: p.fw, note: p.note }));
+    const slots = variants.map((v) => Object.assign({ id: v.id, aud: v.aud, angle: v.angle, persona: v.persona, framework: v.framework, hookType: v.hookType, format: v.format, ask: v.ask },
+      fixes && fixes[v.id] ? { was: v.hook, fix: fixes[v.id] } : {}));
+    const j = await this.aiAsk('aelcopy', { facts: facts.filter((f) => !f.internal), positions: pos, slots, brief });
+    if (j.err) return { n: 0, why: j.err };
+    const by = {}; (j.variants || []).forEach((x) => { by[x.id] = x; });
+    let n = 0;
+    variants.forEach((v) => { const x = by[v.id]; if (!x) return; n++; v.hook = x.hook; v.primary = x.primary; v.headline = x.headline; if (x.hookType) v.hookType = x.hookType; v.by = j.model || 'AI'; if (fixes && fixes[v.id]) v.rewrites = (v.rewrites || 0) + 1; });
+    return { n, dropped: variants.length - n, model: j.model, why: 'every line was refused by the checks' };
+  }
+  async aiCritic(facts, variants, kind) {
+    const j = await this.aiAsk('aelcritic', { facts: facts.filter((f) => !f.internal), kind,
+      variants: variants.map((v) => ({ id: v.id, aud: v.aud, persona: v.persona, angle: v.angle, framework: v.framework, hookType: v.hookType, hook: v.hook, primary: v.primary, headline: v.headline, ask: v.ask })) });
+    if (j.err) return { n: 0, why: j.err };
+    const by = {}; (j.scores || []).forEach((x) => { by[x.id] = x; });
+    let n = 0;
+    variants.forEach((v) => { const x = by[v.id]; if (!x) return; n++; v.scores = { stop: x.stop, spec: x.spec, intent: x.intent, comp: x.comp }; v.why = x.why || ''; v.fix = x.fix || ''; v.critic = j.model || 'AI'; });
+    return { n, model: j.model, why: 'no score came back' };
+  }
+
+  // REVIEW'S REWRITE: the reviewer's note goes to the writer for this one variant, the critic
+  // scores what comes back, and it returns to Draft. With no writer it is marked, as before.
+  async regenOne(id, note, who) {
+    const d = clone(this.state.d), v = d.variants.find((x) => x.id === id);
+    if (!v || !note || this._regen) return;
+    this._regen = true; this.setState({ note: '', regenBusy: true });
+    try {
+      const fx = {}; fx[id] = note;
+      const w = await this.aiCopy(d.facts, this.state.pasteText || '', [v], d.positions, fx);
+      if (w.n) { await this.aiCritic(d.facts, [v], d.kind || ''); v.weak = !!(v.critic && weigh(v.scores) < 7); }
+      v.note = note;
+      v.status = w.n ? 'draft' : 'regen';
+      v.decision = (w.n ? 'Rewritten by ' + modelName(w.model) + ' on a note from ' : 'Regenerate, asked by ') + who + ': ' + note;
+      this.save(d); this.setState({ d });
+      if (d.ticket && d.ticket.dd) this.draftSave();
+      this.say(w.n ? id + ' rewritten and scored again · back in Draft' : id + ' marked to regenerate (' + w.why + ')');
+    } finally { this._regen = false; this.setState({ regenBusy: false }); }
   }
 
   // OPEN IN CAS, per audience. From a ticket: the draft and the copy are saved first (CAS fills from
@@ -1563,7 +1677,7 @@ class Component extends DCLogic {
         const P = (d.positions || []).find((q) => q.key === key) || { label: key, persona: x.persona, angle: '' };
         const lead = d.variants.find((y) => y.aud === key && y.lead) || x;
         gi[key] = groups.length;
-        groups.push({ angle: P.label, persona: P.persona, framework: P.angle === 'offer' ? 'The offer' : (ANGLES[P.angle] || ANGLES.plan).label, vs: [], openCas: () => this.openInCas(lead.id), leadId: lead.id });
+        groups.push({ angle: P.label, persona: P.persona, framework: angleName(P), vs: [], openCas: () => this.openInCas(lead.id), leadId: lead.id });
       }
       groups[gi[key]].vs.push(x);
     });
@@ -1605,7 +1719,8 @@ class Component extends DCLogic {
     let v = null, sc = {}, ed = {};
     if (selV) {
       const a = A[selV.id], s = STATUS[selV.status] || STATUS.draft;
-      v = Object.assign({}, selV, a, { score: a.score.toFixed(1), scoreCls: a.score >= 7 ? 'ok' : 'warn', statusLabel: s[0], hasBlock: a.errs.length > 0,
+      v = Object.assign({}, selV, a, { score: a.score.toFixed(1), scoreCls: a.score >= 7 ? 'ok' : 'warn',
+        hasWhy: !!selV.why, whyLine: selV.why ? modelName(selV.critic) + ': ' + selV.why + (selV.rewrites ? ' · rewritten once' : '') : '', statusLabel: s[0], hasBlock: a.errs.length > 0,
         blockSummary: a.errs.length ? a.errs.length + ' red ' + (a.errs.length === 1 ? 'check' : 'checks') + ' to clear' : (a.warns.length ? a.warns.length + ' warnings, nothing blocking' : 'All checks pass'),
         blockCls: a.errs.length ? 'err' : (a.warns.length ? 'warn' : 'ok'),
         isStatic: !a.isVideo, sendStyle: a.isVideo ? 'margin-left: auto;' : '',
@@ -1641,7 +1756,7 @@ class Component extends DCLogic {
       const part = (name, val) => ({ name, v: (Math.round(val * 10) / 10).toString(), w: Math.max(0, Math.min(100, val * 10)) + '%' });
       const prim = R(pv.primary);
       rv = {
-        id: pv.id, score: pa.score.toFixed(1), isVideo: pa.isVideo, isStatic: !pa.isVideo, openCas: () => this.openInCas(pv.id), cta: pv.cta, primaryShort: prim.length > 110 ? prim.slice(0, 108) + '…' : prim,
+        id: pv.id, score: pa.score.toFixed(1), whyLine: pv.critic ? modelName(pv.critic) + ': ' + (pv.why || 'scored') + (pv.rewrites ? ' · rewritten once' : '') : 'Estimated from the hook type; the critic has not scored this one.', isVideo: pa.isVideo, isStatic: !pa.isVideo, openCas: () => this.openInCas(pv.id), cta: pv.cta, primaryShort: prim.length > 110 ? prim.slice(0, 108) + '…' : prim,
         parts: [part('Stop power · 40%', +sc2.stop || 0), part('Specificity · 20%', +sc2.spec || 0), part('Enquiry intent · 25%', +sc2.intent || 0), part('Compliance · 15%', pa.comp)],
         claims: pa.claims, noClaims: !pa.claims.length, checks: pa.checks, scls: s[1], hasDecision: !!pv.decision, decision: pv.decision
       };
@@ -1665,11 +1780,12 @@ class Component extends DCLogic {
       hasSync: !!st.sync, syncLabel: st.sync || '', syncCls: st.syncCls || '',
       noTicket: !(d.ticket && d.ticket.dd), posCount: (d.positions || []).length,
       personaOpts: PERSONAS, fwOpts: [{ v: 'auto', l: 'Auto' }].concat(Object.keys(BEATS).map((k) => ({ v: k, l: k }))),
-      angleOpts: Object.keys(ANGLES).map((k) => ({ v: k, l: ANGLES[k].label })),
+      angleOpts: [{ v: 'auto', l: 'Auto · the strategist picks' }].concat(Object.keys(ANGLES).map((k) => ({ v: k, l: ANGLES[k].label }))),
       positions: (d.positions || []).map((q, i) => {
         const set = (f, num) => (e) => { const val = num ? Math.max(1, Math.min(5, parseInt(e.target.value, 10) || 3)) : e.target.value; this.upd((dd) => { dd.positions[i][f] = val; }); };
         return Object.assign({}, q, { canRemove: !(d.ticket && d.ticket.dd) && d.positions.length > 1,
-          onPersona: (e) => { const val = e.target.value; this.upd((dd) => { dd.positions[i].persona = val; dd.positions[i].angle = ANGLE_FOR[val] || dd.positions[i].angle; }); },
+          hasPlan: q.angle === 'auto' && !!(q.plan && q.plan.title), planTitle: (q.plan && q.plan.title) || '', planWhy: (q.plan && q.plan.why) || 'picked by the strategist',
+          onPersona: (e) => { const val = e.target.value; this.upd((dd) => { dd.positions[i].persona = val; if (dd.positions[i].angle !== 'auto') dd.positions[i].angle = ANGLE_FOR[val] || dd.positions[i].angle; delete dd.positions[i].plan; }); },
           onAngle: set('angle'), onFw: set('fw'), onCount: set('count', true), onNote: set('note'),
           remove: () => this.upd((dd) => { const k = dd.positions[i].key; dd.positions.splice(i, 1); dd.variants = dd.variants.filter((v) => v.aud !== k); }) });
       }),
@@ -1727,8 +1843,8 @@ class Component extends DCLogic {
       approveWhy, cantApprove: !pv || blockedRv || !okApprover || pv.status === 'approved',
       approve: () => { const who = st.approver; this.upd((dd) => { const x = dd.variants[pIdx]; x.status = 'approved'; x.decision = 'Approved by ' + who + ' · ' + new Date().toLocaleString(); }); this.say(pv.id + ' approved'); },
       editCopy: () => this.ui({ screen: 'editor', sel: pv && pv.id, scene: 0 }),
-      note: st.note, onNote: (e) => this.setState({ note: e.target.value }), noNote: !pv || !st.note.trim(),
-      regen: () => { const n = st.note.trim(), who = st.approver; this.upd((dd) => { const x = dd.variants[pIdx]; x.status = 'regen'; x.note = n; x.decision = 'Regenerate, asked by ' + who + ': ' + n; }); this.setState({ note: '' }); this.say(pv.id + ' sent back to regenerate'); }
+      note: st.note, onNote: (e) => this.setState({ note: e.target.value }), noNote: !pv || !st.note.trim() || !!st.regenBusy,
+      regen: () => this.regenOne(pv && pv.id, st.note.trim(), st.approver), regenLabel: st.regenBusy ? 'Rewriting…' : 'Rewrite',
     };
   }
 }

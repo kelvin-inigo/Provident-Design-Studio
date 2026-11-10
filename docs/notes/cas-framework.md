@@ -241,3 +241,44 @@ refuses `max_tokens`). Each answer replaces that slot's hook, primary text, head
 - **Verified** on the dev server (8798) with the Drive stand-in: a pasted Sea Haven brief → 9 of 9
   variants written by GPT-6 Sol in one call (~15–25 s); unsigned → 401. **Regenerate with a note
   still uses nothing AI** — the next step if wanted. Vercel's function time limit is untested.
+
+## AEL runs the spec's whole brain: reader, strategist, writer, critic (2026-11-10)
+
+The build spec's Phase 1 is "brain first": paste a pack, get scored briefs. Before this, only the
+writer was a model; the reader was regex, the strategist a fixed residential angle library and the
+scores were invented from the hook type. Now Generate is four model calls, each with a fallback to
+what the page did before, and the step list names the model and says when a step fell back.
+
+| step | op in `api/share.py` | model | what it returns |
+|---|---|---|---|
+| Reader | `aelread` | GPT-6 Sol | facts with the quoted line, source, confidence, `grounded`; `kind` (what is being sold) |
+| Strategist | `aelplan` | GPT-6 Sol | per position on Auto: title, why, ask, framework, base angle, intent |
+| Writer | `aelcopy` | GPT-6 Sol | as before; a slot with `fix` is a rewrite |
+| Critic | `aelcritic` | Claude Sonnet 5.5 (`AEL_CRITIC`) | stop / spec / intent / comp 1-10, why, fix |
+
+- **Grounding** is checked on the server, not trusted: the quote must be in a source and every
+  number of the value must be in the quote. `mergeFacts` (page) then joins the model's reading with
+  the rules reader: agree -> 95%; grounded text field -> the model's value at up to 90%; ungrounded
+  -> 60% and Confirm; two different numbers -> 60%, Confirm, and the line shows what the rules read.
+  Wording differences ("1BR, 2BR" against "1 and 2 bedroom apartments") are not a disagreement.
+- **Critic** weights are the spec's (stop 40, spec 20, intent 25, comp 15, `weigh`). Under 7 gets
+  one rewrite on the critic's note and is scored again; still under 7 stays in the batch flagged
+  `weak` (not dropped, so the designer sees it). The lead per audience is the best weighted score.
+- **No `temperature`**: TokenRouter's Claude Sonnet 5.5 refuses the parameter (HTTP 400), so the
+  spec's "temp 0.2" is not sent; `response_format` is sent to `openai/` models only.
+- **Angle select** has "Auto - the strategist picks" (the default); a designer's own angle is kept.
+- **Review's Rewrite** (`regenOne`) sends one variant with the reviewer's note to writer + critic.
+- **Server**: `sh tools/share-dev/ael-serve.sh [port]` (default 8792) reads only
+  `TOKENROUTER_API_KEY` from the main checkout's `.env`, so the store stays in memory and Drive
+  stays the stand-in. serve.py loads share.py once: restart after editing it.
+- **Verified 2026-11-10 on 8792**, signed in as the test admin, two pasted briefs (Sea Haven
+  apartments; Rockefeller Tower offices): all four ops 200, facts carry quotes, the office brief
+  was planned and written as offices, a missing RERA permit blocks all nine, scores and the
+  critic's reason show in Batch and Editor. A full run with the rewrite pass is six calls and took
+  about two minutes; without rewrites about one.
+- **Not verified / known gaps**: Review's Rewrite button (the queue was empty because the test
+  batch was blocked); a ticket-driven run with real cells; files (PDF, image) through the model
+  reader - it reads text only, no vision; Vercel's function time limit; the unsigned fallback
+  after this change. With no ticket the audiences are the three default personas, so a brief that
+  names its own buyers is not followed, and "End-user family" gets planned for an office. The
+  critic was harsh on both runs (every first draft under 7, most still under after one rewrite).

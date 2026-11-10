@@ -1475,7 +1475,9 @@ Within one audience every hook is different in type and wording.
 The primary text: 2 to 4 short sentences, at most 400 characters. It starts with the hook word for
 word, names {project}, and ends with the slot's ask, as "Message us and ask for ...".
 The headline: at most 40 characters, a fact-led line such as "From {price_from} · {payment_plan} plan".
-Write to the slot's buyer, angle and framework. Plain, calm and specific: no emoji, no exclamation
+Write to the slot's buyer, angle and framework; the audience's "why" is the strategist's reason for
+the angle. Write for what is being sold: an office or a shop is not a home. A slot with "fix" is a
+rewrite: "was" is the hook that failed and "fix" says what to change. Plain, calm and specific: no emoji, no exclamation
 marks, no hashtags, no ALL CAPS. Never promise returns or certainty. Never use: %(banned)s.
 Write in English."""
 _ael_tok = re.compile(r'\{([a-z_]+)\}')
@@ -1490,26 +1492,25 @@ def ael_line(s, have, n):
     return s
 
 
-def ael_copy(d):
+def ael_gate(d):
     email, _ = acc_who(d.get('tok'))
     me = acc_users().get(email)
     if email != acc_admin() and not (me and me.get('status') == 'active'):
-        raise Fail(403, 'Only people with access can write copy with AEL.')
+        raise Fail(403, 'Only people with access can use AEL’s engine.')
     key = (os.environ.get('TOKENROUTER_API_KEY') or '').strip()
     if not key:
-        raise Fail(503, 'AEL’s writer is not connected on this site (TOKENROUTER_API_KEY).')
-    facts = [f for f in (d.get('facts') or []) if isinstance(f, dict) and f.get('k') in AEL_TOKENS and str(f.get('v') or '').strip()][:20]
-    have = {f['k'] for f in facts}
-    slots = [s for s in (d.get('slots') or []) if isinstance(s, dict) and s.get('id')][:40]
-    if not slots:
-        raise Fail(400, 'Nothing to write: no variants were laid out.')
-    pack = {'facts': [{'token': '{' + f['k'] + '}', 'label': str(f.get('label') or '')[:40], 'value': str(f['v'])[:200]} for f in facts],
-            'audiences': [{k: str(p.get(k) or '')[:300] for k in ('key', 'persona', 'angle', 'framework', 'note')} for p in (d.get('positions') or [])[:12] if isinstance(p, dict)],
-            'slots': [{k: str(s.get(k) or '')[:160] for k in ('id', 'aud', 'angle', 'persona', 'framework', 'hookType', 'format', 'ask')} for s in slots],
-            'brief': str(d.get('brief') or '')[:24000]}
-    rules = AEL_RULES % {'tokens': ', '.join('{' + t + '}' for t in AEL_TOKENS), 'hooks': ', '.join(AEL_HOOKS), 'banned': ', '.join(AEL_BANNED)}
-    body = {'model': os.environ.get('AEL_MODEL') or AEL_MODEL, 'response_format': {'type': 'json_object'}, 'max_completion_tokens': 16000,
-            'messages': [{'role': 'system', 'content': rules}, {'role': 'user', 'content': json.dumps(pack, ensure_ascii=False)}]}
+        raise Fail(503, 'AEL’s engine is not connected on this site (TOKENROUTER_API_KEY).')
+    return key
+
+
+def ael_ask(key, model, system, pack, temp=None, who='writer'):
+    """One call to a model through TokenRouter; the answer is one JSON object."""
+    body = {'model': model, 'max_completion_tokens': 16000,
+            'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': json.dumps(pack, ensure_ascii=False)}]}
+    # No temperature: TokenRouter's newer models refuse the parameter outright (HTTP 400), so the
+    # critic's steadiness comes from its prompt and its fixed scale instead.
+    if model.startswith('openai/'):
+        body['response_format'] = {'type': 'json_object'}
     req = urllib.request.Request(AEL_API, data=json.dumps(body).encode(), method='POST',
                                  headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'User-Agent': 'provident-studio'})
     try:
@@ -1520,15 +1521,40 @@ def ael_copy(d):
             err = (json.loads(e.read() or b'{}').get('error') or {}).get('message') or ''
         except Exception:  # noqa: BLE001
             err = ''
-        raise Fail(502, 'The writer refused (HTTP %d%s).' % (e.code, ': ' + err[:160] if err else ''))
+        raise Fail(502, 'The %s refused (HTTP %d%s).' % (who, e.code, ': ' + err[:160] if err else ''))
     except Exception as e:  # noqa: BLE001
-        raise Fail(502, 'Could not reach the writer (%s).' % e.__class__.__name__)
+        raise Fail(502, 'Could not reach the %s (%s).' % (who, e.__class__.__name__))
     try:
-        got = json.loads(out['choices'][0]['message']['content']).get('variants') or []
+        txt = out['choices'][0]['message']['content']
+        got = json.loads(txt[txt.index('{'):txt.rindex('}') + 1])
+        if not isinstance(got, dict):
+            raise ValueError
     except Exception:  # noqa: BLE001
-        raise Fail(502, 'The writer did not answer in the expected shape.')
+        raise Fail(502, 'The %s did not answer in the expected shape.' % who)
+    return got, out.get('usage') or {}
+
+
+def ael_facts(d):
+    facts = [f for f in (d.get('facts') or []) if isinstance(f, dict) and f.get('k') in AEL_TOKENS and str(f.get('v') or '').strip()][:20]
+    return facts, [{'token': '{' + f['k'] + '}', 'label': str(f.get('label') or '')[:40], 'value': str(f['v'])[:200]} for f in facts]
+
+
+def ael_copy(d):
+    key = ael_gate(d)
+    facts, fpack = ael_facts(d)
+    have = {f['k'] for f in facts}
+    slots = [s for s in (d.get('slots') or []) if isinstance(s, dict) and s.get('id')][:40]
+    if not slots:
+        raise Fail(400, 'Nothing to write: no variants were laid out.')
+    pack = {'facts': fpack,
+            'audiences': [{k: str(p.get(k) or '')[:300] for k in ('key', 'persona', 'angle', 'why', 'framework', 'note')} for p in (d.get('positions') or [])[:12] if isinstance(p, dict)],
+            'slots': [{k: str(s.get(k) or '')[:300] for k in ('id', 'aud', 'angle', 'persona', 'framework', 'hookType', 'format', 'ask', 'was', 'fix') if s.get(k)} for s in slots],
+            'brief': str(d.get('brief') or '')[:24000]}
+    rules = AEL_RULES % {'tokens': ', '.join('{' + t + '}' for t in AEL_TOKENS), 'hooks': ', '.join(AEL_HOOKS), 'banned': ', '.join(AEL_BANNED)}
+    model = os.environ.get('AEL_MODEL') or AEL_MODEL
+    out, usage = ael_ask(key, model, rules, pack, 0.9, 'writer')
     ids, res, dropped = {s['id'] for s in slots}, [], 0
-    for v in got:
+    for v in out.get('variants') or []:
         if not isinstance(v, dict) or v.get('id') not in ids:
             continue
         hook, prim, head = ael_line(v.get('hook'), have, 90), ael_line(v.get('primary'), have, 500), ael_line(v.get('headline'), have, 60)
@@ -1537,11 +1563,167 @@ def ael_copy(d):
             continue
         ht = v.get('hookType') if v.get('hookType') in AEL_HOOKS else None
         res.append({'id': v['id'], 'hookType': ht, 'hook': hook, 'primary': prim, 'headline': head})
-    return ok({'variants': res, 'dropped': dropped, 'model': body['model'], 'usage': out.get('usage') or {}})
+    return ok({'variants': res, 'dropped': dropped, 'model': model, 'usage': usage})
+
+
+# ── THE REST OF THE SPEC'S BRAIN (2026-11-10): reader, strategist, critic ────────────────────
+# aelread fills the project record from the pack and must QUOTE the source for every value; a
+# value whose quote is not in the named source, or whose digits are not in the quote, comes back
+# ungrounded and AEL asks a person to confirm it. aelplan is the strategist: one angle per
+# audience, written for this project (an office tower is not sold as a family home). aelcritic
+# is a second model family at a low temperature, as the spec asks, scoring what the writer wrote.
+AEL_CRITIC = 'anthropic/claude-sonnet-5.5'
+AEL_FW = ('AIDA', 'PAS', 'BAB', '4Ps', 'FAB')
+AEL_BASES = ('plan', 'price', 'lifestyle', 'handover', 'space', 'invest', 'offer')
+AEL_READ = """You read a property developer's pack for Provident Real Estate, Dubai, and fill a project record.
+Reply with JSON only: {"kind": "...", "facts": [{"k": "...", "v": "...", "source": "...", "quote": "...", "conf": 0.0}]}
+kind is what is being sold, in a few words (e.g. "off-plan apartments", "grade A offices", "townhouses").
+k is one of: project, developer, area, units, price_from, price_psf, payment_plan, booking, handover, usps, deadline, rera.
+Only give a fact the pack states. Never guess, never calculate, never fill from what you know of the project.
+source is the exact name of the source the fact is in. quote is the shortest passage copied word for word from
+that source that proves the value, at most 160 characters. conf is how sure you are, 0 to 1.
+Formats:
+project: the project's name only. developer: the developer's name only. area: the Dubai community it is in, not a neighbour.
+units: what is for sale, as "Studio, 1BR, 2BR" for homes, or the pack's own words for anything else ("Offices", "Retail units").
+price_from: the lowest full price, as "AED 1,300,000". price_psf: the price per sq ft, as "AED 2,100".
+payment_plan: as "60/40". booking: the share due on booking, as "20%". handover: as "Q4 2027" or "2027".
+usps: up to four short selling points or offers, lower case, joined by " · ". deadline: when an offer ends, in the pack's words.
+rera: the advertising permit number, digits only.
+Leave out a fact the pack does not state. Leave out agent commission entirely."""
+AEL_PLAN = """You are the strategist for Meta ads at Provident Real Estate, Dubai. For every audience you are given,
+choose the one angle most likely to make that buyer send an enquiry about this project.
+Reply with JSON only: {"angles": [{"key": "...", "title": "...", "why": "...", "framework": "...", "ask": "...", "base": "...", "intent": 0}]}
+One entry per audience, with the audience's key.
+title: the angle in 3 to 7 words, specific to this project and this buyer. No digits; no project name.
+why: one sentence on why this buyer would enquire on this angle, built only on the facts and the brief. No digits.
+framework: one of %(fw)s, the one that fits the angle.
+ask: the one specific thing the ad asks the buyer to request, starting "Ask for the", such as "Ask for the payment schedule",
+"Ask for the floor plans", "Ask for the price list", "Ask for the fit-out guide". It must be something an agent can send.
+base: the nearest of plan, price, lifestyle, handover, space, invest, offer.
+intent: 1 to 10, how strongly this angle should pull an enquiry from this buyer.
+Read what is being sold: an office, a shop or a plot is not a home, and its buyer is not a tenant looking to stop renting.
+Use only what the facts and the brief say. Never invent a fact, a yield, a return or a comparison. Follow each audience's note.
+Give different audiences different angles where the facts allow."""
+AEL_SCORE = """You are the critic for Meta ads at Provident Real Estate, Dubai. You did not write these ads. Score each one
+honestly; most first drafts are not an 8. Facts appear as {tokens}; their values are given.
+Reply with JSON only: {"scores": [{"id": "...", "stop": 0, "spec": 0, "intent": 0, "comp": 0, "why": "...", "fix": "..."}]}
+One entry per variant, with its id. Each score is 1 to 10, halves allowed.
+stop: would this hook stop this buyer's thumb in the first second? Generic or brochure wording scores low.
+spec: is it specific to this project, with a real fact doing the work, rather than a line any project could run?
+intent: does it give this buyer a reason to send a message now, and ask for one specific thing?
+comp: truth and compliance. Low for a promise of returns or certainty, pressure, a claim the facts do not support, wording
+that targets or excludes people by nationality, religion, family status or age, or a hook that fits a different kind of property.
+why: one sentence, the main reason for the scores. No digits.
+fix: one sentence telling the writer what to change, or "" when nothing needs changing. No digits."""
+
+
+def _ael_norm(s):
+    return ' '.join(str(s or '').lower().replace('’', "'").split())
+
+
+def ael_read(d):
+    key = ael_gate(d)
+    srcs = [{'name': str(x.get('name') or '')[:120], 'text': str(x.get('text') or '')[:30000]} for x in (d.get('sources') or [])[:12]
+            if isinstance(x, dict) and str(x.get('text') or '').strip()]
+    if not srcs:
+        raise Fail(400, 'Nothing to read: the pack has no text.')
+    total, keep = 0, []
+    for x in srcs:
+        x['text'] = x['text'][:max(0, 60000 - total)]
+        total += len(x['text'])
+        if x['text']:
+            keep.append(x)
+    model = os.environ.get('AEL_MODEL') or AEL_MODEL
+    out, usage = ael_ask(key, model, AEL_READ, {'sources': keep}, 0.1, 'reader')
+    by, res, seen = {x['name']: _ael_norm(x['text']) for x in keep}, [], set()
+    for f in out.get('facts') or []:
+        if not isinstance(f, dict) or f.get('k') not in AEL_TOKENS or f['k'] in seen:
+            continue
+        v, q = ' '.join(str(f.get('v') or '').split())[:240], ' '.join(str(f.get('quote') or '').split())[:240]
+        if not v:
+            continue
+        seen.add(f['k'])
+        src, nq = str(f.get('source') or ''), _ael_norm(q)
+        if not (src in by and nq and nq in by[src]):
+            src = next((n for n, t in by.items() if nq and nq in t), '')
+        # every digit run of the value has to be in the quote ("1,300,000" also passes against
+        # "1.3M": its digits without the trailing zeros), and a value with no digits has to be
+        # in it in words
+        qd = re.sub(r'[^0-9]', '', q)
+        nums = re.findall(r'\d+', v.replace(',', ''))
+        if nums:
+            in_q = all(n in qd or n.rstrip('0') and len(n) > 3 and n.rstrip('0') in qd for n in nums)
+        elif f['k'] == 'usps':
+            in_q = True
+        else:
+            in_q = _ael_norm(v) in nq or all(w in nq for w in re.findall(r'[a-z]{3,}', _ael_norm(v)))
+        try:
+            conf = max(0.0, min(1.0, float(f.get('conf'))))
+        except Exception:  # noqa: BLE001
+            conf = 0.7
+        res.append({'k': f['k'], 'v': v, 'quote': q, 'src': src, 'conf': conf, 'grounded': bool(src and in_q)})
+    return ok({'facts': res, 'kind': ' '.join(str(out.get('kind') or '').split())[:60], 'model': model, 'usage': usage})
+
+
+def ael_text(s, n):
+    s = ' '.join(str(s or '').split())[:n]
+    return s if s and not re.search(r'\d', s) and not any(b in s.lower() for b in AEL_BANNED) else ''
+
+
+def ael_plan(d):
+    key = ael_gate(d)
+    _, fpack = ael_facts(d)
+    auds = [{k: str(p.get(k) or '')[:300] for k in ('key', 'persona', 'market', 'aud', 'note')} for p in (d.get('positions') or [])[:12]
+            if isinstance(p, dict) and p.get('key')]
+    if not auds:
+        raise Fail(400, 'No audiences to plan for.')
+    pack = {'selling': str(d.get('kind') or '')[:60], 'goal': str(d.get('goal') or '')[:40], 'facts': fpack, 'audiences': auds,
+            'brief': str(d.get('brief') or '')[:24000]}
+    model = os.environ.get('AEL_MODEL') or AEL_MODEL
+    out, usage = ael_ask(key, model, AEL_PLAN % {'fw': ', '.join(AEL_FW)}, pack, 0.9, 'strategist')
+    keys, res = {a['key'] for a in auds}, []
+    for a in out.get('angles') or []:
+        if not isinstance(a, dict) or a.get('key') not in keys:
+            continue
+        title, ask = ael_text(a.get('title'), 70), ael_text(a.get('ask'), 60)
+        if not title:
+            continue
+        keys.discard(a['key'])
+        try:
+            intent = max(1.0, min(10.0, float(a.get('intent'))))
+        except Exception:  # noqa: BLE001
+            intent = 7.0
+        res.append({'key': a['key'], 'title': title, 'why': ael_text(a.get('why'), 240), 'ask': ask if ask.lower().startswith('ask for') else '',
+                    'framework': a.get('framework') if a.get('framework') in AEL_FW else '', 'base': a.get('base') if a.get('base') in AEL_BASES else '',
+                    'intent': intent})
+    return ok({'angles': res, 'model': model, 'usage': usage})
+
+
+def ael_critic(d):
+    key = ael_gate(d)
+    _, fpack = ael_facts(d)
+    vs = [{k: str(v.get(k) or '')[:600] for k in ('id', 'aud', 'persona', 'angle', 'framework', 'hookType', 'hook', 'primary', 'headline', 'ask')}
+          for v in (d.get('variants') or [])[:40] if isinstance(v, dict) and v.get('id')]
+    if not vs:
+        raise Fail(400, 'Nothing to score.')
+    model = os.environ.get('AEL_CRITIC') or AEL_CRITIC
+    out, usage = ael_ask(key, model, AEL_SCORE, {'selling': str(d.get('kind') or '')[:60], 'facts': fpack, 'variants': vs}, 0.2, 'critic')
+    ids, res = {v['id'] for v in vs}, []
+    for x in out.get('scores') or []:
+        if not isinstance(x, dict) or x.get('id') not in ids:
+            continue
+        try:
+            sc = {k: round(max(1.0, min(10.0, float(x.get(k)))) * 2) / 2 for k in ('stop', 'spec', 'intent', 'comp')}
+        except Exception:  # noqa: BLE001
+            continue
+        ids.discard(x['id'])
+        res.append(dict(sc, id=x['id'], why=ael_text(x.get('why'), 240), fix=ael_text(x.get('fix'), 240)))
+    return ok({'scores': res, 'model': model, 'usage': usage})
 
 
 ACC_OPS = {'accme': acc_me, 'accreq': acc_req, 'acclist': acc_list, 'accset': acc_set, 'accteam': acc_team, 'accperms': acc_setperms,
-           'hubpush': hub_push, 'hubtasks': hub_list, 'hubteam': hub_team, 'hubseen': hub_seen, 'aelcopy': ael_copy}
+           'hubpush': hub_push, 'hubtasks': hub_list, 'hubteam': hub_team, 'hubseen': hub_seen, 'aelcopy': ael_copy,
+           'aelread': ael_read, 'aelplan': ael_plan, 'aelcritic': ael_critic}
 
 
 # Named route, not app: Vercel's Python runtime treats a module-level `app` as a WSGI/ASGI app.
