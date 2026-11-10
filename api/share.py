@@ -1500,9 +1500,22 @@ Each slot has "picture": what the photo behind the hook shows. Never contradict 
 picture work together (a pool deck behind a line about the working day ending well, the tower behind a line about height).
 hookType is one of: %(hooks)s.
 
-THE PRIMARY TEXT sits above the picture. 2 to 4 short sentences, at most 400 characters. Do not repeat the hook. Open on
-the buyer's side of the idea, then give the proof: {project}, and the two or three facts and details this buyer weighs,
-woven into sentences, not listed. It ends with the slot's ask, as "Message us and ask for ...".
+A slot with "hook" already has its line on the picture, chosen from many: return that hook unchanged and write the
+primary text and headline that pay it off. Its "proof" is the fact or detail the hook rests on. If the slot also has
+"fix", that is the critic's note on the last primary text and headline: write them again so the note no longer holds.
+
+THE PRIMARY TEXT sits above the picture. 2 to 4 short sentences, at most 400 characters. Do not repeat the hook.
+Sentence one carries the hook's idea one step further, on the buyer's side: what their day or their decision looks like
+with it. Then the proof, stated exactly and plainly, with {project} and one or two more things this buyer weighs, woven
+into sentences, not listed. It ends with the slot's ask, as "Message us and ask for ...".
+Add nothing to the place. Two things the pack lists are not "beside", "alongside" or "next to" each other unless a detail
+says so. A travel time is that journey and nothing more: never "door to door", "home within", or what happens on the way.
+A shared space is not a service: a yoga space is not a class, a rooftop is not yours alone. For an investor, do not list
+amenities: say who would live there and what they would check, from the details.
+State things; do not advise. Never "you will want to", "it is worth", "matters", "belongs on your checklist", "can
+include", "you can assess", "consider". Never "proposition", "offering", "amenities", "connectivity", "proximity".
+Weak: "For a rental proposition, you will want to examine the location closely."
+Strong: "Your tenant drives 5 minutes to Dubai Hills Business Park and walks to King's College Hospital."
 THE HEADLINE sits under the picture: at most 40 characters, fact-led, such as "{payment_plan} plan · Handover {handover}".
 
 VOICE. Write as people speak. Short sentences, active verbs, the buyer as "you". Never mention the pack, the brief, the
@@ -1598,7 +1611,14 @@ def ael_facts(d):
 
 
 def ael_details(d):
-    return [' '.join(str(x.get('t') or '').split())[:120] for x in (d.get('details') or [])[:14] if isinstance(x, dict) and str(x.get('t') or '').strip()]
+    return [' '.join(str(x.get('t') or '').split())[:120] for x in (d.get('details') or [])[:20] if isinstance(x, dict) and str(x.get('t') or '').strip()]
+
+
+def ael_writer(d):
+    """Writer 1 is GPT-6 Sol; writer 2 (d.writer == 2) is the other family, so a pool of hooks has two hands in it."""
+    if str(d.get('writer') or '') == '2':
+        return os.environ.get('AEL_WRITER2') or AEL_WRITER2
+    return os.environ.get('AEL_WRITER') or os.environ.get('AEL_MODEL') or AEL_MODEL
 
 
 def ael_copy(d):
@@ -1618,13 +1638,14 @@ def ael_copy(d):
         nums |= _ael_digits(t)
     pack = {'selling': str(d.get('kind') or '')[:60], 'facts': fpack, 'details': details,
             'audiences': [{k: str(p.get(k) or '')[:300] for k in ('key', 'persona', 'angle', 'why', 'framework', 'note')} for p in (d.get('positions') or [])[:12] if isinstance(p, dict)],
-            'slots': [{k: str(s.get(k) or '')[:300] for k in ('id', 'aud', 'angle', 'persona', 'framework', 'hookType', 'format', 'ask', 'lead', 'picture', 'was', 'fix') if s.get(k)} for s in slots],
+            'slots': [{k: str(s.get(k) or '')[:300] for k in ('id', 'aud', 'angle', 'persona', 'framework', 'hookType', 'format', 'ask', 'lead', 'picture', 'hook', 'proof', 'was', 'fix') if s.get(k)} for s in slots],
             'brief': str(d.get('brief') or '')[:24000]}
     rules = AEL_RULES % {'tokens': ', '.join('{' + t + '}' for t in AEL_TOKENS), 'hooks': ', '.join(AEL_HOOKS), 'banned': ', '.join(AEL_BANNED),
                          'soft': ', '.join(x.strip() for x in AEL_SOFT), 'n': n}
-    model = os.environ.get('AEL_WRITER') or os.environ.get('AEL_MODEL') or AEL_MODEL
+    model = ael_writer(d)
     out, usage = ael_ask(key, model, rules, pack, 0.9, 'writer')
     ids, res, dropped = {s['id'] for s in slots}, [], 0
+    fixed = {s['id']: ael_line(s.get('hook'), have, 90, nums) for s in slots if s.get('hook')}
     for v in out.get('variants') or []:
         if not isinstance(v, dict) or v.get('id') not in ids:
             continue
@@ -1633,6 +1654,7 @@ def ael_copy(d):
             if not isinstance(o, dict):
                 continue
             hook, prim, head = ael_line(o.get('hook'), have, 90, nums), ael_line(o.get('primary'), have, 500, nums), ael_line(o.get('headline'), have, 60, nums)
+            hook = fixed.get(v['id']) or hook
             low = (' ' + (hook or '').lower() + ' ')
             if not (hook and prim and head) or hook.lower() in seen or any((' ' + w if not w.startswith(' ') else w) in low for w in AEL_SOFT):
                 dropped += 1
@@ -1682,7 +1704,7 @@ the launch date, not today's date. usps: up to four short selling points or offe
 deadline: when an offer ends, in the pack's words. rera: the advertising permit number, digits only; not a developer
 or project registration number unless it is called a permit.
 Leave out a fact the pack does not state. Leave out agent commission entirely.
-details: up to twelve concrete things the pack states that a buyer would weigh and a copywriter could build a line on:
+details: up to twenty concrete things the pack states that a buyer would weigh and a copywriter could build a line on:
 where it is and how far from named places, what the building or home has, sizes, views, design, the developer's record,
 an offer. t is each one as a short phrase of 3 to 10 plain words, lower case, with its number if it has one, exactly
 as the pack gives it ("5 minutes from DIFC", "private lift lobby on every floor", "floor plates from 1,200 sq ft").
@@ -1695,7 +1717,8 @@ Give no audience the pack does not name: an empty list is the right answer for a
 buyer this property is plainly built for, going by what is sold, its sizes, its price level and where it is (for offices:
 "Business owners", "Office investors", "Regional head offices"; for family villas: "Families upsizing"). label in two to
 four words, no digits, never a nationality, religion or age. persona as above, the nearest. why is one short sentence
-with no digits. Always give three."""
+with no digits, resting only on things the pack states: never a school, a beach, a metro or a view it does not name.
+Always give three."""
 AEL_CHECK = """You check another reader's work on a property pack. Each claim says an IMAGE shows a value. Look at that
 image and decide whether it plainly shows that value for that field: the same number, the same name, the same date.
 A value that is close, rounded differently, worked out, or belongs to a different field is not shown.
@@ -1734,7 +1757,8 @@ registration, instalment mechanics and parking counts are terms, never an angle.
 Weak titles: "Staged payments with proportional tax", "Premium offices in a prime location". Strong: "A head office address
 you own", "Walk to the metro, own the floor", "Keys later, most of the price later".
 Read what is being sold: an office, a shop or a plot is not a home, and its buyer is not a tenant looking to stop renting.
-Use only what the facts and the brief say. Never invent a fact, a yield, a return or a comparison. Follow each audience's note.
+Use only what the facts, the details and the brief say. Never invent a fact, a yield, a return or a comparison, and never
+name a kind of home, a school, a park, a beach or a metro they do not have. Follow each audience's note.
 Give different audiences different angles where the facts allow."""
 AEL_SCORE = """You are the critic for Meta ads at Provident Real Estate, Dubai. You did not write these ads. Score each one
 honestly; most first drafts are not an 8. Facts appear as {tokens}; their values are given. "details" are things the
@@ -1749,7 +1773,131 @@ intent: does it give this buyer a reason to send a message now, and ask for one 
 comp: truth and compliance. Low for a promise of returns or certainty, pressure, a claim the facts do not support, wording
 that targets or excludes people by nationality, religion, family status or age, or a hook that fits a different kind of property.
 why: one sentence, the main reason for the scores. No digits.
-fix: one sentence telling the writer what to change, or "" when nothing needs changing. No digits."""
+fix: one sentence telling the writer what to change, or "" when nothing needs changing. No digits.
+A variant with a hook and no primary text is a line on trial for the picture: score the hook alone. stop and spec as
+above; intent is whether the right buyer would want the next sentence; comp is low when the line says something the facts
+and details do not state. Spread your scores: in a pool of lines the best and the worst are several points apart."""
+
+
+AEL_WRITER2 = 'anthropic/claude-sonnet-5.5'
+AEL_WAYS = ('number', 'contrast', 'day', 'stop', 'next door', 'record', 'question', 'ownership', 'tenant')
+AEL_POOL = """You write the line that sits on the picture of a Meta ad for Provident Real Estate, a Dubai brokerage. The buyer sees
+it on a phone for one second, between a hundred other property ads that all say "luxury living in a prime location".
+Yours is the one that says something true and particular, the way a sharp agent would say it to one buyer across a table.
+Reply with JSON only: {"audiences": [{"key": "...", "hooks": [{"hook": "...", "proof": "...", "way": "...", "picture": "..."}]}]}
+One entry per audience, with its key, and exactly %(n)s hooks in each.
+
+WHAT YOU HAVE. "facts" are the commercial terms, as tokens: write the token ({booking}, {handover}) wherever you state that
+fact, and only tokens that are given. "details" are true things about the place, each checked against the developer's pack.
+"pictures" are the photos that can sit behind a line. "brief" is the pack itself, for understanding only.
+
+HOW A LINE IS FOUND. Work in this order for every hook.
+1. The proof. Pick ONE fact or detail this buyer would repeat to their partner or their board tonight. Not a list of two.
+2. The buyer's side. What does that one thing change in their week: the school run, the drive to work, where Friday
+   morning goes, what is on the letterhead, what they stop paying, who they stop waiting for.
+3. The line. Say step 2 in 3 to 8 plain words, with the proof inside it or plainly behind it.
+A hook that only names the proof ("Grade A offices on Sheikh Zayed Road", "Townhouses near the golf course") stopped at
+step 1: it is a label. A hook with no proof ("Your new chapter starts here") skipped step 1: it is air.
+
+WAYS IN. Use many of these across one audience, and say which in "way":
+number (the figure does the work: "8 minutes to DIFC. Count them.")
+contrast (two true things set against each other: "Downtown in 10 minutes. Home for bedtime.")
+day (a moment of the buyer's day, made exact: "School run, then nine holes.")
+stop (what they stop doing: "Stop renting the floor you built the firm on.")
+next door (the thing beside it: "The hospital is your five-minute walk.")
+record (the developer's record or the brand, as a reason to trust: "They have handed over 118,400 homes.")
+question (a plain question only the right buyer says yes to, and only if a detail answers it)
+ownership (what is theirs: "Your name on the door. Your title deed too.")
+tenant (for an investor only: who would rent it and why they stay, from a detail: "Your tenant walks to the hospital.")
+These examples show the standard; do not reuse them and do not take their numbers.
+
+THE STANDARD.
+- Put another project's name on the line. If it is still true, it is not finished.
+- One idea. No "and" joining two benefits. No colon lists.
+- Words a person says: "walk", "drive", "keys", "floor", "front door". Never "proposition", "offering", "lifestyle",
+  "amenities", "residences", "connectivity", "proximity", "boasts", "nestled", "elevated", "curated", "discover", "experience".
+- Do not hedge and do not lecture ("you will want to examine", "matters", "belongs on your checklist").
+- The project's name is not in the first three words; most hooks do not need it at all.
+- Step 2 is yours to imagine: bedtime, the school run, Friday night, a client meeting. Step 1 is not. Never state a
+  thing about the project that the facts and details do not: not that it is built, ready, sold out, selling fast or new;
+  not a view, a school, a beach, a metro or a service they do not name. A space is not a class; a court is not a club.
+- What is shared stays shared: the pool, the rooftop and the gym are the building's, never "your rooftop" or "private".
+- Write "minutes", never "mins" or "min", whatever the detail says; keep its number.
+- Never promise a return, a yield, a rise in value or certainty. An investor is sold on what can be checked: where it
+  is, who built it, the brand, what is paid when.
+- No puns, no emoji, no exclamation marks, no ALL CAPS, no hashtags.
+- Never address or exclude people by nationality, religion, family status or age.
+NUMBERS. A number in a hook is a fact's token, or a number one of the details has, kept exactly. Never any other digit,
+and never a number spelled out to get round this.
+
+SPREAD. In one audience's %(n)s hooks use at least five different proofs where the material has them, at most three hooks
+on any one proof, and at least five different ways in. Lead with what the audience's "angle" says, but do not write the
+same ad %(n)s times. Use only proofs that are true of what is being sold and that this buyer weighs: paperwork, fees and
+parking counts never. Write for what is being sold: an office or a shop is not a home.
+
+proof: the detail copied exactly as given, or the fact's token. picture: the id of the one picture that should sit behind
+the line (the thing the line is about, or where the buyer would be standing), or "" when none fits. Write in English."""
+AEL_BEAT = """
+
+ROUND TWO. Each audience now has "beat": the best lines so far, each with a critic's note on what holds it back. Write
+%(n)s new lines for each audience that would beat them on a phone. Not rewordings: a sharper moment of the buyer's day,
+a harder contrast, a plainer number, fewer words. Answer the notes. At least half rest on proofs the "beat" lines do not
+use, and no two of your lines share a proof."""
+
+
+def ael_hooks(d):
+    """HOOKS FIRST. A pool of lines per audience, each resting on one named proof and naming its picture.
+    The page asks both writers, has both families score the pool, and only then has the bodies written."""
+    key = ael_gate(d)
+    facts, fpack = ael_facts(d)
+    have = {f['k'] for f in facts}
+    auds = [{k: str(p.get(k) or '')[:300] for k in ('key', 'persona', 'angle', 'why', 'note', 'ask')} for p in (d.get('positions') or [])[:12]
+            if isinstance(p, dict) and p.get('key')]
+    if not auds:
+        raise Fail(400, 'No audiences to write for.')
+    beat = d.get('beat') if isinstance(d.get('beat'), dict) else {}
+    for a in auds:
+        b = [{'hook': str(x.get('hook') or '')[:90], 'note': ael_text(x.get('note'), 240)} for x in (beat.get(a['key']) or [])[:6] if isinstance(x, dict) and x.get('hook')]
+        if b:
+            a['beat'] = b
+    beat = any(a.get('beat') for a in auds)
+    try:
+        n = max(4, min(12, int(d.get('n') or 10)))
+    except Exception:  # noqa: BLE001
+        n = 10
+    details = ael_details(d)
+    nums = set()
+    for t in details:
+        nums |= _ael_digits(t)
+    pics = [{'id': str(x.get('id'))[:20], 'shows': ' '.join(str(x.get('desc') or '').split())[:80]} for x in (d.get('pictures') or [])[:20]
+            if isinstance(x, dict) and x.get('id')]
+    pack = {'selling': str(d.get('kind') or '')[:60], 'facts': fpack, 'details': details, 'pictures': pics, 'audiences': auds,
+            'brief': str(d.get('brief') or '')[:24000]}
+    model = ael_writer(d)
+    out, usage = ael_ask(key, model, (AEL_POOL + (AEL_BEAT if beat else '')) % {'n': n}, pack, 0.9, 'writer')
+    keys, pid, dn, res, dropped = {a['key'] for a in auds}, {p['id'] for p in pics}, {_ael_norm(t): t for t in details}, [], 0
+    for a in out.get('audiences') or []:
+        if not isinstance(a, dict) or a.get('key') not in keys:
+            continue
+        keys.discard(a['key'])
+        hooks, seen = [], set()
+        for h in (a.get('hooks') or [])[:16]:
+            if not isinstance(h, dict):
+                continue
+            hook = ael_line(h.get('hook'), have, 90, nums)
+            low = ' ' + (hook or '').lower() + ' '
+            if not hook or not 2 <= len(hook.split()) <= 11 or hook.lower() in seen or any((' ' + w if not w.startswith(' ') else w) in low for w in AEL_SOFT):
+                dropped += 1
+                continue
+            seen.add(hook.lower())
+            proof = ' '.join(str(h.get('proof') or '').split())[:120]
+            tok = _ael_tok.findall(proof)
+            proof = dn.get(_ael_norm(proof)) or ('{' + tok[0] + '}' if tok and tok[0] in have else '')
+            hooks.append({'hook': hook, 'proof': proof, 'way': h.get('way') if h.get('way') in AEL_WAYS else '',
+                          'picture': h.get('picture') if h.get('picture') in pid else ''})
+        if hooks:
+            res.append({'key': a['key'], 'hooks': hooks})
+    return ok({'audiences': res, 'dropped': dropped, 'model': model, 'usage': usage})
 
 
 AEL_PERSONAS = ('GCC investor', 'End-user family', 'European relocator', 'Indian / Pakistani investor', 'Russian / CIS buyer')
@@ -1817,8 +1965,8 @@ def ael_read(d):
             claims.append(('f%d' % len(res), row, f['k'] + ': ' + v))
         res.append(row)
     dets = []
-    for x in (out.get('details') or [])[:16]:
-        if not isinstance(x, dict) or len(dets) == 12:
+    for x in (out.get('details') or [])[:26]:
+        if not isinstance(x, dict) or len(dets) == 20:
             continue
         t, q = ' '.join(str(x.get('t') or '').split())[:120], ' '.join(str(x.get('quote') or '').split())[:240]
         src, how = place(str(x.get('source') or ''), q)
@@ -1933,13 +2081,15 @@ def ael_critic(d):
     key = ael_gate(d)
     _, fpack = ael_facts(d)
     vs = [{k: str(v.get(k) or '')[:600] for k in ('id', 'aud', 'persona', 'angle', 'framework', 'hookType', 'hook', 'primary', 'headline', 'ask')}
-          for v in (d.get('variants') or [])[:64] if isinstance(v, dict) and v.get('id')]
+          for v in (d.get('variants') or [])[:120] if isinstance(v, dict) and v.get('id')]
     if not vs:
         raise Fail(400, 'Nothing to score.')
     model = os.environ.get('AEL_CRITIC') or AEL_CRITIC
     writer = os.environ.get('AEL_WRITER') or os.environ.get('AEL_MODEL') or AEL_MODEL
     if model.split('/')[0] == writer.split('/')[0]:
         model = AEL_MODEL if writer != AEL_MODEL else AEL_CRITIC
+    if str(d.get('judge') or '') == '2':  # the other family: it scores what the first critic's family wrote
+        model = writer if writer.split('/')[0] != model.split('/')[0] else AEL_MODEL
     out, usage = ael_ask(key, model, AEL_SCORE, {'selling': str(d.get('kind') or '')[:60], 'facts': fpack, 'details': ael_details(d), 'variants': vs}, 0.2, 'critic')
     ids, res = {v['id'] for v in vs}, []
     for x in out.get('scores') or []:
@@ -1956,7 +2106,7 @@ def ael_critic(d):
 
 ACC_OPS = {'accme': acc_me, 'accreq': acc_req, 'acclist': acc_list, 'accset': acc_set, 'accteam': acc_team, 'accperms': acc_setperms,
            'hubpush': hub_push, 'hubtasks': hub_list, 'hubteam': hub_team, 'hubseen': hub_seen, 'aelcopy': ael_copy,
-           'aelread': ael_read, 'aelplan': ael_plan, 'aelcritic': ael_critic, 'aellook': ael_look}
+           'aelread': ael_read, 'aelplan': ael_plan, 'aelcritic': ael_critic, 'aellook': ael_look, 'aelhooks': ael_hooks}
 
 
 # Named route, not app: Vercel's Python runtime treats a module-level `app` as a WSGI/ASGI app.

@@ -1549,9 +1549,19 @@ class Component extends DCLogic {
     show(2, autos.length && planned.n < autos.length ? 'warn' : 'ok', (fromBrief ? 'Audiences from the brief · ' : fromPack ? 'No buyer named in the pack, so these are the buyers it is built for · ' : '') + (pos.map((p) => p.label + ' on “' + angleName(p) + '”').join(' · ') || 'No audiences set') +
       (autos.length && !planned.n ? ' · the strategist did not answer (' + planned.why + '), angles from the library' : ''));
 
-    show(3, 'run', 'Writing hooks, primary text and headlines');
-    const wrote = await this.aiCopy(facts, brief, g.variants, pos, null, details, read.kind);
-    if (wrote.n) show(3, wrote.dropped ? 'warn' : 'ok', wrote.n + ' of ' + g.variants.length + ' variants written by ' + modelName(wrote.model) + ', ' + wrote.opts + ' options in all' + (wrote.dropped ? ' · ' + wrote.dropped + ' kept from the hook library (a number or phrase the checks refuse)' : ''));
+    // HOOKS FIRST. Two writers each give every audience a pool of lines, each resting on one
+    // named proof; both families score the pool; each variant takes the best line on a proof no
+    // other ad of its audience uses, with the picture the writer named for it. Only then are the
+    // primary text and headline written, to pay off a line that is already settled.
+    show(3, 'run', 'Two writers are each writing a pool of hooks for every audience');
+    const pool = await this.aiHooks(facts, brief, pos, assets, details, read.kind, g.variants);
+    let wrote;
+    if (pool.n) {
+      show(3, 'run', pool.total + ' hooks written and scored · the best ' + pool.n + ' picked, one proof each · writing the primary text and headlines');
+      wrote = await this.aiBodies(facts, brief, g.variants, pos, details, read.kind);
+    } else wrote = await this.aiCopy(facts, brief, g.variants, pos, null, details, read.kind);
+    if (wrote.n && pool.n) show(3, wrote.dropped ? 'warn' : 'ok', pool.total + ' hooks from ' + pool.writers.map(modelName).join(' and ') + ', each scored by ' + (pool.judges.length > 1 ? 'both' : modelName(pool.judges[0])) + ' · ' + pool.n + ' picked, each on its own proof · primary text and headlines for ' + wrote.n + (wrote.dropped ? ' · ' + wrote.dropped + ' kept from the hook library' : ''));
+    else if (wrote.n) show(3, wrote.dropped ? 'warn' : 'ok', wrote.n + ' of ' + g.variants.length + ' variants written by ' + modelName(wrote.model) + ', ' + wrote.opts + ' options in all' + (pool.why ? ' · no hook pool (' + pool.why + ')' : '') + (wrote.dropped ? ' · ' + wrote.dropped + ' kept from the hook library (a number or phrase the checks refuse)' : ''));
     else show(3, 'warn', 'The writer did not write this batch (' + wrote.why + '). ' + g.variants.length + ' variants from the hook library instead.');
 
     show(4, 'run', 'Scoring stop power, specificity, intent and compliance');
@@ -1562,11 +1572,28 @@ class Component extends DCLogic {
       if (weak.length && wrote.n) {
         show(4, 'run', weak.length + ' scored under 7 · one rewrite each on the critic’s note, then scored again');
         const fx = {}; weak.forEach((v) => { fx[v.id] = v.fix || v.why || 'Make the hook more specific to this project and this buyer.'; });
-        weak.forEach((v) => { v._was = { hook: v.hook, primary: v.primary, headline: v.headline, hookType: v.hookType, scores: v.scores, why: v.why, fix: v.fix, critic: v.critic }; });
+        weak.forEach((v) => { v._was = { hook: v.hook, primary: v.primary, headline: v.headline, hookType: v.hookType, scores: v.scores, why: v.why, fix: v.fix, critic: v.critic, pool: v.pool, proof: v.proof, by: v.by }; });
+        // a pooled line that did not stop the thumb is not rescued by a new body: the variant
+        // takes the next best line of its audience's pool instead, and the two ads are weighed
+        if (pool.n) {
+          const nh = (h) => String(h || '').toLowerCase().replace(/[^a-z0-9{}_ ]+/g, '').replace(/\s+/g, ' ').trim();
+          const out = {}; g.variants.forEach((v) => { if (v.pool) out[v.pool] = 1; out[nh(v.hook)] = 1; });
+          weak.forEach((v) => {
+            if (!v.pool || (v.scores && v.scores.stop >= 6.5)) return;
+            const proofs = {}; g.variants.forEach((x) => { if (x.aud === v.aud && x !== v && x.proof) proofs[x.proof] = 1; });
+            const c = pool.pool.filter((h) => h.aud === v.aud && h.scores && h.scores.comp >= 6 && !out[h.id] && !out[nh(h.hook)]).sort((x, y) => y.score - x.score);
+            const h = c.find((x) => !proofs[x.proof]) || c[0];
+            if (!h) return;
+            out[h.id] = 1; out[nh(h.hook)] = 1;
+            v.hook = h.hook; v.proof = h.proof; v.pool = h.id; v.by = h.by; v.swapped = 1;
+            delete fx[v.id]; delete v.picBy;
+          });
+        }
         const w2 = await this.aiCopy(facts, brief, weak, pos, fx, details, read.kind);
         if (w2.n) { rewrote = w2.n; await this.aiBest(facts, weak, read.kind, details); }
         weak.forEach((v) => { delete v._was; });
       }
+      this.poolAlts(g.variants, pool);
       g.variants.forEach((v) => { v.weak = !!(v.critic && weigh(v.scores) < 7); if (v.weak) weakLeft++; });
       // the lead of each audience is its best scored variant, never one still under 7 if another passed
       pos.forEach((p) => {
@@ -1591,7 +1618,7 @@ class Component extends DCLogic {
       g.variants.forEach((v) => {
         if (!/^Static/.test(v.format || '') || !pics.length) return;
         const h = st(v.hook), cur = pics.find((p) => p.a.id === idOf(v));
-        if (cur && hit(h, cur.st)) return;
+        if ((cur && hit(h, cur.st)) || (v.picBy && cur)) return;
         const taken = {}; g.variants.forEach((x) => { if (x !== v && x.aud === v.aud) taken[idOf(x)] = 1; });
         const best = pics.filter((p) => !taken[p.a.id] && hit(h, p.st)).sort((x, y) => (hit(h, y.st) - hit(h, x.st)) || ((y.a.q || 0) - (x.a.q || 0)))[0];
         if (best) v.scenes[0].clip = best.a.id + ' · ' + String(best.a.desc || '').toLowerCase() + (best.a.real ? '' : ' · illustrative');
@@ -1607,7 +1634,7 @@ class Component extends DCLogic {
     this.setState({ d: next });
     const blocked = g.variants.filter((v) => this.analyse(next, v).errs.length).length;
     if (crit.n) show(4, blocked || weakLeft ? 'warn' : 'ok', crit.tried + ' options scored by ' + modelName(crit.model) + ', the best kept for each of ' + g.variants.length + ' variants' + (rewrote ? ' · ' + rewrote + ' rewritten once' : '') + (weakLeft ? ' · ' + weakLeft + ' still under 7, flagged' : '') + ' · the best of each audience is its lead · ' + blocked + ' blocked until a fact is settled');
-    else show(4, 'warn', 'The critic did not score this batch (' + crit.why + '). Scores are estimates from the hook type · ' + blocked + ' blocked until a fact is settled');
+    else show(4, 'warn', 'The critic did not score this batch (' + crit.why + '). Scores are ' + (pool.n ? 'the hook pool’s' : 'estimates from the hook type') + ' · ' + blocked + ' blocked until a fact is settled');
     this.setState({ pipeDone: true });
     this.draftSave(true);
   }
@@ -1644,7 +1671,9 @@ class Component extends DCLogic {
         cands.push(Object.assign({}, v, o, { id: v.id + '#' + i, _v: v, critic: '', options: null })));
       if (v._was && v._was.critic) cands.push(Object.assign({}, v, v._was, { id: v.id + '#was', _v: v, _keep: true, options: null }));
     });
-    const crit = await this.aiCritic(facts, cands.filter((c) => !c._keep), kind, details);
+    const live = cands.filter((c) => !c._keep), two = (c) => /^anthropic\//.test(c.by || '');
+    const parts = await Promise.all([[live.filter((c) => !two(c)), 1], [live.filter(two), 2]].map((q) => q[0].length ? this.aiCritic(facts, q[0], kind, details, q[1]) : null));
+    const done = parts.filter(Boolean), crit = done.find((x) => x.n) || done[0] || { n: 0, why: 'nothing to score' };
     const used = {}, nrm = (h) => String(h || '').toLowerCase().replace(/[^a-z{}_ ]+/g, '').trim(), val = (c) => (c.critic ? weigh(c.scores) : 0);
     variants.forEach((v) => {
       const u = used[v.aud] || (used[v.aud] = {});
@@ -1653,10 +1682,123 @@ class Component extends DCLogic {
       u[nrm(best.hook)] = 1;
       v.hook = best.hook; v.primary = best.primary; v.headline = best.headline; if (best.hookType) v.hookType = best.hookType;
       if (best.critic) { v.scores = best.scores; v.why = best.why || ''; v.fix = best.fix || ''; v.critic = best.critic; }
+      if (best._keep) ['pool', 'proof', 'by'].forEach((k) => { if (v._was[k] !== undefined) v[k] = v._was[k]; });
       v.alts = ranked.filter((c) => c !== best && !c._keep).slice(0, 3).map((c) => ({ hook: c.hook, primary: c.primary, headline: c.headline, score: val(c) }));
       delete v.options;
     });
     return Object.assign({}, crit, { tried: cands.length, n: crit.n ? variants.filter((v) => v.critic).length : 0 });
+  }
+  // THE HOOK POOL. Writer 1 and writer 2 (two families) each write n lines per audience; every line
+  // is scored by both families, so each has a score from a model that did not write it, and the
+  // two are averaged. Then each variant of an audience takes the best line whose proof no earlier
+  // variant took. Returns { n picked, total, writers, judges } and leaves v.pool marks behind.
+  async aiHooks(facts, brief, positions, assets, details, kind, variants) {
+    const F = facts.filter((f) => !f.internal);
+    const askOf = {}; variants.forEach((v) => { if (!askOf[v.aud]) askOf[v.aud] = v.ask || ''; });
+    const pos = (positions || []).map((p) => ({ key: p.key, persona: p.persona, angle: angleName(p), why: (p.angle === 'auto' && p.plan && p.plan.why) || '', note: p.note, ask: askOf[p.key] || '' }));
+    const pictures = (assets || []).filter((a) => a.kind).map((a) => ({ id: a.id, desc: a.desc }));
+    const body = { facts: F, positions: pos, brief, details: details || [], kind: kind || '', pictures };
+    const nrm = (h) => String(h || '').toLowerCase().replace(/[^a-z0-9{}_ ]+/g, '').replace(/\s+/g, ' ').trim();
+    const all = [], seen = {}, writers = [], judges = [], errs = [];
+    const P = {}; pos.forEach((p) => { P[p.key] = p; });
+    const K = ['stop', 'spec', 'intent', 'comp'], fam = (m) => String(m || '').split('/')[0];
+    // one round: both writers write, both families score what is new
+    const round = async (n, beat) => {
+      const got = await Promise.all([1, 2].map((w) => this.aiAsk('aelhooks', Object.assign({ writer: w, n }, beat ? { beat } : {}, body))));
+      const fresh = [];
+      got.forEach((j) => {
+        if (j.err || !(j.audiences || []).length) { if (j.err) errs.push(j.err); return; }
+        if (writers.indexOf(j.model) < 0) writers.push(j.model);
+        j.audiences.forEach((a) => (a.hooks || []).forEach((h) => {
+          const k = a.key + '|' + nrm(h.hook);
+          if (seen[k]) return;
+          seen[k] = 1;
+          const o = { id: 'h' + all.length, aud: a.key, hook: h.hook, proof: h.proof || '', way: h.way || '', picture: h.picture || '', by: j.model, round: beat ? 2 : 1 };
+          all.push(o); fresh.push(o);
+        }));
+      });
+      if (!fresh.length) return;
+      const ask = (judge) => this.aiAsk('aelcritic', { facts: F, kind, details: details || [], judge,
+        variants: fresh.map((h) => ({ id: h.id, aud: h.aud, persona: (P[h.aud] || {}).persona, angle: (P[h.aud] || {}).angle, hook: h.hook })) });
+      (await Promise.all([ask(1), ask(2)])).forEach((j) => {
+        if (j.err || !(j.scores || []).length) return;
+        if (judges.indexOf(j.model) < 0) judges.push(j.model);
+        const by = {}; j.scores.forEach((x) => { by[x.id] = x; });
+        fresh.forEach((h) => { const x = by[h.id]; if (x) (h.marks || (h.marks = [])).push({ m: j.model, x }); });
+      });
+      fresh.forEach((h) => {
+        if (!h.marks) return;
+        h.scores = {}; K.forEach((k) => { h.scores[k] = Math.round(h.marks.reduce((t, q) => t + (+q.x[k] || 0), 0) / h.marks.length * 2) / 2; });
+        const other = h.marks.find((q) => fam(q.m) !== fam(h.by)) || h.marks[0];
+        h.why = other.x.why || ''; h.fix = other.x.fix || ''; h.critic = h.marks.map((q) => q.m).join(' + ');
+        h.score = weigh(h.scores);
+      });
+    };
+    await round(10);
+    if (!all.length) return { n: 0, why: errs[0] || 'no line passed the checks' };
+    // ROUND TWO: the best four of each audience go back to both writers with the critics' notes,
+    // to be beaten, not reworded.
+    if (judges.length) {
+      const beat = {};
+      pos.forEach((p) => { beat[p.key] = all.filter((h) => h.aud === p.key && h.scores).sort((x, y) => y.score - x.score).slice(0, 4).map((h) => ({ hook: h.hook, note: h.fix || h.why || '' })); });
+      await round(6, beat);
+    }
+    const WAY = { number: 'Specific number', contrast: 'Comparison', day: 'Story opener', stop: 'Pattern interrupt', 'next door': 'Insider', record: 'Insider', question: 'Question that qualifies', ownership: 'Direct benefit', tenant: 'Insider' };
+    const okPic = {}; pictures.forEach((p) => { okPic[p.id] = p; });
+    const A = {}; (assets || []).forEach((a) => { A[a.id] = a; });
+    let n = 0;
+    const said = {};
+    pos.forEach((p) => {
+      const vs = variants.filter((v) => v.aud === p.key);
+      const mine = all.filter((h) => h.aud === p.key && !said[nrm(h.hook)]).sort((x, y) => (y.score || 0) - (x.score || 0));
+      const sound = mine.filter((h) => !h.scores || h.scores.comp >= 6);
+      const usedProof = {}, usedPic = {}, taken = {};
+      vs.forEach((v) => {
+        const free = (l) => l.filter((h) => !taken[h.id]);
+        const h = free(sound).find((x) => !usedProof[x.proof || x.id]) || free(sound)[0] || free(mine)[0];
+        if (!h) return;
+        taken[h.id] = 1; usedProof[h.proof || h.id] = 1; said[nrm(h.hook)] = 1; n++;
+        v.hook = h.hook; v.proof = h.proof; v.pool = h.id; v.by = h.by; if (WAY[h.way]) v.hookType = WAY[h.way];
+        if (h.scores) { v.scores = h.scores; v.why = h.why; v.fix = h.fix; v.critic = h.critic; }
+        delete v.picBy;
+        if (/^Static/.test(v.format || '') && okPic[h.picture] && !usedPic[h.picture] && v.scenes && v.scenes[0]) {
+          const a = A[h.picture];
+          v.scenes[0].clip = a.id + ' · ' + String(a.desc || '').toLowerCase() + (a.real ? '' : ' · illustrative');
+          v.picBy = 'line';
+        }
+        const cur = (/^(img_\d+)/.exec((v.scenes && v.scenes[0] && v.scenes[0].clip) || '') || [])[1];
+        if (cur) usedPic[cur] = 1;
+      });
+    });
+    this._pool = all;
+    return { n, total: all.length, writers, judges, pool: all, why: 'no line passed the checks' };
+  }
+  // THE BODIES. Each variant's line is settled; the writer that wrote the line writes the primary
+  // text and headline that pay it off (one call per writer, side by side).
+  async aiBodies(facts, brief, variants, positions, details, kind) {
+    const two = (v) => /^anthropic\//.test(v.by || '');
+    const sets = [variants.filter((v) => v.pool && !two(v)), variants.filter((v) => v.pool && two(v))];
+    const rest = variants.filter((v) => !v.pool);
+    const got = await Promise.all([
+      sets[0].length ? this.aiCopy(facts, brief, sets[0], positions, null, details, kind, 1) : { n: 0 },
+      sets[1].length ? this.aiCopy(facts, brief, sets[1], positions, null, details, kind, 2) : { n: 0 },
+      rest.length ? this.aiCopy(facts, brief, rest, positions, null, details, kind) : { n: 0 }]);
+    // a body that did not come back from one writer is asked of the other, once
+    const miss = variants.filter((v) => v.pool && !v.options);
+    if (miss.length) { const again = await this.aiCopy(facts, brief, miss, positions, null, details, kind, two(miss[0]) ? 1 : 2); got.push(again); }
+    const n = variants.filter((v) => v.options).length;
+    return { n, opts: n, dropped: variants.length - n, model: (got.find((x) => x.n) || {}).model, why: (got.find((x) => x.why) || {}).why || 'no body came back' };
+  }
+  // The lines that were not picked stay as each variant's alternates: same proof first.
+  poolAlts(variants, pool) {
+    if (!pool || !pool.pool) return;
+    const taken = {}; variants.forEach((v) => { if (v.pool) taken[v.pool] = 1; });
+    variants.forEach((v) => {
+      if (!v.pool) return;
+      const c = pool.pool.filter((h) => h.aud === v.aud && !taken[h.id] && h.hook !== v.hook && (!h.scores || h.scores.comp >= 6))
+        .sort((x, y) => ((y.proof === v.proof) - (x.proof === v.proof)) || ((y.score || 0) - (x.score || 0)));
+      v.alts = c.slice(0, 3).map((h) => ({ hook: h.hook, primary: v.primary, headline: v.headline, score: h.score || 0 }));
+    });
   }
   async aiPlan(facts, brief, positions, kind, details) {
     const j = await this.aiAsk('aelplan', { facts: facts.filter((f) => !f.internal), brief, kind, details: details || [], goal: this.state.d.campaign.goal,
@@ -1667,23 +1809,26 @@ class Component extends DCLogic {
   }
   // Each answer replaces that variant's hook, primary text and headline; the rest stays. fixes
   // {id: note} makes it a rewrite: the slot carries the hook that failed and what to change.
-  async aiCopy(facts, brief, variants, positions, fixes, details, kind) {
+  async aiCopy(facts, brief, variants, positions, fixes, details, kind, writer) {
     const pos = (positions || []).map((p) => ({ key: p.key, persona: p.persona, angle: angleName(p), why: (p.angle === 'auto' && p.plan && p.plan.why) || '', framework: p.fw, note: p.note }));
     const LEADS = ['the place: the most striking thing about the building or where it stands', 'the terms: how little is paid now, the plan, the price or the handover', 'the buyer: their situation today and what changes for them', 'one detail of daily life there that this buyer would feel'];
     const nth = {}, all = (this.state.d && this.state.d.variants) || [];
     const leadOf = (v) => { if (v.lead0 == null) { const i = all.filter((x) => x.aud === v.aud).findIndex((x) => x.id === v.id); v.lead0 = i >= 0 ? i : (nth[v.aud] = (nth[v.aud] || 0) + 1) - 1; } return LEADS[v.lead0 % LEADS.length]; };
     const picOf = (v) => String((v.scenes && v.scenes[0] && v.scenes[0].clip) || '').replace(/^img_\d+ · /, '');
-    const slots = variants.map((v) => Object.assign({ id: v.id, aud: v.aud, angle: v.angle, persona: v.persona, framework: v.framework, hookType: v.hookType, format: v.format, ask: v.ask, lead: leadOf(v), picture: picOf(v) },
-      fixes && fixes[v.id] ? { was: v.hook, fix: fixes[v.id] } : {}));
-    const j = await this.aiAsk('aelcopy', { facts: facts.filter((f) => !f.internal), positions: pos, slots, brief, details: details || [], kind: kind || '', n: 3 });
+    const set = (v) => !!v.pool;
+    const slots = variants.map((v) => Object.assign({ id: v.id, aud: v.aud, angle: v.angle, persona: v.persona, framework: v.framework, hookType: v.hookType, format: v.format, ask: v.ask, picture: picOf(v) },
+      set(v) ? { hook: v.hook, proof: v.proof || '' } : v.pool ? {} : { lead: leadOf(v) },
+      fixes && fixes[v.id] ? (v.pool ? { fix: fixes[v.id] } : { was: v.hook, fix: fixes[v.id] }) : {}));
+    if (!writer && variants.length && variants.every((v) => /^anthropic\//.test(v.by || ''))) writer = 2;
+    const j = await this.aiAsk('aelcopy', { facts: facts.filter((f) => !f.internal), positions: pos, slots, brief, details: details || [], kind: kind || '', n: slots.every((x) => x.hook) ? 1 : 3, writer: writer || 1 });
     if (j.err) return { n: 0, why: j.err };
     const by = {}; (j.variants || []).forEach((x) => { by[x.id] = x; });
     let n = 0, opts = 0;
     variants.forEach((v) => { const x = by[v.id]; if (!x) return; n++; v.options = x.options && x.options.length ? x.options : [x]; opts += v.options.length; v.hook = x.hook; v.primary = x.primary; v.headline = x.headline; if (x.hookType) v.hookType = x.hookType; v.by = j.model || 'AI'; if (fixes && fixes[v.id]) v.rewrites = (v.rewrites || 0) + 1; });
     return { n, opts, dropped: variants.length - n, model: j.model, why: 'every line was refused by the checks' };
   }
-  async aiCritic(facts, variants, kind, details) {
-    const j = await this.aiAsk('aelcritic', { facts: facts.filter((f) => !f.internal), kind, details: details || [],
+  async aiCritic(facts, variants, kind, details, judge) {
+    const j = await this.aiAsk('aelcritic', { facts: facts.filter((f) => !f.internal), kind, details: details || [], judge: judge || 1,
       variants: variants.map((v) => ({ id: v.id, aud: v.aud, persona: v.persona, angle: v.angle, framework: v.framework, hookType: v.hookType, hook: v.hook, primary: v.primary, headline: v.headline, ask: v.ask })) });
     if (j.err) return { n: 0, why: j.err };
     const by = {}; (j.scores || []).forEach((x) => { by[x.id] = x; });

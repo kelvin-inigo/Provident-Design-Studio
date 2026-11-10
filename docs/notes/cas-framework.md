@@ -330,3 +330,39 @@ Still open: the QR is an empty square until a code is supplied; every variant is
 a RERA permit (by spec); one picture can lead two different audiences; a hook about something no
 picture shows (a hospital) keeps its dealt picture; persona chips on pack-derived audiences;
 Review's Rewrite and a ticket-driven run are untested; Vercel's 4.5 MB body limit; 4:5 vs CAS 3:4.
+
+## AEL copy: hooks first, two writers, two judges (2026-11-10)
+
+Asked to push copy quality. The line on the picture is now found before anything else is written.
+
+- **`aelhooks`** (`ael_hooks`, prompt `AEL_POOL`): one call per writer returns `n` hooks per audience,
+  each with the one `proof` it rests on (a detail copied exactly, or a fact token), a `way` in
+  (`AEL_WAYS`: number, contrast, day, stop, next door, record, question, ownership, tenant) and the
+  picture id that should sit behind it. The server drops a hook whose proof is not in the pack.
+- **Two writers**: writer 1 is GPT-6 Sol (`AEL_WRITER`), writer 2 Claude Sonnet 5.5 (`AEL_WRITER2`,
+  `d.writer == 2`). Added without being asked for, because Sol alone wrote the flatter lines; to go
+  back to Sol only, have `aiHooks` ask writer 1 alone.
+- **Two judges**: every hook is scored by both families (`aelcritic` with `judge` 1 / 2) and the two
+  are averaged; the why and fix shown come from the family that did not write the line.
+- **Round two** (`AEL_BEAT`): the best four of each audience go back to both writers with the
+  critics' notes, six more each. Measured twice: round two's average is lower than round one's and
+  its best equals it, but it supplied 2 of the 9 kept lines on Palace, the top one included. It costs
+  about a minute. Keep or cut on that evidence.
+- **Picking** (`aiHooks`): per audience, best line with comp >= 6 on a proof no earlier variant took;
+  no line twice in a batch. **Bodies** (`aiBodies`): the writer of the line writes primary text and
+  headline; `AEL_RULES` says a slot with `hook` keeps its line, and a `fix` on such a slot is about
+  the body only.
+- **Under 7 after the full ad is scored**: stop >= 6.5 gets a body rewrite on the critic's note; lower
+  swaps in the next best pooled line of that audience. Either way `aiBest` weighs it against `_was`
+  (which now carries pool, proof, by) and the better ad stays.
+- `AEL_RULES` body rules added: sentence one carries the hook one step further on the buyer's side;
+  nothing is added to the place (not "beside", not "door to door", a space is not a class); no
+  amenity list for an investor; "minutes", never "mins".
+
+Results, weighted score per variant (`weigh`): Palace (thin pack, no price or plan) went from
+5.2-6.3 to 6.2-8.3 with 5 of 9 at 7 or over. Offices: 5.8-8.6, 3 of 9 at 7 or over. A run takes about
+six minutes (was five).
+
+Known and not fixed: hook-only scores are noisy (a line at 7.1 alone scored 6.2 as a full ad); the
+strategist can still give an audience an ask the pack does not support ("full-floor plans"), which
+the critic then marks down on every variant of that audience; step 4's status names one critic.
