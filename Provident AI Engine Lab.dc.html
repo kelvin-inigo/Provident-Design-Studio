@@ -654,13 +654,13 @@ const modelName = (m) => MODEL_NAME[m] || m || 'the model';
 // pack. Agreement is a high-confidence fact; the model alone counts when the server found its
 // quote in the source; a disagreement, an unquoted value, or a value only the rules saw comes
 // in under 80%, which is where AEL asks a person to confirm.
-function mergeFacts(rx, ai) {
+function mergeFacts(rx, ai, sawAll) {
   const by = {}; (ai || []).forEach((f) => { by[f.k] = f; });
   const nrm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
   return rx.map((f) => {
     const a = by[f.k];
     if (f.internal) return f;
-    if (!a || !a.v) return f.v ? Object.assign({}, f, { conf: Math.min(f.conf, 0.75), src: f.src + ' · the rules only' }) : f;
+    if (!a || !a.v) return !f.v ? f : (sawAll && f.k !== 'project' ? Object.assign({}, f, { v: '', conf: 0, src: 'Not in the pack' }) : Object.assign({}, f, { conf: Math.min(f.conf, 0.6), src: f.src + ' · the rules only' }));
     const where = (a.src || 'the pack') + (a.quote ? ' · “' + (a.quote.length > 90 ? a.quote.slice(0, 88) + '…' : a.quote) + '”' : '');
     if (!f.v || f.k === 'usps') return Object.assign({}, f, { v: a.v, src: where, conf: a.grounded ? Math.min(a.conf, 0.9) : Math.min(a.conf, 0.6) });
     if (nrm(f.v) === nrm(a.v)) return Object.assign({}, f, { src: where, conf: a.grounded ? Math.max(f.conf, 0.95) : f.conf });
@@ -674,7 +674,10 @@ function mergeFacts(rx, ai) {
 
 const ANGLE_FOR = { 'GCC investor': 'plan', 'End-user family': 'lifestyle', 'European relocator': 'handover', 'Indian / Pakistani investor': 'price', 'Russian / CIS buyer': 'invest' };
 const ASK = { 'GCC investor': 'Ask for the payment schedule', 'End-user family': 'Ask for the floor plans', 'European relocator': 'Ask for the price list', 'Indian / Pakistani investor': 'Ask for the payment schedule', 'Russian / CIS buyer': 'Ask for the price list' };
-const FORMATS = ['Static 4:5', 'Static 9:16', 'Video 15s', 'Static 1:1', 'Video 6s'];
+const FORMATS = ['Static 4:5', 'Static 9:16', 'Static 1:1', 'Video 15s', 'Video 6s'];
+const PIC_FOR = { lifestyle: ['amenity', 'lifestyle', 'interior', 'view'], space: ['interior', 'amenity', 'exterior', 'view'], handover: ['exterior', 'aerial', 'interior', 'amenity'],
+  price: ['exterior', 'aerial', 'view', 'amenity'], plan: ['exterior', 'aerial', 'view', 'amenity'], invest: ['aerial', 'exterior', 'view', 'amenity'], offer: ['exterior', 'amenity', 'aerial', 'view'] };
+const PIC_BAD = { floorplan: 1, map: 1, logo: 1, text: 1 };
 
 // One position per audience: a ticket's planned cells (market · audience), or the buyers picked
 // when there is no ticket. The designer sets each one's buyer, angle, framework and hook count.
@@ -717,7 +720,26 @@ function generateVariants(facts, positions, assets, opts) {
   const tokens = (s) => (s.match(/\{[a-z_]+\}/g) || []).length + (/\d/.test(s.replace(/\{[^}]*\}/g, '')) ? 1 : 0);
   const real = assets.filter((a) => a.real), pool = real.length ? real : assets;
   const moves = ['slow push-in', 'pan', 'orbit', 'dolly'];
-  const clipAt = (i, j) => { if (!pool.length) return 'Brand ground · animated'; const a = pool[(i + j) % pool.length]; return a.id + ' · ' + moves[(i + j) % moves.length] + (a.real ? '' : ' · illustrative'); };
+  // THE PICTURE FOR A VARIANT (2026-11-10): the sorter (op aellook) has said what each picture
+  // shows and how good a background it is. An angle asks for a kind of picture, the best one of
+  // that kind wins, and a picture already used costs, most of all within the same audience.
+  // What the ad leads with (aiCopy's LEADS, by the variant's place in its audience) asks for a
+  // picture too: the place and the terms sit on the building, the buyer's own situation on a
+  // room they would work or live in, a detail of daily life on an amenity.
+  const LEAD_PIC = [['exterior', 'aerial', 'view'], ['exterior', 'aerial', 'view'], ['interior', 'amenity', 'lifestyle'], ['amenity', 'lifestyle', 'interior']];
+  const usedAll = {}, usedAud = {}, kindAud = {};
+  const clipAt = (i, j, ang, aud, fmt) => {
+    if (!pool.length) return 'Brand ground · animated';
+    let a = pool[(i + j) % pool.length];
+    if (pool.some((x) => x.kind)) {
+      const pref = PIC_FOR[ang] || PIC_FOR.plan, tall = /9:16|Video/.test(fmt || ''), ua = usedAud[aud] || (usedAud[aud] = {});
+      const lp = LEAD_PIC[j % LEAD_PIC.length], ka = kindAud[aud] || (kindAud[aud] = {});
+      const sc = (x) => (+x.q || 5) * 1.5 + ([2.5, 1.8, 1][lp.indexOf(x.kind)] || 0) + ([1.2, 0.9, 0.6, 0.3][pref.indexOf(x.kind)] || 0) - (usedAll[x.id] || 0) * 2.5 - (ua[x.id] ? 6 : 0) - (ka[x.kind] || 0) * 1.5 - (x.text ? 1.5 : 0) - (tall && x.w && x.w / x.h > 1.9 ? 1 : 0);
+      a = pool.slice().sort((x, y) => sc(y) - sc(x))[0];
+      usedAll[a.id] = (usedAll[a.id] || 0) + 1; ua[a.id] = 1; ka[a.kind] = (ka[a.kind] || 0) + 1;
+    }
+    return a.id + ' · ' + (a.kind && a.desc ? a.desc.toLowerCase() : moves[(i + j) % moves.length]) + (a.real ? '' : ' · illustrative');
+  };
   const offer = offerHooks(F, has);
 
   const out = []; let n = 0, considered = 0;
@@ -738,12 +760,12 @@ function generateVariants(facts, positions, assets, opts) {
       const priceBit = has('price_from') ? 'From {price_from}' + (has('payment_plan') ? ' · {payment_plan}' : '') : (has('payment_plan') ? '{payment_plan} payment plan' : '{project}');
       const mid = [has('area') ? '{project} · {area}' : '{project}', priceBit, askLine];
       let scenes;
-      if (/^Static/.test(fmt)) scenes = [{ beat: 'Static', dur: 0, overlay: '', clip: clipAt(ai, hi), vo: '' }];
-      else if (/6s/.test(fmt)) scenes = [{ beat: 'Hook', dur: 3, overlay: '', clip: clipAt(ai, hi), vo: '' }, { beat: 'CTA', dur: 3, overlay: priceBit, clip: 'Brand ground · end card', vo: 'Message us.' }];
+      if (/^Static/.test(fmt)) scenes = [{ beat: 'Static', dur: 0, overlay: '', clip: clipAt(ai, hi, ang, P.key, fmt), vo: '' }];
+      else if (/6s/.test(fmt)) scenes = [{ beat: 'Hook', dur: 3, overlay: '', clip: clipAt(ai, hi, ang, P.key, fmt), vo: '' }, { beat: 'CTA', dur: 3, overlay: priceBit, clip: 'Brand ground · end card', vo: 'Message us.' }];
       else {
         const beats = BEATS[fw] || BEATS.AIDA, durs = [3, 4, 5, 3];
         const vos = ['', has('area') ? '{project}, in {area}.' : '{project}.', has('price_from') ? 'From {price_from}' + (has('booking') ? ', with {booking} on booking.' : '.') : '', 'Message us.'];
-        scenes = beats.map((b, i) => ({ beat: b, dur: durs[i], overlay: i === 0 ? '' : mid[i - 1], clip: i === 3 ? 'Brand ground · end card' : clipAt(ai + i, hi), vo: vos[i] }));
+        scenes = beats.map((b, i) => ({ beat: b, dur: durs[i], overlay: i === 0 ? '' : mid[i - 1], clip: i === 3 ? 'Brand ground · end card' : clipAt(ai + i, hi, ang, P.key, fmt), vo: vos[i] }));
       }
       const pieces = [];
       if (has('price_from')) pieces.push('starts from {price_from}');
@@ -901,15 +923,112 @@ function casStateFor(d, v, R, F) {
   if (eyebrow) mods.push({ id: 'm1', type: 'eyebrow', text: eyebrow });
   mods.push({ id: 'm2', type: 'hero', text: R(v.hook) });
   if (has('price_from')) mods.push({ id: 'm3', type: 'price', sub: 'From', text: F.price_from.v });
+  const figs = (has('usps') ? String(F.usps.v).split(/\s*·\s*/) : []).map((t) => /^([\d][\d,.]*\+?)[\s-]+(.{2,22})$/.exec(t.trim())).filter(Boolean).slice(0, 3).map((m) => ({ v: m[1], l: m[2] }));
+  if (figs.length >= 2) mods.push({ id: 'm6', type: 'spec', big: true, figTop: true, cols: figs });
   const chips = [has('booking') ? F.booking.v + ' on booking' : '', has('payment_plan') ? F.payment_plan.v + ' payment plan' : '', has('handover') ? 'Handover ' + F.handover.v : ''].filter(Boolean);
-  if (chips.length) mods.push({ id: 'm4', type: 'tags', chips });
-  mods.push({ id: 'm5', type: 'cta', text: /floor plan/i.test(v.primary || '') ? 'Ask for the floor plans' : /schedule/i.test(v.primary || '') ? 'Ask for the payment schedule' : 'Ask for the price list' });
+  if (chips.length && !(figs.length >= 2 && /1:1/.test(v.format || ''))) mods.push({ id: 'm4', type: 'tags', chips });
+  const ask = String(v.ask || '').trim();
+  mods.push({ id: 'm5', type: 'cta', text: ask && ask.length <= 30 ? ask : /floor plan/i.test(v.primary || '') ? 'Ask for the floor plans' : /schedule/i.test(v.primary || '') ? 'Ask for the payment schedule' : 'Ask for the price list' });
   return {
     campaign: (has('project') ? F.project.v : d.name) + ' · ' + v.id + ' · ' + (v.hookType || 'static'),
     screen: 'editor', activeVi: 0, adMode: 'single', storyOn: true, platform: 'meta',
     qr: { show: true, corner: 'right' }, modules: mods,
-    variants: [{ name: 'Master', bg: 'dark', logoAlign: 'left', align: 'left' }]
+    variants: [{ name: 'Master', bg: 'dark', scrimH: 70, logoAlign: 'left', align: 'left', mvar: figs.length >= 2 ? { m6: 'row' } : {} }]
   };
+}
+
+// WHERE THE PICTURE SITS. CAS covers the canvas with the photo and reads x, y as how far the
+// photo's centre is moved, in percent of the canvas, clamped to what the cover leaves spare.
+// The sorter gave the subject's place in the picture (fx, fy); this moves it to the middle of
+// the canvas (a little above it on 9:16, where the bottom cluster is taller).
+const CAS_WH = { st: [1080, 1920], pt: [1080, 1440], sq: [1080, 1080] };
+function frameFor(a, size) {
+  const o = { s: 1, x: 0, y: 0 };
+  if (!a || !a.w || !a.h || a.fx == null) return o;
+  const W = CAS_WH[size][0], H = CAS_WH[size][1], k = Math.max(W / a.w, H / a.h), dw = a.w * k, dh = a.h * k;
+  const mx = Math.max(0, (dw / W - 1) * 50), my = Math.max(0, (dh / H - 1) * 50), cl = (v, m) => Math.max(-m, Math.min(m, v));
+  o.x = Math.round(cl(-(a.fx - 0.5) * dw / W * 100, mx) * 10) / 10;
+  o.y = Math.round(cl(((size === 'st' ? 0.45 : 0.5) - 0.5 - (a.fy - 0.5) * dh / H) * 100, my) * 10) / 10;
+  return o;
+}
+
+// ---- A PDF PAGE, LOOKED AT (2026-11-10) ----------------------------------------------------------
+// A brochure's facts are often in a picture of a table, and its photos are inside its pages. Each
+// page is drawn once: a small copy goes to the reader (it reads pictures), and the photos placed
+// on the page are pulled out whole, at their own size, as the pack's pictures.
+const PAGE_KEYS = /aed|price|payment|plan|handover|completion|booking|down ?payment|instal|%|sq\.? ?ft|permit|starting/gi;
+function jpegOf(src, sw, sh, max, q) {
+  const k = Math.min(1, max / Math.max(sw, sh));
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k));
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', q);
+}
+// THE SAME PICTURE TWICE. A render is often in the brochure and the fact sheet both. Each picture
+// gets a 64-bit difference hash of its small copy; two within a few bits are one picture.
+function picHash(u) {
+  return new Promise((res) => {
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = 9; c.height = 8;
+        const g = c.getContext('2d'); g.drawImage(im, 0, 0, 9, 8);
+        const p = g.getImageData(0, 0, 9, 8).data, bits = [];
+        const lum = (i) => p[i * 4] * 0.3 + p[i * 4 + 1] * 0.59 + p[i * 4 + 2] * 0.11;
+        for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) bits.push(lum(y * 9 + x) > lum(y * 9 + x + 1) ? 1 : 0);
+        res(bits);
+      } catch (e) { res(null); }
+    };
+    im.onerror = () => res(null);
+    im.src = u;
+  });
+}
+async function picDedupe(list) {
+  const out = [], hs = [];
+  for (const x of list) {
+    const h = await picHash(x.thumb);
+    const ar = x.w && x.h ? x.w / x.h : 0;
+    const dup = h && hs.some((o) => o.h && Math.abs(o.ar - ar) < 0.06 * (ar || 1) && o.h.reduce((n, b, i) => n + (b !== h[i] ? 1 : 0), 0) <= 10);
+    if (!dup) { out.push(x); hs.push({ h, ar }); }
+  }
+  return out;
+}
+function pdfImage(im) {
+  if (!im || !im.width || !im.height) return null;
+  if (im.bitmap) return im.bitmap;
+  if (!im.data) return null;
+  const n = im.width * im.height; let px;
+  if (im.data.length === n * 4) px = new Uint8ClampedArray(im.data);
+  else if (im.data.length === n * 3) { px = new Uint8ClampedArray(n * 4); for (let i = 0, j = 0; i < n; i++, j += 3) { px[i * 4] = im.data[j]; px[i * 4 + 1] = im.data[j + 1]; px[i * 4 + 2] = im.data[j + 2]; px[i * 4 + 3] = 255; } }
+  else return null;
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+  c.getContext('2d').putImageData(new ImageData(px, im.width, im.height), 0, 0);
+  return c;
+}
+async function pdfLook(lib, page, seen, wantFull) {
+  const v0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: Math.min(3, 1600 / Math.max(v0.width, v0.height)) });
+  const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+  // intent 'print': pdf.js then draws without waiting on animation frames, which a tab in the
+  // background never gets, so a pack keeps reading while the designer is in another tab
+  await page.render({ canvasContext: c.getContext('2d'), viewport: vp, intent: 'print' }).promise;
+  const out = { page: jpegOf(c, c.width, c.height, 1280, 0.6), pics: [] };
+  const ol = await page.getOperatorList();
+  for (let i = 0; i < ol.fnArray.length; i++) {
+    if (ol.fnArray[i] !== lib.OPS.paintImageXObject) continue;
+    const name = ol.argsArray[i] && ol.argsArray[i][0];
+    if (typeof name !== 'string') continue;
+    let im = null;
+    try { const st = name.indexOf('g_') === 0 ? page.commonObjs : page.objs; im = st.has(name) ? st.get(name) : null; } catch (e) {}
+    if (!im || Math.min(im.width, im.height) < 600 || im.width / im.height < 0.4 || im.width / im.height > 2.6) continue;
+    const src = pdfImage(im);
+    if (!src) continue;
+    const thumb = jpegOf(src, im.width, im.height, 360, 0.72), key = im.width + 'x' + im.height + ':' + thumb.length;
+    if (seen[key]) continue;
+    seen[key] = 1;
+    out.pics.push({ w: im.width, h: im.height, thumb, big: jpegOf(src, im.width, im.height, 2400, 0.9) });
+  }
+  // a page that is one picture built from pieces (or drawn, not placed) is kept as it looks
+  if (wantFull && !out.pics.length) out.pics.push({ w: c.width, h: c.height, thumb: jpegOf(c, c.width, c.height, 360, 0.72), big: jpegOf(c, c.width, c.height, 2400, 0.9), whole: true });
+  return out;
 }
 
 // CAS's size key for a variant: a static by its format (no 4:5 in CAS yet: Portrait 3:4 is the
@@ -1124,9 +1243,14 @@ class Component extends DCLogic {
       f.style.cssText = 'position:fixed;left:-12000px;top:0;width:1400px;height:900px;border:0;visibility:hidden';
       document.body.appendChild(f);
       const t0 = Date.now();
+      // CAS with nothing open sends its tab to the home page (ONE HOME). In this hidden frame
+      // that would leave the engine in a dead document, so the frame's own goHome is held;
+      // CAS itself is not changed.
+      let held = false;
       const poll = () => {
+        try { if (!held) { f.contentWindow.eval('StudioBase').goHome = function () {}; held = true; } } catch (e) {}
         try {
-          const w = f.contentWindow, el = w.document.querySelector('.p-shell');
+          const w = f.contentWindow, el = held && w.document.querySelector('.p-shell');
           if (el) {
             const k = Object.keys(el).find((n) => n.indexOf('__reactFiber$') === 0);
             let fb = k && el[k];
@@ -1138,16 +1262,16 @@ class Component extends DCLogic {
           }
         } catch (e) {}
         if (Date.now() - t0 > 40000) { this._casE = null; f.remove(); rej(new Error('CAS did not start for previews')); return; }
-        setTimeout(poll, 400);
+        setTimeout(poll, held ? 300 : 40);
       };
-      setTimeout(poll, 600);
+      setTimeout(poll, 40);
     });
     return this._casE;
   }
   previewKey(d, v) {
     const st = casStateFor(d, v, (s) => this.resolve(d, s), this.factMap(d));
     const clip = (v.scenes[0] && v.scenes[0].clip) || '', a = (d.assets || []).find((x) => clip.indexOf(x.id) >= 0);
-    return String(hsh(JSON.stringify(st.modules) + '|' + (a ? a.id + (a.thumb || '').length : '') + '|' + casSize(v)));
+    return String(hsh(JSON.stringify(st.modules) + '|' + (a ? a.id + (a.thumb || '').length + JSON.stringify(frameFor(a, casSize(v))) : '') + '|' + casSize(v)));
   }
   async renderPreview(d, v) {
     const { w, E } = await this.casEngine(), C = E.constructor;
@@ -1166,7 +1290,7 @@ class Component extends DCLogic {
     C.normState(st);
     const clip = (v.scenes[0] && v.scenes[0].clip) || '', a = (d.assets || []).find((x) => clip.indexOf(x.id) >= 0);
     const photo = a ? await this.bigOf(a) : null;
-    const assets = await E.loadAssets(st, photo ? { 'adstudio-bg-0': { u: photo, s: 1, x: 0, y: 0 } } : {});
+    const assets = await E.loadAssets(st, photo ? { 'adstudio-bg-0': Object.assign({ u: photo }, frameFor(a, casSize(v))) } : {});
     const c = E.renderOpsToCanvas(E.buildOps(st, 0, casSize(v), assets), 0.34);
     return c.toDataURL('image/jpeg', 0.82);
   }
@@ -1243,10 +1367,13 @@ class Component extends DCLogic {
     this.setState({ intake: this.state.intake.concat(items) });
     for (let i = 0; i < files.length; i++) {
       const f = files[i], it = items[i];
-      const patch = {};
+      const patch = {}; let extra = [];
+      this._pg = this._pg || {};
       try {
         if (it.kind === 'image') {
           const bmp = await createImageBitmap(f);
+          patch.w = bmp.width; patch.h = bmp.height;
+          this._pg[it.id] = [{ p: 0, name: f.name, img: jpegOf(bmp, bmp.width, bmp.height, 1280, 0.6), chars: 0, hits: 0 }];
           const sc = Math.min(1, 360 / Math.max(bmp.width, bmp.height));
           const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
           c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
@@ -1271,15 +1398,30 @@ class Component extends DCLogic {
         } else if (it.kind === 'pdf') {
           const lib = await loadPdfJs();
           const pdf = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
-          let text = '';
+          let text = ''; const pgs = [], pics = [], seenPic = {};
+          const say = (t) => this.setState({ intake: this.state.intake.map((x) => (x.id === it.id ? Object.assign({}, x, { status: t }) : x)) });
           for (let p = 1; p <= Math.min(pdf.numPages, 60); p++) {
             const page = await pdf.getPage(p); const tc = await page.getTextContent();
-            let line = '', lastY = null;
-            tc.items.forEach((x) => { const y = x.transform ? Math.round(x.transform[5]) : 0; if (lastY !== null && Math.abs(y - lastY) > 2) { text += line + '\n'; line = ''; } line += (line && !/\s$/.test(line) ? ' ' : '') + x.str; lastY = y; });
-            text += line + '\n';
+            let line = '', lastY = null, pt = '';
+            tc.items.forEach((x) => { const y = x.transform ? Math.round(x.transform[5]) : 0; if (lastY !== null && Math.abs(y - lastY) > 2) { pt += line + '\n'; line = ''; } line += (line && !/\s$/.test(line) ? ' ' : '') + x.str; lastY = y; });
+            pt += line + '\n'; text += pt;
+            if (p > 40) continue;
+            say('Looking at page ' + p + ' of ' + pdf.numPages + '…');
+            const chars = pt.replace(/\s/g, '').length;
+            try {
+              const got = await pdfLook(lib, page, seenPic, chars < 250);
+              pgs.push({ p, name: f.name + ' p.' + p, img: got.page, chars, hits: (pt.match(PAGE_KEYS) || []).length });
+              got.pics.forEach((x) => pics.push(Object.assign(x, { p })));
+            } catch (e) {}
+            try { page.cleanup(); } catch (e) {}
           }
+          this._pg[it.id] = pgs;
+          const keep = pics.sort((x, y) => y.w * y.h - x.w * x.h).slice(0, 24).sort((x, y) => x.p - y.p);
+          extra = keep.map((x, n) => ({ id: it.id + 'p' + n, parent: it.id, name: f.name.replace(/\.pdf$/i, '') + ' · p.' + x.p, size: Math.round(x.big.length * 0.75), kind: 'image',
+            status: x.w + ' × ' + x.h + (x.whole ? ' · page ' + x.p + ' as it looks' : ' · pulled from page ' + x.p), text: '', thumb: x.thumb, big: x.big, w: x.w, h: x.h, role: 'real', pages: 0 }));
           patch.text = text; patch.pages = pdf.numPages;
-          patch.status = pdf.numPages + (pdf.numPages === 1 ? ' page' : ' pages') + ' · ' + (text.trim().length ? text.trim().length.toLocaleString('en-US') + ' characters read' : 'no text layer (scanned) — the engine would OCR it');
+          patch.status = pdf.numPages + (pdf.numPages === 1 ? ' page' : ' pages') + ' · ' + (text.trim().length ? text.trim().length.toLocaleString('en-US') + ' characters read' : 'no text layer, read as pictures') +
+            (keep.length ? ' · ' + keep.length + (keep.length === 1 ? ' picture' : ' pictures') + ' pulled out' : '');
         } else if (it.kind === 'text') {
           patch.text = await f.text();
           patch.status = patch.text.length.toLocaleString('en-US') + ' characters read';
@@ -1287,8 +1429,21 @@ class Component extends DCLogic {
           patch.status = 'Not supported in the lab';
         }
       } catch (e) { patch.status = 'Could not read: ' + (e && e.message ? e.message : e); patch.failed = true; }
-      this.setState({ intake: this.state.intake.map((x) => (x.id === it.id ? Object.assign({}, x, patch) : x)) });
+      this.setState({ intake: this.state.intake.map((x) => (x.id === it.id ? Object.assign({}, x, patch) : x)).concat(extra) });
     }
+  }
+  // The pictures the reader is shown, fourteen at most: a flyer or a screenshot that is mostly
+  // words, then the PDF pages most likely to hold the numbers (by the words on them), the cover,
+  // and pages with no text layer at all, which only a look can read.
+  pagesFor(ready) {
+    const out = [];
+    ready.forEach((x) => {
+      const pg = (this._pg || {})[x.id] || [];
+      if (x.kind === 'image') { if (x.role === 'text' && pg[0] && !x.parent) out.push({ name: pg[0].name, img: pg[0].img, sc: 100 }); return; }
+      const bare = !pg.some((q) => q.chars > 200);
+      pg.forEach((q) => out.push({ name: q.name, img: q.img, sc: q.hits * 2 + (q.p === 1 ? 3 : 0) + (q.chars < 60 ? (bare ? 2 : 1) : 0) - q.p / 100 }));
+    });
+    return out.sort((x, y) => y.sc - x.sc).slice(0, 14).map((x) => ({ name: x.name, img: x.img }));
   }
 
   // ---- the simulated pipeline ------------------------------------------------------------------
@@ -1326,50 +1481,91 @@ class Component extends DCLogic {
     const brief = sources.map((s) => '## ' + s.name + '\n' + s.text).join('\n\n');
     show(1, 'run', 'Reading the pack for prices, plans, dates, units and permits');
     const rx = extractFacts(sources);
-    const read = await this.aiRead(sources);
-    const facts = read.facts ? mergeFacts(rx, read.facts) : rx;
+    const pages = this.pagesFor(ready);
+    const cand = (await picDedupe(imgs.slice().sort((x, y) => (y.w || 0) * (y.h || 0) - (x.w || 0) * (x.h || 0)))).slice(0, 40);
+    const both = await Promise.all([this.aiRead(sources, pages), cand.length ? this.aiLook(cand) : { n: 0, why: 'no pictures' }]);
+    const read = both[0], looked = both[1], details = read.details || [];
+    const facts = read.facts ? mergeFacts(rx, read.facts, chars <= 60000 && sources.every((x) => x.text.length <= 30000)) : rx;
     const found = facts.filter((f) => f.v && !f.internal).length;
     const toConfirm = facts.filter((f) => f.v && !f.internal && f.conf < 0.8).length;
     const missing = facts.filter((f) => !f.v && !f.internal);
     show(1, found && read.facts ? 'ok' : 'warn', found + ' facts found · ' + toConfirm + ' to confirm' + (missing.length ? ' · missing: ' + missing.map((f) => f.label.toLowerCase()).join(', ') : '') +
-      (read.facts ? ' · read by ' + modelName(read.model) + ', every value checked against its quote' + (read.kind ? ' · selling: ' + read.kind : '') : ' · the reader did not answer (' + read.why + '), read by the rules only'));
+      (read.facts ? ' · read by ' + modelName(read.model) + (read.pages ? ', ' + read.pages + ' pages and flyers looked at' : '') + ', every value checked against its quote' + (read.checker ? ' (what was only seen, by ' + modelName(read.checker) + ' too)' : '') + (details.length ? ' · ' + details.length + ' selling details' : '') + (read.kind ? ' · selling: ' + read.kind : '') : ' · the reader did not answer (' + read.why + '), read by the rules only'));
 
-    const assets = imgs.map((x, i) => ({ id: 'img_' + String(i + 1).padStart(2, '0'), desc: x.name.replace(/\.[a-z0-9]+$/i, ''), real: x.role !== 'ill', thumb: x.thumb }));
-    for (let i = 0; i < imgs.length; i++) { if (imgs[i].big) { try { await idbPut(LAB_DB, 'img:' + assets[i].id, imgs[i].big); } catch (e) {} } }
+    // THE PACK'S PICTURES, SORTED (op aellook): plans, maps, logos and pages of words are left
+    // out, the rest are kept best first, sixteen at most, each with what it shows and where its
+    // subject is. With no sorter every picture is kept, as before.
+    let chosen = cand.map((x) => ({ x, L: (looked.by || {})[x.id] }));
+    if (looked.n) {
+      const fit = chosen.filter((c) => c.L && !PIC_BAD[c.L.kind]), good = fit.filter((c) => c.L.q >= 4);
+      // the same render in two files, at another size or crop, gets past the hash; the sorter's
+      // own words catch it: the same kind, described in mostly the same words, is one picture
+      const STOP = { the: 1, and: 1, with: 1, view: 1, over: 1, from: 1, of: 1, a: 1, an: 1, in: 1, on: 1, at: 1, to: 1, its: 1, by: 1 };
+      const stems = (t) => { const o = {}; String(t || '').toLowerCase().split(/[^a-z]+/).forEach((w) => { if (w.length > 2 && !STOP[w]) o[w.slice(0, 5)] = 1; }); return o; };
+      const same = (p, q) => { const A = Object.keys(p), B = Object.keys(q), n = A.filter((k) => q[k]).length; return A.length && B.length && n / Math.min(A.length, B.length) >= 0.6; };
+      const kept = [];
+      (good.length ? good : fit).sort((x, y) => (y.L.q - x.L.q) || ((y.x.w || 0) * (y.x.h || 0) - (x.x.w || 0) * (x.x.h || 0))).forEach((c) => {
+        c.st = stems(c.L.desc);
+        if (!kept.some((k) => k.L.kind === c.L.kind && same(k.st, c.st))) kept.push(c);
+      });
+      chosen = kept.slice(0, 16);
+    } else chosen = chosen.slice(0, 16);
+    const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+    const assets = chosen.map((c, i) => Object.assign({ id: 'img_' + String(i + 1).padStart(2, '0'), desc: c.L && c.L.desc ? cap(c.L.desc) : c.x.name.replace(/\.[a-z0-9]+$/i, ''), real: c.x.role !== 'ill', thumb: c.x.thumb, w: c.x.w || 0, h: c.x.h || 0, from: c.x.name },
+      c.L ? { kind: c.L.kind, q: c.L.q, fx: c.L.fx, fy: c.L.fy, text: !!c.L.text } : {}));
+    for (let i = 0; i < chosen.length; i++) { if (chosen[i].x.big) { try { await idbPut(LAB_DB, 'img:' + assets[i].id, chosen[i].x.big); } catch (e) {} } }
+    if (cand.length) {
+      const kinds = {}; assets.forEach((x) => { if (x.kind) kinds[x.kind] = (kinds[x.kind] || 0) + 1; });
+      show(0, 'ok', steps[0].detail + (looked.n ? ' · ' + assets.length + ' of ' + cand.length + ' pictures kept (' + Object.keys(kinds).map((k) => kinds[k] + ' ' + k).join(', ') + '), sorted by ' + modelName(looked.model) : ' · the pictures were not sorted (' + looked.why + ')'));
+    }
     // With no ticket the audiences are the brief's own, when it names any. A ticket's cells win,
     // and so does anything the designer set by hand: one touched position keeps the whole list.
-    let pos = clone(this.state.d.positions || []), fromBrief = false;
+    let pos = clone(this.state.d.positions || []), fromBrief = false, fromPack = false;
     const untouched = (p) => p.src === 'brief' || (p.key === p.persona && p.angle === 'auto' && p.fw === 'auto' && !p.note);
     if (!(tk && tk.dd) && (read.audiences || []).length && pos.every(untouched)) {
       pos = read.audiences.map((a) => ({ key: a.label, label: a.label, aud: a.label, market: '', persona: a.persona, angle: 'auto', fw: 'auto', count: 3, note: '', src: 'brief', quote: a.quote }));
       fromBrief = true;
+      const words = (t) => String(t || '').toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3).map((w) => w.slice(0, 5));
+      (read.buyers || []).forEach((a) => {
+        if (pos.length >= 3) return;
+        const w = words(a.label);
+        if (pos.some((p) => words(p.label).some((x) => w.indexOf(x) >= 0))) return;
+        pos.push({ key: a.label, label: a.label, aud: a.label, market: '', persona: a.persona, angle: 'auto', fw: 'auto', count: 3, note: a.why || '', src: 'brief', quote: '' });
+      });
+    } else if (!(tk && tk.dd) && (read.buyers || []).length && pos.every(untouched)) {
+      // the pack names no buyer: the reader's own three, for what is being sold, stand in for the
+      // stock list (an office tower is not offered to "End-user family")
+      pos = read.buyers.map((a) => ({ key: a.label, label: a.label, aud: a.label, market: '', persona: a.persona, angle: 'auto', fw: 'auto', count: 3, note: a.why || '', src: 'brief', quote: '' }));
+      fromPack = true;
     }
     const autos = pos.filter((p) => p.angle === 'auto');
     let planned = { n: 0 };
     if (autos.length) {
       show(2, 'run', 'Choosing the angle for ' + autos.length + (autos.length === 1 ? ' audience' : ' audiences'));
-      planned = await this.aiPlan(facts, brief, autos, read.kind);
+      planned = await this.aiPlan(facts, brief, autos, read.kind, details);
       autos.forEach((p) => { if (planned.by && planned.by[p.key]) p.plan = planned.by[p.key]; else delete p.plan; });
     }
     const g = generateVariants(facts, pos, assets, { leadOffer: !!this.state.d.campaign.leadOffer });
-    show(2, autos.length && planned.n < autos.length ? 'warn' : 'ok', (fromBrief ? 'Audiences from the brief · ' : '') + (pos.map((p) => p.label + ' on “' + angleName(p) + '”').join(' · ') || 'No audiences set') +
+    show(2, autos.length && planned.n < autos.length ? 'warn' : 'ok', (fromBrief ? 'Audiences from the brief · ' : fromPack ? 'No buyer named in the pack, so these are the buyers it is built for · ' : '') + (pos.map((p) => p.label + ' on “' + angleName(p) + '”').join(' · ') || 'No audiences set') +
       (autos.length && !planned.n ? ' · the strategist did not answer (' + planned.why + '), angles from the library' : ''));
 
     show(3, 'run', 'Writing hooks, primary text and headlines');
-    const wrote = await this.aiCopy(facts, brief, g.variants, pos);
-    if (wrote.n) show(3, wrote.dropped ? 'warn' : 'ok', wrote.n + ' of ' + g.variants.length + ' variants written by ' + modelName(wrote.model) + (wrote.dropped ? ' · ' + wrote.dropped + ' kept from the hook library (a number or phrase the checks refuse)' : ''));
+    const wrote = await this.aiCopy(facts, brief, g.variants, pos, null, details, read.kind);
+    if (wrote.n) show(3, wrote.dropped ? 'warn' : 'ok', wrote.n + ' of ' + g.variants.length + ' variants written by ' + modelName(wrote.model) + ', ' + wrote.opts + ' options in all' + (wrote.dropped ? ' · ' + wrote.dropped + ' kept from the hook library (a number or phrase the checks refuse)' : ''));
     else show(3, 'warn', 'The writer did not write this batch (' + wrote.why + '). ' + g.variants.length + ' variants from the hook library instead.');
 
     show(4, 'run', 'Scoring stop power, specificity, intent and compliance');
-    const crit = await this.aiCritic(facts, g.variants, read.kind);
+    const crit = await this.aiBest(facts, g.variants, read.kind, details);
     let rewrote = 0, weakLeft = 0;
     if (crit.n) {
       const weak = g.variants.filter((v) => v.critic && weigh(v.scores) < 7);
       if (weak.length && wrote.n) {
         show(4, 'run', weak.length + ' scored under 7 · one rewrite each on the critic’s note, then scored again');
         const fx = {}; weak.forEach((v) => { fx[v.id] = v.fix || v.why || 'Make the hook more specific to this project and this buyer.'; });
-        const w2 = await this.aiCopy(facts, brief, weak, pos, fx);
-        if (w2.n) { rewrote = w2.n; await this.aiCritic(facts, weak, read.kind); }
+        weak.forEach((v) => { v._was = { hook: v.hook, primary: v.primary, headline: v.headline, hookType: v.hookType, scores: v.scores, why: v.why, fix: v.fix, critic: v.critic }; });
+        const w2 = await this.aiCopy(facts, brief, weak, pos, fx, details, read.kind);
+        if (w2.n) { rewrote = w2.n; await this.aiBest(facts, weak, read.kind, details); }
+        weak.forEach((v) => { delete v._was; });
       }
       g.variants.forEach((v) => { v.weak = !!(v.critic && weigh(v.scores) < 7); if (v.weak) weakLeft++; });
       // the lead of each audience is its best scored variant, never one still under 7 if another passed
@@ -1381,15 +1577,36 @@ class Component extends DCLogic {
       });
     }
 
+    // THE PICTURE FOLLOWS THE LINE. Pictures were dealt before a word was written; now that each
+    // static has its hook, a hook that names something a picture shows (a pool, a rooftop, the
+    // lobby) gets that picture, unless another ad of the same audience already has it.
+    {
+      const NOT = { your: 1, with: 1, from: 1, this: 1, that: 1, minu: 1, offi: 1, home: 1, tale: 1, book: 1, star: 1, near: 1, firs: 1, late: 1, look: 1, take: 1, whic: 1, plan: 1 };
+      const fv = (k) => String((facts.find((f) => f.k === k) || {}).v || '');
+      const st = (t) => { const o = {}; String(t || '').toLowerCase().split(/[^a-z]+/).forEach((w) => { if (w.length > 3 && !NOT[w.slice(0, 4)]) o[w.slice(0, 4)] = 1; }); return o; };
+      const own = st(fv('project') + ' ' + fv('developer'));
+      const pics = assets.filter((a) => a.kind).map((a) => ({ a, st: st(a.desc) }));
+      const hit = (h, p) => Object.keys(h).filter((k) => p[k] && !own[k]).length;
+      const idOf = (v) => (/^(img_\d+)/.exec((v.scenes && v.scenes[0] && v.scenes[0].clip) || '') || [])[1];
+      g.variants.forEach((v) => {
+        if (!/^Static/.test(v.format || '') || !pics.length) return;
+        const h = st(v.hook), cur = pics.find((p) => p.a.id === idOf(v));
+        if (cur && hit(h, cur.st)) return;
+        const taken = {}; g.variants.forEach((x) => { if (x !== v && x.aud === v.aud) taken[idOf(x)] = 1; });
+        const best = pics.filter((p) => !taken[p.a.id] && hit(h, p.st)).sort((x, y) => (hit(h, y.st) - hit(h, x.st)) || ((y.a.q || 0) - (x.a.q || 0)))[0];
+        if (best) v.scenes[0].clip = best.a.id + ' · ' + String(best.a.desc || '').toLowerCase() + (best.a.real ? '' : ' · illustrative');
+      });
+    }
+
     const name = (facts.find((f) => f.k === 'project') || {}).v || (tk && tk.name) || 'New project';
     const next = clone(this.state.d);
-    next.name = name; next.facts = facts; next.assets = assets; next.variants = g.variants; next.positions = pos; next.kind = read.kind || '';
+    next.name = name; next.facts = facts; next.assets = assets; next.variants = g.variants; next.positions = pos; next.kind = read.kind || ''; next.details = details;
     next.files = ready.map((x) => ({ name: x.name, meta: x.status })).concat(st.pasteText.trim() ? [{ name: 'Pasted text', meta: st.pasteText.trim().length + ' characters' }] : []);
     const ok = this.save(next);
     if (!ok) { next.assets = assets.map((a) => Object.assign({}, a, { thumb: '' })); this.save(next); }
     this.setState({ d: next });
     const blocked = g.variants.filter((v) => this.analyse(next, v).errs.length).length;
-    if (crit.n) show(4, blocked || weakLeft ? 'warn' : 'ok', crit.n + ' of ' + g.variants.length + ' scored by ' + modelName(crit.model) + (rewrote ? ' · ' + rewrote + ' rewritten once' : '') + (weakLeft ? ' · ' + weakLeft + ' still under 7, flagged' : '') + ' · the best of each audience is its lead · ' + blocked + ' blocked until a fact is settled');
+    if (crit.n) show(4, blocked || weakLeft ? 'warn' : 'ok', crit.tried + ' options scored by ' + modelName(crit.model) + ', the best kept for each of ' + g.variants.length + ' variants' + (rewrote ? ' · ' + rewrote + ' rewritten once' : '') + (weakLeft ? ' · ' + weakLeft + ' still under 7, flagged' : '') + ' · the best of each audience is its lead · ' + blocked + ' blocked until a fact is settled');
     else show(4, 'warn', 'The critic did not score this batch (' + crit.why + '). Scores are estimates from the hook type · ' + blocked + ' blocked until a fact is settled');
     this.setState({ pipeDone: true });
     this.draftSave(true);
@@ -1406,12 +1623,43 @@ class Component extends DCLogic {
       return r.ok ? j : { err: j.error || 'HTTP ' + r.status };
     } catch (e) { return { err: e && e.message ? e.message : String(e) }; }
   }
-  async aiRead(sources) {
-    const j = await this.aiAsk('aelread', { sources });
-    return j.err ? { why: j.err } : { facts: j.facts || [], audiences: j.audiences || [], kind: j.kind || '', model: j.model };
+  async aiRead(sources, pages) {
+    const j = await this.aiAsk('aelread', { sources, pages: pages || [] });
+    return j.err ? { why: j.err } : { facts: j.facts || [], details: j.details || [], audiences: j.audiences || [], buyers: j.buyers || [], kind: j.kind || '', model: j.model, checker: j.checker || '', pages: j.pages || 0 };
   }
-  async aiPlan(facts, brief, positions, kind) {
-    const j = await this.aiAsk('aelplan', { facts: facts.filter((f) => !f.internal), brief, kind, goal: this.state.d.campaign.goal,
+  async aiLook(items) {
+    const j = await this.aiAsk('aellook', { images: items.map((x) => ({ id: x.id, img: x.thumb })) });
+    if (j.err) return { n: 0, why: j.err };
+    const by = {}; (j.images || []).forEach((x) => { by[x.id] = x; });
+    return { n: Object.keys(by).length, by, model: j.model, why: 'nothing came back' };
+  }
+  // THE BEST OF THE OPTIONS. The writer gives every variant three options; the critic scores all
+  // of them, and each variant keeps its best, never a hook another variant of the same audience
+  // already has. A rewrite is weighed against the copy it replaces (v._was), which stays if it
+  // still scores higher. The options not kept stay on the variant as alts.
+  async aiBest(facts, variants, kind, details) {
+    const cands = [];
+    variants.forEach((v) => {
+      (v.options && v.options.length ? v.options : [{ hook: v.hook, primary: v.primary, headline: v.headline, hookType: v.hookType }]).forEach((o, i) =>
+        cands.push(Object.assign({}, v, o, { id: v.id + '#' + i, _v: v, critic: '', options: null })));
+      if (v._was && v._was.critic) cands.push(Object.assign({}, v, v._was, { id: v.id + '#was', _v: v, _keep: true, options: null }));
+    });
+    const crit = await this.aiCritic(facts, cands.filter((c) => !c._keep), kind, details);
+    const used = {}, nrm = (h) => String(h || '').toLowerCase().replace(/[^a-z{}_ ]+/g, '').trim(), val = (c) => (c.critic ? weigh(c.scores) : 0);
+    variants.forEach((v) => {
+      const u = used[v.aud] || (used[v.aud] = {});
+      const ranked = cands.filter((c) => c._v === v).sort((x, y) => val(y) - val(x));
+      const best = ranked.find((c) => !u[nrm(c.hook)]) || ranked[0];
+      u[nrm(best.hook)] = 1;
+      v.hook = best.hook; v.primary = best.primary; v.headline = best.headline; if (best.hookType) v.hookType = best.hookType;
+      if (best.critic) { v.scores = best.scores; v.why = best.why || ''; v.fix = best.fix || ''; v.critic = best.critic; }
+      v.alts = ranked.filter((c) => c !== best && !c._keep).slice(0, 3).map((c) => ({ hook: c.hook, primary: c.primary, headline: c.headline, score: val(c) }));
+      delete v.options;
+    });
+    return Object.assign({}, crit, { tried: cands.length, n: crit.n ? variants.filter((v) => v.critic).length : 0 });
+  }
+  async aiPlan(facts, brief, positions, kind, details) {
+    const j = await this.aiAsk('aelplan', { facts: facts.filter((f) => !f.internal), brief, kind, details: details || [], goal: this.state.d.campaign.goal,
       positions: positions.map((p) => ({ key: p.key, persona: p.persona, market: p.market, aud: p.aud, note: p.note })) });
     if (j.err) return { n: 0, why: j.err };
     const by = {}; (j.angles || []).forEach((a) => { by[a.key] = { title: a.title, why: a.why, framework: a.framework, ask: a.ask, base: a.base, intent: a.intent, by: j.model }; });
@@ -1419,19 +1667,23 @@ class Component extends DCLogic {
   }
   // Each answer replaces that variant's hook, primary text and headline; the rest stays. fixes
   // {id: note} makes it a rewrite: the slot carries the hook that failed and what to change.
-  async aiCopy(facts, brief, variants, positions, fixes) {
+  async aiCopy(facts, brief, variants, positions, fixes, details, kind) {
     const pos = (positions || []).map((p) => ({ key: p.key, persona: p.persona, angle: angleName(p), why: (p.angle === 'auto' && p.plan && p.plan.why) || '', framework: p.fw, note: p.note }));
-    const slots = variants.map((v) => Object.assign({ id: v.id, aud: v.aud, angle: v.angle, persona: v.persona, framework: v.framework, hookType: v.hookType, format: v.format, ask: v.ask },
+    const LEADS = ['the place: the most striking thing about the building or where it stands', 'the terms: how little is paid now, the plan, the price or the handover', 'the buyer: their situation today and what changes for them', 'one detail of daily life there that this buyer would feel'];
+    const nth = {}, all = (this.state.d && this.state.d.variants) || [];
+    const leadOf = (v) => { if (v.lead0 == null) { const i = all.filter((x) => x.aud === v.aud).findIndex((x) => x.id === v.id); v.lead0 = i >= 0 ? i : (nth[v.aud] = (nth[v.aud] || 0) + 1) - 1; } return LEADS[v.lead0 % LEADS.length]; };
+    const picOf = (v) => String((v.scenes && v.scenes[0] && v.scenes[0].clip) || '').replace(/^img_\d+ · /, '');
+    const slots = variants.map((v) => Object.assign({ id: v.id, aud: v.aud, angle: v.angle, persona: v.persona, framework: v.framework, hookType: v.hookType, format: v.format, ask: v.ask, lead: leadOf(v), picture: picOf(v) },
       fixes && fixes[v.id] ? { was: v.hook, fix: fixes[v.id] } : {}));
-    const j = await this.aiAsk('aelcopy', { facts: facts.filter((f) => !f.internal), positions: pos, slots, brief });
+    const j = await this.aiAsk('aelcopy', { facts: facts.filter((f) => !f.internal), positions: pos, slots, brief, details: details || [], kind: kind || '', n: 3 });
     if (j.err) return { n: 0, why: j.err };
     const by = {}; (j.variants || []).forEach((x) => { by[x.id] = x; });
-    let n = 0;
-    variants.forEach((v) => { const x = by[v.id]; if (!x) return; n++; v.hook = x.hook; v.primary = x.primary; v.headline = x.headline; if (x.hookType) v.hookType = x.hookType; v.by = j.model || 'AI'; if (fixes && fixes[v.id]) v.rewrites = (v.rewrites || 0) + 1; });
-    return { n, dropped: variants.length - n, model: j.model, why: 'every line was refused by the checks' };
+    let n = 0, opts = 0;
+    variants.forEach((v) => { const x = by[v.id]; if (!x) return; n++; v.options = x.options && x.options.length ? x.options : [x]; opts += v.options.length; v.hook = x.hook; v.primary = x.primary; v.headline = x.headline; if (x.hookType) v.hookType = x.hookType; v.by = j.model || 'AI'; if (fixes && fixes[v.id]) v.rewrites = (v.rewrites || 0) + 1; });
+    return { n, opts, dropped: variants.length - n, model: j.model, why: 'every line was refused by the checks' };
   }
-  async aiCritic(facts, variants, kind) {
-    const j = await this.aiAsk('aelcritic', { facts: facts.filter((f) => !f.internal), kind,
+  async aiCritic(facts, variants, kind, details) {
+    const j = await this.aiAsk('aelcritic', { facts: facts.filter((f) => !f.internal), kind, details: details || [],
       variants: variants.map((v) => ({ id: v.id, aud: v.aud, persona: v.persona, angle: v.angle, framework: v.framework, hookType: v.hookType, hook: v.hook, primary: v.primary, headline: v.headline, ask: v.ask })) });
     if (j.err) return { n: 0, why: j.err };
     const by = {}; (j.scores || []).forEach((x) => { by[x.id] = x; });
@@ -1448,8 +1700,8 @@ class Component extends DCLogic {
     this._regen = true; this.setState({ note: '', regenBusy: true });
     try {
       const fx = {}; fx[id] = note;
-      const w = await this.aiCopy(d.facts, this.state.pasteText || '', [v], d.positions, fx);
-      if (w.n) { await this.aiCritic(d.facts, [v], d.kind || ''); v.weak = !!(v.critic && weigh(v.scores) < 7); }
+      const w = await this.aiCopy(d.facts, this.state.pasteText || '', [v], d.positions, fx, d.details, d.kind);
+      if (w.n) { await this.aiBest(d.facts, [v], d.kind || '', d.details); v.weak = !!(v.critic && weigh(v.scores) < 7); }
       v.note = note;
       v.status = w.n ? 'draft' : 'regen';
       v.decision = (w.n ? 'Rewritten by ' + modelName(w.model) + ' on a note from ' : 'Regenerate, asked by ') + who + ': ' + note;
@@ -1490,10 +1742,11 @@ class Component extends DCLogic {
       localStorage.setItem('ws:' + ws + ':adstudio-resume', '1');
       if (tk) localStorage.setItem('provident-rspick', JSON.stringify(Object.assign({ dd: tk.dd, at: Date.now() }, p.market ? { cell: { market: p.market, aud: p.aud, lang: 'ENG' } } : {})));
       const clip = (v.scenes[0] && v.scenes[0].clip) || '';
-      const photo = await this.bigOf((d.assets || []).find((x) => clip.indexOf(x.id) >= 0));
+      const pic = (d.assets || []).find((x) => clip.indexOf(x.id) >= 0);
+      const photo = await this.bigOf(pic);
       const store = 'provident-design-studio~' + ws;
       await idbPut(store, 'seed-purged-v1', 1);
-      if (photo) await idbPut(store, '.image-slots.state.json', JSON.stringify({ 'adstudio-bg-0': { u: photo, s: 1, x: 0, y: 0 } }));
+      if (photo) await idbPut(store, '.image-slots.state.json', JSON.stringify({ 'adstudio-bg-0': Object.assign({ u: photo }, frameFor(pic, casSize(v))) }));
       go('Provident%20Campaign%20Studio.dc.html?ws=' + ws);
       const blocks = this.analyse(d, v).errs.length;
       this.say(v.id + ' opened in CAS' + (tk ? ' as ' + (p.label || 'the next audience') + ' of ' + (tk.name || 'the ticket') : '') + (/4:5/.test(v.format) ? ' · CAS has no 4:5 yet, use Portrait 3:4' : '') + (blocks ? ' · ' + blocks + ' red check' + (blocks > 1 ? 's' : '') + ' still open' : ''));
@@ -1534,12 +1787,14 @@ class Component extends DCLogic {
     if (banned.length) banned.forEach((b) => errs.push('Banned phrase: “' + b + '”')); else oks.push('No banned phrases');
     const idx = {}, internal = {};
     d.facts.forEach((f) => numKeys(f.v).forEach((n) => { if (f.internal) internal[n.k] = f; else if (!idx[n.k]) idx[n.k] = f; }));
+    const det = {}; (d.details || []).forEach((x) => numKeys(x.t).forEach((n) => { if (!det[n.k]) det[n.k] = x; }));
     const claims = [], seen = {};
     let unmatched = 0;
     numKeys(all.replace(/\[NEED:[^\]]*\]/g, '')).forEach((n) => {
       if (seen[n.k]) return; seen[n.k] = 1;
       if (internal[n.k] && !idx[n.k]) { errs.push(internal[n.k].label + ' (' + n.raw + ') is internal and cannot appear in an ad'); claims.push({ text: n.raw, from: 'Internal only', color: '#9B1C12' }); return; }
       if (idx[n.k]) claims.push({ text: n.raw, from: idx[n.k].label + ' · ' + idx[n.k].src, color: '#5B616E' });
+      else if (det[n.k]) claims.push({ text: n.raw, from: 'Pack detail · ' + det[n.k].t + ' · ' + (det[n.k].src || 'the pack'), color: '#5B616E' });
       else { unmatched++; errs.push('Number not in the project facts: ' + n.raw); claims.push({ text: n.raw, from: 'Not in the facts', color: '#9B1C12' }); }
     });
     if (!unmatched) oks.push('Every number matches a project fact');
@@ -1657,7 +1912,7 @@ class Component extends DCLogic {
       bg: x.thumb ? 'url(' + this.blobOf(x.id, x.thumb) + ')' : 'none',
       realLabel: x.role === 'text' ? 'Text only, not a photo' : x.role === 'ill' ? 'Illustrative photo' : 'Real render', realCls: x.role === 'real' ? 'on' : '',
       toggleReal: () => this.setState({ intake: this.state.intake.map((y) => (y.id === x.id ? Object.assign({}, y, { role: y.role === 'real' ? 'ill' : y.role === 'ill' ? 'text' : 'real' }) : y)) }),
-      remove: () => this.setState({ intake: this.state.intake.filter((y) => y.id !== x.id) })
+      remove: () => this.setState({ intake: this.state.intake.filter((y) => y.id !== x.id && y.parent !== x.id) })
     }));
     const reading = st.intake.some((x) => x.status === 'Reading…');
     const hasInput = st.intake.some((x) => !x.failed) || !!st.pasteText.trim();
@@ -1829,7 +2084,7 @@ class Component extends DCLogic {
       // batch
       projectLine: ['developer', 'area', 'handover'].map((kk) => (this.factMap(d)[kk] || {}).v).filter(Boolean).join(' · ') || 'Facts not settled yet',
       factChips: ['price_from', 'payment_plan', 'booking', 'price_psf'].map((kk) => this.factMap(d)[kk]).filter((f) => f && f.v).map((f) => ({ v: f.v })),
-      assets: (d.assets || []).map((x) => ({ id: x.id, desc: x.desc, kind: x.real ? 'Real' : 'Illustrative', cls: x.real ? 'ok' : 'warn', bg: x.thumb ? 'url(' + this.blobOf(x.id, x.thumb) + ')' : 'none' })),
+      assets: (d.assets || []).map((x) => ({ id: x.id + (x.kind ? ' · ' + x.kind : ''), desc: x.desc, kind: x.real ? 'Real' : 'Illustrative', cls: x.real ? 'ok' : 'warn', bg: x.thumb ? 'url(' + this.blobOf(x.id, x.thumb) + ')' : 'none' })),
       assetCount: (d.assets || []).length, noAssets: !(d.assets || []).length,
       variantCount: d.variants.length, angles: groups,
       nBlocked: cnt((x) => A[x.id].errs.length > 0), nReview: cnt((x) => x.status === 'review'), nApproved: cnt((x) => x.status === 'approved'),

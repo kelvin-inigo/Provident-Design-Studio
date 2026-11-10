@@ -1463,29 +1463,68 @@ AEL_TOKENS = ('project', 'developer', 'area', 'units', 'price_from', 'price_psf'
 AEL_BANNED = ('guaranteed return', 'guaranteed roi', 'risk-free', 'risk free', 'best investment', 'last chance', 'once in a lifetime')
 AEL_HOOKS = ('Specific number', 'Contrarian', 'Curiosity gap', 'Direct benefit', 'Question that qualifies', 'Story opener',
              'Pattern interrupt', 'Loss / urgency', 'Comparison', 'Insider')
-AEL_RULES = """You write Meta ad copy for Provident Real Estate, Dubai. Reply with JSON only:
-{"variants": [{"id": "...", "hookType": "...", "hook": "...", "primary": "...", "headline": "..."}]}
-One entry for every slot you are given, with the slot's id.
+AEL_SOFT = ('luxury', 'luxurious', 'exclusive', 'prestigious', 'world-class', 'world class', 'iconic', 'elevate', 'elevated', 'redefine',
+            'redefining', 'unparalleled', 'unmatched', 'nestled', 'dream home', 'dream', 'discover', 'experience the', 'introducing',
+            'welcome to', 'unlock', 'epitome', 'seamless', 'opportunity awaits', 'your gateway', 'where ', 'more than just', 'lifestyle you')
+AEL_RULES = """You are the senior copywriter for Meta ads at Provident Real Estate, a Dubai brokerage. Your ads are read on a
+phone in one second by a buyer who has seen a hundred property ads this week. You write like a sharp agent talking to one
+buyer across a table: concrete, calm, confident, and about this project only.
+Reply with JSON only:
+{"variants": [{"id": "...", "options": [{"hookType": "...", "hook": "...", "primary": "...", "headline": "..."}]}]}
+One entry for every slot you are given, with the slot's id, and exactly %(n)s options in each.
 
-Facts are written as tokens, never as values: %(tokens)s. Use only tokens whose fact is given.
-Never write a digit, price, percentage, date or year yourself; every number comes from a token.
-The hook: under 8 words, the buyer's gain first, the project name not in its first three words.
-hookType is one of: %(hooks)s. Use the slot's hookType unless another fits the angle better.
-Within one audience every hook is different in type and wording.
-The primary text: 2 to 4 short sentences, at most 400 characters. It starts with the hook word for
-word, names {project}, and ends with the slot's ask, as "Message us and ask for ...".
-The headline: at most 40 characters, a fact-led line such as "From {price_from} · {payment_plan} plan".
-Write to the slot's buyer, angle and framework; the audience's "why" is the strategist's reason for
-the angle. Write for what is being sold: an office or a shop is not a home. A slot with "fix" is a
-rewrite: "was" is the hook that failed and "fix" says what to change. Plain, calm and specific: no emoji, no exclamation
-marks, no hashtags, no ALL CAPS. Never promise returns or certainty. Never use: %(banned)s.
-Write in English."""
+WHAT YOU HAVE. "facts" are the project's commercial terms, written as tokens: %(tokens)s. Use a token wherever you state
+that fact; use only tokens whose fact is given. "details" are true things about the place, each checked against the pack.
+"brief" is the pack itself, for understanding only.
+NUMBERS. A number in your copy is either a fact's token or a number that one of the details has. Take the number from the
+detail, and put it in your own words: the detail "2 mins to business bay metro station" becomes "2 minutes from the
+metro": the digit stays, the words are yours. Never write a digit, price, percentage, date or year that
+is not a token or in a detail. Do not spell a number out to get round this.
+
+FIRST, RANK THE MATERIAL. Before writing, decide which two or three things in the facts and details would make this
+buyer look twice: a height, a count, a landmark next door, minutes to somewhere they go, a size range, ownership, how
+little is paid now. Those carry the ads. Paperwork does not sell: tax, fees, registration, instalment mechanics and
+parking counts are never the hook and never the first proof.
+
+THE HOOK is the line on the picture. 3 to 8 words, one idea, readable in a second. It is built on one concrete thing from
+your ranking, or on the buyer's situation that the angle answers, and it says what the buyer gets, not what the building
+is. The project name is not in the first three words.
+Test every hook: put another project's name on it. If it is still true, it is not finished.
+Weak: "Your new home awaits in a prime location." "Invest in the future of Dubai." "Premium offices, flexible plans."
+"Grade A offices on Sheikh Zayed Road." (a label, not a reason)
+Strong: "Own the office you now rent." "{booking} now, the rest when you get keys." "Sheikh Zayed Road on your letterhead."
+"Your clients park. So do all your staff." "The metro is 2 minutes from your desk." (Do not reuse these; they show the standard.)
+Each slot has "lead": what that ad leads with. Follow it, so the ads of one audience are three different ads and not one
+ad three times. The options of one slot differ in idea, not in wording. Across one audience no two hooks say the same thing.
+Each slot has "picture": what the photo behind the hook shows. Never contradict it; where it helps, let the hook and the
+picture work together (a pool deck behind a line about the working day ending well, the tower behind a line about height).
+hookType is one of: %(hooks)s.
+
+THE PRIMARY TEXT sits above the picture. 2 to 4 short sentences, at most 400 characters. Do not repeat the hook. Open on
+the buyer's side of the idea, then give the proof: {project}, and the two or three facts and details this buyer weighs,
+woven into sentences, not listed. It ends with the slot's ask, as "Message us and ask for ...".
+THE HEADLINE sits under the picture: at most 40 characters, fact-led, such as "{payment_plan} plan · Handover {handover}".
+
+VOICE. Write as people speak. Short sentences, active verbs, the buyer as "you". Never mention the pack, the brief, the
+facts or the details, and never write "the stated", "as per", "is listed as", "according to". Never paste a detail as it
+is given: turn it into a clean phrase. No sentence may read like a spec sheet. Read each line aloud; if an agent would
+not say it to a client, rewrite it.
+Never use brochure words: %(soft)s. No questions the buyer can answer no to. No puns. No emoji, no exclamation marks, no
+hashtags, no ALL CAPS. Never promise returns or certainty. Never use: %(banned)s.
+Write to the slot's buyer and angle; the audience's "why" is the strategist's reason for the angle. Write for what is
+being sold: an office or a shop is not a home. A slot with "fix" is a rewrite: "was" is the hook that failed and "fix"
+says what to change; every option must answer the fix. Write in English."""
 _ael_tok = re.compile(r'\{([a-z_]+)\}')
 
 
-def ael_line(s, have, n):
+def _ael_digits(s):
+    return {x.replace(',', '').rstrip('.') for x in re.findall(r'\d[\d,.]*', str(s or ''))}
+
+
+def ael_line(s, have, n, nums=()):
+    """A line of copy passes when every number in it is a fact token or a number of a checked detail."""
     s = ' '.join(str(s or '').split())[:n]
-    if not s or re.search(r'\d', _ael_tok.sub('', s)):
+    if not s or any(x not in nums for x in _ael_digits(_ael_tok.sub('', s))):
         return None
     if any(t not in have for t in _ael_tok.findall(s)) or any(b in s.lower() for b in AEL_BANNED):
         return None
@@ -1503,10 +1542,29 @@ def ael_gate(d):
     return key
 
 
-def ael_ask(key, model, system, pack, temp=None, who='writer'):
-    """One call to a model through TokenRouter; the answer is one JSON object."""
+def ael_imgs(rows, n, size=900000):
+    """[(label, data URL)] of the JPEGs the page sent: pages of a PDF, flyers, the pack's pictures."""
+    out = []
+    for x in (rows or [])[:n]:
+        if not isinstance(x, dict):
+            continue
+        u, label = str(x.get('img') or ''), ' '.join(str(x.get('name') or x.get('id') or '').split())[:140]
+        if label and u.startswith('data:image/jpeg;base64,') and len(u) <= size:
+            out.append((label, u))
+    return out
+
+
+def ael_ask(key, model, system, pack, temp=None, who='writer', images=None):
+    """One call to a model through TokenRouter; the answer is one JSON object. images are
+    (label, data URL) pairs the model is shown after the pack, each under its label."""
+    user = json.dumps(pack, ensure_ascii=False)
+    if images:
+        user = [{'type': 'text', 'text': user}]
+        for label, u in images:
+            user.append({'type': 'text', 'text': 'IMAGE: ' + label})
+            user.append({'type': 'image_url', 'image_url': {'url': u}})
     body = {'model': model, 'max_completion_tokens': 16000,
-            'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': json.dumps(pack, ensure_ascii=False)}]}
+            'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}]}
     # No temperature: TokenRouter's newer models refuse the parameter outright (HTTP 400), so the
     # critic's steadiness comes from its prompt and its fixed scale instead.
     if model.startswith('openai/'):
@@ -1514,7 +1572,7 @@ def ael_ask(key, model, system, pack, temp=None, who='writer'):
     req = urllib.request.Request(AEL_API, data=json.dumps(body).encode(), method='POST',
                                  headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'User-Agent': 'provident-studio'})
     try:
-        with urllib.request.urlopen(req, timeout=110) as r:
+        with urllib.request.urlopen(req, timeout=170) as r:
             out = json.loads(r.read() or b'{}')
     except urllib.error.HTTPError as e:
         try:
@@ -1539,6 +1597,10 @@ def ael_facts(d):
     return facts, [{'token': '{' + f['k'] + '}', 'label': str(f.get('label') or '')[:40], 'value': str(f['v'])[:200]} for f in facts]
 
 
+def ael_details(d):
+    return [' '.join(str(x.get('t') or '').split())[:120] for x in (d.get('details') or [])[:14] if isinstance(x, dict) and str(x.get('t') or '').strip()]
+
+
 def ael_copy(d):
     key = ael_gate(d)
     facts, fpack = ael_facts(d)
@@ -1546,23 +1608,40 @@ def ael_copy(d):
     slots = [s for s in (d.get('slots') or []) if isinstance(s, dict) and s.get('id')][:40]
     if not slots:
         raise Fail(400, 'Nothing to write: no variants were laid out.')
-    pack = {'facts': fpack,
+    try:
+        n = max(1, min(3, int(d.get('n') or 3)))
+    except Exception:  # noqa: BLE001
+        n = 3
+    details = ael_details(d)
+    nums = set()
+    for t in details:
+        nums |= _ael_digits(t)
+    pack = {'selling': str(d.get('kind') or '')[:60], 'facts': fpack, 'details': details,
             'audiences': [{k: str(p.get(k) or '')[:300] for k in ('key', 'persona', 'angle', 'why', 'framework', 'note')} for p in (d.get('positions') or [])[:12] if isinstance(p, dict)],
-            'slots': [{k: str(s.get(k) or '')[:300] for k in ('id', 'aud', 'angle', 'persona', 'framework', 'hookType', 'format', 'ask', 'was', 'fix') if s.get(k)} for s in slots],
+            'slots': [{k: str(s.get(k) or '')[:300] for k in ('id', 'aud', 'angle', 'persona', 'framework', 'hookType', 'format', 'ask', 'lead', 'picture', 'was', 'fix') if s.get(k)} for s in slots],
             'brief': str(d.get('brief') or '')[:24000]}
-    rules = AEL_RULES % {'tokens': ', '.join('{' + t + '}' for t in AEL_TOKENS), 'hooks': ', '.join(AEL_HOOKS), 'banned': ', '.join(AEL_BANNED)}
-    model = os.environ.get('AEL_MODEL') or AEL_MODEL
+    rules = AEL_RULES % {'tokens': ', '.join('{' + t + '}' for t in AEL_TOKENS), 'hooks': ', '.join(AEL_HOOKS), 'banned': ', '.join(AEL_BANNED),
+                         'soft': ', '.join(x.strip() for x in AEL_SOFT), 'n': n}
+    model = os.environ.get('AEL_WRITER') or os.environ.get('AEL_MODEL') or AEL_MODEL
     out, usage = ael_ask(key, model, rules, pack, 0.9, 'writer')
     ids, res, dropped = {s['id'] for s in slots}, [], 0
     for v in out.get('variants') or []:
         if not isinstance(v, dict) or v.get('id') not in ids:
             continue
-        hook, prim, head = ael_line(v.get('hook'), have, 90), ael_line(v.get('primary'), have, 500), ael_line(v.get('headline'), have, 60)
-        if not (hook and prim and head):
-            dropped += 1
-            continue
-        ht = v.get('hookType') if v.get('hookType') in AEL_HOOKS else None
-        res.append({'id': v['id'], 'hookType': ht, 'hook': hook, 'primary': prim, 'headline': head})
+        opts, seen = [], set()
+        for o in (v.get('options') or [v])[:4]:
+            if not isinstance(o, dict):
+                continue
+            hook, prim, head = ael_line(o.get('hook'), have, 90, nums), ael_line(o.get('primary'), have, 500, nums), ael_line(o.get('headline'), have, 60, nums)
+            low = (' ' + (hook or '').lower() + ' ')
+            if not (hook and prim and head) or hook.lower() in seen or any((' ' + w if not w.startswith(' ') else w) in low for w in AEL_SOFT):
+                dropped += 1
+                continue
+            seen.add(hook.lower())
+            opts.append({'hookType': o.get('hookType') if o.get('hookType') in AEL_HOOKS else None, 'hook': hook, 'primary': prim, 'headline': head})
+        if opts:
+            ids.discard(v['id'])
+            res.append(dict(opts[0], id=v['id'], options=opts))
     return ok({'variants': res, 'dropped': dropped, 'model': model, 'usage': usage})
 
 
@@ -1575,26 +1654,68 @@ def ael_copy(d):
 AEL_CRITIC = 'anthropic/claude-sonnet-5.5'
 AEL_FW = ('AIDA', 'PAS', 'BAB', '4Ps', 'FAB')
 AEL_BASES = ('plan', 'price', 'lifestyle', 'handover', 'space', 'invest', 'offer')
-AEL_READ = """You read a property developer's pack for Provident Real Estate, Dubai, and fill a project record.
+AEL_READ = """You read a property developer's pack for Provident Real Estate, Dubai, and fill a project record. The pack is
+text sources (given as JSON, each with a name) and, after them, IMAGES: pages of a brochure, price lists, payment plan
+tables, flyers and screenshots, each under an "IMAGE: name" line. Read the images as carefully as the text: tables and
+figures in a picture count exactly as much as text, and they are often the only place the price and the plan are.
 Reply with JSON only: {"kind": "...", "facts": [{"k": "...", "v": "...", "source": "...", "quote": "...", "conf": 0.0}],
-"audiences": [{"label": "...", "persona": "...", "quote": "..."}]}
+"details": [{"t": "...", "source": "...", "quote": "..."}],
+"audiences": [{"label": "...", "persona": "...", "quote": "..."}], "buyers": [{"label": "...", "persona": "...", "why": "..."}]}
 kind is what is being sold, in a few words (e.g. "off-plan apartments", "grade A offices", "townhouses").
 k is one of: project, developer, area, units, price_from, price_psf, payment_plan, booking, handover, usps, deadline, rera.
-Only give a fact the pack states. Never guess, never calculate, never fill from what you know of the project.
-source is the exact name of the source the fact is in. quote is the shortest passage copied word for word from
-that source that proves the value, at most 160 characters. conf is how sure you are, 0 to 1.
-Formats:
-project: the project's name only. developer: the developer's name only. area: the Dubai community it is in, not a neighbour.
-units: what is for sale, as "Studio, 1BR, 2BR" for homes, or the pack's own words for anything else ("Offices", "Retail units").
-price_from: the lowest full price, as "AED 1,300,000". price_psf: the price per sq ft, as "AED 2,100".
-payment_plan: as "60/40". booking: the share due on booking, as "20%". handover: as "Q4 2027" or "2027".
-usps: up to four short selling points or offers, lower case, joined by " · ". deadline: when an offer ends, in the pack's words.
-rera: the advertising permit number, digits only.
+Only give a fact the pack states. Never guess, never fill from what you know of the project or the developer.
+source is the exact name of the text source or of the IMAGE the fact is in. quote is the shortest passage copied
+character for character from there that proves the value, at most 160 characters: the cell or line itself, with its label.
+conf is how sure you are, 0 to 1. When two places disagree, give the value of the more specific one (a price list beats
+a brochure, a dated offer beats an undated one) and lower conf.
+Formats, and the mistakes to avoid:
+project: the project's name only, as the developer writes it, without the developer or the area.
+developer: the company developing it, not the broker, the architect, the contractor or the master community.
+area: the Dubai community or road the project is in, as the pack says it; not "Dubai", not a place it is merely near.
+units: what is for sale, as "Studio, 1BR, 2BR" for homes, or the pack's own words otherwise ("Offices", "Retail units").
+price_from: the lowest full purchase price of a unit, as "AED 1,300,000". Not a price per sq ft, not a size, not a
+service charge, not a booking amount, not a rent. If only a per sq ft price is given, give no price_from.
+price_psf: the price per sq ft, as "AED 2,100". payment_plan: the share paid before handover against the share on or
+after it, as "60/40"; if the pack lists instalments, add them and quote the instalment lines. booking: the share (or
+amount) due on booking or as a down payment, as "20%". handover: completion or handover, as "Q4 2027" or "2027"; not
+the launch date, not today's date. usps: up to four short selling points or offers, lower case, joined by " · ".
+deadline: when an offer ends, in the pack's words. rera: the advertising permit number, digits only; not a developer
+or project registration number unless it is called a permit.
 Leave out a fact the pack does not state. Leave out agent commission entirely.
+details: up to twelve concrete things the pack states that a buyer would weigh and a copywriter could build a line on:
+where it is and how far from named places, what the building or home has, sizes, views, design, the developer's record,
+an offer. t is each one as a short phrase of 3 to 10 plain words, lower case, with its number if it has one, exactly
+as the pack gives it ("5 minutes from DIFC", "private lift lobby on every floor", "floor plates from 1,200 sq ft").
+No adjectives of praise, nothing vague ("prime location" is not a detail). source and quote as for facts.
 audiences: the buyers the pack itself says the campaign is for, at most four, in the pack's order. label is the buyer in
 two to five words as the pack names them ("UK investors", "Business owners"); no digits. persona is the nearest of:
 %(personas)s. quote is the passage, copied word for word, that names this buyer.
-Give no audience the pack does not name: an empty list is the right answer for a pack that names none."""
+Give no audience the pack does not name: an empty list is the right answer for a pack that names none.
+"buyers": [{"label": "...", "persona": "...", "why": "..."}] is separate and is your own judgement: the three kinds of
+buyer this property is plainly built for, going by what is sold, its sizes, its price level and where it is (for offices:
+"Business owners", "Office investors", "Regional head offices"; for family villas: "Families upsizing"). label in two to
+four words, no digits, never a nationality, religion or age. persona as above, the nearest. why is one short sentence
+with no digits. Always give three."""
+AEL_CHECK = """You check another reader's work on a property pack. Each claim says an IMAGE shows a value. Look at that
+image and decide whether it plainly shows that value for that field: the same number, the same name, the same date.
+A value that is close, rounded differently, worked out, or belongs to a different field is not shown.
+Reply with JSON only: {"shown": ["id", ...]} listing the ids of the claims the image plainly shows."""
+AEL_LOOK = """You sort the pictures of a property pack for an art director at Provident Real Estate, Dubai, who needs a
+full-bleed background photo for a Meta ad with white text over the top and bottom of it. Each picture comes under an
+"IMAGE: id" line. Reply with JSON only:
+{"images": [{"id": "...", "kind": "...", "desc": "...", "q": 0, "fx": 0.5, "fy": 0.5, "text": false, "render": true}]}
+One entry per picture, with its id.
+kind is one of: exterior (the building from outside), aerial, interior, amenity (pool, gym, lobby, garden, lounge),
+view (what you see from it), lifestyle (people), floorplan, map, logo, text (a page, table or graphic that is mostly words),
+other.
+desc: what it shows in 3 to 7 plain words, such as "tower at dusk from the road" or "pool deck with skyline".
+q: 1 to 10, how well it would work as that ad background: a clear subject, good light, sharp, not cluttered, room for
+text. A floor plan, a map, a logo, a page of text, a tiny or blurred picture is 1 to 3.
+fx, fy: where the subject is, as fractions of the width and height from the top left; the point that must stay in frame
+when the picture is cropped to a tall or a square ad.
+text: true when words, a logo or a watermark are part of the picture itself.
+render: true for a computer render, false for a photograph."""
+AEL_KINDS = ('exterior', 'aerial', 'interior', 'amenity', 'view', 'lifestyle', 'floorplan', 'map', 'logo', 'text', 'other')
 AEL_PLAN = """You are the strategist for Meta ads at Provident Real Estate, Dubai. For every audience you are given,
 choose the one angle most likely to make that buyer send an enquiry about this project.
 Reply with JSON only: {"angles": [{"key": "...", "title": "...", "why": "...", "framework": "...", "ask": "...", "base": "...", "intent": 0}]}
@@ -1606,15 +1727,24 @@ ask: the one specific thing the ad asks the buyer to request, starting "Ask for 
 "Ask for the floor plans", "Ask for the price list", "Ask for the fit-out guide". It must be something an agent can send.
 base: the nearest of plan, price, lifestyle, handover, space, invest, offer.
 intent: 1 to 10, how strongly this angle should pull an enquiry from this buyer.
+An angle is the buyer's gain, stated so a writer can build three different ads on it. Rest it on the strongest thing
+the pack gives this buyer: where it is and what is minutes away, the scale or the landmark beside it, what they own
+(freehold, a full floor, their own front door), the size range, how little is paid before handover. Tax, fees,
+registration, instalment mechanics and parking counts are terms, never an angle.
+Weak titles: "Staged payments with proportional tax", "Premium offices in a prime location". Strong: "A head office address
+you own", "Walk to the metro, own the floor", "Keys later, most of the price later".
 Read what is being sold: an office, a shop or a plot is not a home, and its buyer is not a tenant looking to stop renting.
 Use only what the facts and the brief say. Never invent a fact, a yield, a return or a comparison. Follow each audience's note.
 Give different audiences different angles where the facts allow."""
 AEL_SCORE = """You are the critic for Meta ads at Provident Real Estate, Dubai. You did not write these ads. Score each one
-honestly; most first drafts are not an 8. Facts appear as {tokens}; their values are given.
+honestly; most first drafts are not an 8. Facts appear as {tokens}; their values are given. "details" are things the
+pack states about the place, already checked: a line built on one is supported, and its number is allowed.
 Reply with JSON only: {"scores": [{"id": "...", "stop": 0, "spec": 0, "intent": 0, "comp": 0, "why": "...", "fix": "..."}]}
 One entry per variant, with its id. Each score is 1 to 10, halves allowed.
 stop: would this hook stop this buyer's thumb in the first second? Generic or brochure wording scores low.
 spec: is it specific to this project, with a real fact doing the work, rather than a line any project could run?
+Also judge the writing: a line that reads like a spec sheet or a pasted list, or that an agent would never say aloud to a
+client, loses points on stop and spec however true it is.
 intent: does it give this buyer a reason to send a message now, and ask for one specific thing?
 comp: truth and compliance. Low for a promise of returns or certainty, pressure, a claim the facts do not support, wording
 that targets or excludes people by nationality, religion, family status or age, or a hook that fits a different kind of property.
@@ -1634,8 +1764,9 @@ def ael_read(d):
     key = ael_gate(d)
     srcs = [{'name': str(x.get('name') or '')[:120], 'text': str(x.get('text') or '')[:30000]} for x in (d.get('sources') or [])[:12]
             if isinstance(x, dict) and str(x.get('text') or '').strip()]
-    if not srcs:
-        raise Fail(400, 'Nothing to read: the pack has no text.')
+    pages = ael_imgs(d.get('pages'), 14)
+    if not srcs and not pages:
+        raise Fail(400, 'Nothing to read: the pack has no text and no pages.')
     total, keep = 0, []
     for x in srcs:
         x['text'] = x['text'][:max(0, 60000 - total)]
@@ -1643,8 +1774,20 @@ def ael_read(d):
         if x['text']:
             keep.append(x)
     model = os.environ.get('AEL_MODEL') or AEL_MODEL
-    out, usage = ael_ask(key, model, AEL_READ, {'sources': keep}, 0.1, 'reader')
-    by, res, seen = {x['name']: _ael_norm(x['text']) for x in keep}, [], set()
+    out, usage = ael_ask(key, model, AEL_READ, {'sources': keep}, 0.1, 'reader', pages)
+    by, shown = {x['name']: _ael_norm(x['text']) for x in keep}, dict(pages)
+
+    def place(src, q):
+        """(source, kind): 'text' when the quote is in a text source, 'image' when the reader cites a page it was shown."""
+        nq = _ael_norm(q)
+        if src in by and nq and nq in by[src]:
+            return src, 'text'
+        hit = next((n for n, t in by.items() if nq and nq in t), '')
+        if hit:
+            return hit, 'text'
+        return (src, 'image') if src in shown and nq else ('', '')
+
+    res, seen, claims = [], set(), []
     for f in out.get('facts') or []:
         if not isinstance(f, dict) or f.get('k') not in AEL_TOKENS or f['k'] in seen:
             continue
@@ -1652,25 +1795,57 @@ def ael_read(d):
         if not v:
             continue
         seen.add(f['k'])
-        src, nq = str(f.get('source') or ''), _ael_norm(q)
-        if not (src in by and nq and nq in by[src]):
-            src = next((n for n, t in by.items() if nq and nq in t), '')
+        src, how = place(str(f.get('source') or ''), q)
         # every digit run of the value has to be in the quote ("1,300,000" also passes against
         # "1.3M": its digits without the trailing zeros), and a value with no digits has to be
-        # in it in words
+        # in it in words. A payment plan may be the sum of quoted instalments.
         qd = re.sub(r'[^0-9]', '', q)
         nums = re.findall(r'\d+', v.replace(',', ''))
-        if nums:
-            in_q = all(n in qd or n.rstrip('0') and len(n) > 3 and n.rstrip('0') in qd for n in nums)
-        elif f['k'] == 'usps':
+        if f['k'] in ('usps', 'payment_plan'):
             in_q = True
+        elif nums:
+            in_q = all(n in qd or n.rstrip('0') and len(n) > 3 and n.rstrip('0') in qd for n in nums)
         else:
+            nq = _ael_norm(q)
             in_q = _ael_norm(v) in nq or all(w in nq for w in re.findall(r'[a-z]{3,}', _ael_norm(v)))
         try:
             conf = max(0.0, min(1.0, float(f.get('conf'))))
         except Exception:  # noqa: BLE001
             conf = 0.7
-        res.append({'k': f['k'], 'v': v, 'quote': q, 'src': src, 'conf': conf, 'grounded': bool(src and in_q)})
+        row = {'k': f['k'], 'v': v, 'quote': q, 'src': src, 'conf': conf, 'grounded': bool(how == 'text' and in_q), 'seen': how == 'image'}
+        if how == 'image' and in_q:
+            claims.append(('f%d' % len(res), row, f['k'] + ': ' + v))
+        res.append(row)
+    dets = []
+    for x in (out.get('details') or [])[:16]:
+        if not isinstance(x, dict) or len(dets) == 12:
+            continue
+        t, q = ' '.join(str(x.get('t') or '').split())[:120], ' '.join(str(x.get('quote') or '').split())[:240]
+        src, how = place(str(x.get('source') or ''), q)
+        if not t or not how or any(b in t.lower() for b in AEL_BANNED) or not _ael_digits(t) <= _ael_digits(q):
+            continue
+        row = {'t': t, 'quote': q, 'src': src, 'grounded': how == 'text', 'seen': how == 'image'}
+        if how == 'image':
+            claims.append(('d%d' % len(dets), row, t))
+        dets.append(row)
+    # What the reader only SAW (a table in a page image, a flyer) has no text to check its quote
+    # against, so a second model family looks at the same image: shown by both, it is grounded.
+    checker = ''
+    if claims:
+        checker = os.environ.get('AEL_CRITIC') or AEL_CRITIC
+        need = []
+        for _, row, _v in claims:
+            if row['src'] not in need:
+                need.append(row['src'])
+        try:
+            got, _u = ael_ask(key, checker, AEL_CHECK, {'claims': [{'id': i, 'image': row['src'], 'value': v, 'quote': row['quote']} for i, row, v in claims]},
+                              0.1, 'checker', [(n, shown[n]) for n in need[:10]])
+            okd = {str(x) for x in (got.get('shown') or [])}
+        except Fail:
+            okd, checker = set(), ''
+        for i, row, _v in claims:
+            row['grounded'] = i in okd
+    dets = [x for x in dets if x['grounded']]
     # the audiences the pack names: each has to be quoted from a source, like a fact
     auds, got = [], set()
     for a in (out.get('audiences') or [])[:8]:
@@ -1678,11 +1853,46 @@ def ael_read(d):
             continue
         label, q = ' '.join(str(a.get('label') or '').split())[:40], ' '.join(str(a.get('quote') or '').split())[:240]
         nq = _ael_norm(q)
-        if not label or re.search(r'\d', label) or label.lower() in got or not (nq and any(nq in t for t in by.values())):
+        if not label or re.search(r'\d', label) or label.lower() in got or not (nq and (any(nq in t for t in by.values()) or place(str(a.get('source') or ''), q)[1])):
             continue
         got.add(label.lower())
         auds.append({'label': label, 'persona': a.get('persona') if a.get('persona') in AEL_PERSONAS else AEL_PERSONAS[0], 'quote': q})
-    return ok({'facts': res, 'audiences': auds, 'kind': ' '.join(str(out.get('kind') or '').split())[:60], 'model': model, 'usage': usage})
+    buyers = []
+    for a in (out.get('buyers') or [])[:3]:
+        if isinstance(a, dict):
+            label = ael_text(a.get('label'), 40)
+            if label and label.lower() not in {b['label'].lower() for b in buyers}:
+                buyers.append({'label': label, 'persona': a.get('persona') if a.get('persona') in AEL_PERSONAS else AEL_PERSONAS[0], 'why': ael_text(a.get('why'), 200)})
+    return ok({'facts': res, 'details': dets, 'audiences': auds, 'buyers': buyers, 'kind': ' '.join(str(out.get('kind') or '').split())[:60], 'model': model,
+               'checker': checker, 'pages': len(pages), 'usage': usage})
+
+
+def ael_look(d):
+    """The pack's pictures, sorted: what each shows, how good a background it is, where its subject is."""
+    key = ael_gate(d)
+    imgs = ael_imgs(d.get('images'), 40, 200000)
+    if not imgs:
+        raise Fail(400, 'No pictures to look at.')
+    model = os.environ.get('AEL_LOOK') or os.environ.get('AEL_CRITIC') or AEL_CRITIC
+    out, usage = ael_ask(key, model, AEL_LOOK, {'pictures': len(imgs)}, 0.1, 'picture sorter', imgs)
+    ids, res = {n for n, _ in imgs}, []
+
+    def frac(x):
+        try:
+            return max(0.0, min(1.0, float(x)))
+        except Exception:  # noqa: BLE001
+            return 0.5
+    for x in out.get('images') or []:
+        if not isinstance(x, dict) or x.get('id') not in ids:
+            continue
+        ids.discard(x['id'])
+        try:
+            q = max(1.0, min(10.0, float(x.get('q'))))
+        except Exception:  # noqa: BLE001
+            q = 5.0
+        res.append({'id': x['id'], 'kind': x.get('kind') if x.get('kind') in AEL_KINDS else 'other', 'desc': ael_text(x.get('desc'), 60) or '',
+                    'q': q, 'fx': frac(x.get('fx')), 'fy': frac(x.get('fy')), 'text': bool(x.get('text')), 'render': x.get('render') is not False})
+    return ok({'images': res, 'model': model, 'usage': usage})
 
 
 def ael_text(s, n):
@@ -1697,7 +1907,7 @@ def ael_plan(d):
             if isinstance(p, dict) and p.get('key')]
     if not auds:
         raise Fail(400, 'No audiences to plan for.')
-    pack = {'selling': str(d.get('kind') or '')[:60], 'goal': str(d.get('goal') or '')[:40], 'facts': fpack, 'audiences': auds,
+    pack = {'selling': str(d.get('kind') or '')[:60], 'goal': str(d.get('goal') or '')[:40], 'facts': fpack, 'details': ael_details(d), 'audiences': auds,
             'brief': str(d.get('brief') or '')[:24000]}
     model = os.environ.get('AEL_MODEL') or AEL_MODEL
     out, usage = ael_ask(key, model, AEL_PLAN % {'fw': ', '.join(AEL_FW)}, pack, 0.9, 'strategist')
@@ -1723,11 +1933,14 @@ def ael_critic(d):
     key = ael_gate(d)
     _, fpack = ael_facts(d)
     vs = [{k: str(v.get(k) or '')[:600] for k in ('id', 'aud', 'persona', 'angle', 'framework', 'hookType', 'hook', 'primary', 'headline', 'ask')}
-          for v in (d.get('variants') or [])[:40] if isinstance(v, dict) and v.get('id')]
+          for v in (d.get('variants') or [])[:64] if isinstance(v, dict) and v.get('id')]
     if not vs:
         raise Fail(400, 'Nothing to score.')
     model = os.environ.get('AEL_CRITIC') or AEL_CRITIC
-    out, usage = ael_ask(key, model, AEL_SCORE, {'selling': str(d.get('kind') or '')[:60], 'facts': fpack, 'variants': vs}, 0.2, 'critic')
+    writer = os.environ.get('AEL_WRITER') or os.environ.get('AEL_MODEL') or AEL_MODEL
+    if model.split('/')[0] == writer.split('/')[0]:
+        model = AEL_MODEL if writer != AEL_MODEL else AEL_CRITIC
+    out, usage = ael_ask(key, model, AEL_SCORE, {'selling': str(d.get('kind') or '')[:60], 'facts': fpack, 'details': ael_details(d), 'variants': vs}, 0.2, 'critic')
     ids, res = {v['id'] for v in vs}, []
     for x in out.get('scores') or []:
         if not isinstance(x, dict) or x.get('id') not in ids:
@@ -1743,7 +1956,7 @@ def ael_critic(d):
 
 ACC_OPS = {'accme': acc_me, 'accreq': acc_req, 'acclist': acc_list, 'accset': acc_set, 'accteam': acc_team, 'accperms': acc_setperms,
            'hubpush': hub_push, 'hubtasks': hub_list, 'hubteam': hub_team, 'hubseen': hub_seen, 'aelcopy': ael_copy,
-           'aelread': ael_read, 'aelplan': ael_plan, 'aelcritic': ael_critic}
+           'aelread': ael_read, 'aelplan': ael_plan, 'aelcritic': ael_critic, 'aellook': ael_look}
 
 
 # Named route, not app: Vercel's Python runtime treats a module-level `app` as a WSGI/ASGI app.

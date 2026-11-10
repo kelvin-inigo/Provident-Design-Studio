@@ -295,3 +295,38 @@ Verified on 8792: "Target: UK and Indian investors, and end users already living
 gave UK investors, Indian investors and Marina end users, three variants each. Not tested: a
 ticket run (should be unchanged), and a hand-set position surviving a re-run.
 The prompt has "20%" in it, so the persona list goes in with `.replace`, not `%`.
+
+## Raw pack to a decent draft (2026-11-10, after "i dont see any improvement")
+
+The user's bar: raw text, PDFs and images in, a decent draft ad with solid copy out. Judged by the
+drafts, not by a list of fixes. What changed, all in `Provident AI Engine Lab.dc.html` and the
+four prompts in `api/share.py` (`AEL_READ`, `AEL_PLAN`, `AEL_RULES`, `AEL_SCORE`):
+
+- **Facts**: PDFs are read page by page (pdf.js, `intent:'print'`), every fact carries its quote
+  and is dropped when the quote is not in a source. `AEL_READ` also returns `buyers` (who the
+  product suits, with a reason) for packs that name no audience.
+- **Audiences**: from the brief when it names them; topped up to three from `read.buyers` when
+  it names fewer (label words must not overlap).
+- **Pictures**: pulled out of the PDFs, hashed (`picHash`, hamming <= 10 = same picture), sorted
+  and described by the vision model (kind, quality, text-on-image), then de-duplicated a second
+  time on the sorter's own words (same kind + 60% shared stems). 16 kept at most.
+- **Which picture on which ad**: `LEAD_PIC` by the variant's place in its audience (place and
+  terms on the building, the buyer's situation on a room, daily life on an amenity); quality
+  counts 1.5x; a picture is not repeated inside one audience. Then **the picture follows the
+  line**: once the hook is written, a static whose picture shares no word stem with its hook is
+  moved to the picture that does (project and developer words do not count).
+- **The draft**: `FORMATS` starts 4:5, 9:16, 1:1 so Phase 1 gives three statics per audience;
+  `casStateFor` builds wordmark, eyebrow, hook, figure row (`/^([\d][\d,.]*\+?)[\s-]+(.{2,22})$/`,
+  so "87-floor tower" counts), chips, a button that says the variant's own ask when it is 30
+  characters or fewer, `scrimH: 70`. A square gets the figures or the chips, not both. Every
+  preview is drawn by CAS itself in a hidden iframe (`v.pv.u`).
+
+Run on 8792 with `_aeltest/` (untracked): the office pack (factsheet + renders) gave 8 facts,
+16 of 28 pictures, 3 audiences, 9 drafts; the Palace brochure (no price, plan or handover) gave
+5 facts, 16 of 21 pictures, buyers from the pack, 9 drafts, and the critic scored all nine under
+7 for thin commercial facts. Nine variants take about five minutes.
+
+Still open: the QR is an empty square until a code is supplied; every variant is blocked without
+a RERA permit (by spec); one picture can lead two different audiences; a hook about something no
+picture shows (a hospital) keeps its dealt picture; persona chips on pack-derived audiences;
+Review's Rewrite and a ticket-driven run are untested; Vercel's 4.5 MB body limit; 4:5 vs CAS 3:4.
