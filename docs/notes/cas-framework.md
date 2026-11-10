@@ -282,3 +282,16 @@ what the page did before, and the step list names the model and says when a step
   after this change. With no ticket the audiences are the three default personas, so a brief that
   names its own buyers is not followed, and "End-user family" gets planned for an office. The
   critic was harsh on both runs (every first draft under 7, most still under after one rewrite).
+
+### Audiences from the brief when there is no ticket (2026-11-10, by request)
+
+`aelread` also returns `audiences` (label, nearest persona, quote): the buyers the pack itself
+names, at most four, each dropped unless its quote is in a source. `runPipeline` swaps them in as
+the positions (`src: 'brief'`) only when there is no ticket and every current position is
+untouched (a stock persona on Auto with no note, or an earlier brief position). A ticket's cells
+win, and one hand-set position keeps the designer's whole list. A pack that names no buyer keeps
+the stock personas. The step line starts "Audiences from the brief".
+Verified on 8792: "Target: UK and Indian investors, and end users already living in the Marina"
+gave UK investors, Indian investors and Marina end users, three variants each. Not tested: a
+ticket run (should be unchanged), and a hand-set position surviving a re-run.
+The prompt has "20%" in it, so the persona list goes in with `.replace`, not `%`.

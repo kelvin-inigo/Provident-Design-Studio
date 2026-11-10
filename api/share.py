@@ -1576,7 +1576,8 @@ AEL_CRITIC = 'anthropic/claude-sonnet-5.5'
 AEL_FW = ('AIDA', 'PAS', 'BAB', '4Ps', 'FAB')
 AEL_BASES = ('plan', 'price', 'lifestyle', 'handover', 'space', 'invest', 'offer')
 AEL_READ = """You read a property developer's pack for Provident Real Estate, Dubai, and fill a project record.
-Reply with JSON only: {"kind": "...", "facts": [{"k": "...", "v": "...", "source": "...", "quote": "...", "conf": 0.0}]}
+Reply with JSON only: {"kind": "...", "facts": [{"k": "...", "v": "...", "source": "...", "quote": "...", "conf": 0.0}],
+"audiences": [{"label": "...", "persona": "...", "quote": "..."}]}
 kind is what is being sold, in a few words (e.g. "off-plan apartments", "grade A offices", "townhouses").
 k is one of: project, developer, area, units, price_from, price_psf, payment_plan, booking, handover, usps, deadline, rera.
 Only give a fact the pack states. Never guess, never calculate, never fill from what you know of the project.
@@ -1589,7 +1590,11 @@ price_from: the lowest full price, as "AED 1,300,000". price_psf: the price per 
 payment_plan: as "60/40". booking: the share due on booking, as "20%". handover: as "Q4 2027" or "2027".
 usps: up to four short selling points or offers, lower case, joined by " · ". deadline: when an offer ends, in the pack's words.
 rera: the advertising permit number, digits only.
-Leave out a fact the pack does not state. Leave out agent commission entirely."""
+Leave out a fact the pack does not state. Leave out agent commission entirely.
+audiences: the buyers the pack itself says the campaign is for, at most four, in the pack's order. label is the buyer in
+two to five words as the pack names them ("UK investors", "Business owners"); no digits. persona is the nearest of:
+%(personas)s. quote is the passage, copied word for word, that names this buyer.
+Give no audience the pack does not name: an empty list is the right answer for a pack that names none."""
 AEL_PLAN = """You are the strategist for Meta ads at Provident Real Estate, Dubai. For every audience you are given,
 choose the one angle most likely to make that buyer send an enquiry about this project.
 Reply with JSON only: {"angles": [{"key": "...", "title": "...", "why": "...", "framework": "...", "ask": "...", "base": "...", "intent": 0}]}
@@ -1615,6 +1620,10 @@ comp: truth and compliance. Low for a promise of returns or certainty, pressure,
 that targets or excludes people by nationality, religion, family status or age, or a hook that fits a different kind of property.
 why: one sentence, the main reason for the scores. No digits.
 fix: one sentence telling the writer what to change, or "" when nothing needs changing. No digits."""
+
+
+AEL_PERSONAS = ('GCC investor', 'End-user family', 'European relocator', 'Indian / Pakistani investor', 'Russian / CIS buyer')
+AEL_READ = AEL_READ.replace('%(personas)s', ', '.join(AEL_PERSONAS))  # not %: the prompt has "20%" in it
 
 
 def _ael_norm(s):
@@ -1662,7 +1671,18 @@ def ael_read(d):
         except Exception:  # noqa: BLE001
             conf = 0.7
         res.append({'k': f['k'], 'v': v, 'quote': q, 'src': src, 'conf': conf, 'grounded': bool(src and in_q)})
-    return ok({'facts': res, 'kind': ' '.join(str(out.get('kind') or '').split())[:60], 'model': model, 'usage': usage})
+    # the audiences the pack names: each has to be quoted from a source, like a fact
+    auds, got = [], set()
+    for a in (out.get('audiences') or [])[:8]:
+        if not isinstance(a, dict) or len(auds) == 4:
+            continue
+        label, q = ' '.join(str(a.get('label') or '').split())[:40], ' '.join(str(a.get('quote') or '').split())[:240]
+        nq = _ael_norm(q)
+        if not label or re.search(r'\d', label) or label.lower() in got or not (nq and any(nq in t for t in by.values())):
+            continue
+        got.add(label.lower())
+        auds.append({'label': label, 'persona': a.get('persona') if a.get('persona') in AEL_PERSONAS else AEL_PERSONAS[0], 'quote': q})
+    return ok({'facts': res, 'audiences': auds, 'kind': ' '.join(str(out.get('kind') or '').split())[:60], 'model': model, 'usage': usage})
 
 
 def ael_text(s, n):

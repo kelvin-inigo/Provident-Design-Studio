@@ -1336,7 +1336,14 @@ class Component extends DCLogic {
 
     const assets = imgs.map((x, i) => ({ id: 'img_' + String(i + 1).padStart(2, '0'), desc: x.name.replace(/\.[a-z0-9]+$/i, ''), real: x.role !== 'ill', thumb: x.thumb }));
     for (let i = 0; i < imgs.length; i++) { if (imgs[i].big) { try { await idbPut(LAB_DB, 'img:' + assets[i].id, imgs[i].big); } catch (e) {} } }
-    const pos = clone(this.state.d.positions || []);
+    // With no ticket the audiences are the brief's own, when it names any. A ticket's cells win,
+    // and so does anything the designer set by hand: one touched position keeps the whole list.
+    let pos = clone(this.state.d.positions || []), fromBrief = false;
+    const untouched = (p) => p.src === 'brief' || (p.key === p.persona && p.angle === 'auto' && p.fw === 'auto' && !p.note);
+    if (!(tk && tk.dd) && (read.audiences || []).length && pos.every(untouched)) {
+      pos = read.audiences.map((a) => ({ key: a.label, label: a.label, aud: a.label, market: '', persona: a.persona, angle: 'auto', fw: 'auto', count: 3, note: '', src: 'brief', quote: a.quote }));
+      fromBrief = true;
+    }
     const autos = pos.filter((p) => p.angle === 'auto');
     let planned = { n: 0 };
     if (autos.length) {
@@ -1345,7 +1352,7 @@ class Component extends DCLogic {
       autos.forEach((p) => { if (planned.by && planned.by[p.key]) p.plan = planned.by[p.key]; else delete p.plan; });
     }
     const g = generateVariants(facts, pos, assets, { leadOffer: !!this.state.d.campaign.leadOffer });
-    show(2, autos.length && planned.n < autos.length ? 'warn' : 'ok', (pos.map((p) => p.label + ' on “' + angleName(p) + '”').join(' · ') || 'No audiences set') +
+    show(2, autos.length && planned.n < autos.length ? 'warn' : 'ok', (fromBrief ? 'Audiences from the brief · ' : '') + (pos.map((p) => p.label + ' on “' + angleName(p) + '”').join(' · ') || 'No audiences set') +
       (autos.length && !planned.n ? ' · the strategist did not answer (' + planned.why + '), angles from the library' : ''));
 
     show(3, 'run', 'Writing hooks, primary text and headlines');
@@ -1401,7 +1408,7 @@ class Component extends DCLogic {
   }
   async aiRead(sources) {
     const j = await this.aiAsk('aelread', { sources });
-    return j.err ? { why: j.err } : { facts: j.facts || [], kind: j.kind || '', model: j.model };
+    return j.err ? { why: j.err } : { facts: j.facts || [], audiences: j.audiences || [], kind: j.kind || '', model: j.model };
   }
   async aiPlan(facts, brief, positions, kind) {
     const j = await this.aiAsk('aelplan', { facts: facts.filter((f) => !f.internal), brief, kind, goal: this.state.d.campaign.goal,
