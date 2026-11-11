@@ -1479,6 +1479,7 @@ class Component extends DCLogic {
     // a fallback that needs no model (the rules reader, the angle library, the hook library, the
     // estimated scores), so a refusal, an error or no sign-in still ends in a batch, and says so.
     const brief = sources.map((s) => '## ' + s.name + '\n' + s.text).join('\n\n');
+    this._brief = brief; // the critic reads the pack too, so a claim the pack states is not marked unsupported
     show(1, 'run', 'Reading the pack for prices, plans, dates, units and permits');
     const rx = extractFacts(sources);
     const pages = this.pagesFor(ready);
@@ -1718,7 +1719,7 @@ class Component extends DCLogic {
         }));
       });
       if (!fresh.length) return;
-      const ask = (judge) => this.aiAsk('aelcritic', { facts: F, kind, details: details || [], judge,
+      const ask = (judge) => this.aiAsk('aelcritic', { facts: F, kind, details: details || [], judge, brief: this._brief || '',
         variants: fresh.map((h) => ({ id: h.id, aud: h.aud, persona: (P[h.aud] || {}).persona, angle: (P[h.aud] || {}).angle, hook: h.hook })) });
       (await Promise.all([ask(1), ask(2)])).forEach((j) => {
         if (j.err || !(j.scores || []).length) return;
@@ -1828,7 +1829,7 @@ class Component extends DCLogic {
     return { n, opts, dropped: variants.length - n, model: j.model, why: 'every line was refused by the checks' };
   }
   async aiCritic(facts, variants, kind, details, judge) {
-    const j = await this.aiAsk('aelcritic', { facts: facts.filter((f) => !f.internal), kind, details: details || [], judge: judge || 1,
+    const j = await this.aiAsk('aelcritic', { facts: facts.filter((f) => !f.internal), kind, details: details || [], judge: judge || 1, brief: this._brief || '',
       variants: variants.map((v) => ({ id: v.id, aud: v.aud, persona: v.persona, angle: v.angle, framework: v.framework, hookType: v.hookType, hook: v.hook, primary: v.primary, headline: v.headline, ask: v.ask })) });
     if (j.err) return { n: 0, why: j.err };
     const by = {}; (j.scores || []).forEach((x) => { by[x.id] = x; });

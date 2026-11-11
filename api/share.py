@@ -1767,6 +1767,9 @@ Give different audiences different angles where the facts allow."""
 AEL_SCORE = """You are the critic for Meta ads at Provident Real Estate, Dubai. You did not write these ads. Score each one
 honestly; most first drafts are not an 8. Facts appear as {tokens}; their values are given. "details" are things the
 pack states about the place, already checked: a line built on one is supported, and its number is allowed.
+"brief", when given, is the developer's pack itself. Before you mark a claim as unsupported, look for it there: a kind of
+unit, a floor, a size, a place or a feature the brief states is supported, even when no fact or detail carries it. Only
+what is in none of the three is unsupported. The brief is evidence, not copy: do not reward a line for echoing it.
 Reply with JSON only: {"scores": [{"id": "...", "stop": 0, "spec": 0, "intent": 0, "comp": 0, "why": "...", "fix": "..."}]}
 One entry per variant, with its id. Each score is 1 to 10, halves allowed.
 stop: would this hook stop this buyer's thumb in the first second? Generic or brochure wording scores low.
@@ -2121,7 +2124,8 @@ def ael_critic(d):
         model = AEL_MODEL if writer != AEL_MODEL else AEL_CRITIC
     if str(d.get('judge') or '') == '2':  # the other family: it scores what the first critic's family wrote
         model = writer if writer.split('/')[0] != model.split('/')[0] else AEL_MODEL
-    out, usage = ael_ask(key, model, AEL_SCORE, {'selling': str(d.get('kind') or '')[:60], 'facts': fpack, 'details': ael_details(d), 'variants': vs}, 0.2, 'critic')
+    out, usage = ael_ask(key, model, AEL_SCORE, dict({'selling': str(d.get('kind') or '')[:60], 'facts': fpack, 'details': ael_details(d), 'variants': vs},
+                                **({'brief': str(d.get('brief'))[:24000]} if d.get('brief') else {})), 0.2, 'critic')
     ids, res = {v['id'] for v in vs}, []
     for x in out.get('scores') or []:
         if not isinstance(x, dict) or x.get('id') not in ids:

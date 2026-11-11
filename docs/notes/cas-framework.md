@@ -381,3 +381,17 @@ Offices rerun: asks came back plain ("location map", "floor plans"), compliance 
 Correction to the note above: this pack does state full floors ("suites to full-floor layouts"). The
 critic marked "full-floor plans" down because it is given facts and details only, not the brief, and
 no detail carried it. So the guard keeps a stated unit; the critic's blind spot is still open.
+
+## AEL: the critic reads the pack (2026-11-11)
+
+`aelcritic` takes `brief` (the page keeps the run's pack text in `this._brief` and sends it from both
+critic calls); `AEL_SCORE` tells the critic to look there before calling a claim unsupported, and not
+to reward a line for echoing it. After a reload `_brief` is empty and the critic scores as before.
+
+Offices rerun: no variant was marked down for a claim the pack states (the strategist chose "Full
+floor headquarters near DIFC" and it stood). The low compliance marks left are real overclaims in the
+body ("rent buys you nothing", "your cash stays in the business"). The total did not improve: 2 of 9
+at 7 or over, range 5.8-8.3, against 5 of 9 the run before. Three offices runs gave 3, 5 and 2 of 9,
+with different audiences each time, so one run is not a measurement; the spread between runs is
+larger than any single prompt change so far. What holds the low ones down is stop power (padel and
+level-87 lines picked for owners), not compliance.
