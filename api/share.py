@@ -1747,18 +1747,22 @@ title: the angle in 3 to 7 words, specific to this project and this buyer. No di
 why: one sentence on why this buyer would enquire on this angle, built only on the facts and the brief. No digits.
 framework: one of %(fw)s, the one that fits the angle.
 ask: the one specific thing the ad asks the buyer to request, starting "Ask for the", such as "Ask for the payment schedule",
-"Ask for the floor plans", "Ask for the price list", "Ask for the fit-out guide". It must be something an agent can send.
+"Ask for the floor plans", "Ask for the price list", "Ask for the location map". It must be a document an agent can send
+for THIS pack: name it plainly, and never qualify it with a kind of unit, floor or finish the pack does not state.
 base: the nearest of plan, price, lifestyle, handover, space, invest, offer.
 intent: 1 to 10, how strongly this angle should pull an enquiry from this buyer.
 An angle is the buyer's gain, stated so a writer can build three different ads on it. Rest it on the strongest thing
 the pack gives this buyer: where it is and what is minutes away, the scale or the landmark beside it, what they own
-(freehold, a full floor, their own front door), the size range, how little is paid before handover. Tax, fees,
+(freehold, their own front door), the size range, how little is paid before handover. Tax, fees,
 registration, instalment mechanics and parking counts are terms, never an angle.
 Weak titles: "Staged payments with proportional tax", "Premium offices in a prime location". Strong: "A head office address
-you own", "Walk to the metro, own the floor", "Keys later, most of the price later".
+you own", "Walk to the metro, own the office", "Keys later, most of the price later".
 Read what is being sold: an office, a shop or a plot is not a home, and its buyer is not a tenant looking to stop renting.
 Use only what the facts, the details and the brief say. Never invent a fact, a yield, a return or a comparison, and never
-name a kind of home, a school, a park, a beach or a metro they do not have. Follow each audience's note.
+name a kind of home, a school, a park, a beach or a metro they do not have. The units are the ones the pack lists and
+no others: never a full floor, a half floor, a penthouse, a villa, a shop or a fitted or furnished unit unless the pack
+says so in those words. If "avoid" is given, the pack does not have those things: name none of them.
+Follow each audience's note.
 Give different audiences different angles where the facts allow."""
 AEL_SCORE = """You are the critic for Meta ads at Provident Real Estate, Dubai. You did not write these ads. Score each one
 honestly; most first drafts are not an 8. Facts appear as {tokens}; their values are given. "details" are things the
@@ -2048,6 +2052,21 @@ def ael_text(s, n):
     return s if s and not re.search(r'\d', s) and not any(b in s.lower() for b in AEL_BANNED) else ''
 
 
+# Things a strategist likes to promise that a pack may not have. An angle, a reason or an ask that
+# names one must find it in the pack (brief, facts or details), or it is asked again and then cut.
+AEL_UNITS = ('full floor', 'half floor', 'whole floor', 'entire floor', 'penthouse', 'villa', 'townhouse', 'duplex', 'studio',
+             'retail', 'shop', 'showroom', 'plot', 'warehouse', 'shell and core', 'fitted', 'fit out', 'furnished', 'serviced')
+
+
+def _ael_flat(s):
+    return ' ' + ' '.join(re.sub(r'[^a-z0-9]+', ' ', str(s or '').lower()).split()) + ' '
+
+
+def ael_unstated(text, have):
+    t = _ael_flat(text)
+    return [u for u in AEL_UNITS if (' ' + u + ' ' in t or ' ' + u + 's ' in t) and ' ' + u not in have]
+
+
 def ael_plan(d):
     key = ael_gate(d)
     _, fpack = ael_facts(d)
@@ -2059,13 +2078,25 @@ def ael_plan(d):
             'brief': str(d.get('brief') or '')[:24000]}
     model = os.environ.get('AEL_MODEL') or AEL_MODEL
     out, usage = ael_ask(key, model, AEL_PLAN % {'fw': ', '.join(AEL_FW)}, pack, 0.9, 'strategist')
+    have = _ael_flat(' '.join([pack['brief'], pack['selling']] + pack['details'] + [f['value'] for f in fpack]))
+    miss = lambda a: ael_unstated(' '.join(str(a.get(k) or '') for k in ('title', 'why', 'ask')), have)  # noqa: E731
+    bad = sorted({u for a in (out.get('angles') or []) if isinstance(a, dict) for u in miss(a)})
+    if bad:
+        try:
+            out, usage = ael_ask(key, model, AEL_PLAN % {'fw': ', '.join(AEL_FW)}, dict(pack, avoid=bad), 0.9, 'strategist')
+        except Fail:
+            pass
     keys, res = {a['key'] for a in auds}, []
     for a in out.get('angles') or []:
         if not isinstance(a, dict) or a.get('key') not in keys:
             continue
         title, ask = ael_text(a.get('title'), 70), ael_text(a.get('ask'), 60)
-        if not title:
+        if not title or ael_unstated(title, have):
             continue
+        if ael_unstated(ask, have):
+            ask = 'Ask for the floor plans' if 'plan' in ask.lower() and 'payment' not in ask.lower() else 'Ask for the price list'
+        if ael_unstated(a.get('why'), have):
+            a['why'] = ''
         keys.discard(a['key'])
         try:
             intent = max(1.0, min(10.0, float(a.get('intent'))))

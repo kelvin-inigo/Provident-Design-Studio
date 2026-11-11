@@ -366,3 +366,18 @@ six minutes (was five).
 Known and not fixed: hook-only scores are noisy (a line at 7.1 alone scored 6.2 as a full ad); the
 strategist can still give an audience an ask the pack does not support ("full-floor plans"), which
 the critic then marks down on every variant of that audience; step 4's status names one critic.
+
+## AEL: the ask and the angle name only what the pack states (2026-11-11)
+
+`ael_plan` now checks each angle's title, why and ask against the pack (brief, facts, details) for
+unit kinds in `AEL_UNITS` (full floor, penthouse, villa, shop, fitted, furnished ...). Anything named
+but not stated sends the strategist back once with `avoid`; what still fails is cut: the title drops
+the angle (page rules take over), the why is blanked, the ask falls back to "Ask for the floor plans"
+or "Ask for the price list". `AEL_PLAN` no longer seeds "a full floor" in its own examples.
+
+Offices rerun: asks came back plain ("location map", "floor plans"), compliance 7.5-9 on all nine
+(the weakest audience was 4.5-6), 5 of 9 at 7 or over (was 3), range 6.3-8.3.
+
+Correction to the note above: this pack does state full floors ("suites to full-floor layouts"). The
+critic marked "full-floor plans" down because it is given facts and details only, not the brief, and
+no detail carried it. So the guard keeps a stated unit; the critic's blind spot is still open.
