@@ -412,3 +412,18 @@ of 9). One run, so not yet proof the spread between runs has narrowed.
 Seen and not fixed: a promoted spare can bring a picture another variant of its audience already has,
 and a promoted line with no named picture can keep the loser's (a board-meeting line drawn on the
 padel court).
+
+## AEL: an art director deals the pictures (2026-11-11)
+
+`aelpics` (`ael_pics`, prompt `AEL_PICS`, on the critic's model): after the places are settled, one
+call sees every kept static (hook + primary) and every usable picture (id, kind, desc, q; floor plans,
+maps, logos and text pages left out) and returns one picture per ad. The server drops an unknown id
+and a second use of a picture inside one audience. The page marks those `picBy = 'art'`; an ad the
+call left out falls to the old word-stem match, and failing that to the best unused exterior, aerial
+or view. It runs inside the "picture follows the line" block of `runPipeline`, so the writer-named
+picture from the pool is now only a starting point.
+
+Offices run, drafts looked at: all nine dealt by the art director, none repeated in an audience, each
+fits its line (DXB line on the skyline, padel on the court, Rockefeller arrival on the lobby, payment
+plan on the entrance). Copy that run: 4 of 9 at 7 or over, 5.3-7.7 (five runs now: 3, 5, 2, 6, 4), and
+it took seven minutes, the pool step being slow that time.

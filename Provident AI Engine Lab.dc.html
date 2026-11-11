@@ -1622,13 +1622,30 @@ class Component extends DCLogic {
       const pics = assets.filter((a) => a.kind).map((a) => ({ a, st: st(a.desc) }));
       const hit = (h, p) => Object.keys(h).filter((k) => p[k] && !own[k]).length;
       const idOf = (v) => (/^(img_\d+)/.exec((v.scenes && v.scenes[0] && v.scenes[0].clip) || '') || [])[1];
+      // First an art director: one model sees every kept ad and every picture and deals them, no
+      // picture twice in an audience. What it leaves out falls to the word match below.
+      const statics = g.variants.filter((v) => /^Static/.test(v.format || '') && v.scenes && v.scenes[0]);
+      if (statics.length && pics.length && wrote.n) {
+        show(4, 'run', 'Matching a picture to each kept ad');
+        const j = await this.aiAsk('aelpics', { kind: read.kind || '', variants: statics.map((v) => ({ id: v.id, aud: v.aud, hook: v.hook, primary: v.primary })),
+          pictures: pics.map((p) => ({ id: p.a.id, kind: p.a.kind, desc: p.a.desc, q: p.a.q })) });
+        const by = {}; ((!j.err && j.picks) || []).forEach((x) => { by[x.id] = x.picture; });
+        statics.forEach((v) => {
+          const p = pics.find((q) => q.a.id === by[v.id]);
+          if (p) { v.scenes[0].clip = p.a.id + ' · ' + String(p.a.desc || '').toLowerCase() + (p.a.real ? '' : ' · illustrative'); v.picBy = 'art'; }
+          else delete v.picBy;
+        });
+      }
       g.variants.forEach((v) => {
         if (!/^Static/.test(v.format || '') || !pics.length) return;
         const h = st(v.hook), cur = pics.find((p) => p.a.id === idOf(v));
-        if ((cur && hit(h, cur.st)) || (v.picBy && cur)) return;
+        const dup = g.variants.some((x) => x !== v && x.aud === v.aud && x.picBy === 'art' && idOf(x) === idOf(v));
+        if (!dup && ((cur && hit(h, cur.st)) || (v.picBy && cur))) return;
         const taken = {}; g.variants.forEach((x) => { if (x !== v && x.aud === v.aud) taken[idOf(x)] = 1; });
         const best = pics.filter((p) => !taken[p.a.id] && hit(h, p.st)).sort((x, y) => (hit(h, y.st) - hit(h, x.st)) || ((y.a.q || 0) - (x.a.q || 0)))[0];
-        if (best) v.scenes[0].clip = best.a.id + ' · ' + String(best.a.desc || '').toLowerCase() + (best.a.real ? '' : ' · illustrative');
+        // nothing in the line names a picture: the best building picture this audience has not used
+        const fall = best || (dup || !cur ? pics.filter((p) => !taken[p.a.id] && /exterior|aerial|view/.test(p.a.kind)).sort((x, y) => (y.a.q || 0) - (x.a.q || 0))[0] : null);
+        if (fall) v.scenes[0].clip = fall.a.id + ' · ' + String(fall.a.desc || '').toLowerCase() + (fall.a.real ? '' : ' · illustrative');
       });
     }
 

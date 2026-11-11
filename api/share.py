@@ -2111,6 +2111,42 @@ def ael_plan(d):
     return ok({'angles': res, 'model': model, 'usage': usage})
 
 
+AEL_PICS = """You are the art director for Meta ads at Provident Real Estate, Dubai. Each ad has a line that sits on a
+full-bleed picture. Choose the picture for every ad from "pictures" (id, kind, what it shows, q = quality 1 to 10).
+Reply with JSON only: {"picks": [{"id": "...", "picture": "...", "why": "..."}]}
+One entry per ad, with the ad's id. picture is a picture id, or "" only when nothing in the set can sit behind the line.
+How to choose, in this order:
+1. The picture shows the very thing the line is about: a padel line on the padel court, a pool line on the pool, a lobby
+   or arrival line on the lobby, a meeting-room line on a meeting room or a work interior.
+2. If no picture shows it, the picture shows where this buyer would stand or what they would own: the building for a
+   line about the address, owning, size, price, payment or the developer; the skyline or an aerial for a line about
+   distance or what is minutes away; an interior for a line about space or the working day.
+3. Never put a line on a picture of a different thing: a meeting line on a sports court, a payment line on a spa, a
+   family line on an empty office. A neutral picture of the building is always better than a wrong amenity.
+No two ads of the same audience ("aud") use the same picture. Across audiences a picture may repeat, but prefer not to.
+Between two pictures that fit equally, take the higher q. why: five words or fewer."""
+
+
+def ael_pics(d):
+    """The picture follows the line: once every place has its ad, one model deals the pictures."""
+    key = ael_gate(d)
+    vs = [{k: str(v.get(k) or '')[:400] for k in ('id', 'aud', 'hook', 'primary')} for v in (d.get('variants') or [])[:40] if isinstance(v, dict) and v.get('id')]
+    pics = [{'id': str(p.get('id'))[:20], 'kind': str(p.get('kind') or '')[:20], 'shows': str(p.get('desc') or '')[:80], 'q': p.get('q')}
+            for p in (d.get('pictures') or [])[:60] if isinstance(p, dict) and p.get('id') and p.get('kind') not in ('floorplan', 'map', 'logo', 'text')]
+    if not vs or not pics:
+        raise Fail(400, 'Nothing to match.')
+    model = os.environ.get('AEL_CRITIC') or AEL_CRITIC
+    out, usage = ael_ask(key, model, AEL_PICS, {'selling': str(d.get('kind') or '')[:60], 'ads': vs, 'pictures': pics}, 0.2, 'art director')
+    ids, pid, aud, used, res = {v['id'] for v in vs}, {p['id'] for p in pics}, {v['id']: v['aud'] for v in vs}, set(), []
+    for x in out.get('picks') or []:
+        if not isinstance(x, dict) or x.get('id') not in ids or x.get('picture') not in pid or (aud[x['id']], x['picture']) in used:
+            continue
+        ids.discard(x['id'])
+        used.add((aud[x['id']], x['picture']))
+        res.append({'id': x['id'], 'picture': x['picture']})
+    return ok({'picks': res, 'model': model, 'usage': usage})
+
+
 def ael_critic(d):
     key = ael_gate(d)
     _, fpack = ael_facts(d)
@@ -2141,7 +2177,7 @@ def ael_critic(d):
 
 ACC_OPS = {'accme': acc_me, 'accreq': acc_req, 'acclist': acc_list, 'accset': acc_set, 'accteam': acc_team, 'accperms': acc_setperms,
            'hubpush': hub_push, 'hubtasks': hub_list, 'hubteam': hub_team, 'hubseen': hub_seen, 'aelcopy': ael_copy,
-           'aelread': ael_read, 'aelplan': ael_plan, 'aelcritic': ael_critic, 'aellook': ael_look, 'aelhooks': ael_hooks}
+           'aelread': ael_read, 'aelplan': ael_plan, 'aelcritic': ael_critic, 'aellook': ael_look, 'aelhooks': ael_hooks, 'aelpics': ael_pics}
 
 
 # Named route, not app: Vercel's Python runtime treats a module-level `app` as a WSGI/ASGI app.
