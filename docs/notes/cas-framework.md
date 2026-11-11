@@ -395,3 +395,20 @@ at 7 or over, range 5.8-8.3, against 5 of 9 the run before. Three offices runs g
 with different audiences each time, so one run is not a measurement; the spread between runs is
 larger than any single prompt change so far. What holds the low ones down is stop power (padel and
 level-87 lines picked for owners), not compliance.
+
+## AEL: places go to the best whole ads, not the best lines (2026-11-11)
+
+A line's score alone was a poor guess at the ad (padel and level-87 lines scored well alone, then
+fell). `poolSpares` now builds two spare variants per audience on its next best pooled lines (a new
+proof first, comp >= 6); they are written and scored with the rest (15 whole ads for 9 places), and
+`poolKeep` gives each audience's places to its best whole ads: a spare that outscores a placed
+variant takes its copy, line, proof and (if the writer named one) picture. Spares never reach the
+batch; one whose body did not come back cannot take a place. Run time unchanged (about six minutes:
+the extra bodies ride in the same two writer calls).
+
+Offices run: 4 of 6 spares took a place; 6 of 9 at 7 or over, range 6.4-8.1 (earlier runs: 3, 5, 2
+of 9). One run, so not yet proof the spread between runs has narrowed.
+
+Seen and not fixed: a promoted spare can bring a picture another variant of its audience already has,
+and a promoted line with no named picture can keep the loser's (a board-meeting line drawn on the
+padel court).

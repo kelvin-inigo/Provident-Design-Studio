@@ -1557,16 +1557,22 @@ class Component extends DCLogic {
     show(3, 'run', 'Two writers are each writing a pool of hooks for every audience');
     const pool = await this.aiHooks(facts, brief, pos, assets, details, read.kind, g.variants);
     let wrote;
+    // A line's score alone is a guess at the ad. So each audience writes two more whole ads than it
+    // has places for, from its next best lines, and the places go to the best whole ads.
+    const spare = pool.n ? this.poolSpares(g.variants, pool, assets, 2) : [];
+    const field = g.variants.concat(spare);
     if (pool.n) {
-      show(3, 'run', pool.total + ' hooks written and scored · the best ' + pool.n + ' picked, one proof each · writing the primary text and headlines');
-      wrote = await this.aiBodies(facts, brief, g.variants, pos, details, read.kind);
+      show(3, 'run', pool.total + ' hooks written and scored · writing ' + field.length + ' whole ads from the best lines, ' + g.variants.length + ' will be kept');
+      wrote = await this.aiBodies(facts, brief, field, pos, details, read.kind);
     } else wrote = await this.aiCopy(facts, brief, g.variants, pos, null, details, read.kind);
     if (wrote.n && pool.n) show(3, wrote.dropped ? 'warn' : 'ok', pool.total + ' hooks from ' + pool.writers.map(modelName).join(' and ') + ', each scored by ' + (pool.judges.length > 1 ? 'both' : modelName(pool.judges[0])) + ' · ' + pool.n + ' picked, each on its own proof · primary text and headlines for ' + wrote.n + (wrote.dropped ? ' · ' + wrote.dropped + ' kept from the hook library' : ''));
     else if (wrote.n) show(3, wrote.dropped ? 'warn' : 'ok', wrote.n + ' of ' + g.variants.length + ' variants written by ' + modelName(wrote.model) + ', ' + wrote.opts + ' options in all' + (pool.why ? ' · no hook pool (' + pool.why + ')' : '') + (wrote.dropped ? ' · ' + wrote.dropped + ' kept from the hook library (a number or phrase the checks refuse)' : ''));
     else show(3, 'warn', 'The writer did not write this batch (' + wrote.why + '). ' + g.variants.length + ' variants from the hook library instead.');
 
     show(4, 'run', 'Scoring stop power, specificity, intent and compliance');
-    const crit = await this.aiBest(facts, g.variants, read.kind, details);
+    spare.forEach((x) => { x._ok = !!x.options; }); // a spare whose body never came back cannot take a place
+    const crit = await this.aiBest(facts, field, read.kind, details);
+    const promoted = crit.n && spare.length ? this.poolKeep(g.variants, spare) : 0;
     let rewrote = 0, weakLeft = 0;
     if (crit.n) {
       const weak = g.variants.filter((v) => v.critic && weigh(v.scores) < 7);
@@ -1634,7 +1640,7 @@ class Component extends DCLogic {
     if (!ok) { next.assets = assets.map((a) => Object.assign({}, a, { thumb: '' })); this.save(next); }
     this.setState({ d: next });
     const blocked = g.variants.filter((v) => this.analyse(next, v).errs.length).length;
-    if (crit.n) show(4, blocked || weakLeft ? 'warn' : 'ok', crit.tried + ' options scored by ' + modelName(crit.model) + ', the best kept for each of ' + g.variants.length + ' variants' + (rewrote ? ' · ' + rewrote + ' rewritten once' : '') + (weakLeft ? ' · ' + weakLeft + ' still under 7, flagged' : '') + ' · the best of each audience is its lead · ' + blocked + ' blocked until a fact is settled');
+    if (crit.n) show(4, blocked || weakLeft ? 'warn' : 'ok', crit.tried + ' options scored by ' + modelName(crit.model) + ', the best kept for each of ' + g.variants.length + ' variants' + (spare.length ? ' · ' + field.length + ' whole ads weighed, ' + promoted + ' of the spare ones took a place' : '') + (rewrote ? ' · ' + rewrote + ' rewritten once' : '') + (weakLeft ? ' · ' + weakLeft + ' still under 7, flagged' : '') + ' · the best of each audience is its lead · ' + blocked + ' blocked until a fact is settled');
     else show(4, 'warn', 'The critic did not score this batch (' + crit.why + '). Scores are ' + (pool.n ? 'the hook pool’s' : 'estimates from the hook type') + ' · ' + blocked + ' blocked until a fact is settled');
     this.setState({ pipeDone: true });
     this.draftSave(true);
@@ -1789,6 +1795,52 @@ class Component extends DCLogic {
     if (miss.length) { const again = await this.aiCopy(facts, brief, miss, positions, null, details, kind, two(miss[0]) ? 1 : 2); got.push(again); }
     const n = variants.filter((v) => v.options).length;
     return { n, opts: n, dropped: variants.length - n, model: (got.find((x) => x.n) || {}).model, why: (got.find((x) => x.why) || {}).why || 'no body came back' };
+  }
+  // SPARE ADS. For each audience, `extra` more variants built on its next best pooled lines (a new
+  // proof first). They are written and scored like the rest and never reach the batch themselves.
+  poolSpares(variants, pool, assets, extra) {
+    const nh = (h) => String(h || '').toLowerCase().replace(/[^a-z0-9{}_ ]+/g, '').replace(/\s+/g, ' ').trim();
+    const A = {}; (assets || []).forEach((a) => { if (a.kind) A[a.id] = a; });
+    const out = {}; variants.forEach((v) => { if (v.pool) out[v.pool] = 1; out[nh(v.hook)] = 1; });
+    const spare = [], auds = [];
+    variants.forEach((v) => { if (v.pool && auds.indexOf(v.aud) < 0) auds.push(v.aud); });
+    auds.forEach((aud) => {
+      const mine = variants.filter((v) => v.aud === aud && v.pool);
+      const proofs = {}; mine.forEach((v) => { if (v.proof) proofs[v.proof] = 1; });
+      for (let k = 0; k < extra; k++) {
+        const c = pool.pool.filter((h) => h.aud === aud && h.scores && h.scores.comp >= 6 && !out[h.id] && !out[nh(h.hook)]).sort((x, y) => y.score - x.score);
+        const h = c.find((x) => !proofs[x.proof]) || c[0];
+        if (!h) break;
+        out[h.id] = 1; out[nh(h.hook)] = 1; if (h.proof) proofs[h.proof] = 1;
+        const t = mine[k % mine.length], x = JSON.parse(JSON.stringify(Object.assign({}, t, { pv: undefined, options: undefined, alts: undefined })));
+        Object.assign(x, { id: t.id + 'x' + k, _spare: 1, hook: h.hook, proof: h.proof, pool: h.id, by: h.by, scores: h.scores, why: h.why, fix: h.fix, critic: h.critic });
+        delete x.picBy;
+        const a = A[h.picture];
+        if (a && /^Static/.test(x.format || '') && x.scenes && x.scenes[0]) { x.scenes[0].clip = a.id + ' · ' + String(a.desc || '').toLowerCase() + (a.real ? '' : ' · illustrative'); x.picBy = 'line'; }
+        spare.push(x);
+      }
+    });
+    return spare;
+  }
+  // The places of each audience go to its best whole ads: a spare that outscores a placed variant
+  // takes that variant's place (its copy, its line, its picture). Returns how many did.
+  poolKeep(variants, spare) {
+    let n = 0;
+    const val = (v) => (v.critic && v.primary && (!v._spare || v._ok) ? weigh(v.scores) : 0);
+    const auds = []; spare.forEach((x) => { if (auds.indexOf(x.aud) < 0) auds.push(x.aud); });
+    auds.forEach((aud) => {
+      const placed = variants.filter((v) => v.aud === aud), all = placed.concat(spare.filter((x) => x.aud === aud)).sort((x, y) => val(y) - val(x));
+      const win = all.slice(0, placed.length), losers = placed.filter((v) => win.indexOf(v) < 0);
+      win.filter((x) => x._spare).forEach((x) => {
+        const v = losers.shift();
+        if (!v) return;
+        ['hook', 'primary', 'headline', 'hookType', 'scores', 'why', 'fix', 'critic', 'pool', 'proof', 'by', 'alts'].forEach((k) => { if (x[k] !== undefined) v[k] = x[k]; });
+        delete v.picBy;
+        if (x.picBy === 'line' && v.scenes && v.scenes[0] && x.scenes && x.scenes[0]) { v.scenes[0].clip = x.scenes[0].clip; v.picBy = 'line'; }
+        n++;
+      });
+    });
+    return n;
   }
   // The lines that were not picked stay as each variant's alternates: same proof first.
   poolAlts(variants, pool) {
