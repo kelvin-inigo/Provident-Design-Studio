@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ad Creatives merge — mock</title>
+<!-- A MOCK, NOT THE HOME (2026-11-19, branch ad-creatives-merge). Two views of one idea: the PM's
+     Campaign Command Studio (CCS) Ad Creatives tab and the PDS home read the SAME readiness, and the
+     ad set in PDS is where it comes from. Sample data only — the real campaign names from CCS, the
+     states made up. Nothing here reads Drive, CCS or the share store. Chrome tokens only on the PDS
+     side; the CCS side imitates that app's own dark look so the PM recognises it. -->
+<link rel="stylesheet" href="../ui-design-system/provident-ui.css">
+<style>
+body{margin:0; min-height:100vh; background:var(--ps-app); color:var(--ps-ink); font-family:var(--ps-font)}
+[hidden]{display:none !important}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--ps-ink); outline-offset:2px}
+svg.i{width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; flex:none}
+
+/* ── the mock's own switcher (not part of either design) ── */
+.mk{position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:50; display:flex; align-items:center; gap:6px; padding:6px;
+  border-radius:999px; background:#0A0B0D; color:#fff; box-shadow:0 8px 30px rgba(0,0,0,.35); font:500 13px/1 var(--ps-font); max-width:calc(100vw - 24px); box-sizing:border-box; overflow-x:auto}
+.mk b{padding:0 10px 0 12px; font-weight:600; letter-spacing:.08em; font-size:11px; text-transform:uppercase; color:#C3C8D0; white-space:nowrap}
+.mk button{height:32px; padding:0 14px; border:0; border-radius:999px; background:transparent; color:#C3C8D0; cursor:pointer; font:500 13px/1 var(--ps-font); white-space:nowrap}
+.mk button:hover{background:#25282E; color:#fff}
+.mk button[aria-pressed="true"]{background:#fff; color:#0A0B0D}
+.mk hr{width:1px; height:20px; margin:0 4px; border:0; background:#3A3E46}
+
+/* numbered notes: a pin where a decision shows, the list at the foot */
+.pin{display:none; place-items:center; width:20px; height:20px; border-radius:50%; background:#C2410C; color:#fff; font:700 11px/1 var(--ps-font);
+  font-style:normal; vertical-align:middle; margin:0 4px; flex:none; box-shadow:0 0 0 3px rgba(232,89,12,.25)}
+body[data-notes] .pin{display:inline-grid}
+.notes{display:none}
+body[data-notes] .notes{display:block}
+
+/* ════════════════ PDS — the home's chrome (index.html's own rules, trimmed) ════════════════ */
+.p-top{position:sticky; top:0; z-index:20; gap:14px}
+.uh-nav{display:flex; gap:2px; padding:4px; border-radius:var(--ps-pill); background:var(--ps-fill)}
+.uh-nav a{display:inline-flex; align-items:center; gap:8px; height:32px; padding:0 16px; border-radius:var(--ps-pill); color:var(--ps-ink-2);
+  text-decoration:none; font:600 14px/1 var(--ps-font); letter-spacing:.16px}
+.uh-nav a:hover{background:var(--ps-fill-h); color:var(--ps-ink)}
+.uh-nav a[aria-current="page"]{background:var(--ps-fill-on); color:var(--ps-ink)}
+.sp{flex:1}
+.b{display:inline-flex; align-items:center; justify-content:center; gap:8px; height:36px; padding:0 16px; border:0; border-radius:var(--ps-pill); cursor:pointer;
+  font:600 14px/1 var(--ps-font); letter-spacing:.16px; text-decoration:none; white-space:nowrap; transition:background-color var(--ps-motion) var(--ps-ease), box-shadow var(--ps-motion) var(--ps-ease)}
+.b-p{background:var(--ps-primary); color:var(--ps-primary-i)} .b-p:hover{background:var(--ps-primary-h)}
+.b-g{background:var(--ps-fill); color:var(--ps-ink)} .b-g:hover{background:var(--ps-fill-h)}
+.b-o{background:transparent; color:var(--ps-ink); box-shadow:inset 0 0 0 1px var(--ps-line)} .b-o:hover{box-shadow:inset 0 0 0 1px var(--ps-ink-2)}
+.b-q{background:transparent; color:var(--ps-ink-2)} .b-q:hover{background:var(--ps-fill); color:var(--ps-ink)}
+.b-sm{height:32px; padding:0 12px; font-size:13px}
+.b svg.i{width:16px; height:16px}
+.uh-me{display:inline-grid; place-items:center; width:36px; height:36px; border-radius:50%; background:var(--ps-fill-on); color:var(--ps-ink); font:600 12.5px/1 var(--ps-font)}
+.pg{width:100%; max-width:1320px; margin:0 auto; padding:32px 32px 120px; box-sizing:border-box}
+.h1{margin:0; font:400 clamp(30px,3.4vw,44px)/1.12 var(--ps-font); letter-spacing:-.028em; text-wrap:balance}
+.lede{margin:10px 0 0; max-width:720px; font:300 16px/1.5 var(--ps-font); color:var(--ps-ink-2)}
+.eyb{font:500 11.5px/1 var(--ps-font); letter-spacing:.12em; text-transform:uppercase; color:var(--ps-ink-2)}
+
+/* Status's own view switch — Launch is the new third view */
+.sv{display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:28px}
+.seg{display:inline-flex; gap:2px; padding:3px; border-radius:var(--ps-pill); background:var(--ps-fill)}
+.seg a{display:inline-flex; align-items:center; gap:7px; height:30px; padding:0 14px; border-radius:var(--ps-pill); color:var(--ps-ink-2); text-decoration:none; font:600 13px/1 var(--ps-font)}
+.seg a[aria-current="page"]{background:var(--ps-card); color:var(--ps-ink); box-shadow:inset 0 0 0 1px var(--ps-line)}
+.sync{display:inline-flex; align-items:center; gap:8px; font:400 13px/1.3 var(--ps-font); color:var(--ps-ink-2)}
+.sync i:not(.pin){width:8px; height:8px; border-radius:50%; background:var(--ps-good); flex:none}
+
+/* hairline figures */
+.figs{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); margin:28px 0 32px; border-top:1px solid var(--ps-line); border-bottom:1px solid var(--ps-line)}
+.fig{padding:18px 20px 18px 0}
+.fig + .fig{padding-left:20px; border-left:1px solid var(--ps-hair)}
+.fig .n{display:block; margin-top:10px; font:300 40px/1 var(--ps-font); letter-spacing:-.03em; font-variant-numeric:tabular-nums}
+.fig .n s{text-decoration:none; font-size:20px; color:var(--ps-ink-2)}
+.fig small{display:block; margin-top:8px; font:300 13px/1.35 var(--ps-font); color:var(--ps-ink-2)}
+
+/* filters */
+.fl{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:20px}
+.chip{display:inline-flex; align-items:center; gap:8px; height:32px; padding:0 14px; border:0; border-radius:var(--ps-pill); background:transparent; color:var(--ps-ink-2);
+  box-shadow:inset 0 0 0 1px var(--ps-line); font:500 13px/1 var(--ps-font); cursor:pointer}
+.chip b{font-weight:600; color:var(--ps-ink); font-variant-numeric:tabular-nums}
+.chip[aria-pressed="true"]{background:var(--ps-accent); color:var(--ps-ink); box-shadow:none}
+.srch{flex:1; min-width:180px; max-width:320px; margin-left:auto; height:34px; padding:0 14px; border:0; border-radius:var(--ps-pill); background:var(--ps-fill); color:var(--ps-ink); font:400 14px/1 var(--ps-font)}
+.srch::placeholder{color:var(--ps-ink-2)}
+
+.sec-h{display:flex; align-items:baseline; gap:12px; margin:36px 0 14px}
+.sec-h h2{margin:0; font:400 22px/1.2 var(--ps-font); letter-spacing:-.01em}
+.sec-h span{font:300 14px/1.3 var(--ps-font); color:var(--ps-ink-2)}
+
+/* a campaign row */
+.lr{display:grid; grid-template-columns:132px minmax(0,1.1fr) minmax(0,1.6fr) 196px; gap:24px; align-items:start; padding:20px 22px; border-radius:var(--ps-r-lg);
+  background:var(--ps-card); box-shadow:inset 0 0 0 1px var(--ps-line)}
+.lr + .lr{margin-top:12px}
+.lr[data-hot]{box-shadow:inset 0 0 0 1px var(--ps-line), inset 3px 0 0 var(--ps-warn)}
+.when b{display:block; font:400 22px/1.1 var(--ps-font); letter-spacing:-.01em}
+.when small{display:block; margin-top:6px; font:400 13px/1.3 var(--ps-font); color:var(--ps-ink-2)}
+.when .due{display:inline-flex; margin-top:10px; height:22px; align-items:center; padding:0 8px; border-radius:var(--ps-pill); font:600 11.5px/1 var(--ps-font)}
+.due[data-k="soon"]{background:var(--ps-warn-q); color:var(--ps-warn)}
+.due[data-k="live"]{background:var(--ps-good-q); color:var(--ps-good)}
+.due[data-k="pre"]{background:var(--ps-fill); color:var(--ps-ink-2)}
+.who h3{margin:0; font:400 19px/1.25 var(--ps-font)}
+.who .meta{margin-top:4px; font:300 14px/1.4 var(--ps-font); color:var(--ps-ink-2)}
+.codes{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
+.code{display:inline-flex; align-items:center; gap:6px; height:24px; padding:0 9px; border-radius:7px; background:var(--ps-fill); font:500 12px/1 var(--ps-font); color:var(--ps-ink); font-variant-numeric:tabular-nums}
+.code em{font-style:normal; color:var(--ps-ink-2); font-weight:400}
+.ph{margin-top:12px; font:400 13px/1.45 var(--ps-font); color:var(--ps-ink-2)}
+.ph b{font-weight:500; color:var(--ps-ink)}
+
+/* the deliverables grid: deliverable across, language down */
+.dg{display:grid; grid-template-columns:28px repeat(4,minmax(0,1fr)); gap:6px; align-items:stretch}
+.dg .hd{font:500 11px/1.2 var(--ps-font); letter-spacing:.06em; text-transform:uppercase; color:var(--ps-ink-2); padding:0 2px 4px; align-self:end}
+.dg .ln{font:600 12px/1 var(--ps-font); color:var(--ps-ink-2); align-self:center}
+.c{display:flex; align-items:center; gap:6px; min-height:34px; padding:0 9px; border-radius:9px; font:500 12.5px/1.2 var(--ps-font); box-sizing:border-box; min-width:0}
+.c span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.c svg{width:14px; height:14px; flex:none; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round}
+.c[data-s="done"]{background:var(--ps-good-q); color:var(--ps-good)}
+.c[data-s="doing"]{background:var(--ps-warn-q); color:var(--ps-warn)}
+.c[data-s="doing"]::before{content:""; width:7px; height:7px; border-radius:50%; background:currentColor; flex:none}
+.c[data-s="part"]{background:var(--ps-warn-q); color:var(--ps-warn)}
+.c[data-s="miss"]{color:var(--ps-ink-2); box-shadow:inset 0 0 0 1px var(--ps-line); border:0; background:repeating-linear-gradient(135deg, transparent 0 6px, var(--ps-hair) 6px 7px)}
+.c[data-s="na"]{color:var(--ps-ink-2); font-weight:300}
+.c .sm{display:none}
+.dgm{display:none}
+.dgm .lbl{font:400 13.5px/1.2 var(--ps-font); color:var(--ps-ink); align-self:center}
+.c .src{margin-left:auto; flex:none; font:600 9.5px/1 var(--ps-font); letter-spacing:.06em; opacity:.85}
+
+.side{display:flex; flex-direction:column; align-items:stretch; gap:10px}
+.rd{display:flex; align-items:center; gap:12px}
+.ring{--p:0; width:44px; height:44px; border-radius:50%; flex:none; background:conic-gradient(var(--ps-good) calc(var(--p)*1%), var(--ps-fill) 0); display:grid; place-items:center}
+.ring::after{content:""; width:34px; height:34px; border-radius:50%; background:var(--ps-card)}
+.rd b{display:block; font:400 18px/1.1 var(--ps-font); font-variant-numeric:tabular-nums}
+.rd small{display:block; font:300 12.5px/1.3 var(--ps-font); color:var(--ps-ink-2)}
+.lk{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px}
+.lk .b{padding:0 6px}
+
+/* by-audience detail */
+.aud{grid-column:2 / -1; margin-top:-6px}
+.aud summary{cursor:pointer; font:500 13px/1 var(--ps-font); color:var(--ps-link); list-style:none; display:inline-flex; align-items:center; gap:6px}
+.aud summary::-webkit-details-marker{display:none}
+.aud summary::before{content:"›"; display:inline-block; transition:transform var(--ps-motion) var(--ps-ease)}
+.aud[open] summary::before{transform:rotate(90deg)}
+.aud table{width:100%; margin-top:12px; border-collapse:collapse; font:400 13px/1.3 var(--ps-font)}
+.aud th{text-align:left; font:500 11px/1 var(--ps-font); letter-spacing:.06em; text-transform:uppercase; color:var(--ps-ink-2); padding:6px 8px; border-bottom:1px solid var(--ps-line)}
+.aud td{padding:8px; border-bottom:1px solid var(--ps-hair); color:var(--ps-ink)}
+.aud td .c{min-height:26px}
+
+/* not linked */
+.ul{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
+.uc{padding:18px 20px; border-radius:var(--ps-r-lg); box-shadow:inset 0 0 0 1px var(--ps-line); background:repeating-linear-gradient(135deg, transparent 0 10px, var(--ps-hair) 10px 11px)}
+.uc .eyb{display:flex; align-items:center; gap:8px}
+.uc h3{margin:10px 0 4px; font:400 18px/1.25 var(--ps-font)}
+.uc p{margin:0 0 14px; font:300 14px/1.45 var(--ps-font); color:var(--ps-ink-2)}
+.uc .row{display:flex; gap:8px; flex-wrap:wrap}
+.sel{height:36px; padding:0 12px; border:0; border-radius:var(--ps-pill); background:var(--ps-card); color:var(--ps-ink); box-shadow:inset 0 0 0 1px var(--ps-line); font:400 14px/1 var(--ps-font); flex:1; min-width:160px}
+
+/* notes */
+.notes{margin-top:48px; padding:24px; border-radius:var(--ps-r-lg); background:var(--ps-fill)}
+.notes h2{margin:0 0 4px; font:400 22px/1.2 var(--ps-font)}
+.notes > p{margin:0 0 16px; font:300 14px/1.5 var(--ps-font); color:var(--ps-ink-2)}
+.notes ol{margin:0; padding:0; list-style:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
+.notes li{display:grid; grid-template-columns:24px 1fr; gap:10px; padding:14px; border-radius:12px; background:var(--ps-card); font:300 14px/1.5 var(--ps-font); color:var(--ps-ink-2)}
+.notes li b{color:var(--ps-ink); font-weight:500}
+.notes li .pin{display:inline-grid; margin:0}
+
+@media (max-width:1100px){
+  .lr{grid-template-columns:110px minmax(0,1fr) 180px}
+  .lr .dg{grid-column:1 / -1; grid-row:2}
+  .aud{grid-column:1 / -1}
+}
+@media (max-width:760px){
+  .p-top .uh-nav{display:none}
+  .pg{padding:20px 16px 110px}
+  .figs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fig:nth-child(odd){padding-left:0; border-left:0}
+  .fig{border-top:1px solid var(--ps-hair)}
+  .fig:nth-child(-n+2){border-top:0}
+  .fig:last-child{grid-column:1 / -1}
+  .lr{grid-template-columns:minmax(0,1fr); gap:16px; padding:18px 16px}
+  .lr .dg, .aud{grid-column:auto; grid-row:auto}
+  .lr .dg{display:none}
+  .lr .dgm{display:grid; grid-template-columns:minmax(0,1fr) 92px 92px; gap:6px}
+  .dgm .hd{text-align:center}
+  .aud table .c span.lb{display:none}
+  .aud table .c .sm{display:inline}
+  .aud{overflow-x:auto}
+  .ul, .notes ol{grid-template-columns:minmax(0,1fr)}
+  .uc .sel{flex:1 1 100%; min-width:0}
+  .srch{max-width:none; margin-left:0}
+}
+
+/* ════════════════ CCS — imitates Campaign Command Studio's own dark look ════════════════ */
+.ccs{--bg:#141518; --side:#16171A; --card:#1B1C20; --card2:#202126; --ln:#2C2E34; --ink:#F2F3F5; --ink2:#A9ADB6; --blue:#2F4D8A; --grn:#2FB35A; --amb:#E3A93B;
+  display:grid; grid-template-columns:240px minmax(0,1fr); min-height:100vh; background:var(--bg); color:var(--ink); font-family:var(--ps-font)}
+.cs-side{padding:24px 14px; border-right:1px solid var(--ln); background:var(--side)}
+.cs-wm{display:flex; align-items:center; gap:8px; padding:0 10px; font:400 22px/1 var(--ps-font)}
+.cs-wm span{font:600 10px/1 var(--ps-font); letter-spacing:.06em; padding:4px 6px; border:1px solid var(--ink2); border-radius:5px}
+.cs-sub{padding:6px 10px 22px; font:300 12.5px/1 var(--ps-font); color:var(--ink2)}
+.cs-nav a{display:flex; align-items:center; gap:12px; height:38px; padding:0 12px; border-radius:10px; color:#D7DAE0; text-decoration:none; font:400 14.5px/1 var(--ps-font)}
+.cs-nav a[aria-current]{background:#25262B; color:#fff}
+.cs-nav a i{width:16px; height:16px; border:1.5px solid currentColor; border-radius:4px; opacity:.7; flex:none}
+.cs-main{padding:28px 32px 120px; min-width:0}
+.cs-crumb{font:300 13px/1 var(--ps-font); color:var(--ink2)}
+.cs-main h1{margin:10px 0 6px; font:400 38px/1.1 var(--ps-font); letter-spacing:-.02em}
+.cs-lede{margin:0; font:300 15px/1.5 var(--ps-font); color:var(--ink2); max-width:860px}
+.cs-sync{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:20px 0 0; padding:12px 16px; border-radius:12px; background:#1A2333; box-shadow:inset 0 0 0 1px #2B3A57; font:400 13.5px/1.4 var(--ps-font); color:#D5DDF0}
+.cs-sync b{font-weight:600; color:#fff}
+.cs-sync .dot{width:8px; height:8px; border-radius:50%; background:var(--grn); flex:none}
+.cs-sync a{margin-left:auto; color:#9FB6E6; text-decoration:none; font-weight:500}
+.cs-stats{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; margin:20px 0}
+.cs-st{padding:16px 18px; border-radius:14px; background:var(--card); box-shadow:inset 0 0 0 1px var(--ln)}
+.cs-st small{display:flex; align-items:center; gap:6px; font:400 12.5px/1 var(--ps-font); color:var(--ink2)}
+.cs-st small::before{content:""; width:6px; height:6px; border-radius:50%; background:#6C717B}
+.cs-st b{display:block; margin:12px 0 6px; font:300 34px/1 var(--ps-font)}
+.cs-st b s{text-decoration:none; font-size:17px; color:var(--ink2)}
+.cs-st span{font:300 12.5px/1.3 var(--ps-font); color:var(--ink2)}
+.cs-bar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px}
+.cs-pill{display:inline-flex; gap:2px; padding:3px; border-radius:10px; background:var(--card); box-shadow:inset 0 0 0 1px var(--ln)}
+.cs-pill button{height:30px; padding:0 12px; border:0; border-radius:8px; background:transparent; color:var(--ink2); font:400 13.5px/1 var(--ps-font); cursor:pointer}
+.cs-pill button[aria-pressed="true"]{background:#2A2B31; color:#fff}
+.cs-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px}
+.cs-card{display:flex; flex-direction:column; padding:20px; border-radius:16px; background:var(--card); box-shadow:inset 0 0 0 1px var(--ln)}
+.cs-card[data-ul]{box-shadow:inset 0 0 0 1px var(--ln); background:#18191C}
+.cs-ch{display:flex; align-items:flex-start; gap:8px}
+.cs-ch h3{margin:0; font:400 18px/1.25 var(--ps-font)}
+.cs-ch .dv{margin-top:4px; font:300 13px/1 var(--ps-font); color:var(--ink2)}
+.cs-ch .tag{margin-left:auto; display:inline-flex; align-items:center; gap:5px; height:22px; padding:0 8px; border-radius:6px; background:#22314E; color:#BFD0F2; font:600 10.5px/1 var(--ps-font); letter-spacing:.04em; white-space:nowrap}
+.cs-ch .tag svg{width:11px; height:11px; fill:none; stroke:currentColor; stroke-width:2.2}
+.cs-ch .tag[data-k="manual"]{background:#2A2B30; color:var(--ink2)}
+.cs-meta{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; font:400 12px/1 var(--ps-font)}
+.cs-meta span{height:22px; display:inline-flex; align-items:center; padding:0 8px; border-radius:6px; background:#25262B; color:#D7DAE0}
+.cs-prog{height:3px; margin:16px 0 12px; border-radius:2px; background:#2C2E34; overflow:hidden}
+.cs-prog i{display:block; height:100%; background:#E6E8EC}
+.cs-rd{font:300 13px/1 var(--ps-font); color:var(--ink2)} .cs-rd b{color:var(--ink); font-weight:600}
+.cs-t{width:100%; margin-top:12px; border-collapse:collapse; font:400 14px/1.2 var(--ps-font)}
+.cs-t th{font:600 10.5px/1 var(--ps-font); letter-spacing:.08em; text-transform:uppercase; color:var(--ink2); text-align:left; padding:0 0 8px; border-bottom:1px solid var(--ln)}
+.cs-t th:not(:first-child){text-align:center; width:48px}
+.cs-t td{padding:9px 0; border-bottom:1px solid #24262B}
+.cs-t td:not(:first-child){text-align:center}
+.bx{display:inline-grid; place-items:center; width:24px; height:24px; border-radius:6px; box-shadow:inset 0 0 0 1.5px #474A52; box-sizing:border-box; font:700 9.5px/1 var(--ps-font); color:#111}
+.bx svg{width:14px; height:14px; fill:none; stroke:#fff; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round}
+.bx[data-s="done"]{background:var(--grn); box-shadow:none}
+.bx[data-s="doing"]{box-shadow:inset 0 0 0 2px var(--amb)}
+.bx[data-s="doing"]::after{content:""; width:8px; height:8px; border-radius:50%; background:var(--amb)}
+.bx[data-s="part"]{background:rgba(227,169,59,.18); box-shadow:inset 0 0 0 1.5px var(--amb); color:var(--amb)}
+.bx[data-s="na"]{box-shadow:none; color:#6C717B}
+.bx[data-s="na"]::after{content:"—"; font:400 14px/1 var(--ps-font)}
+.bx[data-lock]{cursor:default}
+.cs-step{display:block; margin-top:2px; font:400 11.5px/1.2 var(--ps-font); color:var(--amb)}
+.cs-ft{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:16px}
+.cs-ft a{display:flex; flex-direction:column; align-items:center; gap:6px; padding:12px 6px; border-radius:12px; background:#202126; box-shadow:inset 0 0 0 1px var(--ln); color:#E6E8EC; text-decoration:none; font:400 13px/1 var(--ps-font)}
+.cs-ft a small{font:300 11.5px/1 var(--ps-font); color:var(--ink2)}
+.cs-ft a[aria-disabled]{opacity:.45}
+.cs-ft svg{width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
+.cs-ul{margin-top:14px; padding:12px; border-radius:10px; background:#1F1B14; box-shadow:inset 0 0 0 1px #4A3A1C; font:400 13px/1.45 var(--ps-font); color:#EBD3A2}
+.cs-ul .row{display:flex; gap:8px; margin-top:10px}
+.cs-ul select{flex:1; height:32px; border:0; border-radius:8px; padding:0 8px; background:#2A2B30; color:#fff; font:400 13px/1 var(--ps-font); min-width:0}
+.cs-ul button, .cs-b{height:32px; padding:0 12px; border:0; border-radius:8px; background:var(--blue); color:#fff; font:600 13px/1 var(--ps-font); cursor:pointer; white-space:nowrap}
+.ccs .pin{box-shadow:0 0 0 3px rgba(232,89,12,.35)}
+.ccs .notes{background:#1B1C20; box-shadow:inset 0 0 0 1px var(--ln)}
+.ccs .notes h2{color:#fff}
+.ccs .notes > p, .ccs .notes li{color:var(--ink2)}
+.ccs .notes li{background:#232429}
+.ccs .notes li b{color:#fff}
+@media (max-width:900px){ .ccs{grid-template-columns:1fr} .cs-side{display:none} .cs-main{padding:20px 16px 110px} .cs-stats{grid-template-columns:repeat(2,1fr)} .cs-st:last-child{grid-column:1 / -1} .cs-sync a{margin-left:0} }
+</style>
+</head>
+<body>
+
+<nav class="mk" aria-label="Mock views">
+  <b>Mock</b>
+  <button type="button" data-v="pds" aria-pressed="true">PDS home · Status › Launch</button>
+  <button type="button" data-v="ccs" aria-pressed="false">Campaign Command · Ad Creatives</button>
+  <hr>
+  <button type="button" id="nt" aria-pressed="true">Notes</button>
+  <button type="button" id="th" aria-pressed="false">Dark</button>
+</nav>
+
+<!-- ═════════════ VIEW 1 — the PDS home, Status › Launch ═════════════ -->
+<div id="v-pds">
+<header class="p-top">
+  <a class="p-wm" href="#" aria-label="Home"><svg class="p-wm-a" viewBox="0 0 802.41 91.17" role="img" aria-label="Provident Design Studio">
+      <path d="M344.32,29.82v-4.79h-9.63v-10.16h-5.26v10.16h-6.32v4.79h6.32v26.24c0,4.11.87,6.94,2.61,8.51,1.74,1.54,3.84,2.31,6.29,2.31.74,0,1.48-.07,2.24-.2.76-.1,1.51-.27,2.24-.51.76-.24,1.14-.35,1.14-.35v-4.98s-.38.12-1.14.35c-.74.24-1.37.41-1.91.51-.54.08-1.14.12-1.8.12-1.4,0-2.49-.42-3.27-1.26-.76-.84-1.14-2.38-1.14-4.63v-26.12h9.63Z"/>
+      <path d="M300.57,24.33c-2.65,0-5.11.68-7.39,2.04-2.25,1.36-4,3.06-5.22,5.1v-6.43h-5.18v41.15h5.26v-23.65c0-3.79,1.12-6.86,3.35-9.22,2.25-2.38,4.94-3.57,8.05-3.57,3.41,0,5.87,1.05,7.39,3.14,1.52,2.09,2.28,4.8,2.28,8.12v25.18h5.26v-26.16c0-4.63-1.21-8.39-3.64-11.3-2.4-2.93-5.78-4.39-10.15-4.39Z"/>
+      <path d="M253.71,24.33c-5.37,0-9.99,2.01-13.86,6.04-3.87,4-5.81,9.07-5.81,15.22s1.94,11.27,5.81,15.3c3.87,4,8.54,6,14.01,6,2.92,0,5.44-.42,7.57-1.26,2.13-.86,4.02-2.12,5.66-3.77,1.64-1.67,3.13-3.94,4.45-6.79l-4.67-2.24c-1.25,2.2-2.48,3.88-3.68,5.06-1.18,1.15-2.52,2.04-4.04,2.67-1.52.6-3.28.9-5.29.9-3.75,0-7.11-1.48-10.07-4.43-2.67-2.68-4.13-6.04-4.4-10.08h32.93v-3.22c0-5.6-1.72-10.22-5.15-13.89-3.41-3.69-7.89-5.53-13.46-5.53ZM239.69,41.9c.57-2.93,1.87-5.48,3.88-7.65,2.84-3.06,6.23-4.59,10.15-4.59s6.9,1.16,9.3,3.49c2.4,2.33,3.65,5.24,3.75,8.75h-27.08Z"/>
+      <path d="M218.42,31.67c-1.25-2.08-3.08-3.77-5.51-5.07-2.84-1.52-5.96-2.28-9.34-2.28-5.25,0-9.73,2-13.46,6-3.73,3.97-5.59,9.06-5.59,15.26s1.84,11.14,5.51,15.22c3.7,4.05,8.14,6.08,13.31,6.08,3.48,0,6.65-.76,9.52-2.28,2.48-1.34,4.35-3.07,5.63-5.21v6.78h5.18V10.01h-5.26v21.66ZM214.74,56.96c-2.65,3.06-6.09,4.59-10.33,4.59s-7.66-1.44-10.4-4.32c-2.75-2.88-4.12-6.76-4.12-11.65s1.36-8.71,4.08-11.61c2.72-2.9,6.2-4.35,10.44-4.35s7.5,1.49,10.22,4.47c2.72,2.95,4.08,6.79,4.08,11.49s-1.32,8.29-3.97,11.38Z"/>
+      <rect x="168.05" y="25.03" width="5.26" height="41.15"/>
+      <path d="M170.64,12.17c-1.01,0-1.88.36-2.6,1.08-.72.72-1.09,1.59-1.09,2.6s.36,1.95,1.09,2.68c.72.72,1.59,1.08,2.6,1.08s1.95-.36,2.68-1.08c.72-.72,1.09-1.62,1.09-2.68s-.36-1.88-1.09-2.6-1.62-1.08-2.68-1.08Z"/>
+      <polygon points="140.63 57.75 140.52 57.98 140.41 57.75 128.2 25.03 122.61 25.03 138.2 66.18 142.5 66.18 158.13 25.03 152.87 25.03 140.63 57.75"/>
+      <path d="M94.94,24.33c-5.64,0-10.36,2.11-14.15,6.32-3.8,4.18-5.7,9.17-5.7,14.94s1.9,10.84,5.7,15.02c3.8,4.18,8.52,6.28,14.15,6.28s10.33-2.09,14.15-6.28c3.85-4.18,5.77-9.19,5.77-15.02s-1.92-10.76-5.77-14.94c-3.82-4.21-8.54-6.32-14.15-6.32ZM105.16,56.84c-2.87,3.01-6.27,4.51-10.22,4.51s-7.34-1.5-10.18-4.51c-2.84-3.03-4.27-6.79-4.27-11.26s1.42-8.2,4.27-11.18c2.84-3.01,6.24-4.51,10.18-4.51s7.35,1.5,10.22,4.51c2.87,2.98,4.3,6.71,4.3,11.18s-1.43,8.22-4.3,11.26Z"/>
+      <path d="M67.06,24.4c-.51-.05-.92-.08-1.21-.08-2.06,0-4.07.59-6.03,1.77-1.96,1.15-3.66,2.97-5.11,5.45v-6.51h-5.18v41.15h5.26v-23.06c0-4.16,1.1-7.41,3.31-9.77,2.21-2.38,4.77-3.57,7.68-3.57.29,0,.75.03,1.36.08.61.05,1.13.13,1.54.24.44.08.66.12.66.12v-5.49s-.25-.04-.74-.12c-.49-.1-1-.17-1.54-.2Z"/>
+      <path d="M20.33,24.33c-3.48,0-6.58.72-9.3,2.16-2.7,1.44-4.64,3.22-5.85,5.33v-6.79H0v56.13h5.26v-21.6c1.25,2.06,3.08,3.74,5.51,5.04,2.84,1.52,5.94,2.27,9.3,2.27,5.27,0,9.77-1.99,13.49-5.96,3.73-4,5.59-9.11,5.59-15.34s-1.85-11.09-5.55-15.14c-3.68-4.08-8.1-6.12-13.27-6.12ZM29.67,57.24c-2.72,2.9-6.2,4.35-10.44,4.35s-7.5-1.48-10.22-4.43c-2.7-2.98-4.04-6.84-4.04-11.57s1.32-8.28,3.97-11.34c2.65-3.06,6.08-4.59,10.29-4.59s7.66,1.44,10.4,4.31c2.77,2.88,4.15,6.75,4.15,11.61s-1.37,8.75-4.12,11.65Z"/>
+      <path d="M409.61,29.23h-10.58v32.71h10.58c4.96,0,9-1.52,12.02-4.51,3.02-2.99,4.55-6.99,4.55-11.89s-1.54-8.85-4.57-11.83c-3.03-2.98-7.07-4.48-12.01-4.48ZM404.86,34.77h4.62c3.35,0,6.02.95,7.93,2.82,1.91,1.87,2.88,4.55,2.88,7.95s-.97,6.16-2.88,8.07c-1.89,1.89-4.54,2.85-7.86,2.85h-.07s-4.62,0-4.62,0v-21.7Z"/>
+      <polygon points="440.69 56.38 440.69 48.23 453.14 48.23 453.64 48.23 453.64 47.73 453.64 43.46 453.64 42.96 453.14 42.96 440.69 42.96 440.69 34.79 453.83 34.79 454.33 34.79 454.33 34.29 454.33 29.73 454.33 29.23 453.83 29.23 435.41 29.23 434.91 29.23 434.91 29.73 434.91 61.44 434.91 61.94 435.41 61.94 454.1 61.94 454.6 61.94 454.6 61.44 454.6 56.88 454.6 56.38 454.1 56.38 440.69 56.38"/>
+      <path d="M476.17,42.48c-4.01-1.32-5.47-2.21-5.98-2.72-.72-.71-1.07-1.48-1.07-2.37,0-1.07.42-1.91,1.27-2.56.89-.67,2.06-1.02,3.47-1.02.86,0,1.64.13,2.32.4.67.26,1.26.65,1.77,1.14.51.5,1,1.25,1.46,2.21l.21.43.44-.18,4.27-1.79.49-.21-.23-.48c-.85-1.73-1.75-3.06-2.68-3.97-.94-.92-2.09-1.63-3.42-2.13-1.32-.49-2.82-.74-4.47-.74-3.09,0-5.67.88-7.67,2.6-2.02,1.74-3.04,3.93-3.04,6.49,0,2.25.73,4.18,2.18,5.74,1.42,1.53,3.9,2.9,7.39,4.08,2.71.9,4.57,1.79,5.52,2.64.9.81,1.34,1.72,1.34,2.79,0,1.35-.48,2.41-1.46,3.24-.99.84-2.32,1.27-3.95,1.27-1.03,0-1.97-.18-2.79-.54-.81-.36-1.51-.88-2.08-1.55-.58-.69-1.24-1.91-1.96-3.64l-.19-.46-.46.19-4.38,1.79-.46.19.18.46c.96,2.4,1.94,4.18,2.9,5.28.98,1.12,2.24,2.01,3.76,2.65,1.51.64,3.25.96,5.19.96,3.29,0,6.05-.9,8.19-2.66,2.17-1.79,3.27-4.24,3.27-7.29,0-2.41-.79-4.49-2.34-6.19-1.53-1.67-3.88-3.03-6.99-4.05Z"/>
+      <polygon points="494.33 29.23 493.83 29.23 493.83 29.73 493.83 61.44 493.83 61.94 494.33 61.94 499.2 61.94 499.7 61.94 499.7 61.44 499.7 29.73 499.7 29.23 499.2 29.23 494.33 29.23"/>
+      <path d="M541.48,43.67h-16.6v5.16h10.86c-.33,2.53-1.36,4.55-3.07,5.99-1.83,1.56-4.24,2.35-7.16,2.35-3.14,0-5.82-1.1-7.98-3.26-2.16-2.17-3.25-4.98-3.25-8.37s1.09-6.19,3.24-8.29c2.15-2.1,4.85-3.17,8.02-3.17,1.01,0,1.97.11,2.86.32.89.21,1.7.52,2.43.92.72.4,1.67,1.17,2.8,2.27l.36.35.35-.36,3.28-3.39.35-.36-.36-.35c-1.46-1.4-2.77-2.42-3.9-3.04-1.14-.62-2.43-1.11-3.85-1.44-1.41-.33-2.9-.5-4.42-.5-4.72,0-8.78,1.64-12.05,4.88-3.28,3.24-4.94,7.33-4.94,12.14s1.65,8.84,4.91,12.12c3.25,3.28,7.31,4.97,12.06,5.03,4.73,0,8.64-1.49,11.63-4.42,2.99-2.93,4.51-6.82,4.51-11.54l-.04-2.56v-.49Z"/>
+      <polygon points="570.08 29.23 569.58 29.23 569.58 29.73 569.58 47.25 569.71 51.56 555.74 29.47 555.59 29.23 555.31 29.23 549.87 29.23 549.37 29.23 549.37 29.73 549.37 61.44 549.37 61.94 549.87 61.94 554.63 61.94 555.13 61.94 555.13 61.44 555.13 42.86 555 38.54 569.73 61.71 569.87 61.94 570.15 61.94 574.84 61.94 575.34 61.94 575.34 61.44 575.34 29.73 575.34 29.23 574.84 29.23 570.08 29.23"/>
+      <path d="M613.06,42.48c-4.01-1.32-5.47-2.21-5.98-2.72-.72-.71-1.07-1.48-1.07-2.37,0-1.07.42-1.91,1.27-2.56.89-.67,2.06-1.02,3.47-1.02.86,0,1.64.13,2.32.4.67.26,1.26.65,1.77,1.14.51.5,1,1.25,1.46,2.21l.21.43.44-.18,4.27-1.79.49-.21-.23-.48c-.85-1.73-1.75-3.06-2.68-3.97-.94-.92-2.09-1.63-3.42-2.13-1.32-.49-2.82-.74-4.47-.74-3.09,0-5.67.88-7.67,2.6-2.02,1.74-3.04,3.93-3.04,6.49,0,2.25.73,4.18,2.18,5.74,1.42,1.53,3.9,2.9,7.39,4.08,2.71.9,4.57,1.79,5.52,2.64.9.81,1.34,1.72,1.34,2.79,0,1.35-.48,2.41-1.46,3.24-.99.84-2.32,1.27-3.95,1.27-1.03,0-1.97-.18-2.79-.54-.81-.36-1.51-.88-2.08-1.55-.58-.69-1.24-1.91-1.96-3.64l-.19-.46-.46.19-4.38,1.79-.46.19.18.46c.96,2.4,1.94,4.18,2.9,5.28.98,1.12,2.24,2.01,3.76,2.65,1.51.64,3.25.96,5.19.96,3.29,0,6.05-.9,8.19-2.66,2.17-1.79,3.27-4.24,3.27-7.29,0-2.41-.79-4.49-2.35-6.19-1.53-1.67-3.88-3.03-6.99-4.05Z"/>
+      <polygon points="628.32 29.23 627.82 29.23 627.82 29.73 627.82 34.29 627.82 34.79 628.32 34.79 636.61 34.79 636.61 61.44 636.61 61.94 637.11 61.94 641.96 61.94 642.46 61.94 642.46 61.44 642.46 34.79 650.71 34.79 651.21 34.79 651.21 34.29 651.21 29.73 651.21 29.23 650.71 29.23 628.32 29.23"/>
+      <path d="M678.14,29.23h-.5v20.45c0,2.31-.61,4.16-1.8,5.49-1.2,1.33-2.81,1.98-4.92,1.98s-3.72-.65-4.9-1.98c-1.18-1.33-1.78-3.18-1.78-5.49v-20.45h-5.85v20.3c0,3.85,1.16,7.03,3.43,9.46,2.29,2.44,5.35,3.68,9.09,3.68s6.89-1.22,9.14-3.61c2.24-2.39,3.38-5.59,3.38-9.53v-20.3h-5.3Z"/>
+      <path d="M703.63,29.23h-10.58v32.71h10.58c4.96,0,9-1.52,12.02-4.51,3.02-2.99,4.55-6.99,4.55-11.89s-1.54-8.85-4.57-11.83c-3.03-2.97-7.07-4.48-12.01-4.48ZM714.31,45.54c0,3.45-.97,6.16-2.88,8.07-1.89,1.89-4.54,2.85-7.86,2.85h-.07s-4.62,0-4.62,0v-21.7h4.62c3.35,0,6.02.95,7.93,2.82,1.91,1.87,2.88,4.55,2.88,7.95Z"/>
+      <polygon points="729.43 29.23 728.93 29.23 728.93 29.73 728.93 61.44 728.93 61.94 729.43 61.94 734.3 61.94 734.8 61.94 734.8 61.44 734.8 29.73 734.8 29.23 734.3 29.23 729.43 29.23"/>
+      <path d="M760.36,28.5c-4.68,0-8.69,1.62-11.94,4.83-3.25,3.2-4.9,7.31-4.9,12.19s1.64,9.03,4.87,12.27c3.23,3.24,7.26,4.89,11.97,4.89s8.71-1.65,11.95-4.91c3.23-3.26,4.87-7.37,4.87-12.22s-1.65-9.03-4.91-12.23c-3.26-3.2-7.26-4.82-11.91-4.82ZM771.31,45.54c0,3.3-1.06,6.07-3.14,8.23-2.08,2.15-4.7,3.25-7.81,3.25s-5.74-1.09-7.82-3.25c-2.09-2.16-3.15-4.94-3.15-8.26s1.07-6.05,3.17-8.17c2.1-2.12,4.72-3.2,7.8-3.2s5.68,1.07,7.78,3.18c2.1,2.11,3.16,4.88,3.16,8.21Z"/>
+      <path d="M781.64,0h-387.07c-11.45,0-20.77,9.32-20.77,20.77v49.63c0,11.45,9.32,20.77,20.77,20.77h387.07c11.45,0,20.77-9.32,20.77-20.77V20.77c0-11.45-9.32-20.77-20.77-20.77ZM797.3,20.77v49.63c0,8.63-7.02,15.66-15.66,15.66h-387.07c-8.63,0-15.66-7.02-15.66-15.66V20.77c0-8.63,7.02-15.66,15.66-15.66h387.07c8.63,0,15.66,7.02,15.66,15.66Z"/>
+      <path class="p-wm-d" d="M357.14,67.05c2.21,0,3.99-1.79,3.99-3.99s-1.79-3.99-3.99-3.99-3.99,1.79-3.99,3.99,1.79,3.99,3.99,3.99Z"/>
+    </svg></a>
+  <nav class="uh-nav" aria-label="Main">
+    <a href="#">Home</a>
+    <a href="#" aria-current="page">Status</a>
+    <a href="#">Projects</a>
+    <a href="#">Access</a>
+    <a href="#">Help</a>
+  </nav>
+  <span class="sp"></span>
+  <a class="b b-p" href="#"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New</a>
+  <span class="uh-me">KI</span>
+</header>
+<main class="pg">
+  <div class="sv">
+    <nav class="seg" aria-label="Status views">
+      <a href="#">Board</a><a href="#">List</a><a href="#" aria-current="page">Launch<i class="pin">1</i></a>
+    </nav>
+    <span class="sync"><i></i>Campaign Command read 2 min ago · 9 campaigns<i class="pin">2</i></span>
+  </div>
+  <h1 class="h1">Launch readiness</h1>
+  <p class="lede">Every campaign the paid ads team is launching, against its ad set here. The ticks come from the ad sets, and Campaign Command shows the same ones.</p>
+
+  <div class="figs" id="figs"></div>
+
+  <div class="fl" id="fl"></div>
+
+  <div class="sec-h"><h2>Launching</h2><span>by launch date</span></div>
+  <div id="rows"></div>
+
+  <div class="sec-h"><h2>Not linked yet</h2><span>matched by the campaign code, never the name</span><i class="pin">6</i></div>
+  <div class="ul">
+    <div class="uc">
+      <span class="eyb">In Campaign Command · PA-017 · Live</span>
+      <h3>Shione <span style="color:var(--ps-ink-2);font-weight:300">· Beyond</span></h3>
+      <p>No ad set here carries this code. Link the one that makes it, or start a ticket for it.</p>
+      <div class="row"><select class="sel" aria-label="Ad set"><option>Choose an ad set…</option><option>Shione by Beyond (no code)</option></select><a class="b b-g" href="#">Link</a><a class="b b-q" href="#">File a ticket</a></div>
+    </div>
+    <div class="uc">
+      <span class="eyb">In PDS · ad set, no code</span>
+      <h3>Sobha Hartland II <span style="color:var(--ps-ink-2);font-weight:300">· Sobha</span></h3>
+      <p>Campaign Command doesn't know this ad set. Add its campaign code so its readiness shows there.</p>
+      <div class="row"><select class="sel" aria-label="Campaign"><option>Choose a campaign…</option><option>PA-024 · DEVELOPER - Sobha - QUIZ - WW</option><option>PA-011 · Sobha City - General - UK</option></select><a class="b b-g" href="#">Add code</a></div>
+    </div>
+  </div>
+
+  <section class="notes" aria-labelledby="nt-h">
+    <h2 id="nt-h">What this mock decides</h2>
+    <p>Each orange number marks a choice. Change any of them and I'll redraw.</p>
+    <ol id="notes-pds"></ol>
+  </section>
+</main>
+</div>
+
+<!-- ═════════════ VIEW 2 — Campaign Command's Ad Creatives, fed by PDS ═════════════ -->
+<div id="v-ccs" class="ccs" hidden>
+  <aside class="cs-side">
+    <div class="cs-wm">provident. <span>PAID ADS</span></div>
+    <div class="cs-sub">Campaign Command Studio</div>
+    <nav class="cs-nav">
+      <a href="#"><i></i>Home</a><a href="#"><i></i>Budget guard</a><a href="#"><i></i>LIVE</a><a href="#"><i></i>Tickets</a>
+      <a href="#"><i></i>Launch pipeline</a><a href="#"><i></i>Optimise</a><a href="#"><i></i>Creative Review</a>
+      <a href="#" aria-current="page"><i></i>Ad Creatives</a><a href="#"><i></i>Reports</a><a href="#"><i></i>Landing Pages</a>
+    </nav>
+  </aside>
+  <main class="cs-main">
+    <div class="cs-crumb">Campaign Command Studio · Thursday 19 November</div>
+    <h1>Ad Creatives</h1>
+    <p class="cs-lede">Every project's ad assets from the Design and Video teams — what's ready in English and Arabic, with links to the designs, the Drive folder and the videos.</p>
+    <div class="cs-sync"><span class="dot"></span><span><b>From Provident Design Studio</b> · read 2 min ago. Ticks on linked projects follow the ad set, so they can't be changed here.<i class="pin">2</i></span><a href="#">How it's counted ›</a></div>
+    <div class="cs-stats" id="cs-stats"></div>
+    <div class="cs-bar">
+      <div class="cs-pill"><button aria-pressed="true">Cards</button><button>List</button></div>
+      <div class="cs-pill"><button aria-pressed="true">All</button><button>Missing English</button><button>Missing Arabic</button><button>Not linked</button><button>Complete</button></div>
+      <span class="sp"></span><button class="cs-b">+ Project</button>
+    </div>
+    <div class="cs-grid" id="cs-grid"></div>
+    <section class="notes" aria-labelledby="nt-h2">
+      <h2 id="nt-h2">What changes on the PM's side</h2>
+      <p>Each orange number marks a choice. Change any of them and I'll redraw.</p>
+      <ol id="notes-ccs"></ol>
+    </section>
+  </main>
+</div>
+
+<script>
+(function(){
+  // SAMPLE DATA. Names, developers and codes are CCS's own (19 Nov); every state is made up.
+  // A cell: 'done' | 'miss' | 'na' | ['doing', step] | ['part', n, of]
+  var C = [
+    { code:['PA-122'], name:'Element', dev:'Iman', stage:'pre', launch:'2026-11-20', phase:'Phase 1 · Launch', reach:'Broad · Local', brand:'Branded',
+      d:{ mvp:[['doing','In CASV'],'miss'], bs:[['doing','Copy check'],'miss'], us:['na','na'], an:['miss','miss'] }, designs:1, videos:0 },
+    { code:['PA-120'], name:'Canopies Yas Point', dev:'Aldar', stage:'pre', launch:'2026-11-24', phase:'Phase 1 · Launch', reach:'Broad · Local, GCC', brand:'Mixed',
+      d:{ mvp:['miss','miss'], bs:[['part',1,2],'miss'], us:[['doing','Design'],'miss'], an:['miss','miss'] }, designs:3, videos:0,
+      auds:[['Local · Broad','done','miss','doing:Design','miss'],['GCC · Broad','doing:Copy check','miss','miss','miss']] },
+    { code:['PA-113','PA-114'], codeL:['Meta','Google'], name:'DAMAC Islands 2', dev:'DAMAC', stage:'live', launch:'2026-11-10', phase:'Phase 2 · Retarget', reach:'Broad · Local', brand:'Mixed',
+      d:{ mvp:['done',['doing','Arabic']], bs:['done','done'], us:['done',['doing','Arabic']], an:['done','miss'] }, designs:6, videos:2 },
+    { code:['PA-115'], name:'Polo Homes Equestra', dev:'Emaar', stage:'live', launch:'2026-11-06', phase:'Phase 3 · Families, Investors', reach:'Audiences · Local', brand:'Branded',
+      d:{ mvp:['done','miss'], bs:['done',['part',1,2]], us:['na','na'], an:[['part',1,2],'miss'] }, designs:5, videos:1,
+      auds:[['Local · Families','done','done','na','done'],['Local · Investors','done','doing:Arabic','na','miss']] },
+    { code:['PA-110'], name:'The Wild Residences', dev:'Aldar', stage:'live', launch:'2026-11-03', phase:'Phase 1 · Launch', reach:'Broad · Local', brand:'Mixed',
+      d:{ mvp:['done','done'], bs:['done','done'], us:['done','done'], an:['done',['doing','Animated']] }, designs:4, videos:2 },
+    { code:['PA-108'], name:'The Vault', dev:'Imtiaz', stage:'live', launch:'2026-10-30', phase:'Phase 1 · Launch', reach:'Broad · Local', brand:'Mixed',
+      d:{ mvp:['done','miss'], bs:['done','miss'], us:['done','miss'], an:['miss','miss'] }, designs:3, videos:1 },
+    { code:['PA-086'], name:'Palm Springs', dev:'Nakheel', stage:'live', launch:'2026-10-21', phase:'Phase 3 · Investors', reach:'Audiences · Local, Intl', brand:'Mixed',
+      d:{ mvp:['done','miss'], bs:['done','miss'], us:[['part',1,2],'miss'], an:['miss','miss'] }, designs:4, videos:1 }
+  ];
+  var UL = [ { code:'PA-017', name:'Shione', dev:'Beyond' }, { code:'PA-016', name:'Nad Al Sheba', dev:'Meraas' } ];
+  var DEL = [['mvp','MVP video','MVP'],['bs','Branded static','Branded'],['us','Unbranded static','Unbranded'],['an','Animated','Animated']];
+  var TODAY = new Date('2026-11-19T12:00:00');
+
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function st(x){ return typeof x === 'string' ? x : x[0]; }
+  function done(x){ return st(x) === 'done'; }
+  function count(c){ var n = 0, of = 0; DEL.forEach(function(d){ c.d[d[0]].forEach(function(x){ if (st(x) !== 'na'){ of++; if (done(x)) n++; } }); }); return { n:n, of:of }; }
+  var TICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function day(iso){ var d = new Date(iso + 'T12:00:00'); return d.toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' }); }
+  function rel(iso){ var n = Math.round((new Date(iso + 'T12:00:00') - TODAY) / 864e5); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 1 ? 'in ' + n + ' days' : -n + ' days ago'; }
+
+  // ── PDS ──
+  function cell(x){
+    var s = st(x);
+    if (s === 'done') return '<div class="c" data-s="done" title="Done — read off the ad set">' + TICK + '<span class="lb">Done</span></div>';
+    if (s === 'doing') return '<div class="c" data-s="doing" title="In progress: ' + esc(x[1]) + '"><span class="lb">' + esc(x[1]) + '</span></div>';
+    if (s === 'part') return '<div class="c" data-s="part" title="' + x[1] + ' of ' + x[2] + ' audiences done">' + x[1] + '<span class="lb">&nbsp;of ' + x[2] + ' done</span><span class="sm">/' + x[2] + '</span></div>';
+    if (s === 'na') return '<div class="c" data-s="na" title="This ad set is branded only"><span class="lb">Not needed</span></div>';
+    return '<div class="c" data-s="miss" title="Not started"><span class="lb">Missing</span></div>';
+  }
+  function grid(c, pin){
+    var h = '<div class="dg" role="table" aria-label="Deliverables"><span></span>';
+    DEL.forEach(function(d){ h += '<span class="hd">' + d[2] + (pin && d[0] === 'us' ? '<i class="pin">4</i>' : '') + '</span>'; });
+    ['EN','AR'].forEach(function(l, i){ h += '<span class="ln">' + l + '</span>'; DEL.forEach(function(d){ h += cell(c.d[d[0]][i]); }); });
+    return h + '</div>';
+  }
+  function gridM(c){
+    var h = '<div class="dg dgm" role="table" aria-label="Deliverables"><span></span><span class="hd">EN</span><span class="hd">AR</span>';
+    DEL.forEach(function(d){ h += '<span class="lbl">' + d[1] + '</span>' + cell(c.d[d[0]][0]) + cell(c.d[d[0]][1]); });
+    return h + '</div>';
+  }
+  function audCell(v){ if (v === 'done') return 'done'; if (v === 'na') return 'na'; if (v === 'miss') return 'miss'; var p = v.split(':'); return [p[0], p[1]]; }
+  function row(c, i){
+    var k = count(c), p = Math.round(k.n / k.of * 100), nd = Math.round((new Date(c.launch + 'T12:00:00') - TODAY) / 864e5);
+    var due = c.stage === 'live' ? '<span class="due" data-k="live">Live</span>' : nd <= 2 ? '<span class="due" data-k="soon">Pre-launch</span>' : '<span class="due" data-k="pre">Pre-launch</span>';
+    var codes = c.code.map(function(x, j){ return '<span class="code">' + x + (c.codeL ? ' <em>' + c.codeL[j] + '</em>' : '') + '</span>'; }).join('');
+    var h = '<article class="lr"' + (c.stage === 'pre' && nd <= 2 ? ' data-hot' : '') + '>' +
+      '<div class="when"><b>' + day(c.launch) + '</b><small>' + (c.stage === 'live' ? 'launched ' : 'launches ') + rel(c.launch) + '</small>' + due + '</div>' +
+      '<div class="who"><h3>' + esc(c.name) + '</h3><div class="meta">' + esc(c.dev) + ' · ' + c.brand + '</div><div class="codes">' + codes + (i === 2 ? '<i class="pin">3</i>' : '') + '</div>' +
+        '<div class="ph"><b>' + c.phase + '</b><br>' + c.reach + (i === 0 ? '<i class="pin">5</i>' : '') + '</div></div>' +
+      grid(c, i === 1) + gridM(c) +
+      '<div class="side"><div class="rd"><span class="ring" style="--p:' + p + '"></span><span><b>' + k.n + ' of ' + k.of + '</b><small>' + (k.n === k.of ? 'ready to run' : 'ready, EN + AR') + '</small></span></div>' +
+        '<a class="b b-o b-sm" href="#">Open the ad set' + (i === 0 ? '<i class="pin">7</i>' : '') + '</a>' +
+        '<div class="lk"><a class="b b-q b-sm" href="#">Drive</a><a class="b b-q b-sm" href="#">Videos' + (c.videos ? ' · ' + c.videos : '') + '</a><a class="b b-q b-sm" href="#" title="Open in Campaign Command">CCS ↗</a></div></div>';
+    if (c.auds) {
+      h += '<details class="aud"' + (i === 1 ? ' open' : '') + '><summary>By audience · ' + c.auds.length + (i === 1 ? '<i class="pin">5</i>' : '') + '</summary><table><thead><tr><th>Audience</th>' +
+        DEL.map(function(d){ return '<th>' + d[2] + ' EN</th>'; }).join('') + '</tr></thead><tbody>' +
+        c.auds.map(function(a){ return '<tr><td>' + a[0] + '</td>' + a.slice(1).map(function(v){ return '<td>' + cell(audCell(v)) + '</td>'; }).join('') + '</tr>'; }).join('') +
+        '</tbody></table></details>';
+    }
+    return h + '</article>';
+  }
+  var tot = C.reduce(function(a, c){ var k = count(c); a.n += k.n; a.of += k.of;
+    DEL.forEach(function(d){ var e = c.d[d[0]][0], r = c.d[d[0]][1]; if (st(e) !== 'na'){ a.eo++; if (done(e)) a.en++; } if (st(r) !== 'na'){ a.ao++; if (done(r)) a.an++; } });
+    if (k.n === k.of) a.full++; return a; }, { n:0, of:0, en:0, eo:0, an:0, ao:0, full:0 });
+  var figs = [['Campaigns', C.length + UL.length, (C.length) + ' linked to an ad set'], ['Ready to run', tot.full, 'every deliverable, EN + AR'],
+    ['English', tot.en + '<s> / ' + tot.eo + '</s>', 'deliverables done'], ['Arabic', tot.an + '<s> / ' + tot.ao + '</s>', 'deliverables done'], ['Not linked', UL.length + 1, 'need a code or an ad set']];
+  document.getElementById('figs').innerHTML = figs.map(function(f){ return '<div class="fig"><span class="eyb">' + f[0] + '</span><span class="n">' + f[1] + '</span><small>' + f[2] + '</small></div>'; }).join('');
+  document.getElementById('fl').innerHTML = [['All', C.length, true], ['Launching this week', 2], ['Missing Arabic', 7], ['Live', 5], ['Not linked', 3]]
+    .map(function(f){ return '<button class="chip" type="button" aria-pressed="' + !!f[2] + '">' + f[0] + ' <b>' + f[1] + '</b></button>'; }).join('') +
+    '<input class="srch" type="search" placeholder="Search campaigns, developers, codes" aria-label="Search">';
+  document.getElementById('rows').innerHTML = C.slice().sort(function(a, b){ var pa = a.stage === 'pre', pb = b.stage === 'pre'; return pa !== pb ? (pa ? -1 : 1) : (pa ? a.launch.localeCompare(b.launch) : b.launch.localeCompare(a.launch)); }).map(row).join('');
+
+  // ── CCS ──
+  function bx(x){
+    var s = st(x);
+    if (s === 'done') return '<span class="bx" data-s="done" data-lock title="Done in PDS">' + TICK + '</span>';
+    if (s === 'doing') return '<span class="bx" data-s="doing" data-lock title="In progress in PDS: ' + esc(x[1]) + '"></span><span class="cs-step">' + esc(x[1]) + '</span>';
+    if (s === 'part') return '<span class="bx" data-s="part" data-lock title="' + x[1] + ' of ' + x[2] + ' audiences done">' + x[1] + '/' + x[2] + '</span>';
+    if (s === 'na') return '<span class="bx" data-s="na" data-lock title="Not needed: the ad set is branded only"></span>';
+    return '<span class="bx" data-lock title="Not started in PDS"></span>';
+  }
+  var LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  var ICO = { d:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 15l4-4 5 5 3-3 4 4"/></svg>',
+    f:'<svg viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>',
+    v:'<svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="12" height="12" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/></svg>' };
+  function card(c, i){
+    var k = count(c);
+    var h = '<article class="cs-card"><div class="cs-ch"><div><h3>' + esc(c.name) + '</h3><div class="dv">' + esc(c.dev) + '</div></div><span class="tag">' + LOCK + 'PDS' + (i === 0 ? '<i class="pin">1</i>' : '') + '</span></div>' +
+      '<div class="cs-meta">' + c.code.map(function(x, j){ return '<span>' + x + (c.codeL ? ' · ' + c.codeL[j] : '') + '</span>'; }).join('') + '<span>' + c.phase.split(' · ')[0] + '</span><span>' + c.brand + '</span></div>' +
+      '<div class="cs-prog"><i style="width:' + Math.round(k.n / k.of * 100) + '%"></i></div><div class="cs-rd"><b>' + k.n + '/' + k.of + '</b> ready (EN + AR)' + (i === 1 ? '<i class="pin">4</i>' : '') + '</div>' +
+      '<table class="cs-t"><thead><tr><th>Deliverable</th><th>EN</th><th>AR</th></tr></thead><tbody>' +
+      DEL.map(function(d){ return '<tr><td>' + d[1].replace('static', 'Static Images').replace('Branded', 'Branded').replace('MVP video', 'MVP') + (i === 0 && d[0] === 'mvp' ? '<i class="pin">3</i>' : '') + '</td><td>' + bx(c.d[d[0]][0]) + '</td><td>' + bx(c.d[d[0]][1]) + '</td></tr>'; }).join('') +
+      '</tbody></table><div class="cs-ft">' +
+      '<a href="#">' + ICO.d + 'Designs<small>' + c.designs + ' in PDS' + '</small>' + (i === 0 ? '<i class="pin">5</i>' : '') + '</a>' +
+      '<a href="#">' + ICO.f + 'Drive<small>ad set folder</small></a>' +
+      '<a href="#"' + (c.videos ? '' : ' aria-disabled="true"') + '>' + ICO.v + 'Videos<small>' + (c.videos ? c.videos + ' from CASV' : 'none yet') + '</small></a></div></article>';
+    return h;
+  }
+  function ulCard(u, i){
+    var blank = '<span class="bx"></span>';
+    return '<article class="cs-card" data-ul><div class="cs-ch"><div><h3>' + esc(u.name) + '</h3><div class="dv">' + esc(u.dev) + '</div></div><span class="tag" data-k="manual">MANUAL</span></div>' +
+      '<div class="cs-meta"><span>' + u.code + '</span></div>' +
+      '<div class="cs-ul">Not linked to an ad set in PDS, so the ticks here are by hand.' + (i === 0 ? '<i class="pin">6</i>' : '') +
+        '<div class="row"><select aria-label="Ad set"><option>Choose an ad set…</option><option>' + esc(u.name) + ' by ' + esc(u.dev) + '</option></select><button type="button">Link</button></div></div>' +
+      '<table class="cs-t"><thead><tr><th>Deliverable</th><th>EN</th><th>AR</th></tr></thead><tbody>' +
+      DEL.map(function(d){ return '<tr><td>' + d[1].replace('static', 'Static Images').replace('MVP video', 'MVP') + '</td><td>' + blank + '</td><td>' + blank + '</td></tr>'; }).join('') +
+      '</tbody></table></article>';
+  }
+  document.getElementById('cs-stats').innerHTML = [['Projects', C.length + UL.length, tot.full + ' fully ready'], ['Ready overall', Math.round(tot.n / tot.of * 100) + '%', 'EN + AR, from PDS'],
+    ['English ready', tot.en + '<s> / ' + tot.eo + '</s>', 'deliverables'], ['Arabic ready', tot.an + '<s> / ' + tot.ao + '</s>', 'deliverables'], ['Not linked', UL.length, 'ticked by hand']]
+    .map(function(s){ return '<div class="cs-st"><small>' + s[0] + '</small><b>' + s[1] + '</b><span>' + s[2] + '</span></div>'; }).join('');
+  var byName = C.slice().sort(function(a, b){ return a.name.localeCompare(b.name); });
+  document.getElementById('cs-grid').innerHTML = byName.map(card).join('') + UL.map(ulCard).join('');
+
+  // ── notes ──
+  var NP = [
+    ['Where it lives', 'A third view on <b>Status</b> (Board · List · Launch), not a new top-bar item, so the bar still fits at 1280. Alternative: its own <b>Launch</b> tab, or a card on Home for performance marketing only.'],
+    ['Which way it flows', 'PDS is the source. The home reads Campaign Command for the <b>code, launch date and stage</b> only; Campaign Command reads PDS for <b>every tick and link</b>. Neither writes into the other.'],
+    ['The match key', 'An ad set carries its campaign <b>code</b> (PA-nnn), set in Ad set settings. One ad set can serve several codes — DAMAC Islands 2 runs as Meta and Google.'],
+    ['Unbranded static', 'Reads <b>Not needed</b> when the ad set is Branded only. Mixed and Unbranded ad sets need it.'],
+    ['What “ready” means', 'A cell is done when <b>every audience of the current phase</b> has it; otherwise it shows <b>1/2 audiences</b>, and the row opens By audience. Alternative: any audience, or every phase.'],
+    ['Not linked', 'Both directions are listed: a Campaign Command campaign with no ad set (link one, or file a ticket), and an ad set with no code (add one).'],
+    ['Open the ad set', 'Opens the ad set’s page on this home. Drive is the ad set’s folder; Videos are the CASV Reel and Square; CCS ↗ opens the campaign over there.']
+  ];
+  var NC = [
+    ['Locked when linked', 'A linked card shows <b>PDS</b> and its boxes can’t be ticked; the hover says why and who has it. Unlinked cards stay manual, as today.'],
+    ['One banner, not per-card noise', 'The sync line says once where the ticks come from and when they were read, with “How it’s counted”.'],
+    ['MVP is CASV’s', 'MVP ticks follow the ad set’s Video section (the CASV MVP), Animated follows CAS’s animated export — no more separate Videographers link.'],
+    ['Richer states', 'Besides tick / empty: <b>in progress</b> (amber, with the step under it), <b>1/2</b> audiences, and <b>—</b> for not needed.'],
+    ['Links fill themselves', 'Designs opens the PM’s view of the ad set in PDS (never a <code>?ws=</code> link — that’s one computer’s workspace). Drive and Videos come from the ad set; the Edit form’s three link fields go read-only.'],
+    ['Link from either side', 'An unlinked card offers the PDS ad sets that have no code yet. Linking saves the code on the ad set, so both apps agree.']
+  ];
+  function nl(a){ return a.map(function(n, i){ return '<li><i class="pin">' + (i + 1) + '</i><span><b>' + n[0] + '.</b> ' + n[1] + '</span></li>'; }).join(''); }
+  document.getElementById('notes-pds').innerHTML = nl(NP);
+  document.getElementById('notes-ccs').innerHTML = nl(NC);
+
+  // ── the switcher ──
+  var b = document.body, root = document.documentElement;
+  b.setAttribute('data-notes', '');
+  function show(v){ document.getElementById('v-pds').hidden = v !== 'pds'; document.getElementById('v-ccs').hidden = v !== 'ccs';
+    document.querySelectorAll('.mk [data-v]').forEach(function(x){ x.setAttribute('aria-pressed', x.dataset.v === v); });
+    try { history.replaceState(null, '', '#' + v); } catch (e) {} window.scrollTo(0, 0); }
+  document.querySelectorAll('.mk [data-v]').forEach(function(x){ x.onclick = function(){ show(x.dataset.v); }; });
+  document.getElementById('nt').onclick = function(){ var on = !b.hasAttribute('data-notes'); if (on) b.setAttribute('data-notes', ''); else b.removeAttribute('data-notes'); this.setAttribute('aria-pressed', on); };
+  document.getElementById('th').onclick = function(){ var dark = root.getAttribute('data-theme') === 'light'; if (dark) root.removeAttribute('data-theme'); else root.setAttribute('data-theme', 'light'); this.setAttribute('aria-pressed', dark); };
+  if (/^#(?:.*&)?dark/.test(location.hash) || /dark/.test(location.search)) document.getElementById('th').click();
+  show(/ccs/.test(location.hash) ? 'ccs' : 'pds');
+  document.addEventListener('click', function(e){ var a = e.target.closest('a[href="#"]'); if (a) e.preventDefault(); });
+})();
+</script>
+</body>
+</html>
