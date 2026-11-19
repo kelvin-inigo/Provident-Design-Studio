@@ -3,194 +3,190 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Launch readiness — mock</title>
-<!-- A MOCK, NOT THE HOME (branch ad-creatives-merge). Status › Launch on the PDS home, and the PM's
-     Campaign Command (PCC) Ad Creatives tab reading the same thing from PDS. Sample data only — the
-     campaign names and codes are PCC's own, every state and person is made up. Nothing here reads
-     Drive, PCC or the share store. The PDS side uses chrome tokens only; the PCC side imitates that
-     app's own dark look so the PM recognises it. -->
+<title>Ad Creatives merge — mock</title>
+<!-- A MOCK, NOT THE HOME (2026-11-19, branch ad-creatives-merge). Two views of one idea: the PM's
+     Campaign Command Studio (CCS) Ad Creatives tab and the PDS home read the SAME readiness, and the
+     ad set in PDS is where it comes from. Sample data only — the real campaign names from CCS, the
+     states made up. Nothing here reads Drive, CCS or the share store. Chrome tokens only on the PDS
+     side; the CCS side imitates that app's own dark look so the PM recognises it. -->
 <link rel="stylesheet" href="../ui-design-system/provident-ui.css">
 <style>
 body{margin:0; min-height:100vh; background:var(--ps-app); color:var(--ps-ink); font-family:var(--ps-font)}
 [hidden]{display:none !important}
 button{font-family:inherit}
-::selection{background:color-mix(in srgb, var(--ps-link) 40%, transparent)}
 :focus-visible{outline:2px solid var(--ps-ink); outline-offset:2px}
-svg.i{width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; flex:none}
+svg.i{width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; flex:none}
 
 /* ── the mock's own switcher (not part of either design) ── */
-.mk{position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:50; display:flex; align-items:center; gap:4px; padding:5px;
-  border-radius:999px; background:#0A0B0D; box-shadow:0 0 0 1px #2A2D33; font:500 13px/1 var(--ps-font); max-width:calc(100vw - 24px); box-sizing:border-box; overflow-x:auto; scrollbar-width:none}
-.mk span{padding:0 10px 0 12px; font-weight:600; color:#C3C8D0; white-space:nowrap}
+.mk{position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:50; display:flex; align-items:center; gap:6px; padding:6px;
+  border-radius:999px; background:#0A0B0D; color:#fff; box-shadow:0 8px 30px rgba(0,0,0,.35); font:500 13px/1 var(--ps-font); max-width:calc(100vw - 24px); box-sizing:border-box; overflow-x:auto}
+.mk b{padding:0 10px 0 12px; font-weight:600; letter-spacing:.08em; font-size:11px; text-transform:uppercase; color:#C3C8D0; white-space:nowrap}
 .mk button{height:32px; padding:0 14px; border:0; border-radius:999px; background:transparent; color:#C3C8D0; cursor:pointer; font:500 13px/1 var(--ps-font); white-space:nowrap}
 .mk button:hover{background:#25282E; color:#fff}
 .mk button[aria-pressed="true"]{background:#fff; color:#0A0B0D}
-.mk hr{width:1px; height:20px; margin:0 4px; border:0; background:#3A3E46; flex:none}
+.mk hr{width:1px; height:20px; margin:0 4px; border:0; background:#3A3E46}
 
 /* numbered notes: a pin where a decision shows, the list at the foot */
-.pin{display:none; place-items:center; width:20px; height:20px; border-radius:50%; background:#C2410C; color:#fff; font:600 11px/1 var(--ps-font);
-  font-style:normal; vertical-align:middle; margin:0 0 0 6px; flex:none}
+.pin{display:none; place-items:center; width:20px; height:20px; border-radius:50%; background:#C2410C; color:#fff; font:700 11px/1 var(--ps-font);
+  font-style:normal; vertical-align:middle; margin:0 4px; flex:none; box-shadow:0 0 0 3px rgba(232,89,12,.25)}
 body[data-notes] .pin{display:inline-grid}
 .notes{display:none}
 body[data-notes] .notes{display:block}
 
-/* ════════════════ PDS — the home's chrome ════════════════ */
+/* ════════════════ PDS — the home's chrome (index.html's own rules, trimmed) ════════════════ */
 .p-top{position:sticky; top:0; z-index:20; gap:14px}
 .uh-nav{display:flex; gap:2px; padding:4px; border-radius:var(--ps-pill); background:var(--ps-fill)}
-.uh-nav a{display:inline-flex; align-items:center; height:32px; padding:0 16px; border-radius:var(--ps-pill); color:var(--ps-ink-2); text-decoration:none; font:600 14px/1 var(--ps-font); letter-spacing:.16px;
-  transition:background-color var(--ps-motion) var(--ps-ease), color var(--ps-motion) var(--ps-ease)}
+.uh-nav a{display:inline-flex; align-items:center; gap:8px; height:32px; padding:0 16px; border-radius:var(--ps-pill); color:var(--ps-ink-2);
+  text-decoration:none; font:600 14px/1 var(--ps-font); letter-spacing:.16px}
 .uh-nav a:hover{background:var(--ps-fill-h); color:var(--ps-ink)}
 .uh-nav a[aria-current="page"]{background:var(--ps-fill-on); color:var(--ps-ink)}
 .sp{flex:1}
-.b{display:inline-flex; align-items:center; justify-content:center; gap:7px; height:36px; padding:0 16px; border:0; border-radius:var(--ps-pill); cursor:pointer;
-  font:600 14px/1 var(--ps-font); letter-spacing:.16px; text-decoration:none; white-space:nowrap; color:var(--ps-ink);
-  transition:background-color var(--ps-motion) var(--ps-ease), box-shadow var(--ps-motion) var(--ps-ease), color var(--ps-motion) var(--ps-ease)}
+.b{display:inline-flex; align-items:center; justify-content:center; gap:8px; height:36px; padding:0 16px; border:0; border-radius:var(--ps-pill); cursor:pointer;
+  font:600 14px/1 var(--ps-font); letter-spacing:.16px; text-decoration:none; white-space:nowrap; transition:background-color var(--ps-motion) var(--ps-ease), box-shadow var(--ps-motion) var(--ps-ease)}
 .b-p{background:var(--ps-primary); color:var(--ps-primary-i)} .b-p:hover{background:var(--ps-primary-h)}
-.b-g{background:var(--ps-fill)} .b-g:hover{background:var(--ps-fill-h)}
+.b-g{background:var(--ps-fill); color:var(--ps-ink)} .b-g:hover{background:var(--ps-fill-h)}
+.b-o{background:transparent; color:var(--ps-ink); box-shadow:inset 0 0 0 1px var(--ps-line)} .b-o:hover{box-shadow:inset 0 0 0 1px var(--ps-ink-2)}
 .b-q{background:transparent; color:var(--ps-ink-2)} .b-q:hover{background:var(--ps-fill); color:var(--ps-ink)}
+.b-sm{height:32px; padding:0 12px; font-size:13px}
+.b svg.i{width:16px; height:16px}
 .uh-me{display:inline-grid; place-items:center; width:36px; height:36px; border-radius:50%; background:var(--ps-fill-on); color:var(--ps-ink); font:600 12.5px/1 var(--ps-font)}
-.av{display:inline-grid; place-items:center; width:20px; height:20px; border-radius:50%; background:var(--ps-fill-on); color:var(--ps-ink); font:600 9.5px/1 var(--ps-font); flex:none}
+.pg{width:100%; max-width:1320px; margin:0 auto; padding:32px 32px 120px; box-sizing:border-box}
+.h1{margin:0; font:400 clamp(30px,3.4vw,44px)/1.12 var(--ps-font); letter-spacing:-.028em; text-wrap:balance}
+.lede{margin:10px 0 0; max-width:720px; font:300 16px/1.5 var(--ps-font); color:var(--ps-ink-2)}
+.eyb{font:500 11.5px/1 var(--ps-font); letter-spacing:.12em; text-transform:uppercase; color:var(--ps-ink-2)}
 
-.pg{width:100%; max-width:1440px; margin:0 auto; padding:28px 32px 120px; box-sizing:border-box}
+/* Status's own view switch — Launch is the new third view */
+.sv{display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:28px}
+.seg{display:inline-flex; gap:2px; padding:3px; border-radius:var(--ps-pill); background:var(--ps-fill)}
+.seg a{display:inline-flex; align-items:center; gap:7px; height:30px; padding:0 14px; border-radius:var(--ps-pill); color:var(--ps-ink-2); text-decoration:none; font:600 13px/1 var(--ps-font)}
+.seg a[aria-current="page"]{background:var(--ps-card); color:var(--ps-ink); box-shadow:inset 0 0 0 1px var(--ps-line)}
+.sync{display:inline-flex; align-items:center; gap:8px; font:400 13px/1.3 var(--ps-font); color:var(--ps-ink-2)}
+.sync i:not(.pin){width:8px; height:8px; border-radius:50%; background:var(--ps-good); flex:none}
 
-/* the view switch on Status */
-.sw{display:inline-flex; gap:2px; padding:4px; border-radius:var(--ps-pill); background:var(--ps-fill)}
-.sw a{display:inline-flex; align-items:center; height:32px; padding:0 16px; border-radius:var(--ps-pill); color:var(--ps-ink-2); text-decoration:none; font:600 14px/1 var(--ps-font)}
-.sw a:hover{color:var(--ps-ink)}
-.sw a[aria-current="page"]{background:var(--ps-accent); color:var(--ps-ink)}
-
-/* the head: title, the one-sentence state, where it came from */
-.hd{margin:28px 0 24px}
-.hd .src{margin-top:10px}
-.h1{margin:0; font:400 clamp(30px,3.4vw,46px)/1.12 var(--ps-font); letter-spacing:-.028em; text-wrap:balance}
-.sum{margin:14px 0 0; max-width:64ch; font:400 17px/1.5 var(--ps-font); color:var(--ps-ink-2); text-wrap:pretty}
-.sum b{font-weight:500; color:var(--ps-ink)}
-.src{display:flex; align-items:center; gap:8px; font:400 13px/1.3 var(--ps-font); color:var(--ps-ink-2); white-space:nowrap}
-.src .dt{width:8px; height:8px; border-radius:50%; background:var(--ps-good); flex:none}
+/* hairline figures */
+.figs{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); margin:28px 0 32px; border-top:1px solid var(--ps-line); border-bottom:1px solid var(--ps-line)}
+.fig{padding:18px 20px 18px 0}
+.fig + .fig{padding-left:20px; border-left:1px solid var(--ps-hair)}
+.fig .n{display:block; margin-top:10px; font:300 40px/1 var(--ps-font); letter-spacing:-.03em; font-variant-numeric:tabular-nums}
+.fig .n s{text-decoration:none; font-size:20px; color:var(--ps-ink-2)}
+.fig small{display:block; margin-top:8px; font:300 13px/1.35 var(--ps-font); color:var(--ps-ink-2)}
 
 /* filters */
-.fl{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:16px}
+.fl{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:20px}
 .chip{display:inline-flex; align-items:center; gap:8px; height:32px; padding:0 14px; border:0; border-radius:var(--ps-pill); background:transparent; color:var(--ps-ink-2);
-  box-shadow:inset 0 0 0 1px var(--ps-line); font:500 13px/1 var(--ps-font); cursor:pointer; transition:background-color var(--ps-motion) var(--ps-ease), color var(--ps-motion) var(--ps-ease), box-shadow var(--ps-motion) var(--ps-ease)}
-.chip:hover{color:var(--ps-ink); box-shadow:inset 0 0 0 1px var(--ps-ink-2)}
-.chip i{font-style:normal; font-weight:600; color:var(--ps-ink); font-variant-numeric:tabular-nums}
+  box-shadow:inset 0 0 0 1px var(--ps-line); font:500 13px/1 var(--ps-font); cursor:pointer}
+.chip b{font-weight:600; color:var(--ps-ink); font-variant-numeric:tabular-nums}
 .chip[aria-pressed="true"]{background:var(--ps-accent); color:var(--ps-ink); box-shadow:none}
-.srch-w{position:relative; flex:0 1 300px; margin-left:auto; display:flex}
-.srch-w svg{position:absolute; left:13px; top:9px; color:var(--ps-ink-2); pointer-events:none}
-.srch{flex:1; height:34px; padding:0 14px 0 38px; border:0; border-radius:var(--ps-pill); background:var(--ps-fill); color:var(--ps-ink); font:400 14px/1 var(--ps-font); caret-color:var(--ps-link)}
+.srch{flex:1; min-width:180px; max-width:320px; margin-left:auto; height:34px; padding:0 14px; border:0; border-radius:var(--ps-pill); background:var(--ps-fill); color:var(--ps-ink); font:400 14px/1 var(--ps-font)}
 .srch::placeholder{color:var(--ps-ink-2)}
 
-/* ── the lanes ── */
-.lanes{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; align-items:start}
-.lane{min-width:0; padding:6px; border-radius:20px; background:var(--ps-fill)}
-.lane-h{display:flex; align-items:center; gap:8px; height:40px; padding:0 8px 0 12px}
-.lane-h h2{margin:0; font:600 14px/1.3 var(--ps-font)}
-.lane-h .dt{width:8px; height:8px; border-radius:50%; flex:none}
-.lane[data-k="over"] .lane-h .dt{background:var(--ps-bad)}
-.lane[data-k="week"] .lane-h .dt{background:var(--ps-warn)}
-.lane[data-k="next"] .lane-h .dt{background:var(--ps-link)}
-.lane[data-k="live"] .lane-h .dt{background:var(--ps-good)}
-.lane-h .n{margin-left:auto; min-width:24px; height:22px; padding:0 8px; box-sizing:border-box; display:inline-grid; place-items:center; border-radius:var(--ps-pill);
-  background:var(--ps-card); color:var(--ps-ink-2); font:600 12px/1 var(--ps-font); font-variant-numeric:tabular-nums}
-.lane-b{display:flex; flex-direction:column; gap:6px}
-.lane-e{padding:18px 14px; border-radius:14px; font:400 13px/1.45 var(--ps-font); color:var(--ps-ink-2); box-shadow:inset 0 0 0 1px var(--ps-line); text-align:center}
+.sec-h{display:flex; align-items:baseline; gap:12px; margin:36px 0 14px}
+.sec-h h2{margin:0; font:400 22px/1.2 var(--ps-font); letter-spacing:-.01em}
+.sec-h span{font:300 14px/1.3 var(--ps-font); color:var(--ps-ink-2)}
 
-/* a campaign card */
-.cc{position:relative; padding:14px 14px 8px; border-radius:var(--ps-r-lg); background:var(--ps-card); box-shadow:inset 0 0 0 1px var(--ps-hair);
-  transition:box-shadow var(--ps-motion) var(--ps-ease)}
-.cc:hover{box-shadow:inset 0 0 0 1px var(--ps-line)}
-.cc-t{display:flex; align-items:baseline; gap:10px}
-.cc-t h3{margin:0; flex:1; min-width:0; font:500 15px/1.3 var(--ps-font)}
-.cc[data-tier="now"] .cc-t h3{font-size:18px; letter-spacing:-.005em}
-.cc-t h3 a{color:inherit; text-decoration:none}
-.cc-t h3 a:hover{text-decoration:underline; text-underline-offset:3px; text-decoration-color:var(--ps-ink-2)}
-.cc-t h3 a::after{content:""; position:absolute; inset:0; border-radius:inherit}
-.when{display:inline-flex; align-items:center; gap:6px; flex:none; font:500 13px/1 var(--ps-font); color:var(--ps-ink); font-variant-numeric:tabular-nums}
-.when .dt{width:7px; height:7px; border-radius:50%; background:var(--ps-dim)}
-.when[data-k="soon"] .dt{background:var(--ps-warn)}
-.when[data-k="late"]{color:var(--ps-bad)} .when[data-k="late"] .dt{background:var(--ps-bad)}
-.when[data-k="live"]{color:var(--ps-ink-2)} .when[data-k="live"] .dt{background:var(--ps-good)}
-.cc-m{margin-top:4px; font:400 13px/1.35 var(--ps-font); color:var(--ps-ink-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+/* a campaign row */
+.lr{display:grid; grid-template-columns:132px minmax(0,1.1fr) minmax(0,1.6fr) 196px; gap:24px; align-items:start; padding:20px 22px; border-radius:var(--ps-r-lg);
+  background:var(--ps-card); box-shadow:inset 0 0 0 1px var(--ps-line)}
+.lr + .lr{margin-top:12px}
+.lr[data-hot]{box-shadow:inset 0 0 0 1px var(--ps-line), inset 3px 0 0 var(--ps-warn)}
+.when b{display:block; font:400 22px/1.1 var(--ps-font); letter-spacing:-.01em}
+.when small{display:block; margin-top:6px; font:400 13px/1.3 var(--ps-font); color:var(--ps-ink-2)}
+.when .due{display:inline-flex; margin-top:10px; height:22px; align-items:center; padding:0 8px; border-radius:var(--ps-pill); font:600 11.5px/1 var(--ps-font)}
+.due[data-k="soon"]{background:var(--ps-warn-q); color:var(--ps-warn)}
+.due[data-k="live"]{background:var(--ps-good-q); color:var(--ps-good)}
+.due[data-k="pre"]{background:var(--ps-fill); color:var(--ps-ink-2)}
+.who h3{margin:0; font:400 19px/1.25 var(--ps-font)}
+.who .meta{margin-top:4px; font:300 14px/1.4 var(--ps-font); color:var(--ps-ink-2)}
+.codes{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
+.code{display:inline-flex; align-items:center; gap:6px; height:24px; padding:0 9px; border-radius:7px; background:var(--ps-fill); font:500 12px/1 var(--ps-font); color:var(--ps-ink); font-variant-numeric:tabular-nums}
+.code em{font-style:normal; color:var(--ps-ink-2); font-weight:400}
+.ph{margin-top:12px; font:400 13px/1.45 var(--ps-font); color:var(--ps-ink-2)}
+.ph b{font-weight:500; color:var(--ps-ink)}
 
-/* the readiness strip: one capsule per deliverable × language, in pairs (English | Arabic) */
-.rs{display:flex; align-items:center; gap:10px; margin:12px 0 4px}
-.caps{display:flex; gap:8px}
-.cg{display:flex; gap:3px}
-.cp{display:inline-block; width:16px; height:6px; border-radius:3px; box-shadow:inset 0 0 0 1.5px var(--ps-dim); box-sizing:border-box}
-.cp[data-s="done"]{background:var(--ps-good); box-shadow:none}
-.cp[data-s="doing"]{background:var(--ps-link); box-shadow:none}
-.cp[data-s="copy"]{background:var(--ps-warn); box-shadow:none}
-.cp[data-s="part"]{background:linear-gradient(90deg, var(--ps-good) 50%, transparent 50%); box-shadow:inset 0 0 0 1.5px var(--ps-good)}
-.cp[data-s="na"]{box-shadow:none; background:linear-gradient(var(--ps-dim),var(--ps-dim)) center/6px 1.5px no-repeat}
-.rs b{font:500 13px/1 var(--ps-font); color:var(--ps-ink); font-variant-numeric:tabular-nums; white-space:nowrap}
-.rs b s{text-decoration:none; color:var(--ps-ink-2); font-weight:400}
+/* the deliverables grid: deliverable across, language down */
+.dg{display:grid; grid-template-columns:28px repeat(4,minmax(0,1fr)); gap:6px; align-items:stretch}
+.dg .hd{font:500 11px/1.2 var(--ps-font); letter-spacing:.06em; text-transform:uppercase; color:var(--ps-ink-2); padding:0 2px 4px; align-self:end}
+.dg .ln{font:600 12px/1 var(--ps-font); color:var(--ps-ink-2); align-self:center}
+.c{display:flex; align-items:center; gap:6px; min-height:34px; padding:0 9px; border-radius:9px; font:500 12.5px/1.2 var(--ps-font); box-sizing:border-box; min-width:0}
+.c span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.c svg{width:14px; height:14px; flex:none; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round}
+.c[data-s="done"]{background:var(--ps-good-q); color:var(--ps-good)}
+.c[data-s="doing"]{background:var(--ps-warn-q); color:var(--ps-warn)}
+.c[data-s="doing"]::before{content:""; width:7px; height:7px; border-radius:50%; background:currentColor; flex:none}
+.c[data-s="part"]{background:var(--ps-warn-q); color:var(--ps-warn)}
+.c[data-s="miss"]{color:var(--ps-ink-2); box-shadow:inset 0 0 0 1px var(--ps-line); border:0; background:repeating-linear-gradient(135deg, transparent 0 6px, var(--ps-hair) 6px 7px)}
+.c[data-s="na"]{color:var(--ps-ink-2); font-weight:300}
+.c .sm{display:none}
+.dgm{display:none}
+.dgm .lbl{font:400 13.5px/1.2 var(--ps-font); color:var(--ps-ink); align-self:center}
+.c .src{margin-left:auto; flex:none; font:600 9.5px/1 var(--ps-font); letter-spacing:.06em; opacity:.85}
 
-/* what is still owed, in words */
-.gp{list-style:none; margin:8px 0 0; padding:0}
-.gp li{display:grid; grid-template-columns:10px minmax(0,1fr) auto; gap:8px; align-items:center; min-height:30px; border-top:1px solid var(--ps-hair)}
-.gp .mk-d{width:8px; height:8px; border-radius:50%; box-shadow:inset 0 0 0 1.5px var(--ps-dim); box-sizing:border-box}
-.gp li[data-s="doing"] .mk-d{background:var(--ps-link); box-shadow:none}
-.gp li[data-s="copy"] .mk-d{background:var(--ps-warn); box-shadow:none}
-.gp li[data-s="part"] .mk-d{background:linear-gradient(90deg, var(--ps-good) 50%, transparent 50%); box-shadow:inset 0 0 0 1.5px var(--ps-good)}
-.gp .w{font:400 13px/1.3 var(--ps-font); color:var(--ps-ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.gp .s{display:inline-flex; align-items:center; gap:6px; font:400 12.5px/1 var(--ps-font); color:var(--ps-ink-2); white-space:nowrap}
-.gp-more{position:relative; z-index:1; display:block; padding:8px 0 2px 18px; border-top:1px solid var(--ps-hair); font:500 12.5px/1.2 var(--ps-font); color:var(--ps-link); text-decoration:underline; text-underline-offset:3px; text-decoration-color:color-mix(in srgb, currentColor 45%, transparent)}
-.gp-more:hover{text-decoration-color:currentColor}
-.lane-more{display:flex; align-items:center; justify-content:center; width:100%; height:36px; border:0; border-radius:14px; background:transparent; color:var(--ps-link); font:500 13px/1 var(--ps-font); cursor:pointer; box-shadow:inset 0 0 0 1px var(--ps-line)}
-.lane-more:hover{background:var(--ps-card)}
-.cc-f .b-p{color:var(--ps-primary-i)}
+.side{display:flex; flex-direction:column; align-items:stretch; gap:10px}
+.rd{display:flex; align-items:center; gap:12px}
+.ring{--p:0; width:44px; height:44px; border-radius:50%; flex:none; background:conic-gradient(var(--ps-good) calc(var(--p)*1%), var(--ps-fill) 0); display:grid; place-items:center}
+.ring::after{content:""; width:34px; height:34px; border-radius:50%; background:var(--ps-card)}
+.rd b{display:block; font:400 18px/1.1 var(--ps-font); font-variant-numeric:tabular-nums}
+.rd small{display:block; font:300 12.5px/1.3 var(--ps-font); color:var(--ps-ink-2)}
+.lk{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px}
+.lk .b{padding:0 6px}
 
-.cc-ok{display:flex; align-items:center; gap:10px; margin-top:8px; padding:10px 0 4px; border-top:1px solid var(--ps-hair); font:500 13px/1.3 var(--ps-font)}
-.cc-ok .disc{display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--ps-good); color:var(--ps-card)}
-.cc-ok .disc svg{width:13px; height:13px; stroke-width:2.6}
-
-.cc-f{position:relative; z-index:1; display:flex; align-items:center; gap:2px; margin:6px -6px 0}
-.cc-f .b{height:28px; padding:0 9px; font:500 12.5px/1 var(--ps-font); letter-spacing:0}
-.cc-f .b svg.i{width:14px; height:14px}
-
-/* the key under the lanes */
-.key{display:flex; flex-wrap:wrap; align-items:center; gap:8px 20px; margin:0 0 16px; font:400 12.5px/1.3 var(--ps-font); color:var(--ps-ink-2)}
-.key > span{display:inline-flex; align-items:center; gap:7px}
+/* by-audience detail */
+.aud{grid-column:2 / -1; margin-top:-6px}
+.aud summary{cursor:pointer; font:500 13px/1 var(--ps-font); color:var(--ps-link); list-style:none; display:inline-flex; align-items:center; gap:6px}
+.aud summary::-webkit-details-marker{display:none}
+.aud summary::before{content:"›"; display:inline-block; transition:transform var(--ps-motion) var(--ps-ease)}
+.aud[open] summary::before{transform:rotate(90deg)}
+.aud table{width:100%; margin-top:12px; border-collapse:collapse; font:400 13px/1.3 var(--ps-font)}
+.aud th{text-align:left; font:500 11px/1 var(--ps-font); letter-spacing:.06em; text-transform:uppercase; color:var(--ps-ink-2); padding:6px 8px; border-bottom:1px solid var(--ps-line)}
+.aud td{padding:8px; border-bottom:1px solid var(--ps-hair); color:var(--ps-ink)}
+.aud td .c{min-height:26px}
 
 /* not linked */
-.sec-h{display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; margin:44px 0 12px}
-.sec-h h2{margin:0; font:600 14px/1.3 var(--ps-font)}
-.sec-h span{font:400 13px/1.3 var(--ps-font); color:var(--ps-ink-2)}
 .ul{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
-.uc{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:14px 20px; align-items:center; padding:16px 18px; border-radius:var(--ps-r-lg); box-shadow:inset 0 0 0 1px var(--ps-line)}
-.uc h3{margin:0; font:500 15px/1.3 var(--ps-font)}
-.uc p{margin:4px 0 0; font:400 13px/1.45 var(--ps-font); color:var(--ps-ink-2)}
-.uc .row{display:flex; gap:6px}
-.sel{height:36px; padding:0 12px; border:0; border-radius:var(--ps-pill); background:var(--ps-fill); color:var(--ps-ink); font:400 14px/1 var(--ps-font); max-width:220px}
+.uc{padding:18px 20px; border-radius:var(--ps-r-lg); box-shadow:inset 0 0 0 1px var(--ps-line); background:repeating-linear-gradient(135deg, transparent 0 10px, var(--ps-hair) 10px 11px)}
+.uc .eyb{display:flex; align-items:center; gap:8px}
+.uc h3{margin:10px 0 4px; font:400 18px/1.25 var(--ps-font)}
+.uc p{margin:0 0 14px; font:300 14px/1.45 var(--ps-font); color:var(--ps-ink-2)}
+.uc .row{display:flex; gap:8px; flex-wrap:wrap}
+.sel{height:36px; padding:0 12px; border:0; border-radius:var(--ps-pill); background:var(--ps-card); color:var(--ps-ink); box-shadow:inset 0 0 0 1px var(--ps-line); font:400 14px/1 var(--ps-font); flex:1; min-width:160px}
 
 /* notes */
-.notes{margin-top:48px; padding:24px; border-radius:20px; background:var(--ps-fill)}
+.notes{margin-top:48px; padding:24px; border-radius:var(--ps-r-lg); background:var(--ps-fill)}
 .notes h2{margin:0 0 4px; font:400 22px/1.2 var(--ps-font)}
-.notes > p{margin:0 0 16px; font:400 14px/1.5 var(--ps-font); color:var(--ps-ink-2)}
-.notes ol{margin:0; padding:0; list-style:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
-.notes li{display:grid; grid-template-columns:20px 1fr; gap:10px; padding:14px; border-radius:14px; background:var(--ps-card); font:400 14px/1.5 var(--ps-font); color:var(--ps-ink-2)}
+.notes > p{margin:0 0 16px; font:300 14px/1.5 var(--ps-font); color:var(--ps-ink-2)}
+.notes ol{margin:0; padding:0; list-style:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
+.notes li{display:grid; grid-template-columns:24px 1fr; gap:10px; padding:14px; border-radius:12px; background:var(--ps-card); font:300 14px/1.5 var(--ps-font); color:var(--ps-ink-2)}
 .notes li b{color:var(--ps-ink); font-weight:500}
 .notes li .pin{display:inline-grid; margin:0}
 
-/* the lanes re-sort as a filter changes (view transitions; off under reduced motion) */
-::view-transition-group(*){animation-duration:220ms; animation-timing-function:cubic-bezier(.2,0,0,1)}
-@media (prefers-reduced-motion:reduce){ ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*){animation:none !important} .b,.chip,.cc,.uh-nav a{transition:none} }
-
-@media (max-width:1180px){ .lanes{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:1100px){
+  .lr{grid-template-columns:110px minmax(0,1fr) 180px}
+  .lr .dg{grid-column:1 / -1; grid-row:2}
+  .aud{grid-column:1 / -1}
+}
 @media (max-width:760px){
   .p-top .uh-nav{display:none}
   .pg{padding:20px 16px 110px}
-  .src{white-space:normal}
-  .sum{font-size:16px}
-  .lanes{grid-template-columns:minmax(0,1fr)}
-  .srch-w{flex:1 1 100%; margin-left:0}
+  .figs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fig:nth-child(odd){padding-left:0; border-left:0}
+  .fig{border-top:1px solid var(--ps-hair)}
+  .fig:nth-child(-n+2){border-top:0}
+  .fig:last-child{grid-column:1 / -1}
+  .lr{grid-template-columns:minmax(0,1fr); gap:16px; padding:18px 16px}
+  .lr .dg, .aud{grid-column:auto; grid-row:auto}
+  .lr .dg{display:none}
+  .lr .dgm{display:grid; grid-template-columns:minmax(0,1fr) 92px 92px; gap:6px}
+  .dgm .hd{text-align:center}
+  .aud table .c span.lb{display:none}
+  .aud table .c .sm{display:inline}
+  .aud{overflow-x:auto}
   .ul, .notes ol{grid-template-columns:minmax(0,1fr)}
-  .uc{grid-template-columns:minmax(0,1fr)}
-  .uc .row{flex-wrap:wrap} .sel{flex:1 1 100%; max-width:none}
+  .uc .sel{flex:1 1 100%; min-width:0}
+  .srch{max-width:none; margin-left:0}
 }
 
-/* ════════════════ PCC — imitates Campaign Command's own dark look ════════════════ */
-.ccs{--bg:#141518; --side:#16171A; --card:#1B1C20; --ln:#2C2E34; --ink:#F2F3F5; --ink2:#A9ADB6; --blue:#2F4D8A; --grn:#2FB35A; --amb:#E3A93B; --sl:#8FA6D6; --red:#EF7B7B;
+/* ════════════════ CCS — imitates Campaign Command Studio's own dark look ════════════════ */
+.ccs{--bg:#141518; --side:#16171A; --card:#1B1C20; --card2:#202126; --ln:#2C2E34; --ink:#F2F3F5; --ink2:#A9ADB6; --blue:#2F4D8A; --grn:#2FB35A; --amb:#E3A93B;
   display:grid; grid-template-columns:240px minmax(0,1fr); min-height:100vh; background:var(--bg); color:var(--ink); font-family:var(--ps-font)}
 .cs-side{padding:24px 14px; border-right:1px solid var(--ln); background:var(--side)}
 .cs-wm{display:flex; align-items:center; gap:8px; padding:0 10px; font:400 22px/1 var(--ps-font)}
@@ -218,9 +214,9 @@ body[data-notes] .notes{display:block}
 .cs-pill{display:inline-flex; gap:2px; padding:3px; border-radius:10px; background:var(--card); box-shadow:inset 0 0 0 1px var(--ln)}
 .cs-pill button{height:30px; padding:0 12px; border:0; border-radius:8px; background:transparent; color:var(--ink2); font:400 13.5px/1 var(--ps-font); cursor:pointer}
 .cs-pill button[aria-pressed="true"]{background:#2A2B31; color:#fff}
-.cs-b{height:32px; padding:0 12px; border:0; border-radius:8px; background:var(--blue); color:#fff; font:600 13px/1 var(--ps-font); cursor:pointer; white-space:nowrap}
 .cs-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px}
 .cs-card{display:flex; flex-direction:column; padding:20px; border-radius:16px; background:var(--card); box-shadow:inset 0 0 0 1px var(--ln)}
+.cs-card[data-ul]{box-shadow:inset 0 0 0 1px var(--ln); background:#18191C}
 .cs-ch{display:flex; align-items:flex-start; gap:8px}
 .cs-ch h3{margin:0; font:400 18px/1.25 var(--ps-font)}
 .cs-ch .dv{margin-top:4px; font:300 13px/1 var(--ps-font); color:var(--ink2)}
@@ -229,64 +225,54 @@ body[data-notes] .notes{display:block}
 .cs-ch .tag[data-k="manual"]{background:#2A2B30; color:var(--ink2)}
 .cs-meta{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; font:400 12px/1 var(--ps-font)}
 .cs-meta span{height:22px; display:inline-flex; align-items:center; padding:0 8px; border-radius:6px; background:#25262B; color:#D7DAE0}
-.cs-meta span[data-k="late"]{background:rgba(239,123,123,.14); color:var(--red)}
-.cs-meta span[data-k="soon"]{background:rgba(227,169,59,.14); color:var(--amb)}
-.cs-rd{display:flex; align-items:center; gap:10px; margin:16px 0 4px; font:300 13px/1 var(--ps-font); color:var(--ink2)} .cs-rd b{color:var(--ink); font-weight:600}
-.cs-rd .cp{box-shadow:inset 0 0 0 1.5px #80858F}
-.cs-rd .cp[data-s="done"]{background:var(--grn); box-shadow:none}
-.cs-rd .cp[data-s="doing"]{background:var(--sl); box-shadow:none}
-.cs-rd .cp[data-s="copy"]{background:var(--amb); box-shadow:none}
-.cs-rd .cp[data-s="part"]{background:linear-gradient(90deg, var(--grn) 50%, transparent 50%); box-shadow:inset 0 0 0 1.5px var(--grn)}
-.cs-rd .cp[data-s="na"]{box-shadow:none; background:linear-gradient(#80858F,#80858F) center/6px 1.5px no-repeat}
-.cs-gl{list-style:none; margin:10px 0 0; padding:0; font:400 13.5px/1.3 var(--ps-font)}
-.cs-gl li{display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-top:1px solid #26282D}
-.cs-gl li span:last-child{color:var(--ink2); white-space:nowrap; font-size:12.5px}
-.cs-gl li[data-s="doing"] span:last-child{color:var(--sl)} .cs-gl li[data-s="copy"] span:last-child{color:var(--amb)}
-.cs-ok{margin-top:10px; padding:10px 0; border-top:1px solid #26282D; color:var(--grn); font:500 13.5px/1 var(--ps-font)}
-.cs-ft{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:auto; padding-top:16px}
+.cs-prog{height:3px; margin:16px 0 12px; border-radius:2px; background:#2C2E34; overflow:hidden}
+.cs-prog i{display:block; height:100%; background:#E6E8EC}
+.cs-rd{font:300 13px/1 var(--ps-font); color:var(--ink2)} .cs-rd b{color:var(--ink); font-weight:600}
+.cs-t{width:100%; margin-top:12px; border-collapse:collapse; font:400 14px/1.2 var(--ps-font)}
+.cs-t th{font:600 10.5px/1 var(--ps-font); letter-spacing:.08em; text-transform:uppercase; color:var(--ink2); text-align:left; padding:0 0 8px; border-bottom:1px solid var(--ln)}
+.cs-t th:not(:first-child){text-align:center; width:48px}
+.cs-t td{padding:9px 0; border-bottom:1px solid #24262B}
+.cs-t td:not(:first-child){text-align:center}
+.bx{display:inline-grid; place-items:center; width:24px; height:24px; border-radius:6px; box-shadow:inset 0 0 0 1.5px #474A52; box-sizing:border-box; font:700 9.5px/1 var(--ps-font); color:#111}
+.bx svg{width:14px; height:14px; fill:none; stroke:#fff; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round}
+.bx[data-s="done"]{background:var(--grn); box-shadow:none}
+.bx[data-s="doing"]{box-shadow:inset 0 0 0 2px var(--amb)}
+.bx[data-s="doing"]::after{content:""; width:8px; height:8px; border-radius:50%; background:var(--amb)}
+.bx[data-s="part"]{background:rgba(227,169,59,.18); box-shadow:inset 0 0 0 1.5px var(--amb); color:var(--amb)}
+.bx[data-s="na"]{box-shadow:none; color:#6C717B}
+.bx[data-s="na"]::after{content:"—"; font:400 14px/1 var(--ps-font)}
+.bx[data-lock]{cursor:default}
+.cs-step{display:block; margin-top:2px; font:400 11.5px/1.2 var(--ps-font); color:var(--amb)}
+.cs-ft{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:16px}
 .cs-ft a{display:flex; flex-direction:column; align-items:center; gap:6px; padding:12px 6px; border-radius:12px; background:#202126; box-shadow:inset 0 0 0 1px var(--ln); color:#E6E8EC; text-decoration:none; font:400 13px/1 var(--ps-font)}
 .cs-ft a small{font:300 11.5px/1 var(--ps-font); color:var(--ink2)}
-.cs-ft a[aria-disabled]{color:#8D929B}
+.cs-ft a[aria-disabled]{opacity:.45}
 .cs-ft svg{width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
 .cs-ul{margin-top:14px; padding:12px; border-radius:10px; background:#1F1B14; box-shadow:inset 0 0 0 1px #4A3A1C; font:400 13px/1.45 var(--ps-font); color:#EBD3A2}
 .cs-ul .row{display:flex; gap:8px; margin-top:10px}
 .cs-ul select{flex:1; height:32px; border:0; border-radius:8px; padding:0 8px; background:#2A2B30; color:#fff; font:400 13px/1 var(--ps-font); min-width:0}
-.cs-ul button{height:32px; padding:0 12px; border:0; border-radius:8px; background:var(--blue); color:#fff; font:600 13px/1 var(--ps-font); cursor:pointer}
-.bx{display:inline-block; width:22px; height:22px; border-radius:6px; box-shadow:inset 0 0 0 1.5px #5A5E66}
-.cs-t{width:100%; margin-top:12px; border-collapse:collapse; font:400 14px/1.2 var(--ps-font)}
-.cs-t th{font:600 10.5px/1 var(--ps-font); letter-spacing:.08em; text-transform:uppercase; color:var(--ink2); text-align:left; padding:0 0 8px; border-bottom:1px solid var(--ln)}
-.cs-t th:not(:first-child), .cs-t td:not(:first-child){text-align:center; width:44px}
-.cs-t td{padding:8px 0; border-bottom:1px solid #24262B}
+.cs-ul button, .cs-b{height:32px; padding:0 12px; border:0; border-radius:8px; background:var(--blue); color:#fff; font:600 13px/1 var(--ps-font); cursor:pointer; white-space:nowrap}
+.ccs .pin{box-shadow:0 0 0 3px rgba(232,89,12,.35)}
 .ccs .notes{background:#1B1C20; box-shadow:inset 0 0 0 1px var(--ln)}
-.ccs .notes h2{color:#fff} .ccs .notes > p, .ccs .notes li{color:var(--ink2)} .ccs .notes li{background:#232429} .ccs .notes li b{color:#fff}
+.ccs .notes h2{color:#fff}
+.ccs .notes > p, .ccs .notes li{color:var(--ink2)}
+.ccs .notes li{background:#232429}
+.ccs .notes li b{color:#fff}
 @media (max-width:900px){ .ccs{grid-template-columns:1fr} .cs-side{display:none} .cs-main{padding:20px 16px 110px} .cs-stats{grid-template-columns:repeat(2,1fr)} .cs-st:last-child{grid-column:1 / -1} .cs-sync a{margin-left:0} }
 </style>
 </head>
 <body>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <symbol id="g-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="g-ext" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M17 14v4a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 5 18V8.5A1.5 1.5 0 0 1 6.5 7H10"/></symbol>
-    <symbol id="g-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
-    <symbol id="g-video" viewBox="0 0 24 24"><rect x="3.5" y="6" width="12" height="12" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/></symbol>
-    <symbol id="g-tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
-    <symbol id="g-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
-    <symbol id="g-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
-    <symbol id="g-img" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 15l4-4 5 5 3-3 4 4"/></symbol>
-  </defs>
-</svg>
-
 <nav class="mk" aria-label="Mock views">
-  <span>Mock</span>
-  <button type="button" data-v="pds" aria-pressed="true">PDS · Status › Launch</button>
-  <button type="button" data-v="ccs" aria-pressed="false">PCC · Ad Creatives</button>
+  <b>Mock</b>
+  <button type="button" data-v="pds" aria-pressed="true">PDS home · Status › Launch</button>
+  <button type="button" data-v="ccs" aria-pressed="false">Campaign Command · Ad Creatives</button>
   <hr>
   <button type="button" id="nt" aria-pressed="true">Notes</button>
   <button type="button" id="th" aria-pressed="false">Dark</button>
 </nav>
 
-<!-- ═════════════ PDS home — Status › Launch ═════════════ -->
+<!-- ═════════════ VIEW 1 — the PDS home, Status › Launch ═════════════ -->
 <div id="v-pds">
 <header class="p-top">
   <a class="p-wm" href="#" aria-label="Home"><svg class="p-wm-a" viewBox="0 0 802.41 91.17" role="img" aria-label="Provident Design Studio">
@@ -323,52 +309,51 @@ body[data-notes] .notes{display:block}
     <a href="#">Help</a>
   </nav>
   <span class="sp"></span>
-  <a class="b b-p" href="#"><svg class="i"><use href="#g-plus"/></svg>New</a>
-  <span class="uh-me" aria-label="Your account">KI</span>
+  <a class="b b-p" href="#"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New</a>
+  <span class="uh-me">KI</span>
 </header>
 <main class="pg">
-  <nav class="sw" aria-label="Status views"><a href="#">Board</a><a href="#">List</a><a href="#" aria-current="page">Launch<i class="pin">1</i></a></nav>
-
-  <div class="hd">
-    <h1 class="h1">Launch readiness</h1>
-    <div class="src"><span class="dt"></span>From Campaign Command, read 2 min ago · sample data<i class="pin">2</i></div>
-    <p class="sum" id="sum"></p>
+  <div class="sv">
+    <nav class="seg" aria-label="Status views">
+      <a href="#">Board</a><a href="#">List</a><a href="#" aria-current="page">Launch<i class="pin">1</i></a>
+    </nav>
+    <span class="sync"><i></i>Campaign Command read 2 min ago · 9 campaigns<i class="pin">2</i></span>
   </div>
+  <h1 class="h1">Launch readiness</h1>
+  <p class="lede">Every campaign the paid ads team is launching, against its ad set here. The ticks come from the ad sets, and Campaign Command shows the same ones.</p>
 
-  <div class="fl" id="fl" role="group" aria-label="Show"></div>
+  <div class="figs" id="figs"></div>
 
-  <div class="key" aria-label="Key">
-    <span><span class="cp" data-s="done"></span>Done</span>
-    <span><span class="cp" data-s="doing"></span>In progress</span>
-    <span><span class="cp" data-s="copy"></span>Copy check</span>
-    <span><span class="cp" data-s="part"></span>Some audiences done<i class="pin">5</i></span>
-    <span><span class="cp"></span>Not started</span>
-    <span><span class="cp" data-s="na"></span>Not needed</span>
-    <span>Pairs read English then Arabic: MVP, Branded, Unbranded, Animated<i class="pin">4</i></span>
-  </div>
-  <div class="lanes" id="lanes"></div>
+  <div class="fl" id="fl"></div>
 
-  <div class="sec-h"><h2>Not linked yet</h2><span>matched by the campaign code, never the name</span><i class="pin">3</i></div>
+  <div class="sec-h"><h2>Launching</h2><span>by launch date</span></div>
+  <div id="rows"></div>
+
+  <div class="sec-h"><h2>Not linked yet</h2><span>matched by the campaign code, never the name</span><i class="pin">6</i></div>
   <div class="ul">
     <div class="uc">
-      <div><h3>Shione · PA-017</h3><p>Live in Campaign Command. No ad set here carries this code.</p></div>
-      <div class="row"><select class="sel" aria-label="Ad set for Shione"><option>Choose an ad set</option><option>Shione by Beyond</option></select><a class="b b-g" href="#">Link</a></div>
+      <span class="eyb">In Campaign Command · PA-017 · Live</span>
+      <h3>Shione <span style="color:var(--ps-ink-2);font-weight:300">· Beyond</span></h3>
+      <p>No ad set here carries this code. Link the one that makes it, or start a ticket for it.</p>
+      <div class="row"><select class="sel" aria-label="Ad set"><option>Choose an ad set…</option><option>Shione by Beyond (no code)</option></select><a class="b b-g" href="#">Link</a><a class="b b-q" href="#">File a ticket</a></div>
     </div>
     <div class="uc">
-      <div><h3>Sobha Hartland II</h3><p>An ad set here with no campaign code, so Campaign Command can't see it.</p></div>
-      <div class="row"><select class="sel" aria-label="Campaign code for Sobha Hartland II"><option>Choose a campaign</option><option>PA-024 · Sobha · Quiz · WW</option><option>PA-011 · Sobha City · UK</option></select><a class="b b-g" href="#">Add code</a></div>
+      <span class="eyb">In PDS · ad set, no code</span>
+      <h3>Sobha Hartland II <span style="color:var(--ps-ink-2);font-weight:300">· Sobha</span></h3>
+      <p>Campaign Command doesn't know this ad set. Add its campaign code so its readiness shows there.</p>
+      <div class="row"><select class="sel" aria-label="Campaign"><option>Choose a campaign…</option><option>PA-024 · DEVELOPER - Sobha - QUIZ - WW</option><option>PA-011 · Sobha City - General - UK</option></select><a class="b b-g" href="#">Add code</a></div>
     </div>
   </div>
 
   <section class="notes" aria-labelledby="nt-h">
-    <h2 id="nt-h">What this design decides</h2>
-    <p>Each orange number marks a choice. Tell me which to change and I'll redraw.</p>
+    <h2 id="nt-h">What this mock decides</h2>
+    <p>Each orange number marks a choice. Change any of them and I'll redraw.</p>
     <ol id="notes-pds"></ol>
   </section>
 </main>
 </div>
 
-<!-- ═════════════ PCC — Ad Creatives, reading PDS ═════════════ -->
+<!-- ═════════════ VIEW 2 — Campaign Command's Ad Creatives, fed by PDS ═════════════ -->
 <div id="v-ccs" class="ccs" hidden>
   <aside class="cs-side">
     <div class="cs-wm">provident. <span>PAID ADS</span></div>
@@ -383,7 +368,7 @@ body[data-notes] .notes{display:block}
     <div class="cs-crumb">Campaign Command Studio · Thursday 19 November</div>
     <h1>Ad Creatives</h1>
     <p class="cs-lede">Every project's ad assets from the Design and Video teams — what's ready in English and Arabic, with links to the designs, the Drive folder and the videos.</p>
-    <div class="cs-sync"><span class="dot"></span><span><b>From Provident Design Studio</b> · read 2 min ago. Linked projects follow their ad set, so their ticks can't be changed here.<i class="pin">2</i></span><a href="#">How it's counted</a></div>
+    <div class="cs-sync"><span class="dot"></span><span><b>From Provident Design Studio</b> · read 2 min ago. Ticks on linked projects follow the ad set, so they can't be changed here.<i class="pin">2</i></span><a href="#">How it's counted ›</a></div>
     <div class="cs-stats" id="cs-stats"></div>
     <div class="cs-bar">
       <div class="cs-pill"><button aria-pressed="true">Cards</button><button>List</button></div>
@@ -393,7 +378,7 @@ body[data-notes] .notes{display:block}
     <div class="cs-grid" id="cs-grid"></div>
     <section class="notes" aria-labelledby="nt-h2">
       <h2 id="nt-h2">What changes on the PM's side</h2>
-      <p>Each orange number marks a choice. Tell me which to change and I'll redraw.</p>
+      <p>Each orange number marks a choice. Change any of them and I'll redraw.</p>
       <ol id="notes-ccs"></ol>
     </section>
   </main>
@@ -401,180 +386,149 @@ body[data-notes] .notes{display:block}
 
 <script>
 (function(){
-  // SAMPLE DATA — names and codes are PCC's own (19 Nov); every state, date and person is made up.
-  // A cell: 'done' | 'miss' | 'na' | ['doing', step, who] | ['copy', who] | ['part', n, of]
-  var P = { KI:'Kelvin', SA:'Sara', RA:'Rana', FA:'Fatema' };
+  // SAMPLE DATA. Names, developers and codes are CCS's own (19 Nov); every state is made up.
+  // A cell: 'done' | 'miss' | 'na' | ['doing', step] | ['part', n, of]
   var C = [
-    { code:['PA-095'], name:'Emerald Hills', dev:'High Net Local', stage:'pre', launch:'2026-11-17', phase:'Phase 1', brand:'Branded', videos:0,
-      d:{ mvp:[['doing','In CASV','KI'],'miss'], bs:['done',['doing','Design','RA']], us:['na','na'], an:['miss','miss'] } },
-    { code:['PA-122'], name:'Element', dev:'Iman', stage:'pre', launch:'2026-11-20', phase:'Phase 1', brand:'Branded', videos:0,
-      d:{ mvp:[['doing','In CASV','KI'],'miss'], bs:[['copy','FA'],'miss'], us:['na','na'], an:['miss','miss'] } },
-    { code:['PA-120'], name:'Canopies Yas Point', dev:'Aldar', stage:'pre', launch:'2026-11-24', phase:'Phase 1', brand:'Mixed', videos:0,
-      d:{ mvp:['miss','miss'], bs:[['part',1,2],'miss'], us:[['doing','Design','SA'],'miss'], an:['miss','miss'] } },
-    { code:['PA-113','PA-114'], name:'DAMAC Islands 2', dev:'DAMAC', stage:'live', launch:'2026-11-10', phase:'Phase 2', brand:'Mixed', videos:2,
-      d:{ mvp:['done',['doing','Design','RA']], bs:['done','done'], us:['done',['doing','Design','RA']], an:['done','miss'] } },
-    { code:['PA-115'], name:'Polo Homes Equestra', dev:'Emaar', stage:'live', launch:'2026-11-06', phase:'Phase 3', brand:'Branded', videos:1,
-      d:{ mvp:['done','miss'], bs:['done',['part',1,2]], us:['na','na'], an:[['part',1,2],'miss'] } },
-    { code:['PA-110'], name:'The Wild Residences', dev:'Aldar', stage:'live', launch:'2026-11-03', phase:'Phase 1', brand:'Mixed', videos:2,
-      d:{ mvp:['done','done'], bs:['done','done'], us:['done','done'], an:['done','done'] } },
-    { code:['PA-108'], name:'The Vault', dev:'Imtiaz', stage:'live', launch:'2026-10-30', phase:'Phase 1', brand:'Mixed', videos:1,
-      d:{ mvp:['done','miss'], bs:['done','miss'], us:['done','miss'], an:['miss','miss'] } },
-    { code:['PA-086'], name:'Palm Springs', dev:'Nakheel', stage:'live', launch:'2026-10-21', phase:'Phase 3', brand:'Mixed', videos:1,
-      d:{ mvp:['done','miss'], bs:['done','miss'], us:[['part',1,2],'miss'], an:['miss','miss'] } }
+    { code:['PA-122'], name:'Element', dev:'Iman', stage:'pre', launch:'2026-11-20', phase:'Phase 1 · Launch', reach:'Broad · Local', brand:'Branded',
+      d:{ mvp:[['doing','In CASV'],'miss'], bs:[['doing','Copy check'],'miss'], us:['na','na'], an:['miss','miss'] }, designs:1, videos:0 },
+    { code:['PA-120'], name:'Canopies Yas Point', dev:'Aldar', stage:'pre', launch:'2026-11-24', phase:'Phase 1 · Launch', reach:'Broad · Local, GCC', brand:'Mixed',
+      d:{ mvp:['miss','miss'], bs:[['part',1,2],'miss'], us:[['doing','Design'],'miss'], an:['miss','miss'] }, designs:3, videos:0,
+      auds:[['Local · Broad','done','miss','doing:Design','miss'],['GCC · Broad','doing:Copy check','miss','miss','miss']] },
+    { code:['PA-113','PA-114'], codeL:['Meta','Google'], name:'DAMAC Islands 2', dev:'DAMAC', stage:'live', launch:'2026-11-10', phase:'Phase 2 · Retarget', reach:'Broad · Local', brand:'Mixed',
+      d:{ mvp:['done',['doing','Arabic']], bs:['done','done'], us:['done',['doing','Arabic']], an:['done','miss'] }, designs:6, videos:2 },
+    { code:['PA-115'], name:'Polo Homes Equestra', dev:'Emaar', stage:'live', launch:'2026-11-06', phase:'Phase 3 · Families, Investors', reach:'Audiences · Local', brand:'Branded',
+      d:{ mvp:['done','miss'], bs:['done',['part',1,2]], us:['na','na'], an:[['part',1,2],'miss'] }, designs:5, videos:1,
+      auds:[['Local · Families','done','done','na','done'],['Local · Investors','done','doing:Arabic','na','miss']] },
+    { code:['PA-110'], name:'The Wild Residences', dev:'Aldar', stage:'live', launch:'2026-11-03', phase:'Phase 1 · Launch', reach:'Broad · Local', brand:'Mixed',
+      d:{ mvp:['done','done'], bs:['done','done'], us:['done','done'], an:['done',['doing','Animated']] }, designs:4, videos:2 },
+    { code:['PA-108'], name:'The Vault', dev:'Imtiaz', stage:'live', launch:'2026-10-30', phase:'Phase 1 · Launch', reach:'Broad · Local', brand:'Mixed',
+      d:{ mvp:['done','miss'], bs:['done','miss'], us:['done','miss'], an:['miss','miss'] }, designs:3, videos:1 },
+    { code:['PA-086'], name:'Palm Springs', dev:'Nakheel', stage:'live', launch:'2026-10-21', phase:'Phase 3 · Investors', reach:'Audiences · Local, Intl', brand:'Mixed',
+      d:{ mvp:['done','miss'], bs:['done','miss'], us:[['part',1,2],'miss'], an:['miss','miss'] }, designs:4, videos:1 }
   ];
-  var UL = [ { code:'PA-017', name:'Shione', dev:'Beyond' } ];
-  var DEL = [['mvp','MVP video'],['bs','Branded static'],['us','Unbranded static'],['an','Animated']];
-  var LANG = ['English','Arabic'];
-  var TODAY = new Date('2026-11-19T12:00:00'), WEEK_END = new Date('2026-11-23T23:59:00');
+  var UL = [ { code:'PA-017', name:'Shione', dev:'Beyond' }, { code:'PA-016', name:'Nad Al Sheba', dev:'Meraas' } ];
+  var DEL = [['mvp','MVP video','MVP'],['bs','Branded static','Branded'],['us','Unbranded static','Unbranded'],['an','Animated','Animated']];
+  var TODAY = new Date('2026-11-19T12:00:00');
 
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function st(x){ return typeof x === 'string' ? x : x[0]; }
-  function dt(iso){ return new Date(iso + 'T12:00:00'); }
-  function days(iso){ return Math.round((dt(iso) - TODAY) / 864e5); }
-  function short(iso){ return dt(iso).toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' }); }
-  function count(c){ var n = 0, of = 0; DEL.forEach(function(d){ c.d[d[0]].forEach(function(x){ if (st(x) !== 'na'){ of++; if (st(x) === 'done') n++; } }); }); return { n:n, of:of }; }
-  function laneOf(c){ if (c.stage === 'live') return 'live'; var t = dt(c.launch); return t < TODAY ? 'over' : t <= WEEK_END ? 'week' : 'next'; }
-  function ico(id){ return '<svg class="i" aria-hidden="true"><use href="#g-' + id + '"/></svg>'; }
+  function done(x){ return st(x) === 'done'; }
+  function count(c){ var n = 0, of = 0; DEL.forEach(function(d){ c.d[d[0]].forEach(function(x){ if (st(x) !== 'na'){ of++; if (done(x)) n++; } }); }); return { n:n, of:of }; }
+  var TICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function day(iso){ var d = new Date(iso + 'T12:00:00'); return d.toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' }); }
+  function rel(iso){ var n = Math.round((new Date(iso + 'T12:00:00') - TODAY) / 864e5); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 1 ? 'in ' + n + ' days' : -n + ' days ago'; }
 
-  // what is still owed, as words — a pair in the same state reads once, "both languages"
-  function gaps(c){
-    var out = [];
-    DEL.forEach(function(d){
-      var e = c.d[d[0]][0], a = c.d[d[0]][1];
-      if (st(e) === 'miss' && st(a) === 'miss') { out.push({ s:'miss', w:d[1] + ', both languages', t:'Not started' }); return; }
-      [e, a].forEach(function(x, i){
-        var s = st(x), w = d[1] + ', ' + LANG[i];
-        if (s === 'miss') out.push({ s:'miss', w:w, t:'Not started' });
-        else if (s === 'doing') out.push({ s:'doing', w:w, t:x[1], who:x[2] });
-        else if (s === 'copy') out.push({ s:'copy', w:w, t:'Copy check', who:x[1] });
-        else if (s === 'part') out.push({ s:'part', w:w, t:x[1] + ' of ' + x[2] + ' audiences' });
-      });
-    });
-    var rank = { doing:0, copy:0, part:1, miss:2 };
-    return out.sort(function(a, b){ return rank[a.s] - rank[b.s]; });
+  // ── PDS ──
+  function cell(x){
+    var s = st(x);
+    if (s === 'done') return '<div class="c" data-s="done" title="Done — read off the ad set">' + TICK + '<span class="lb">Done</span></div>';
+    if (s === 'doing') return '<div class="c" data-s="doing" title="In progress: ' + esc(x[1]) + '"><span class="lb">' + esc(x[1]) + '</span></div>';
+    if (s === 'part') return '<div class="c" data-s="part" title="' + x[1] + ' of ' + x[2] + ' audiences done">' + x[1] + '<span class="lb">&nbsp;of ' + x[2] + ' done</span><span class="sm">/' + x[2] + '</span></div>';
+    if (s === 'na') return '<div class="c" data-s="na" title="This ad set is branded only"><span class="lb">Not needed</span></div>';
+    return '<div class="c" data-s="miss" title="Not started"><span class="lb">Missing</span></div>';
   }
-  function caps(c){
-    return '<span class="caps" aria-hidden="true">' + DEL.map(function(d){
-      return '<span class="cg">' + c.d[d[0]].map(function(x, i){ return '<span class="cp" data-s="' + st(x) + '" title="' + d[1] + ', ' + LANG[i] + '"></span>'; }).join('') + '</span>';
-    }).join('') + '</span>';
+  function grid(c, pin){
+    var h = '<div class="dg" role="table" aria-label="Deliverables"><span></span>';
+    DEL.forEach(function(d){ h += '<span class="hd">' + d[2] + (pin && d[0] === 'us' ? '<i class="pin">4</i>' : '') + '</span>'; });
+    ['EN','AR'].forEach(function(l, i){ h += '<span class="ln">' + l + '</span>'; DEL.forEach(function(d){ h += cell(c.d[d[0]][i]); }); });
+    return h + '</div>';
   }
-  function whenHtml(c){
-    var n = days(c.launch), k = c.stage === 'live' ? 'live' : n < 0 ? 'late' : n <= 1 ? 'soon' : '';
-    var txt = c.stage === 'live' ? 'Since ' + short(c.launch) : n < 0 ? -n + (n === -1 ? ' day late' : ' days late') : n === 1 ? 'Tomorrow' : short(c.launch);
-    return '<span class="when"' + (k ? ' data-k="' + k + '"' : '') + '><span class="dt"></span>' + txt + '</span>';
+  function gridM(c){
+    var h = '<div class="dg dgm" role="table" aria-label="Deliverables"><span></span><span class="hd">EN</span><span class="hd">AR</span>';
+    DEL.forEach(function(d){ h += '<span class="lbl">' + d[1] + '</span>' + cell(c.d[d[0]][0]) + cell(c.d[d[0]][1]); });
+    return h + '</div>';
   }
-  // a live campaign is already running, so its card keeps to the top two gaps; pre-launch shows four
-  // pre-launch cards that are late, due this week, or hold work of mine are the waits-on-you tier;
-  // a live card is compact (no gap list) unless a filter asks what it owes
-  function mineIn(c){ return gaps(c).some(function(x){ return x.who === 'KI'; }); }
-  function card(c, i){
-    var k = count(c), g = gaps(c), lane = laneOf(c), now = lane === 'over' || lane === 'week' || (lane !== 'live' && mineIn(c));
-    var compact = lane === 'live' && filt === 'all', MAXG = compact ? 0 : 4, loud = (lane === 'over' || mineIn(c)) && lane !== 'live';
-    var h = '<article class="cc"' + (now ? ' data-tier="now"' : '') + ' style="view-transition-name:cc' + i + '">' +
-      '<div class="cc-t"><h3><a href="#">' + esc(c.name) + '</a></h3>' + whenHtml(c) + '</div>' +
-      '<div class="cc-m">' + esc(c.dev) + ' · ' + c.code.join(', ') + ' · ' + c.phase + ' · ' + c.brand + '</div>' +
-      '<div class="rs" role="img" aria-label="' + k.n + ' of ' + k.of + ' deliverables done">' + caps(c) + '<b>' + k.n + '<s> of ' + k.of + '</s></b></div>';
-    if (!g.length) h += '<div class="cc-ok"><span class="disc">' + ico('tick') + '</span>Ready to run, English and Arabic</div>';
-    else if (MAXG) {
-      h += '<ul class="gp" aria-label="Still to come">' + g.slice(0, MAXG).map(function(x){
-        return '<li data-s="' + x.s + '"><span class="mk-d"></span><span class="w">' + esc(x.w) + '</span><span class="s">' + esc(x.t) +
-          (x.who ? '<span class="av" title="' + P[x.who] + '">' + x.who + '</span>' : '') + '</span></li>'; }).join('') + '</ul>';
-      if (g.length > MAXG) h += '<a class="gp-more" href="#">' + (g.length - MAXG) + ' more on the ad set</a>';
+  function audCell(v){ if (v === 'done') return 'done'; if (v === 'na') return 'na'; if (v === 'miss') return 'miss'; var p = v.split(':'); return [p[0], p[1]]; }
+  function row(c, i){
+    var k = count(c), p = Math.round(k.n / k.of * 100), nd = Math.round((new Date(c.launch + 'T12:00:00') - TODAY) / 864e5);
+    var due = c.stage === 'live' ? '<span class="due" data-k="live">Live</span>' : nd <= 2 ? '<span class="due" data-k="soon">Pre-launch</span>' : '<span class="due" data-k="pre">Pre-launch</span>';
+    var codes = c.code.map(function(x, j){ return '<span class="code">' + x + (c.codeL ? ' <em>' + c.codeL[j] + '</em>' : '') + '</span>'; }).join('');
+    var h = '<article class="lr"' + (c.stage === 'pre' && nd <= 2 ? ' data-hot' : '') + '>' +
+      '<div class="when"><b>' + day(c.launch) + '</b><small>' + (c.stage === 'live' ? 'launched ' : 'launches ') + rel(c.launch) + '</small>' + due + '</div>' +
+      '<div class="who"><h3>' + esc(c.name) + '</h3><div class="meta">' + esc(c.dev) + ' · ' + c.brand + '</div><div class="codes">' + codes + (i === 2 ? '<i class="pin">3</i>' : '') + '</div>' +
+        '<div class="ph"><b>' + c.phase + '</b><br>' + c.reach + (i === 0 ? '<i class="pin">5</i>' : '') + '</div></div>' +
+      grid(c, i === 1) + gridM(c) +
+      '<div class="side"><div class="rd"><span class="ring" style="--p:' + p + '"></span><span><b>' + k.n + ' of ' + k.of + '</b><small>' + (k.n === k.of ? 'ready to run' : 'ready, EN + AR') + '</small></span></div>' +
+        '<a class="b b-o b-sm" href="#">Open the ad set' + (i === 0 ? '<i class="pin">7</i>' : '') + '</a>' +
+        '<div class="lk"><a class="b b-q b-sm" href="#">Drive</a><a class="b b-q b-sm" href="#">Videos' + (c.videos ? ' · ' + c.videos : '') + '</a><a class="b b-q b-sm" href="#" title="Open in Campaign Command">CCS ↗</a></div></div>';
+    if (c.auds) {
+      h += '<details class="aud"' + (i === 1 ? ' open' : '') + '><summary>By audience · ' + c.auds.length + (i === 1 ? '<i class="pin">5</i>' : '') + '</summary><table><thead><tr><th>Audience</th>' +
+        DEL.map(function(d){ return '<th>' + d[2] + ' EN</th>'; }).join('') + '</tr></thead><tbody>' +
+        c.auds.map(function(a){ return '<tr><td>' + a[0] + '</td>' + a.slice(1).map(function(v){ return '<td>' + cell(audCell(v)) + '</td>'; }).join('') + '</tr>'; }).join('') +
+        '</tbody></table></details>';
     }
-    h += '<div class="cc-f">' + (loud ? '<a class="b b-p" href="#">Open the ad set</a>' : '<a class="b b-q" href="#">Ad set</a>') +
-      '<a class="b b-q" href="#">' + ico('folder') + 'Drive</a>' +
-      (c.videos ? '<a class="b b-q" href="#">' + ico('video') + 'Videos · ' + c.videos + '</a>' : '') +
-      '<span class="sp"></span><a class="b b-q" href="#" title="Open ' + esc(c.code[0]) + ' in Campaign Command">PCC' + ico('ext') + '</a></div>';
     return h + '</article>';
   }
+  var tot = C.reduce(function(a, c){ var k = count(c); a.n += k.n; a.of += k.of;
+    DEL.forEach(function(d){ var e = c.d[d[0]][0], r = c.d[d[0]][1]; if (st(e) !== 'na'){ a.eo++; if (done(e)) a.en++; } if (st(r) !== 'na'){ a.ao++; if (done(r)) a.an++; } });
+    if (k.n === k.of) a.full++; return a; }, { n:0, of:0, en:0, eo:0, an:0, ao:0, full:0 });
+  var figs = [['Campaigns', C.length + UL.length, (C.length) + ' linked to an ad set'], ['Ready to run', tot.full, 'every deliverable, EN + AR'],
+    ['English', tot.en + '<s> / ' + tot.eo + '</s>', 'deliverables done'], ['Arabic', tot.an + '<s> / ' + tot.ao + '</s>', 'deliverables done'], ['Not linked', UL.length + 1, 'need a code or an ad set']];
+  document.getElementById('figs').innerHTML = figs.map(function(f){ return '<div class="fig"><span class="eyb">' + f[0] + '</span><span class="n">' + f[1] + '</span><small>' + f[2] + '</small></div>'; }).join('');
+  document.getElementById('fl').innerHTML = [['All', C.length, true], ['Launching this week', 2], ['Missing Arabic', 7], ['Live', 5], ['Not linked', 3]]
+    .map(function(f){ return '<button class="chip" type="button" aria-pressed="' + !!f[2] + '">' + f[0] + ' <b>' + f[1] + '</b></button>'; }).join('') +
+    '<input class="srch" type="search" placeholder="Search campaigns, developers, codes" aria-label="Search">';
+  document.getElementById('rows').innerHTML = C.slice().sort(function(a, b){ var pa = a.stage === 'pre', pb = b.stage === 'pre'; return pa !== pb ? (pa ? -1 : 1) : (pa ? a.launch.localeCompare(b.launch) : b.launch.localeCompare(a.launch)); }).map(row).join('');
 
-  var LANES = [['over','Overdue','Nothing late. Every pre-launch campaign is ahead of its date.'],['week','This week','Nothing launching before Sunday.'],['next','Next week','Nothing booked for next week yet.'],['live','Live','Nothing running yet.']];
-  var FILTERS = [['all','All'],['ar','Missing Arabic'],['mvp','Missing an MVP video'],['mine','With me']];
-  var filt = 'all', liveAll = false, LIVE_CAP = 3;
-  function keep(c){
-    if (filt === 'ar') return DEL.some(function(d){ var s = st(c.d[d[0]][1]); return s !== 'done' && s !== 'na'; });
-    if (filt === 'mvp') return c.d.mvp.some(function(x){ return st(x) !== 'done' && st(x) !== 'na'; });
-    if (filt === 'mine') return mineIn(c);
-    return true;
+  // ── CCS ──
+  function bx(x){
+    var s = st(x);
+    if (s === 'done') return '<span class="bx" data-s="done" data-lock title="Done in PDS">' + TICK + '</span>';
+    if (s === 'doing') return '<span class="bx" data-s="doing" data-lock title="In progress in PDS: ' + esc(x[1]) + '"></span><span class="cs-step">' + esc(x[1]) + '</span>';
+    if (s === 'part') return '<span class="bx" data-s="part" data-lock title="' + x[1] + ' of ' + x[2] + ' audiences done">' + x[1] + '/' + x[2] + '</span>';
+    if (s === 'na') return '<span class="bx" data-s="na" data-lock title="Not needed: the ad set is branded only"></span>';
+    return '<span class="bx" data-lock title="Not started in PDS"></span>';
   }
-  function drawLanes(){
-    var q = (document.getElementById('q') || {}).value || '';
-    q = q.trim().toLowerCase();
-    var list = C.map(function(c, i){ return [c, i]; }).filter(function(p){ return keep(p[0]) && (!q || (p[0].name + ' ' + p[0].dev + ' ' + p[0].code.join(' ')).toLowerCase().indexOf(q) >= 0); });
-    document.getElementById('lanes').innerHTML = LANES.map(function(L){
-      var mine = list.filter(function(p){ return laneOf(p[0]) === L[0]; }).sort(function(a, b){
-        if (L[0] !== 'live') return a[0].launch.localeCompare(b[0].launch);
-        var ka = count(a[0]), kb = count(b[0]); return ka.n / ka.of - kb.n / kb.of; });
-      return '<section class="lane" data-k="' + L[0] + '" aria-labelledby="ln-' + L[0] + '"><div class="lane-h"><span class="dt"></span><h2 id="ln-' + L[0] + '">' + L[1] + '</h2>' + (L[0] === 'over' ? '<i class="pin">7</i>' : '') + '<span class="n">' + mine.length + '</span></div>' +
-        '<div class="lane-b">' + (mine.length ? shown(L[0], mine, q).map(function(p){ return card(p[0], p[1]); }).join('') + moreBtn(L[0], mine, q) : '<div class="lane-e">' + (filt === 'all' && !q ? L[2] : 'None match.') + '</div>') + '</div></section>';
-    }).join('');
-    var g = document.querySelector('.lane[data-k="week"] .gp'); if (g) g.insertAdjacentHTML('beforebegin', '<i class="pin" style="margin:4px 0 0">6</i>');
-  }
-  // Live is capped at three while nothing is filtered, so the countdown lanes keep the page's weight
-  function capped(k, q){ return k === 'live' && filt === 'all' && !q && !liveAll; }
-  function shown(k, list, q){ return capped(k, q) ? list.slice(0, LIVE_CAP) : list; }
-  function moreBtn(k, list, q){ return capped(k, q) && list.length > LIVE_CAP ? '<button type="button" class="lane-more" data-more>' + (list.length - LIVE_CAP) + ' more live</button>' : ''; }
-  function redraw(){ if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(drawLanes); else drawLanes(); }
-
-  // the one-sentence state
-  var tot = C.reduce(function(a, c){ var k = count(c); if (k.n === k.of) a.ready++;
-    DEL.forEach(function(d){ var e = st(c.d[d[0]][0]), r = st(c.d[d[0]][1]); if (e !== 'na'){ a.eo++; if (e === 'done') a.en++; } if (r !== 'na'){ a.ao++; if (r === 'done') a.an++; } }); return a; }, { ready:0, en:0, eo:0, an:0, ao:0 });
-  var over = C.filter(function(c){ return laneOf(c) === 'over'; }), wk = C.filter(function(c){ return laneOf(c) === 'week'; });
-  document.getElementById('sum').innerHTML = '<b>' + over.length + ' overdue</b> and <b>' + wk.length + ' launching this week</b>. ' +
-    tot.ready + ' of ' + C.length + ' linked campaigns ' + (tot.ready === 1 ? 'is' : 'are') + ' ready to run, and ' + UL.length + ' more ' + (UL.length === 1 ? 'is' : 'are') + ' not linked yet. Arabic is furthest behind: ' + tot.an + ' of ' + tot.ao + ' done, against ' + tot.en + ' of ' + tot.eo + ' in English.';
-
-  function nOf(f){ var s = filt; filt = f; var n = C.filter(keep).length; filt = s; return n; }
-  document.getElementById('fl').innerHTML = FILTERS.map(function(f){ return '<button class="chip" type="button" data-f="' + f[0] + '" aria-pressed="' + (f[0] === filt) + '">' + f[1] + ' <i>' + nOf(f[0]) + '</i></button>'; }).join('') +
-    '<label class="srch-w"><svg class="i" aria-hidden="true"><use href="#g-search"/></svg><input class="srch" id="q" type="search" placeholder="Search campaigns" aria-label="Search campaigns"></label>';
-  document.getElementById('fl').addEventListener('click', function(e){ var b = e.target.closest('[data-f]'); if (!b) return; filt = b.dataset.f;
-    document.querySelectorAll('[data-f]').forEach(function(x){ x.setAttribute('aria-pressed', x === b); }); redraw(); });
-  document.getElementById('q').addEventListener('input', drawLanes);
-  document.getElementById('lanes').addEventListener('click', function(e){ if (e.target.closest('[data-more]')) { liveAll = true; redraw(); } });
-  drawLanes();
-
-  // ── PCC ──
-  function pccCard(c, i){
-    var k = count(c), g = gaps(c), n = days(c.launch), late = c.stage === 'pre' && n < 0, soon = c.stage === 'pre' && n >= 0 && n <= 1;
-    var h = '<article class="cs-card"><div class="cs-ch"><div><h3>' + esc(c.name) + '</h3><div class="dv">' + esc(c.dev) + '</div></div><span class="tag"><svg viewBox="0 0 24 24"><use href="#g-lock"/></svg>PDS' + (i === 0 ? '<i class="pin">1</i>' : '') + '</span></div>' +
-      '<div class="cs-meta">' + c.code.map(function(x){ return '<span>' + x + '</span>'; }).join('') +
-      '<span' + (late ? ' data-k="late"' : soon ? ' data-k="soon"' : '') + '>' + (c.stage === 'live' ? 'Live' : late ? -n + ' days late' : soon ? 'Launches tomorrow' : 'Launches ' + short(c.launch)) + '</span><span>' + c.phase + '</span></div>' +
-      '<div class="cs-rd">' + caps(c) + '<span><b>' + k.n + '/' + k.of + '</b> ready</span>' + (i === 1 ? '<i class="pin">3</i>' : '') + '</div>';
-    h += g.length ? '<ul class="cs-gl">' + g.slice(0, 3).map(function(x){ return '<li data-s="' + x.s + '"><span>' + esc(x.w) + '</span><span>' + esc(x.t) + (x.who ? ' · ' + P[x.who] : '') + '</span></li>'; }).join('') +
-      (g.length > 3 ? '<li><span style="color:var(--ink2)">' + (g.length - 3) + ' more</span><span></span></li>' : '') + '</ul>' : '<div class="cs-ok">Ready to run, English and Arabic</div>';
-    return h + '<div class="cs-ft"><a href="#"><svg viewBox="0 0 24 24"><use href="#g-img"/></svg>Designs<small>open in PDS</small>' + (i === 0 ? '<i class="pin">4</i>' : '') + '</a>' +
-      '<a href="#"><svg viewBox="0 0 24 24"><use href="#g-folder"/></svg>Drive<small>ad set folder</small></a>' +
-      '<a href="#"' + (c.videos ? '' : ' aria-disabled="true"') + '><svg viewBox="0 0 24 24"><use href="#g-video"/></svg>Videos<small>' + (c.videos ? c.videos + ' from CASV' : 'none yet') + '</small></a></div></article>';
-  }
-  function pccUl(u){
-    return '<article class="cs-card"><div class="cs-ch"><div><h3>' + esc(u.name) + '</h3><div class="dv">' + esc(u.dev) + '</div></div><span class="tag" data-k="manual">MANUAL</span></div>' +
-      '<div class="cs-meta"><span>' + u.code + '</span><span>Live</span></div>' +
-      '<div class="cs-ul">Not linked to an ad set in PDS, so the ticks here are by hand.<i class="pin">5</i><div class="row"><select aria-label="Ad set for ' + esc(u.name) + '"><option>Choose an ad set</option><option>' + esc(u.name) + ' by ' + esc(u.dev) + '</option></select><button type="button">Link</button></div></div>' +
+  var LOCK = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  var ICO = { d:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 15l4-4 5 5 3-3 4 4"/></svg>',
+    f:'<svg viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>',
+    v:'<svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="12" height="12" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3"/></svg>' };
+  function card(c, i){
+    var k = count(c);
+    var h = '<article class="cs-card"><div class="cs-ch"><div><h3>' + esc(c.name) + '</h3><div class="dv">' + esc(c.dev) + '</div></div><span class="tag">' + LOCK + 'PDS' + (i === 0 ? '<i class="pin">1</i>' : '') + '</span></div>' +
+      '<div class="cs-meta">' + c.code.map(function(x, j){ return '<span>' + x + (c.codeL ? ' · ' + c.codeL[j] : '') + '</span>'; }).join('') + '<span>' + c.phase.split(' · ')[0] + '</span><span>' + c.brand + '</span></div>' +
+      '<div class="cs-prog"><i style="width:' + Math.round(k.n / k.of * 100) + '%"></i></div><div class="cs-rd"><b>' + k.n + '/' + k.of + '</b> ready (EN + AR)' + (i === 1 ? '<i class="pin">4</i>' : '') + '</div>' +
       '<table class="cs-t"><thead><tr><th>Deliverable</th><th>EN</th><th>AR</th></tr></thead><tbody>' +
-      DEL.map(function(d){ return '<tr><td>' + d[1] + '</td><td><span class="bx"></span></td><td><span class="bx"></span></td></tr>'; }).join('') + '</tbody></table></article>';
+      DEL.map(function(d){ return '<tr><td>' + d[1].replace('static', 'Static Images').replace('Branded', 'Branded').replace('MVP video', 'MVP') + (i === 0 && d[0] === 'mvp' ? '<i class="pin">3</i>' : '') + '</td><td>' + bx(c.d[d[0]][0]) + '</td><td>' + bx(c.d[d[0]][1]) + '</td></tr>'; }).join('') +
+      '</tbody></table><div class="cs-ft">' +
+      '<a href="#">' + ICO.d + 'Designs<small>' + c.designs + ' in PDS' + '</small>' + (i === 0 ? '<i class="pin">5</i>' : '') + '</a>' +
+      '<a href="#">' + ICO.f + 'Drive<small>ad set folder</small></a>' +
+      '<a href="#"' + (c.videos ? '' : ' aria-disabled="true"') + '>' + ICO.v + 'Videos<small>' + (c.videos ? c.videos + ' from CASV' : 'none yet') + '</small></a></div></article>';
+    return h;
   }
-  var ORD = { over:0, week:1, next:2, live:3 };
-  var ord = C.slice().sort(function(a, b){ return ORD[laneOf(a)] - ORD[laneOf(b)] || a.launch.localeCompare(b.launch); });
-  document.getElementById('cs-stats').innerHTML = [['Projects', C.length + UL.length, C.length + ' linked · ' + UL.length + ' by hand'], ['Overdue', over.length, 'past launch, not ready'],
+  function ulCard(u, i){
+    var blank = '<span class="bx"></span>';
+    return '<article class="cs-card" data-ul><div class="cs-ch"><div><h3>' + esc(u.name) + '</h3><div class="dv">' + esc(u.dev) + '</div></div><span class="tag" data-k="manual">MANUAL</span></div>' +
+      '<div class="cs-meta"><span>' + u.code + '</span></div>' +
+      '<div class="cs-ul">Not linked to an ad set in PDS, so the ticks here are by hand.' + (i === 0 ? '<i class="pin">6</i>' : '') +
+        '<div class="row"><select aria-label="Ad set"><option>Choose an ad set…</option><option>' + esc(u.name) + ' by ' + esc(u.dev) + '</option></select><button type="button">Link</button></div></div>' +
+      '<table class="cs-t"><thead><tr><th>Deliverable</th><th>EN</th><th>AR</th></tr></thead><tbody>' +
+      DEL.map(function(d){ return '<tr><td>' + d[1].replace('static', 'Static Images').replace('MVP video', 'MVP') + '</td><td>' + blank + '</td><td>' + blank + '</td></tr>'; }).join('') +
+      '</tbody></table></article>';
+  }
+  document.getElementById('cs-stats').innerHTML = [['Projects', C.length + UL.length, tot.full + ' fully ready'], ['Ready overall', Math.round(tot.n / tot.of * 100) + '%', 'EN + AR, from PDS'],
     ['English ready', tot.en + '<s> / ' + tot.eo + '</s>', 'deliverables'], ['Arabic ready', tot.an + '<s> / ' + tot.ao + '</s>', 'deliverables'], ['Not linked', UL.length, 'ticked by hand']]
     .map(function(s){ return '<div class="cs-st"><small>' + s[0] + '</small><b>' + s[1] + '</b><span>' + s[2] + '</span></div>'; }).join('');
-  document.getElementById('cs-grid').innerHTML = ord.map(pccCard).join('') + UL.map(pccUl).join('');
+  var byName = C.slice().sort(function(a, b){ return a.name.localeCompare(b.name); });
+  document.getElementById('cs-grid').innerHTML = byName.map(card).join('') + UL.map(ulCard).join('');
 
   // ── notes ──
   var NP = [
-    ['Where it lives', 'A third view on <b>Status</b>, beside Board and List, so the top bar still fits at 1280. Alternatives: its own page, or a card on Home for performance marketing only.'],
-    ['Which way it flows', 'PDS is the source. The home reads Campaign Command only for the <b>code, launch date and stage</b>; Campaign Command reads PDS for <b>every tick, step and link</b>. Neither writes into the other.'],
-    ['The match key', 'An ad set carries its campaign <b>code</b>. One ad set can serve several codes (DAMAC Islands 2 runs on Meta and Google). Unmatched campaigns and ad sets wait under Not linked yet.'],
-    ['Eight capsules', 'MVP, Branded, Unbranded and Animated, each in English then Arabic. Unbranded is a faint outline (not needed) on a Branded-only ad set.'],
-    ['What “ready” means', 'A capsule fills when <b>every audience of the current phase</b> has it; half-filled is some audiences. Alternative: any audience, or every phase.'],
-    ['Gaps, not ticks', 'A card lists only what is still owed, in words, with who has it: work in progress first, then partly done, then not started. A ready campaign says so and lists nothing.'],
-    ['The lanes', 'Overdue is past its launch date and still pre-launch. This week runs to Sunday. Live sorts the least ready first, shows three, and stays compact (no gap list) until a filter asks what it owes. Late, this-week and your own cards are the larger tier; late or yours get the one navy Open the ad set.']
+    ['Where it lives', 'A third view on <b>Status</b> (Board · List · Launch), not a new top-bar item, so the bar still fits at 1280. Alternative: its own <b>Launch</b> tab, or a card on Home for performance marketing only.'],
+    ['Which way it flows', 'PDS is the source. The home reads Campaign Command for the <b>code, launch date and stage</b> only; Campaign Command reads PDS for <b>every tick and link</b>. Neither writes into the other.'],
+    ['The match key', 'An ad set carries its campaign <b>code</b> (PA-nnn), set in Ad set settings. One ad set can serve several codes — DAMAC Islands 2 runs as Meta and Google.'],
+    ['Unbranded static', 'Reads <b>Not needed</b> when the ad set is Branded only. Mixed and Unbranded ad sets need it.'],
+    ['What “ready” means', 'A cell is done when <b>every audience of the current phase</b> has it; otherwise it shows <b>1/2 audiences</b>, and the row opens By audience. Alternative: any audience, or every phase.'],
+    ['Not linked', 'Both directions are listed: a Campaign Command campaign with no ad set (link one, or file a ticket), and an ad set with no code (add one).'],
+    ['Open the ad set', 'Opens the ad set’s page on this home. Drive is the ad set’s folder; Videos are the CASV Reel and Square; CCS ↗ opens the campaign over there.']
   ];
   var NC = [
-    ['Locked when linked', 'A linked card shows <b>PDS</b>: its state follows the ad set and can’t be ticked here. Unlinked cards stay manual, with the old tick table.'],
-    ['One banner', 'The sync line says once where the state comes from and when it was read, with How it’s counted.'],
-    ['Same strip, same gaps', 'The card carries the home’s eight capsules and its first three gaps, so the PM and the designers read the same thing in both apps.'],
-    ['Links fill themselves', 'Designs opens the PM’s view of the ad set in PDS (never a <code>?ws=</code> link, which is one computer’s workspace). Drive and Videos come from the ad set; the Edit form’s three link fields go read-only.'],
-    ['Link from either side', 'An unlinked card offers the PDS ad sets with no code yet. Linking saves the code on the ad set, so both apps agree.']
+    ['Locked when linked', 'A linked card shows <b>PDS</b> and its boxes can’t be ticked; the hover says why and who has it. Unlinked cards stay manual, as today.'],
+    ['One banner, not per-card noise', 'The sync line says once where the ticks come from and when they were read, with “How it’s counted”.'],
+    ['MVP is CASV’s', 'MVP ticks follow the ad set’s Video section (the CASV MVP), Animated follows CAS’s animated export — no more separate Videographers link.'],
+    ['Richer states', 'Besides tick / empty: <b>in progress</b> (amber, with the step under it), <b>1/2</b> audiences, and <b>—</b> for not needed.'],
+    ['Links fill themselves', 'Designs opens the PM’s view of the ad set in PDS (never a <code>?ws=</code> link — that’s one computer’s workspace). Drive and Videos come from the ad set; the Edit form’s three link fields go read-only.'],
+    ['Link from either side', 'An unlinked card offers the PDS ad sets that have no code yet. Linking saves the code on the ad set, so both apps agree.']
   ];
   function nl(a){ return a.map(function(n, i){ return '<li><i class="pin">' + (i + 1) + '</i><span><b>' + n[0] + '.</b> ' + n[1] + '</span></li>'; }).join(''); }
   document.getElementById('notes-pds').innerHTML = nl(NP);
@@ -585,12 +539,11 @@ body[data-notes] .notes{display:block}
   b.setAttribute('data-notes', '');
   function show(v){ document.getElementById('v-pds').hidden = v !== 'pds'; document.getElementById('v-ccs').hidden = v !== 'ccs';
     document.querySelectorAll('.mk [data-v]').forEach(function(x){ x.setAttribute('aria-pressed', x.dataset.v === v); });
-    try { history.replaceState(null, '', location.search + '#' + v); } catch (e) {} window.scrollTo(0, 0); }
+    try { history.replaceState(null, '', '#' + v); } catch (e) {} window.scrollTo(0, 0); }
   document.querySelectorAll('.mk [data-v]').forEach(function(x){ x.onclick = function(){ show(x.dataset.v); }; });
   document.getElementById('nt').onclick = function(){ var on = !b.hasAttribute('data-notes'); if (on) b.setAttribute('data-notes', ''); else b.removeAttribute('data-notes'); this.setAttribute('aria-pressed', on); };
   document.getElementById('th').onclick = function(){ var dark = root.getAttribute('data-theme') === 'light'; if (dark) root.removeAttribute('data-theme'); else root.setAttribute('data-theme', 'light'); this.setAttribute('aria-pressed', dark); };
-  if (/dark/.test(location.search)) document.getElementById('th').click();
-  if (/nonotes/.test(location.search)) document.getElementById('nt').click();
+  if (/^#(?:.*&)?dark/.test(location.hash) || /dark/.test(location.search)) document.getElementById('th').click();
   show(/ccs/.test(location.hash) ? 'ccs' : 'pds');
   document.addEventListener('click', function(e){ var a = e.target.closest('a[href="#"]'); if (a) e.preventDefault(); });
 })();
