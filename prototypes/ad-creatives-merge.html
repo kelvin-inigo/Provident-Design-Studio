@@ -143,7 +143,8 @@ body[data-notes] .notes{display:block}
 
 /* not linked */
 .ul{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
-/* boosted posts: an OPS post that performance marketing pays to boost */
+/* organic post rows (Status › Organic posts): the post’s render beside its name */
+#v-posts .lede{margin-bottom:24px}
 .br .who{display:grid; grid-template-columns:60px minmax(0,1fr); gap:14px; align-items:start}
 .thumb{width:60px; aspect-ratio:3/4; border-radius:8px; object-fit:cover; background:var(--ps-fill); display:block}
 .steps{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:0; padding:0}
@@ -282,15 +283,16 @@ body[data-notes] .notes{display:block}
 
 <nav class="mk" aria-label="Mock views">
   <b>Mock</b>
-  <button type="button" data-v="pds" aria-pressed="true">PDS home · Status › Launch</button>
-  <button type="button" data-v="ccs" aria-pressed="false">Campaign Command · Ad Creatives</button>
+  <button type="button" data-v="pds" aria-pressed="true">PDS · Status › Launch</button>
+  <button type="button" data-v="posts" aria-pressed="false">PDS · Status › Organic posts</button>
+  <button type="button" data-v="ccs" aria-pressed="false">PCC · Ad Creatives</button>
   <hr>
   <button type="button" id="nt" aria-pressed="true">Notes</button>
   <button type="button" id="th" aria-pressed="false">Dark</button>
 </nav>
 
-<!-- ═════════════ VIEW 1 — the PDS home, Status › Launch ═════════════ -->
-<div id="v-pds">
+<!-- ═════════════ the PDS top bar, shared by both PDS views ═════════════ -->
+<div id="pds-top">
 <header class="p-top">
   <a class="p-wm" href="#" aria-label="Home"><svg class="p-wm-a" viewBox="0 0 802.41 91.17" role="img" aria-label="Provident Design Studio">
       <path d="M344.32,29.82v-4.79h-9.63v-10.16h-5.26v10.16h-6.32v4.79h6.32v26.24c0,4.11.87,6.94,2.61,8.51,1.74,1.54,3.84,2.31,6.29,2.31.74,0,1.48-.07,2.24-.2.76-.1,1.51-.27,2.24-.51.76-.24,1.14-.35,1.14-.35v-4.98s-.38.12-1.14.35c-.74.24-1.37.41-1.91.51-.54.08-1.14.12-1.8.12-1.4,0-2.49-.42-3.27-1.26-.76-.84-1.14-2.38-1.14-4.63v-26.12h9.63Z"/>
@@ -329,10 +331,14 @@ body[data-notes] .notes{display:block}
   <a class="b b-p" href="#"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New</a>
   <span class="uh-me">KI</span>
 </header>
+</div>
+
+<!-- ═════════════ VIEW 1 — Status › Launch (paid) ═════════════ -->
+<div id="v-pds">
 <main class="pg">
   <div class="sv">
     <nav class="seg" aria-label="Status views">
-      <a href="#">Board</a><a href="#">List</a><a href="#" aria-current="page">Launch<i class="pin">1</i></a>
+      <a href="#">Board</a><a href="#">List</a><a href="#" aria-current="page">Launch<i class="pin">1</i></a><a href="#" data-go="posts">Organic posts</a>
     </nav>
     <span class="sync"><i></i>Campaign Command read 2 min ago · 9 campaigns<i class="pin">2</i></span>
   </div>
@@ -345,9 +351,6 @@ body[data-notes] .notes{display:block}
 
   <div class="sec-h"><h2>Launching</h2><span>by launch date</span></div>
   <div id="rows"></div>
-
-  <div class="sec-h"><h2>Boosted posts</h2><span>the social media manager's posts from OPS that Campaign Command pays to boost</span><i class="pin">9</i></div>
-  <div id="boosts"></div>
 
   <div class="sec-h"><h2>Not linked yet</h2><span>matched by the campaign code, never the name</span><i class="pin">6</i></div>
   <div class="ul">
@@ -369,6 +372,31 @@ body[data-notes] .notes{display:block}
     <h2 id="nt-h">What this mock decides</h2>
     <p>Each orange number marks a choice. Change any of them and I'll redraw.</p>
     <ol id="notes-pds"></ol>
+  </section>
+</main>
+</div>
+
+<!-- ═════════════ VIEW 2 — Status › Organic posts (the social media manager's, from OPS) ═════════════ -->
+<div id="v-posts" hidden>
+<main class="pg">
+  <div class="sv">
+    <nav class="seg" aria-label="Status views">
+      <a href="#">Board</a><a href="#">List</a><a href="#" data-go="pds">Launch</a><a href="#" aria-current="page">Organic posts<i class="pin">1</i></a>
+    </nav>
+    <span class="sync"><i></i>OPS posts on Drive, read 1 min ago · 4 posts</span>
+  </div>
+  <h1 class="h1">Organic posts</h1>
+  <p class="lede">The social media manager's feed and story posts from OPS, by the day they go out. They move through their own four steps, so they sit apart from paid campaigns.</p>
+
+  <div class="fl" id="pfl"></div>
+
+  <div class="sec-h"><h2>Going out</h2><span>by publish date</span><i class="pin">3</i></div>
+  <div id="post-rows"></div>
+
+  <section class="notes" aria-labelledby="nt-h3">
+    <h2 id="nt-h3">What this view decides</h2>
+    <p>Each orange number marks a choice. Tell me which to change and I'll redraw.</p>
+    <ol id="notes-posts"></ol>
   </section>
 </main>
 </div>
@@ -428,13 +456,14 @@ body[data-notes] .notes{display:block}
   ];
   var UL = [ { code:'PA-017', name:'Shione', dev:'Beyond' }, { code:'PA-016', name:'Nad Al Sheba', dev:'Meraas' } ];
   var DEL = [['mvp','MVP video','MVP'],['bs','Branded static','Branded'],['us','Unbranded static','Unbranded'],['an','Animated','Animated'],['cp','Ad copy','Copy']];
-  // BOOSTED POSTS — the social media manager's OPS posts that PCC runs as "Instagram Post Boost".
-  // The renders are the real OPS template previews (preview/); names and states are made up.
+  // ORGANIC POSTS — the social media manager's OPS posts. The renders are the real OPS template
+  // previews (preview/); names, dates and people are made up.
   var OPS_STEPS = ['Draft','Design','Copy check','Ready'];
-  var B = [
-    { code:'PA-014', name:'Weekly picks · 17 Nov', tpl:'Weekly property', img:'organic-weekly', at:2, who:'Fatema, content team', stage:'pre', launch:'2026-11-21', fmt:'Feed 3:4 + story 9:16' },
-    { code:'PA-015', name:'Client review', tpl:'Review', img:'organic-review', at:1, who:'Sara, designer', stage:'pre', launch:'2026-11-25', fmt:'Feed 3:4' },
-    { code:'PA-009', name:'Just listed · Arabian Ranches 3', tpl:'Listed', img:'organic-listed', at:4, who:'', stage:'live', launch:'2026-11-12', fmt:'Feed 3:4 + story 9:16' }
+  var POSTS = [
+    { name:'Just listed · Arabian Ranches 3', tpl:'Listed', img:'organic-listed', at:4, who:'', role:'', due:'2026-11-19', fmt:'Feed 3:4 + story 9:16' },
+    { name:'Weekly picks · 17 Nov', tpl:'Weekly property', img:'organic-weekly', at:2, who:'Fatema', role:'content team', due:'2026-11-20', fmt:'Feed 3:4 + story 9:16' },
+    { name:'Client review', tpl:'Review', img:'organic-review', at:1, who:'Sara', role:'designer', due:'2026-11-22', fmt:'Feed 3:4' },
+    { name:'Agents · November', tpl:'Agents', img:'organic-agents', at:0, who:'Mariam', role:'social media manager', due:'2026-11-26', fmt:'Feed 3:4' }
   ];
   var TODAY = new Date('2026-11-19T12:00:00');
 
@@ -503,18 +532,20 @@ body[data-notes] .notes{display:block}
       var k = j < at ? 'done' : j === at ? (s === 'Copy check' ? 'copy' : 'cur') : 'todo';
       return '<li data-s="' + k + '"><i></i>' + s + '</li>'; }).join('') + '</ol>';
   }
-  function boostRow(x){
-    var nd = Math.round((new Date(x.launch + 'T12:00:00') - TODAY) / 864e5), ready = x.at >= 4;
-    var due = x.stage === 'live' ? '<span class="due" data-k="live">Boost live</span>' : nd <= 2 && !ready ? '<span class="due" data-k="soon">Boost booked</span>' : '<span class="due" data-k="pre">Boost booked</span>';
-    var now = ready ? '<b>Ready to publish</b> · published and boosting' : '<b>' + OPS_STEPS[x.at] + '</b> · with ' + esc(x.who);
-    return '<article class="lr br">' +
-      '<div class="when"><b>' + day(x.launch) + '</b><small>' + (x.stage === 'live' ? 'boosting since ' : 'boost starts ') + rel(x.launch) + '</small>' + due + '</div>' +
-      '<div class="who"><img class="thumb" src="../preview/' + x.img + '.webp" alt="' + esc(x.name) + ', the post’s render"><div><h3>' + esc(x.name) + '</h3><div class="meta">Organic post · ' + x.tpl + ' · ' + x.fmt + '</div><div class="codes"><span class="code">' + x.code + ' <em>Instagram Post Boost</em></span></div></div></div>' +
-      '<div>' + stepsHtml(x.at) + '<div class="now">' + now + '</div></div>' +
-      '<div class="side"><a class="b b-o b-sm" href="#">Open the post</a><div class="lk"><a class="b b-q b-sm" href="#">Drive</a><a class="b b-q b-sm" href="#">Caption</a><a class="b b-q b-sm" href="#" title="Open in Campaign Command">CCS ↗</a></div></div>' +
+  function postRow(x, i){
+    var nd = Math.round((new Date(x.due + 'T12:00:00') - TODAY) / 864e5), ready = x.at >= 4;
+    var due = ready ? '<span class="due" data-k="live">Ready to publish</span>' : nd <= 1 ? '<span class="due" data-k="soon">Due ' + (nd === 0 ? 'today' : 'tomorrow') + '</span>' : '<span class="due" data-k="pre">Scheduled</span>';
+    var now = ready ? '<b>Ready to publish</b> · the social media manager posts it' : '<b>' + OPS_STEPS[x.at] + '</b> · with ' + esc(x.who) + ', ' + x.role;
+    return '<article class="lr br"' + (!ready && nd <= 1 ? ' data-hot' : '') + '>' +
+      '<div class="when"><b>' + day(x.due) + '</b><small>goes out ' + rel(x.due) + '</small>' + due + '</div>' +
+      '<div class="who"><img class="thumb" src="../preview/' + x.img + '.webp" alt="' + esc(x.name) + ', the post\u2019s render"><div><h3>' + esc(x.name) + '</h3><div class="meta">' + x.tpl + ' template · ' + x.fmt + '</div></div></div>' +
+      '<div>' + stepsHtml(x.at) + '<div class="now">' + now + (i === 1 ? '<i class="pin">2</i>' : '') + '</div></div>' +
+      '<div class="side"><a class="b b-o b-sm" href="#">Open the post</a><div class="lk"><a class="b b-q b-sm" href="#">Drive</a><a class="b b-q b-sm" href="#">Caption</a><a class="b b-q b-sm" href="#">Brief</a></div></div>' +
     '</article>';
   }
-  document.getElementById('boosts').innerHTML = B.map(boostRow).join('');
+  document.getElementById('post-rows').innerHTML = POSTS.slice().sort(function(a, b){ return a.due.localeCompare(b.due); }).map(postRow).join('');
+  document.getElementById('pfl').innerHTML = [['All', POSTS.length, true], ['With the social media manager', 1], ['Design', 1], ['Copy check', 1], ['Ready to publish', 1]]
+    .map(function(f){ return '<button class="chip" type="button" aria-pressed="' + !!f[2] + '">' + f[0] + ' <b>' + f[1] + '</b></button>'; }).join('');
 
   // ── CCS ──
   function bx(x){
@@ -555,17 +586,8 @@ body[data-notes] .notes{display:block}
   document.getElementById('cs-stats').innerHTML = [['Projects', C.length + UL.length, tot.full + ' fully ready'], ['Ready overall', Math.round(tot.n / tot.of * 100) + '%', 'EN + AR, from PDS'],
     ['English ready', tot.en + '<s> / ' + tot.eo + '</s>', 'deliverables'], ['Arabic ready', tot.an + '<s> / ' + tot.ao + '</s>', 'deliverables'], ['Not linked', UL.length, 'ticked by hand']]
     .map(function(s){ return '<div class="cs-st"><small>' + s[0] + '</small><b>' + s[1] + '</b><span>' + s[2] + '</span></div>'; }).join('');
-  function boostCard(x, i){
-    var ready = x.at >= 4;
-    return '<article class="cs-card"><div class="cs-ch"><div><h3>' + esc(x.name) + '</h3><div class="dv">Instagram Post Boost</div></div><span class="tag">' + LOCK + 'PDS · OPS' + (i === 0 ? '<i class="pin">7</i>' : '') + '</span></div>' +
-      '<div class="cs-meta"><span>' + x.code + '</span><span>' + (x.stage === 'live' ? 'Boost live' : 'Boost ' + day(x.launch)) + '</span><span>' + x.tpl + '</span></div>' +
-      '<div class="cs-post"><img src="../preview/' + x.img + '.webp" alt="' + esc(x.name) + ', the post’s render"><ul class="cs-steps">' + OPS_STEPS.map(function(s, j){
-        var st2 = j < x.at ? 'done' : j === x.at ? 'doing' : '';
-        return '<li><span>' + s + (j === x.at && x.who ? '<span class="cs-step" style="display:block">' + esc(x.who.split(',')[0]) + '</span>' : '') + '</span>' + (st2 === 'done' ? '<span class="bx" data-s="done" data-lock>' + TICK + '</span>' : st2 === 'doing' ? '<span class="bx" data-s="doing" data-lock></span>' : '<span class="bx" data-lock></span>') + '</li>'; }).join('') + '</ul></div>' +
-      '<div class="cs-ft"><a href="#">' + ICO.d + 'Post<small>open in PDS</small></a><a href="#">' + ICO.f + 'Drive<small>post folder</small></a><a href="#"' + (ready ? '' : ' aria-disabled="true"') + '>' + ICO.d + 'Caption<small>' + (ready ? 'checked' : 'not yet') + '</small></a></div></article>';
-  }
   var byName = C.slice().sort(function(a, b){ return a.name.localeCompare(b.name); });
-  document.getElementById('cs-grid').innerHTML = byName.map(card).join('') + B.map(boostCard).join('') + UL.map(ulCard).join('');
+  document.getElementById('cs-grid').innerHTML = byName.map(card).join('') + UL.map(ulCard).join('');
 
   // ── notes ──
   var NP = [
@@ -576,8 +598,7 @@ body[data-notes] .notes{display:block}
     ['What “ready” means', 'A cell is done when <b>every audience of the current phase</b> has it; otherwise it shows <b>1/2 audiences</b>, and the row opens By audience. Alternative: any audience, or every phase.'],
     ['Not linked', 'Both directions are listed: a Campaign Command campaign with no ad set (link one, or file a ticket), and an ad set with no code (add one).'],
     ['Open the ad set', 'Opens the ad set’s page on this home. Drive is the ad set’s folder; Videos are the CASV Reel and Square; CCS ↗ opens the campaign over there.'],
-    ['Copy is the content team’s', 'The <b>Copy</b> column is the ad set’s words signed off: English by the content team’s check, Arabic once the translation is approved. It reads straight off the ad set’s copy-check steps, so nobody ticks it.'],
-    ['Boosted posts are the social media manager’s', 'A Campaign Command <b>Instagram Post Boost</b> links to an OPS post the same way a campaign links to an ad set (by its code). The row shows the post’s render and its four OPS steps, so performance marketing sees whether it’s ready before the boost starts.']
+    ['Copy is the content team’s', 'The <b>Copy</b> column is the ad set’s words signed off: English by the content team’s check, Arabic once the translation is approved. It reads straight off the ad set’s copy-check steps, so nobody ticks it.']
   ];
   var NC = [
     ['Locked when linked', 'A linked card shows <b>PDS</b> and its boxes can’t be ticked; the hover says why and who has it. Unlinked cards stay manual, as today.'],
@@ -585,24 +606,29 @@ body[data-notes] .notes{display:block}
     ['MVP is CASV’s', 'MVP ticks follow the ad set’s Video section (the CASV MVP), Animated follows CAS’s animated export — no more separate Videographers link.'],
     ['Richer states', 'Besides tick / empty: <b>in progress</b> (amber, with the step under it), <b>1/2</b> audiences, and <b>—</b> for not needed.'],
     ['Links fill themselves', 'Designs opens the PM’s view of the ad set in PDS (never a <code>?ws=</code> link — that’s one computer’s workspace). Drive and Videos come from the ad set; the Edit form’s three link fields go read-only.'],
-    ['Link from either side', 'An unlinked card offers the PDS ad sets that have no code yet. Linking saves the code on the ad set, so both apps agree.'],
-    ['Boosts come from OPS', 'An Instagram Post Boost card shows the post’s render and its OPS steps (Draft, Design, Copy check, Ready) with who has it. The Caption tile opens once the content team has checked it.']
+    ['Link from either side', 'An unlinked card offers the PDS ad sets that have no code yet. Linking saves the code on the ad set, so both apps agree.']
   ];
   function nl(a){ return a.map(function(n, i){ return '<li><i class="pin">' + (i + 1) + '</i><span><b>' + n[0] + '.</b> ' + n[1] + '</span></li>'; }).join(''); }
   document.getElementById('notes-pds').innerHTML = nl(NP);
   document.getElementById('notes-ccs').innerHTML = nl(NC);
+  document.getElementById('notes-posts').innerHTML = nl([
+    ['Its own view', 'Organic posts sit beside Launch on Status, not inside it. They follow OPS’s four steps (Draft, Design, Copy check, Ready), not the paid deliverables, and nothing here comes from Campaign Command.'],
+    ['Who has it', 'Each row names the step and the person: the social media manager drafts, a designer lays it out, the content team checks the words, then it’s ready to publish.'],
+    ['By publish date', 'Rows sort by the day the post goes out. Due today or tomorrow and not ready shows amber.']
+  ]);
 
   // ── the switcher ──
   var b = document.body, root = document.documentElement;
   b.setAttribute('data-notes', '');
-  function show(v){ document.getElementById('v-pds').hidden = v !== 'pds'; document.getElementById('v-ccs').hidden = v !== 'ccs';
+  function show(v){ document.getElementById('v-pds').hidden = v !== 'pds'; document.getElementById('v-posts').hidden = v !== 'posts'; document.getElementById('pds-top').hidden = v === 'ccs'; document.getElementById('v-ccs').hidden = v !== 'ccs';
     document.querySelectorAll('.mk [data-v]').forEach(function(x){ x.setAttribute('aria-pressed', x.dataset.v === v); });
     try { history.replaceState(null, '', '#' + v); } catch (e) {} window.scrollTo(0, 0); }
   document.querySelectorAll('.mk [data-v]').forEach(function(x){ x.onclick = function(){ show(x.dataset.v); }; });
   document.getElementById('nt').onclick = function(){ var on = !b.hasAttribute('data-notes'); if (on) b.setAttribute('data-notes', ''); else b.removeAttribute('data-notes'); this.setAttribute('aria-pressed', on); };
   document.getElementById('th').onclick = function(){ var dark = root.getAttribute('data-theme') === 'light'; if (dark) root.removeAttribute('data-theme'); else root.setAttribute('data-theme', 'light'); this.setAttribute('aria-pressed', dark); };
   if (/^#(?:.*&)?dark/.test(location.hash) || /dark/.test(location.search)) document.getElementById('th').click();
-  show(/ccs/.test(location.hash) ? 'ccs' : 'pds');
+  show(/ccs/.test(location.hash) ? 'ccs' : /posts/.test(location.hash) ? 'posts' : 'pds');
+  document.addEventListener('click', function(e){ var g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); show(g.dataset.go); } });
   document.addEventListener('click', function(e){ var a = e.target.closest('a[href="#"]'); if (a) e.preventDefault(); });
 })();
 </script>
