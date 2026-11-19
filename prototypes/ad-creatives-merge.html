@@ -85,7 +85,7 @@ body[data-notes] .notes{display:block}
 .sec-h span{font:300 14px/1.3 var(--ps-font); color:var(--ps-ink-2)}
 
 /* a campaign row */
-.lr{display:grid; grid-template-columns:132px minmax(0,1.1fr) minmax(0,1.6fr) 196px; gap:24px; align-items:start; padding:20px 22px; border-radius:var(--ps-r-lg);
+.lr{display:grid; grid-template-columns:124px minmax(0,1fr) minmax(0,2.1fr) 184px; gap:20px; align-items:start; padding:20px 22px; border-radius:var(--ps-r-lg);
   background:var(--ps-card); box-shadow:inset 0 0 0 1px var(--ps-line)}
 .lr + .lr{margin-top:12px}
 .lr[data-hot]{box-shadow:inset 0 0 0 1px var(--ps-line), inset 3px 0 0 var(--ps-warn)}
@@ -104,10 +104,10 @@ body[data-notes] .notes{display:block}
 .ph b{font-weight:500; color:var(--ps-ink)}
 
 /* the deliverables grid: deliverable across, language down */
-.dg{display:grid; grid-template-columns:28px repeat(4,minmax(0,1fr)); gap:6px; align-items:stretch}
+.dg{display:grid; grid-template-columns:28px repeat(5,minmax(0,1fr)); gap:6px; align-items:stretch}
 .dg .hd{font:500 11px/1.2 var(--ps-font); letter-spacing:.06em; text-transform:uppercase; color:var(--ps-ink-2); padding:0 2px 4px; align-self:end}
 .dg .ln{font:600 12px/1 var(--ps-font); color:var(--ps-ink-2); align-self:center}
-.c{display:flex; align-items:center; gap:6px; min-height:34px; padding:0 9px; border-radius:9px; font:500 12.5px/1.2 var(--ps-font); box-sizing:border-box; min-width:0}
+.c{display:flex; align-items:center; gap:5px; min-height:34px; padding:0 8px; border-radius:9px; font:500 12.5px/1.2 var(--ps-font); box-sizing:border-box; min-width:0}
 .c span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .c svg{width:14px; height:14px; flex:none; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round}
 .c[data-s="done"]{background:var(--ps-good-q); color:var(--ps-good)}
@@ -143,6 +143,19 @@ body[data-notes] .notes{display:block}
 
 /* not linked */
 .ul{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
+/* boosted posts: an OPS post that performance marketing pays to boost */
+.br .who{display:grid; grid-template-columns:60px minmax(0,1fr); gap:14px; align-items:start}
+.thumb{width:60px; aspect-ratio:3/4; border-radius:8px; object-fit:cover; background:var(--ps-fill); display:block}
+.steps{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:0; padding:0}
+.steps li{list-style:none; display:grid; gap:7px; font:500 12.5px/1.2 var(--ps-font); color:var(--ps-ink)}
+.steps li i{height:5px; border-radius:3px; background:var(--ps-line)}
+.steps li[data-s="done"] i{background:var(--ps-good)}
+.steps li[data-s="cur"] i{background:var(--ps-link)}
+.steps li[data-s="copy"] i{background:var(--ps-warn)}
+.steps li[data-s="todo"]{color:var(--ps-ink-2); font-weight:400}
+.now{margin-top:12px; font:400 13px/1.4 var(--ps-font); color:var(--ps-ink-2)}
+.now b{font-weight:500; color:var(--ps-ink)}
+.br .ver{margin-top:10px; display:flex; flex-wrap:wrap; gap:6px}
 .uc{padding:18px 20px; border-radius:var(--ps-r-lg); box-shadow:inset 0 0 0 1px var(--ps-line); background:repeating-linear-gradient(135deg, transparent 0 10px, var(--ps-hair) 10px 11px)}
 .uc .eyb{display:flex; align-items:center; gap:8px}
 .uc h3{margin:10px 0 4px; font:400 18px/1.25 var(--ps-font)}
@@ -159,7 +172,7 @@ body[data-notes] .notes{display:block}
 .notes li b{color:var(--ps-ink); font-weight:500}
 .notes li .pin{display:inline-grid; margin:0}
 
-@media (max-width:1100px){
+@media (max-width:1360px){
   .lr{grid-template-columns:110px minmax(0,1fr) 180px}
   .lr .dg{grid-column:1 / -1; grid-row:2}
   .aud{grid-column:1 / -1}
@@ -175,7 +188,7 @@ body[data-notes] .notes{display:block}
   .lr{grid-template-columns:minmax(0,1fr); gap:16px; padding:18px 16px}
   .lr .dg, .aud{grid-column:auto; grid-row:auto}
   .lr .dg{display:none}
-  .lr .dgm{display:grid; grid-template-columns:minmax(0,1fr) 92px 92px; gap:6px}
+  .lr .dgm{display:grid; grid-template-columns:minmax(0,1fr) 104px 104px; gap:6px}
   .dgm .hd{text-align:center}
   .aud table .c span.lb{display:none}
   .aud table .c .sm{display:inline}
@@ -243,6 +256,10 @@ body[data-notes] .notes{display:block}
 .bx[data-s="na"]::after{content:"—"; font:400 14px/1 var(--ps-font)}
 .bx[data-lock]{cursor:default}
 .cs-step{display:block; margin-top:2px; font:400 11.5px/1.2 var(--ps-font); color:var(--amb)}
+.cs-post{display:grid; grid-template-columns:54px minmax(0,1fr); gap:12px; margin-top:14px; align-items:start}
+.cs-post img{width:54px; aspect-ratio:3/4; border-radius:6px; object-fit:cover; background:#25262B}
+.cs-steps{list-style:none; margin:0; padding:0; font:400 13.5px/1.2 var(--ps-font)}
+.cs-steps li{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid #24262B}
 .cs-ft{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:16px}
 .cs-ft a{display:flex; flex-direction:column; align-items:center; gap:6px; padding:12px 6px; border-radius:12px; background:#202126; box-shadow:inset 0 0 0 1px var(--ln); color:#E6E8EC; text-decoration:none; font:400 13px/1 var(--ps-font)}
 .cs-ft a small{font:300 11.5px/1 var(--ps-font); color:var(--ink2)}
@@ -329,6 +346,9 @@ body[data-notes] .notes{display:block}
   <div class="sec-h"><h2>Launching</h2><span>by launch date</span></div>
   <div id="rows"></div>
 
+  <div class="sec-h"><h2>Boosted posts</h2><span>the social media manager's posts from OPS that Campaign Command pays to boost</span><i class="pin">9</i></div>
+  <div id="boosts"></div>
+
   <div class="sec-h"><h2>Not linked yet</h2><span>matched by the campaign code, never the name</span><i class="pin">6</i></div>
   <div class="ul">
     <div class="uc">
@@ -390,24 +410,32 @@ body[data-notes] .notes{display:block}
   // A cell: 'done' | 'miss' | 'na' | ['doing', step] | ['part', n, of]
   var C = [
     { code:['PA-122'], name:'Element', dev:'Iman', stage:'pre', launch:'2026-11-20', phase:'Phase 1 · Launch', reach:'Broad · Local', brand:'Branded',
-      d:{ mvp:[['doing','In CASV'],'miss'], bs:[['doing','Copy check'],'miss'], us:['na','na'], an:['miss','miss'] }, designs:1, videos:0 },
+      d:{ mvp:[['doing','In CASV'],'miss'], bs:[['doing','Copy check'],'miss'], us:['na','na'], an:['miss','miss'], cp:[['doing','Checking'],'miss'] }, designs:1, videos:0 },
     { code:['PA-120'], name:'Canopies Yas Point', dev:'Aldar', stage:'pre', launch:'2026-11-24', phase:'Phase 1 · Launch', reach:'Broad · Local, GCC', brand:'Mixed',
-      d:{ mvp:['miss','miss'], bs:[['part',1,2],'miss'], us:[['doing','Design'],'miss'], an:['miss','miss'] }, designs:3, videos:0,
-      auds:[['Local · Broad','done','miss','doing:Design','miss'],['GCC · Broad','doing:Copy check','miss','miss','miss']] },
+      d:{ mvp:['miss','miss'], bs:[['part',1,2],'miss'], us:[['doing','Design'],'miss'], an:['miss','miss'], cp:[['part',1,2],'miss'] }, designs:3, videos:0,
+      auds:[['Local · Broad','done','miss','doing:Design','miss','done'],['GCC · Broad','doing:Copy check','miss','miss','miss','doing:Checking']] },
     { code:['PA-113','PA-114'], codeL:['Meta','Google'], name:'DAMAC Islands 2', dev:'DAMAC', stage:'live', launch:'2026-11-10', phase:'Phase 2 · Retarget', reach:'Broad · Local', brand:'Mixed',
-      d:{ mvp:['done',['doing','Arabic']], bs:['done','done'], us:['done',['doing','Arabic']], an:['done','miss'] }, designs:6, videos:2 },
+      d:{ mvp:['done',['doing','Arabic']], bs:['done','done'], us:['done',['doing','Arabic']], an:['done','miss'], cp:['done',['doing','Translating']] }, designs:6, videos:2 },
     { code:['PA-115'], name:'Polo Homes Equestra', dev:'Emaar', stage:'live', launch:'2026-11-06', phase:'Phase 3 · Families, Investors', reach:'Audiences · Local', brand:'Branded',
-      d:{ mvp:['done','miss'], bs:['done',['part',1,2]], us:['na','na'], an:[['part',1,2],'miss'] }, designs:5, videos:1,
-      auds:[['Local · Families','done','done','na','done'],['Local · Investors','done','doing:Arabic','na','miss']] },
+      d:{ mvp:['done','miss'], bs:['done',['part',1,2]], us:['na','na'], an:[['part',1,2],'miss'], cp:['done','done'] }, designs:5, videos:1,
+      auds:[['Local · Families','done','done','na','done','done'],['Local · Investors','done','doing:Arabic','na','miss','done']] },
     { code:['PA-110'], name:'The Wild Residences', dev:'Aldar', stage:'live', launch:'2026-11-03', phase:'Phase 1 · Launch', reach:'Broad · Local', brand:'Mixed',
-      d:{ mvp:['done','done'], bs:['done','done'], us:['done','done'], an:['done',['doing','Animated']] }, designs:4, videos:2 },
+      d:{ mvp:['done','done'], bs:['done','done'], us:['done','done'], an:['done',['doing','Animated']], cp:['done','done'] }, designs:4, videos:2 },
     { code:['PA-108'], name:'The Vault', dev:'Imtiaz', stage:'live', launch:'2026-10-30', phase:'Phase 1 · Launch', reach:'Broad · Local', brand:'Mixed',
-      d:{ mvp:['done','miss'], bs:['done','miss'], us:['done','miss'], an:['miss','miss'] }, designs:3, videos:1 },
+      d:{ mvp:['done','miss'], bs:['done','miss'], us:['done','miss'], an:['miss','miss'], cp:['done','miss'] }, designs:3, videos:1 },
     { code:['PA-086'], name:'Palm Springs', dev:'Nakheel', stage:'live', launch:'2026-10-21', phase:'Phase 3 · Investors', reach:'Audiences · Local, Intl', brand:'Mixed',
-      d:{ mvp:['done','miss'], bs:['done','miss'], us:[['part',1,2],'miss'], an:['miss','miss'] }, designs:4, videos:1 }
+      d:{ mvp:['done','miss'], bs:['done','miss'], us:[['part',1,2],'miss'], an:['miss','miss'], cp:['done',['doing','Translating']] }, designs:4, videos:1 }
   ];
   var UL = [ { code:'PA-017', name:'Shione', dev:'Beyond' }, { code:'PA-016', name:'Nad Al Sheba', dev:'Meraas' } ];
-  var DEL = [['mvp','MVP video','MVP'],['bs','Branded static','Branded'],['us','Unbranded static','Unbranded'],['an','Animated','Animated']];
+  var DEL = [['mvp','MVP video','MVP'],['bs','Branded static','Branded'],['us','Unbranded static','Unbranded'],['an','Animated','Animated'],['cp','Ad copy','Copy']];
+  // BOOSTED POSTS — the social media manager's OPS posts that PCC runs as "Instagram Post Boost".
+  // The renders are the real OPS template previews (preview/); names and states are made up.
+  var OPS_STEPS = ['Draft','Design','Copy check','Ready'];
+  var B = [
+    { code:'PA-014', name:'Weekly picks · 17 Nov', tpl:'Weekly property', img:'organic-weekly', at:2, who:'Fatema, content team', stage:'pre', launch:'2026-11-21', fmt:'Feed 3:4 + story 9:16' },
+    { code:'PA-015', name:'Client review', tpl:'Review', img:'organic-review', at:1, who:'Sara, designer', stage:'pre', launch:'2026-11-25', fmt:'Feed 3:4' },
+    { code:'PA-009', name:'Just listed · Arabian Ranches 3', tpl:'Listed', img:'organic-listed', at:4, who:'', stage:'live', launch:'2026-11-12', fmt:'Feed 3:4 + story 9:16' }
+  ];
   var TODAY = new Date('2026-11-19T12:00:00');
 
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -423,13 +451,13 @@ body[data-notes] .notes{display:block}
     var s = st(x);
     if (s === 'done') return '<div class="c" data-s="done" title="Done — read off the ad set">' + TICK + '<span class="lb">Done</span></div>';
     if (s === 'doing') return '<div class="c" data-s="doing" title="In progress: ' + esc(x[1]) + '"><span class="lb">' + esc(x[1]) + '</span></div>';
-    if (s === 'part') return '<div class="c" data-s="part" title="' + x[1] + ' of ' + x[2] + ' audiences done">' + x[1] + '<span class="lb">&nbsp;of ' + x[2] + ' done</span><span class="sm">/' + x[2] + '</span></div>';
+    if (s === 'part') return '<div class="c" data-s="part" title="' + x[1] + ' of ' + x[2] + ' audiences done">' + x[1] + '<span class="lb">&nbsp;of ' + x[2] + '</span><span class="sm">/' + x[2] + '</span></div>';
     if (s === 'na') return '<div class="c" data-s="na" title="This ad set is branded only"><span class="lb">Not needed</span></div>';
     return '<div class="c" data-s="miss" title="Not started"><span class="lb">Missing</span></div>';
   }
   function grid(c, pin){
     var h = '<div class="dg" role="table" aria-label="Deliverables"><span></span>';
-    DEL.forEach(function(d){ h += '<span class="hd">' + d[2] + (pin && d[0] === 'us' ? '<i class="pin">4</i>' : '') + '</span>'; });
+    DEL.forEach(function(d){ h += '<span class="hd">' + d[2] + (pin && d[0] === 'us' ? '<i class="pin">4</i>' : '') + (pin && d[0] === 'cp' ? '<i class="pin">8</i>' : '') + '</span>'; });
     ['EN','AR'].forEach(function(l, i){ h += '<span class="ln">' + l + '</span>'; DEL.forEach(function(d){ h += cell(c.d[d[0]][i]); }); });
     return h + '</div>';
   }
@@ -470,6 +498,24 @@ body[data-notes] .notes{display:block}
     '<input class="srch" type="search" placeholder="Search campaigns, developers, codes" aria-label="Search">';
   document.getElementById('rows').innerHTML = C.slice().sort(function(a, b){ var pa = a.stage === 'pre', pb = b.stage === 'pre'; return pa !== pb ? (pa ? -1 : 1) : (pa ? a.launch.localeCompare(b.launch) : b.launch.localeCompare(a.launch)); }).map(row).join('');
 
+  function stepsHtml(at){
+    return '<ol class="steps" aria-label="Post steps">' + OPS_STEPS.map(function(s, j){
+      var k = j < at ? 'done' : j === at ? (s === 'Copy check' ? 'copy' : 'cur') : 'todo';
+      return '<li data-s="' + k + '"><i></i>' + s + '</li>'; }).join('') + '</ol>';
+  }
+  function boostRow(x){
+    var nd = Math.round((new Date(x.launch + 'T12:00:00') - TODAY) / 864e5), ready = x.at >= 4;
+    var due = x.stage === 'live' ? '<span class="due" data-k="live">Boost live</span>' : nd <= 2 && !ready ? '<span class="due" data-k="soon">Boost booked</span>' : '<span class="due" data-k="pre">Boost booked</span>';
+    var now = ready ? '<b>Ready to publish</b> · published and boosting' : '<b>' + OPS_STEPS[x.at] + '</b> · with ' + esc(x.who);
+    return '<article class="lr br">' +
+      '<div class="when"><b>' + day(x.launch) + '</b><small>' + (x.stage === 'live' ? 'boosting since ' : 'boost starts ') + rel(x.launch) + '</small>' + due + '</div>' +
+      '<div class="who"><img class="thumb" src="../preview/' + x.img + '.webp" alt="' + esc(x.name) + ', the post’s render"><div><h3>' + esc(x.name) + '</h3><div class="meta">Organic post · ' + x.tpl + ' · ' + x.fmt + '</div><div class="codes"><span class="code">' + x.code + ' <em>Instagram Post Boost</em></span></div></div></div>' +
+      '<div>' + stepsHtml(x.at) + '<div class="now">' + now + '</div></div>' +
+      '<div class="side"><a class="b b-o b-sm" href="#">Open the post</a><div class="lk"><a class="b b-q b-sm" href="#">Drive</a><a class="b b-q b-sm" href="#">Caption</a><a class="b b-q b-sm" href="#" title="Open in Campaign Command">CCS ↗</a></div></div>' +
+    '</article>';
+  }
+  document.getElementById('boosts').innerHTML = B.map(boostRow).join('');
+
   // ── CCS ──
   function bx(x){
     var s = st(x);
@@ -489,7 +535,7 @@ body[data-notes] .notes{display:block}
       '<div class="cs-meta">' + c.code.map(function(x, j){ return '<span>' + x + (c.codeL ? ' · ' + c.codeL[j] : '') + '</span>'; }).join('') + '<span>' + c.phase.split(' · ')[0] + '</span><span>' + c.brand + '</span></div>' +
       '<div class="cs-prog"><i style="width:' + Math.round(k.n / k.of * 100) + '%"></i></div><div class="cs-rd"><b>' + k.n + '/' + k.of + '</b> ready (EN + AR)' + (i === 1 ? '<i class="pin">4</i>' : '') + '</div>' +
       '<table class="cs-t"><thead><tr><th>Deliverable</th><th>EN</th><th>AR</th></tr></thead><tbody>' +
-      DEL.map(function(d){ return '<tr><td>' + d[1].replace('static', 'Static Images').replace('Branded', 'Branded').replace('MVP video', 'MVP') + (i === 0 && d[0] === 'mvp' ? '<i class="pin">3</i>' : '') + '</td><td>' + bx(c.d[d[0]][0]) + '</td><td>' + bx(c.d[d[0]][1]) + '</td></tr>'; }).join('') +
+      DEL.map(function(d){ return '<tr><td>' + d[1].replace('static', 'Static Images').replace('MVP video', 'MVP').replace('Ad copy', 'Ad copy (content team)') + (i === 0 && d[0] === 'mvp' ? '<i class="pin">3</i>' : '') + '</td><td>' + bx(c.d[d[0]][0]) + '</td><td>' + bx(c.d[d[0]][1]) + '</td></tr>'; }).join('') +
       '</tbody></table><div class="cs-ft">' +
       '<a href="#">' + ICO.d + 'Designs<small>' + c.designs + ' in PDS' + '</small>' + (i === 0 ? '<i class="pin">5</i>' : '') + '</a>' +
       '<a href="#">' + ICO.f + 'Drive<small>ad set folder</small></a>' +
@@ -503,14 +549,23 @@ body[data-notes] .notes{display:block}
       '<div class="cs-ul">Not linked to an ad set in PDS, so the ticks here are by hand.' + (i === 0 ? '<i class="pin">6</i>' : '') +
         '<div class="row"><select aria-label="Ad set"><option>Choose an ad set…</option><option>' + esc(u.name) + ' by ' + esc(u.dev) + '</option></select><button type="button">Link</button></div></div>' +
       '<table class="cs-t"><thead><tr><th>Deliverable</th><th>EN</th><th>AR</th></tr></thead><tbody>' +
-      DEL.map(function(d){ return '<tr><td>' + d[1].replace('static', 'Static Images').replace('MVP video', 'MVP') + '</td><td>' + blank + '</td><td>' + blank + '</td></tr>'; }).join('') +
+      DEL.map(function(d){ return '<tr><td>' + d[1].replace('static', 'Static Images').replace('MVP video', 'MVP').replace('Ad copy', 'Ad copy (content team)') + '</td><td>' + blank + '</td><td>' + blank + '</td></tr>'; }).join('') +
       '</tbody></table></article>';
   }
   document.getElementById('cs-stats').innerHTML = [['Projects', C.length + UL.length, tot.full + ' fully ready'], ['Ready overall', Math.round(tot.n / tot.of * 100) + '%', 'EN + AR, from PDS'],
     ['English ready', tot.en + '<s> / ' + tot.eo + '</s>', 'deliverables'], ['Arabic ready', tot.an + '<s> / ' + tot.ao + '</s>', 'deliverables'], ['Not linked', UL.length, 'ticked by hand']]
     .map(function(s){ return '<div class="cs-st"><small>' + s[0] + '</small><b>' + s[1] + '</b><span>' + s[2] + '</span></div>'; }).join('');
+  function boostCard(x, i){
+    var ready = x.at >= 4;
+    return '<article class="cs-card"><div class="cs-ch"><div><h3>' + esc(x.name) + '</h3><div class="dv">Instagram Post Boost</div></div><span class="tag">' + LOCK + 'PDS · OPS' + (i === 0 ? '<i class="pin">7</i>' : '') + '</span></div>' +
+      '<div class="cs-meta"><span>' + x.code + '</span><span>' + (x.stage === 'live' ? 'Boost live' : 'Boost ' + day(x.launch)) + '</span><span>' + x.tpl + '</span></div>' +
+      '<div class="cs-post"><img src="../preview/' + x.img + '.webp" alt="' + esc(x.name) + ', the post’s render"><ul class="cs-steps">' + OPS_STEPS.map(function(s, j){
+        var st2 = j < x.at ? 'done' : j === x.at ? 'doing' : '';
+        return '<li><span>' + s + (j === x.at && x.who ? '<span class="cs-step" style="display:block">' + esc(x.who.split(',')[0]) + '</span>' : '') + '</span>' + (st2 === 'done' ? '<span class="bx" data-s="done" data-lock>' + TICK + '</span>' : st2 === 'doing' ? '<span class="bx" data-s="doing" data-lock></span>' : '<span class="bx" data-lock></span>') + '</li>'; }).join('') + '</ul></div>' +
+      '<div class="cs-ft"><a href="#">' + ICO.d + 'Post<small>open in PDS</small></a><a href="#">' + ICO.f + 'Drive<small>post folder</small></a><a href="#"' + (ready ? '' : ' aria-disabled="true"') + '>' + ICO.d + 'Caption<small>' + (ready ? 'checked' : 'not yet') + '</small></a></div></article>';
+  }
   var byName = C.slice().sort(function(a, b){ return a.name.localeCompare(b.name); });
-  document.getElementById('cs-grid').innerHTML = byName.map(card).join('') + UL.map(ulCard).join('');
+  document.getElementById('cs-grid').innerHTML = byName.map(card).join('') + B.map(boostCard).join('') + UL.map(ulCard).join('');
 
   // ── notes ──
   var NP = [
@@ -520,7 +575,9 @@ body[data-notes] .notes{display:block}
     ['Unbranded static', 'Reads <b>Not needed</b> when the ad set is Branded only. Mixed and Unbranded ad sets need it.'],
     ['What “ready” means', 'A cell is done when <b>every audience of the current phase</b> has it; otherwise it shows <b>1/2 audiences</b>, and the row opens By audience. Alternative: any audience, or every phase.'],
     ['Not linked', 'Both directions are listed: a Campaign Command campaign with no ad set (link one, or file a ticket), and an ad set with no code (add one).'],
-    ['Open the ad set', 'Opens the ad set’s page on this home. Drive is the ad set’s folder; Videos are the CASV Reel and Square; CCS ↗ opens the campaign over there.']
+    ['Open the ad set', 'Opens the ad set’s page on this home. Drive is the ad set’s folder; Videos are the CASV Reel and Square; CCS ↗ opens the campaign over there.'],
+    ['Copy is the content team’s', 'The <b>Copy</b> column is the ad set’s words signed off: English by the content team’s check, Arabic once the translation is approved. It reads straight off the ad set’s copy-check steps, so nobody ticks it.'],
+    ['Boosted posts are the social media manager’s', 'A Campaign Command <b>Instagram Post Boost</b> links to an OPS post the same way a campaign links to an ad set (by its code). The row shows the post’s render and its four OPS steps, so performance marketing sees whether it’s ready before the boost starts.']
   ];
   var NC = [
     ['Locked when linked', 'A linked card shows <b>PDS</b> and its boxes can’t be ticked; the hover says why and who has it. Unlinked cards stay manual, as today.'],
@@ -528,7 +585,8 @@ body[data-notes] .notes{display:block}
     ['MVP is CASV’s', 'MVP ticks follow the ad set’s Video section (the CASV MVP), Animated follows CAS’s animated export — no more separate Videographers link.'],
     ['Richer states', 'Besides tick / empty: <b>in progress</b> (amber, with the step under it), <b>1/2</b> audiences, and <b>—</b> for not needed.'],
     ['Links fill themselves', 'Designs opens the PM’s view of the ad set in PDS (never a <code>?ws=</code> link — that’s one computer’s workspace). Drive and Videos come from the ad set; the Edit form’s three link fields go read-only.'],
-    ['Link from either side', 'An unlinked card offers the PDS ad sets that have no code yet. Linking saves the code on the ad set, so both apps agree.']
+    ['Link from either side', 'An unlinked card offers the PDS ad sets that have no code yet. Linking saves the code on the ad set, so both apps agree.'],
+    ['Boosts come from OPS', 'An Instagram Post Boost card shows the post’s render and its OPS steps (Draft, Design, Copy check, Ready) with who has it. The Caption tile opens once the content team has checked it.']
   ];
   function nl(a){ return a.map(function(n, i){ return '<li><i class="pin">' + (i + 1) + '</i><span><b>' + n[0] + '.</b> ' + n[1] + '</span></li>'; }).join(''); }
   document.getElementById('notes-pds').innerHTML = nl(NP);
