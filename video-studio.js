@@ -3194,21 +3194,24 @@
   // Higgsfield) works through it. The studio never talks to Higgsfield itself.
   const api = (path, body) => fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined).then(r => r.json());
   // [key, label, Higgsfield model id, credits per second Draft, Full] — measured 2026-11-13, sound ON (clips are generated with their own sound since the same day)
-  const GEN_MODELS = [['seedance', 'Seedance 2.5', 'seedance_2_5', 7, 16], ['kling', 'Kling 3.0', 'kling3_0', 1.75, 2], ['cinema', 'Cinema Studio', 'cinematic_studio_video_v2', 1.5, 2]];
+  const GEN_MODELS = [['seedance', 'Seedance 2.5', 'seedance_2_5', 7, 16], ['magi', 'MAGI-2', 'magi_2', 2.5, 2.5], ['kling', 'Kling 3.0', 'kling3_0', 1.75, 2], ['cinema', 'Cinema Studio', 'cinematic_studio_video_v2', 1.5, 2]];
   function genModel(c) { return GEN_MODELS.find(m => m[0] === c.genModel) || GEN_MODELS[0]; }
   // HIGGSFIELD'S OWN SETTINGS (2026-11-25, by request: "a built in higgs, specially the duration slider").
   // Limits and prices read from Higgsfield's tool that day with free quotes: Seedance 2.5 takes 4 to 30 s
   // and costs 3 / 7 / 16 / 28 credits a second at 480p / 720p / 1080p / 4K (bitrate does not change the
   // price); Kling 3.0 takes 3 to 15 s, Cinema Studio 3 to 12 s. The button's figure is this table; the
   // exact price is still asked of Higgsfield and confirmed before anything is spent.
-  const GEN_LIM = { seedance: [4, 30, [4, 10, 15, 20, 30]], kling: [3, 15, [3, 5, 10, 15]], cinema: [3, 12, [3, 5, 8, 12]] };
+  // MAGI-2 (Sand AI, added 2026-11-27 by request): 4 to 30 s, 1080p only, 2.5 credits a second with
+  // its own sound (free quotes that day: 12.5 for 5 s, 25 for 10 s with a start photo). One quality,
+  // so its Quality pill has a single choice and the job always goes out at 1080p.
+  const GEN_LIM = { seedance: [4, 30, [4, 10, 15, 20, 30]], magi: [4, 30, [4, 10, 15, 20, 30]], kling: [3, 15, [3, 5, 10, 15]], cinema: [3, 12, [3, 5, 8, 12]] };
   const GEN_RES = [['480p', '480p', 3], ['720p', '720p', 7], ['1080p', '1080p', 16], ['4k', '4K', 28]];
   function genLim(c) { return GEN_LIM[genModel(c)[0]]; }
   function genDurOf(c) { const l = genLim(c); return clamp(Math.round(c.genDur || 5), l[0], l[1]); }
   function genRes(c) { return GEN_RES.find(r => r[0] === c.genRes) || GEN_RES[c.genMode === 'pro' ? 2 : 1]; }
   function genBit(c) { return c.genBit || (c.genMode === 'pro' ? 'high' : 'standard'); }
-  const genSeed = c => genModel(c)[0] === 'seedance';
-  function genQ(c) { return genSeed(c) ? genRes(c)[1] + (genBit(c) === 'high' ? ' · high bitrate' : '') : c.genMode === 'pro' ? 'Pro' : 'Standard'; }
+  const genSeed = c => genModel(c)[0] === 'seedance', genMagi = c => genModel(c)[0] === 'magi';
+  function genQ(c) { return genMagi(c) ? '1080p' : genSeed(c) ? genRes(c)[1] + (genBit(c) === 'high' ? ' · high bitrate' : '') : c.genMode === 'pro' ? 'Pro' : 'Standard'; }
   function genWhat(c) { const mv = MOVES.find(m => m[0] === c.move); return [mv ? mv[1] : '', genDurOf(c) + ' s', genModel(c)[1], genQ(c)].filter(Boolean).join(' · '); }
   function genCredits(c) { return +(genDurOf(c) * (genSeed(c) ? genRes(c)[2] : genModel(c)[c.genMode === 'pro' ? 4 : 3]) + (extOn(c) ? EXT_CR : 0)).toFixed(2); }
   // THE ANIMATE PANEL, ONE STATE AT A TIME (2026-11-17, by request: "confusing to use"). With no
@@ -3287,7 +3290,7 @@
     return k.toDataURL('image/jpeg', .92);
   }
   // what every job carries so Claude can write the prompt for exactly these settings
-  const jobBase = (c, mv) => ({ name: media[c.mid].name, move: mv[1], move_phrase: mv[2], duration: genDurOf(c), resolution: genRes(c)[0], bitrate: genBit(c), aspect: P.size === '1x1' ? '1:1' : '9:16',
+  const jobBase = (c, mv) => ({ name: media[c.mid].name, move: mv[1], move_phrase: mv[2], duration: genDurOf(c), resolution: genMagi(c) ? '1080p' : genRes(c)[0], bitrate: genBit(c), aspect: P.size === '1x1' ? '1:1' : '9:16',
     note: String(c.moveNote || '').trim(), people: !!c.people, sig: promptSig(c), model: genModel(c)[2], mode: c.genMode === 'pro' ? 'pro' : 'std',
     extend: extOn(c) || undefined, ext: extOn(c) ? extBox(c) : undefined });
   async function descSend(c) {
@@ -3390,7 +3393,7 @@
           sel2('move', 'Move', (it.move ? '' : '<option value="" selected disabled>Choose</option>') + MOVES.map(x => opt(x[0], x[1], it.move === x[0])).join('')) +
           sel2('model', 'Model', GEN_MODELS.map(x => opt(x[0], x[1], genModel(it)[0] === x[0])).join('')) +
           pill('dur', 'Length', '<input type="range" data-gbs="dur" min="' + lim[0] + '" max="' + lim[1] + '" step="1" value="' + d + '" aria-label="Length in seconds"><b data-gbo="1">' + d + ' s</b>') +
-          sel2('q', 'Quality', genSeed(it) ? GEN_RES.map(x => opt(x[0], x[1], genRes(it)[0] === x[0])).join('') : opt('std', 'Standard', (it.genMode || 'std') === 'std') + opt('pro', 'Pro', it.genMode === 'pro')) +
+          sel2('q', 'Quality', genMagi(it) ? opt('1080p', '1080p', true) : genSeed(it) ? GEN_RES.map(x => opt(x[0], x[1], genRes(it)[0] === x[0])).join('') : opt('std', 'Standard', (it.genMode || 'std') === 'std') + opt('pro', 'Pro', it.genMode === 'pro')) +
           '</div><div class="vs-dk-acts"><button class="p-btn vs-gb-go" data-gba="now"' + (it.move && !it.descJob ? '' : ' disabled') + '>' + (st === 'failed' ? 'Try again' : 'Generate') + (it.move ? ' · ' + genCredits(it) + ' credits' : '') + '</button></div>';
       }
       h += '</div>';
@@ -3427,7 +3430,7 @@
       mark(); const v = e.target.value;
       if (k === 'move') it.move = v;
       else if (k === 'model') { it.genModel = v; it.genDur = genDurOf(it); }
-      else if (k === 'q') { if (genSeed(it)) { it.genRes = v; it.genMode = /1080p|4k/.test(v) ? 'pro' : 'std'; } else { it.genMode = v; delete it.genRes; delete it.genBit; } }
+      else if (k === 'q') { if (genMagi(it)) ; else if (genSeed(it)) { it.genRes = v; it.genMode = /1080p|4k/.test(v) ? 'pro' : 'std'; } else { it.genMode = v; delete it.genRes; delete it.genBit; } }
       renderAll();
     });
     b.addEventListener('pointerdown', e => { if (e.target.matches('input[type=range]')) mark(); });

@@ -313,7 +313,7 @@ def desc_run(jp):
             pass
 
 
-HF_DUR = {'seedance_2_5': (4, 30), 'kling3_0': (3, 15), 'cinematic_studio_video_v2': (3, 12)}
+HF_DUR = {'seedance_2_5': (4, 30), 'magi_2': (4, 30), 'kling3_0': (3, 15), 'cinematic_studio_video_v2': (3, 12)}
 
 
 def hf_args(job, photo):
@@ -327,6 +327,8 @@ def hf_args(job, photo):
         res = job.get('resolution') if job.get('resolution') in ('480p', '720p', '1080p', '4k') else ('1080p' if pro else '720p')
         bit = job.get('bitrate') if job.get('bitrate') in ('standard', 'high') else ('high' if pro else 'standard')
         a += ['--mode', 'omni_reference', '--resolution', res, '--bitrate_mode', bit, '--generate_audio', 'true']
+    elif a[0] == 'magi_2':                  # one quality: 1080p with its own sound (2.5 credits a second, 2026-11-27)
+        a += ['--resolution', '1080p', '--generate_audio', 'true']
     else:                                   # kling3_0, cinematic_studio_video_v2
         a += ['--mode', 'pro' if pro else 'std', '--sound', 'on']
     return a

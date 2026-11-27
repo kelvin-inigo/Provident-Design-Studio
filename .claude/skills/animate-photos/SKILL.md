@@ -103,6 +103,7 @@ python3 "$A" fail  <id> <reason>      # mark failed; the studio shows the reason
    | `cinematic_studio_video_v2` | `pro` | `sound: "on"`, `mode: "pro"` | 1080x1920 | 2 |
    | `kling3_0` | `std` | `sound: "on"`, `mode: "std"` | 720x1280 | 1.75 |
    | `kling3_0` | `pro` | `sound: "on"`, `mode: "pro"` | not measured | 2 |
+   | `magi_2` | any | `resolution: "1080p"`, `generate_audio: true` | 1080p | 2.5 |
    | `seedance_2_5` | `std` | `mode: "omni_reference"`, `resolution: "720p"`, `bitrate_mode: "standard"`, `generate_audio: true` | 720p | 7 |
    | `seedance_2_5` | `pro` | `mode: "omni_reference"`, `resolution: "1080p"`, `bitrate_mode: "high"`, `generate_audio: true` | 1080p | 16 |
 
