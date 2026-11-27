@@ -1406,3 +1406,15 @@ By request: CASV is not on a Mac by default; anything on the site that calls CAS
 - Checked in the Browser pane on a blank project with a test photo: the Model pill lists MAGI-2; Length 4 to 30; the button reads 12.5 / 25 / 75 credits at 5 / 10 / 30 s; Kling and back keeps its own Quality. `hf_args` checked by calling it.
 - Server restarted once the Kling clip had landed; the price step then ran through the page: Generate on a 10 s MAGI-2 take → "Spend 25 credits on this take?" → Cancel, job gone from `_animate/`.
 - **Not tested:** a real MAGI-2 generation (nothing was spent), prompt length (every model still gets the 2,500-character prompt), and how long a take runs (`EST0` has no entry; the bar uses 180 s until three have finished).
+
+## Every generation shows its time so far (2026-11-27, by request: "can we have all generation have time elapse")
+
+- Photo takes already had a clock (the deck's bar and `m:ss of about m:ss`, the Generate tab's queue rows). The rest now do too:
+  - **Voiceover and music** (Generate tab): the bold "Making the…" note is a `waitRow` — the words, a running `m:ss`, the busy bar. It also covers "Asking Higgsfield for the price…". These answer in one request, so the page times them itself (`VO.t0` / `MU.t0`, `<time data-el>`).
+  - **Claude writing the prompt** (inspector): the fixed "about a minute" is the job's own clock (`data-since`); the words keep "usually about a minute".
+  - **The deck's queue tile** for a prompt being written reads its `m:ss` instead of "Prompt" (the title says "Claude is writing the prompt"). A tile only Waiting for /animate-photos still reads Waiting: nothing is generating.
+  - **The Assistant** reads `m:ss` like the others (was "12 s").
+- One ticker: the 1 s interval repaints `[data-since]` (was `time[data-since]`) and `time[data-el]`.
+- Checked on a second helper (port 8796, its own `_work/`): a Mac voiceover ran 0:46 → 0:48 with the bar and then cleared; music's price row showed; Claude's prompt ran 0:01 → 0:04 in the inspector and 0:33 → 0:36 on the tile, and Stop removed both. No console errors.
+- **Not tested:** a paid music or Higgsfield-voice run, and the Assistant's clock (unchanged but for the format).
+- **Trap met on the way:** the Browser pane on the user's port (8794) shares `/api/work/state` with their open tab. `bot.start()` plus any deck change saves a blank project over their working one until their tab saves again. Test on another port (`serve.py 8796`), which gets its own `_work/8796/`.

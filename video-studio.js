@@ -1911,7 +1911,11 @@
     }
     return h;
   }
-  const VO = { text: '', voice: '', list: null, busy: '', quote: null, target: '' };
+  // EVERY GENERATION SHOWS ITS TIME SO FAR (2026-11-27, by request). The voice and music makers answer in
+  // one request, so the page times them itself: `t0` is set when the wait starts and the 1 s ticker
+  // (beside jobSince's) repaints every <time data-el>. Photo takes and Claude's prompt use the job's own clock.
+  const waitRow = o => '<div class="vs-jl" role="status"><span>' + o.busy + '</span><time data-el="' + o.t0 + '">' + mmss((Date.now() - o.t0) / 1000) + '</time></div><div class="vs-busy"><i></i></div>';
+  const VO = { text: '', voice: '', list: null, busy: '', quote: null, target: '', t0: 0 };
   // the generators live in the right rail's Generate panel (genHtml), one tab each
   const gsec = body => '<div class="vs-sec">' + body + '</div>';
   function voHtml() {
@@ -1927,7 +1931,7 @@
         (mine.length ? '<optgroup label="Your Higgsfield voices">' + mine.map(v => opt('hf:' + v.type + ':' + v.id, v.name)).join('') + '</optgroup>' : '') +
         (pre.length ? '<optgroup label="Higgsfield voices">' + pre.map(v => opt('hf:' + v.type + ':' + v.id, v.name + (v.gender ? ' · ' + v.gender : ''))).join('') + '</optgroup>' : '') +
       '</select></div>' +
-      (VO.busy ? '<span class="vs-note"><b>' + VO.busy + '</b></span>'
+      (VO.busy ? waitRow(VO)
         : VO.quote != null ? '<span class="vs-note"><b>This will spend ' + VO.quote + ' credits</b> from your Higgsfield balance.</span><div class="vs-acts"><button class="p-ghost p-sm" id="voCancel">Cancel</button><button class="p-btn p-sm" id="voGo">Make it</button></div>'
         : '<div class="vs-acts"><button class="p-ghost p-sm" id="voHear">' + (VO.playing ? 'Stop' : 'Hear this voice') + '</button><button class="p-btn p-sm" id="voBtn">Make voiceover</button></div>') +
       '<span class="vs-note">' + (L.note === 'off' ? 'The local server is not running, so voiceovers cannot be made here.' : 'It lands on the Sound track at the playhead with captions already on. Mac voices are free; Higgsfield voices show their cost first.') + '</span>');
@@ -1936,14 +1940,14 @@
   // reading one line (free). Nothing is added to the project.
   // ── make music: a description becomes an instrumental bed under the whole video ──
   // Higgsfield only (credits), so it is always priced first. Sonilo is the cheaper model.
-  const MU = { text: '', len: '', model: 'sonilo', busy: '', quote: null };
+  const MU = { text: '', len: '', model: 'sonilo', busy: '', quote: null, t0: 0 };
   function muHtml() {
     const dis = MU.busy ? ' disabled' : '', end = videoEnd();
     return gsec(
       '<div class="vs-f"><label>Describe it</label><textarea class="p-in" id="muText" rows="3" placeholder="Calm cinematic piano with soft strings, slow build"' + dis + '>' + esc(MU.text) + '</textarea></div>' +
       '<div class="vs-f"><label>Length <s>seconds</s></label><input class="p-in" type="number" id="muLen" min="5" max="180" step="1" placeholder="' + (end > 0 ? Math.ceil(end) + ' (your video)' : '30') + '" value="' + esc(MU.len) + '"' + dis + '></div>' +
       '<div class="vs-row"><span>Model</span><div class="vs-seg">' + [['sonilo', 'Sonilo'], ['elevenlabs', 'ElevenLabs']].map(o => '<button data-mum="' + o[0] + '"' + (MU.model === o[0] ? ' data-on="1"' : '') + dis + '>' + o[1] + '</button>').join('') + '</div></div>' +
-      (MU.busy ? '<span class="vs-note"><b>' + MU.busy + '</b></span>'
+      (MU.busy ? waitRow(MU)
         : MU.quote != null ? '<span class="vs-note"><b>This will spend ' + MU.quote + ' credits</b> from your Higgsfield balance.</span><div class="vs-acts"><button class="p-ghost p-sm" id="muCancel">Cancel</button><button class="p-btn p-sm" id="muGo">Make it</button></div>'
         : '<div class="vs-acts"><button class="p-btn p-sm" id="muBtn">Make music</button></div>') +
       '<span class="vs-note">Instrumental only. It lands as the music bed from 0:00, trimmed to the video. The cost is shown first.</span>');
@@ -1953,12 +1957,12 @@
     const duration = clamp(parseFloat(MU.len) || Math.ceil(videoEnd()) || 30, 5, 180), body = { text, duration, model: MU.model };
     try {
       if (!confirmed) {
-        MU.busy = 'Asking Higgsfield for the price…'; renderGen();
+        MU.busy = 'Asking Higgsfield for the price…'; MU.t0 = Date.now(); renderGen();
         const q = await api('/api/music/cost', Object.assign({ id: uid() + 'mu' }, body)); MU.busy = '';
         if (q.error) { toast(q.error); renderGen(); return; }
         MU.quote = q.credits; renderGen(); return;
       }
-      MU.quote = null; MU.busy = 'Making the music… this can take a minute or two.'; renderGen();
+      MU.quote = null; MU.busy = 'Making the music… this can take a minute or two.'; MU.t0 = Date.now(); renderGen();
       const r = await api('/api/music/make', Object.assign({ id: uid() + 'mu' }, body));
       if (r.error) throw new Error(r.error);
       const blob = await (await fetch('/_animate/' + r.file)).blob(), ext = r.file.split('.').pop(), name = 'Music ' + text.split(/\s+/).slice(0, 3).join(' ') + ' ' + uid().slice(0, 3);
@@ -1987,12 +1991,12 @@
     const body = v[0] === 'mac' ? { text, mac: v[1], wpm: tg ? Math.round(clamp(words / tg * 60 * 1.12, 110, 300)) : 0 } : { text, voice_type: v[1], voice_id: v[2] };
     try {
       if (v[0] === 'hf' && !confirmed) {
-        VO.busy = 'Asking Higgsfield for the price…'; renderGen();
+        VO.busy = 'Asking Higgsfield for the price…'; VO.t0 = Date.now(); renderGen();
         const q = await api('/api/voice/cost', Object.assign({ id: uid() + 'vo' }, body)); VO.busy = '';
         if (q.error) { toast(q.error); renderGen(); return; }
         VO.quote = q.credits; renderGen(); return;
       }
-      VO.quote = null; VO.busy = 'Making the voiceover…'; renderGen();
+      VO.quote = null; VO.busy = 'Making the voiceover…'; VO.t0 = Date.now(); renderGen();
       const r = await api('/api/voice/make', Object.assign({ id: uid() + 'vo' }, body));
       if (r.error) throw new Error(r.error);
       const blob = await (await fetch('/_animate/' + r.file)).blob(), ext = r.file.split('.').pop();
@@ -2601,7 +2605,7 @@
       : '<span class="vs-note">It works with the files already in this video’s library and changes the timeline here, step by step. Nothing is saved to Drive or sent anywhere. ⌘Return starts it.</span>';
     h += '</div>';
     const rows = AI.log.slice();
-    if (AI.busy && AI.wait) rows.push({ t: who + (AI.log.length ? ' is fixing the steps that did not work' : ' is reading the video and planning') + '…', s: 'run', e: Math.round((Date.now() - AI.t0) / 1000) + ' s' });
+    if (AI.busy && AI.wait) rows.push({ t: who + (AI.log.length ? ' is fixing the steps that did not work' : ' is reading the video and planning') + '…', s: 'run', e: mmss((Date.now() - AI.t0) / 1000) });
     if (rows.length) h += '<div class="vs-sec"><ul class="vs-ai-log" aria-live="polite">' + rows.map(l => '<li data-s="' + l.s + '"><i></i><span>' + esc(l.t) + (l.e ? '<small>' + esc(l.e) + '</small>' : '') + '</span></li>').join('') + '</ul></div>';
     if (AI.err) h += '<div class="vs-sec"><span class="vs-note" data-bad="1">' + esc(AI.err) + '</span></div>';
     if (!AI.busy && (AI.said || AI.before)) h += '<div class="vs-sec">' + (AI.said ? '<p class="vs-ai-said">' + esc(AI.said) + '</p>' : '') +
@@ -3262,7 +3266,7 @@
     const fw = String(it.genPromptFor || '').split('|'), fm = MOVES.find(m => m[0] === fw[0]);
     const err = it.descErr ? esc(it.descErr).replace(/`([^`]+)`/g, '<b>$1</b>') : '';
     return '<div class="vs-f vs-prw">' +
-      (wait ? '<div class="vs-jl"><span>Claude is reading the photo and writing the prompt</span><time>about a minute</time></div><div class="vs-busy"><i></i></div>' +
+      (wait ? '<div class="vs-jl"><span>Claude is reading the photo and writing the prompt, usually about a minute</span><time data-since="' + it.descJob + '">' + ((JOBS.find(x => x.id === it.descJob) && jobSince(JOBS.find(x => x.id === it.descJob))) || '0:00') + '</time></div><div class="vs-busy"><i></i></div>' +
           '<button class="vs-link" id="descCancel">Stop</button>'
         : '<button class="p-ghost p-sm" id="descBtn" title="Free. Claude looks at the photo (people, room, light, what can move) and writes the prompt from what it sees.">' + (by === 'claude' ? 'Have Claude write it again' : 'Have Claude write it from the photo') + '</button>' +
           '') +
@@ -3325,7 +3329,8 @@
       (oth.length ? acc('qoth', 'Other videos', oth.length + (oth.length === 1 ? ' job' : ' jobs') + (stale ? ' · ' + stale + ' stalled' : ''), oth.map(rowOf).join('') +
         (stale ? '<div class="vs-acts"><button class="p-ghost p-sm" id="qClear" title="Remove every stalled job that is not in this video. Nothing is refunded or charged.">Clear ' + stale + ' stalled</button></div>' : '')) : '') + '</div>';
   }
-  setInterval(() => { document.querySelectorAll('time[data-since]').forEach(t => { const j = JOBS.find(x => x.id === t.dataset.since); if (j) t.textContent = jobSince(j); }); barTick(); }, 1000);
+  setInterval(() => { document.querySelectorAll('[data-since]').forEach(t => { const j = JOBS.find(x => x.id === t.dataset.since); if (j) t.textContent = jobSince(j); });
+    document.querySelectorAll('time[data-el]').forEach(t => { t.textContent = mmss((Date.now() - +t.dataset.el) / 1000); }); barTick(); }, 1000);
   // ── THE GENERATION STRIP (2026-11-26, by request): under the picture, the selected photo's
   // Higgsfield settings in one row with its Generate button, the running job's progress and time,
   // and this video's queue. It drives the same job as the Generate tab (animSend, animRun,
@@ -3401,10 +3406,10 @@
     if (q.length) {
       h += '<div class="vs-dk-queue" role="list" aria-label="This video\'s queue"><span class="vs-dk-qh">Queue <s>' + q.length + '</s></span><div class="vs-dk-tiles">' + q.map(x => {
         const c = jobClip(x), w = x.status === 'working' && !jobStale(x), pr = w ? jobProg(x) : null, s2 = jobStale(x) ? 'stale' : x.status;
-        const lab = s2 === 'stale' ? 'Stalled' : w ? pr.txt.split(' ')[0] : s2 === 'failed' ? 'Failed' : s2 === 'describe' ? 'Prompt' : 'Waiting';
+        const dsc = s2 === 'describe', lab = s2 === 'stale' ? 'Stalled' : w ? pr.txt.split(' ')[0] : s2 === 'failed' ? 'Failed' : dsc ? 'Claude is writing the prompt' : 'Waiting';
         const cm = c && media[c.mid], img = (cm && (cm.poster || cm.url)) || (x.photo ? '/_animate/' + x.photo : '');
         return '<button class="vs-dk-tile" role="listitem" data-st="' + s2 + '"' + (c ? ' data-gbc="' + c.id + '"' : '') + (sel && c && sel.id === c.id ? ' aria-current="true"' : '') + ' title="' + esc(((cm && cm.name) || x.name || 'Photo') + ' · ' + (x.move || '') + ' · ' + (x.duration || 5) + ' s · ' + lab) + '">' +
-          '<i style="background-image:url(\'' + esc(img) + '\')">' + (w ? '<em data-gbp="' + x.id + '" style="transform:scaleY(' + (pr.pct / 100).toFixed(3) + ')"></em>' : '') + '</i><span>' + lab + '</span></button>';
+          '<i style="background-image:url(\'' + esc(img) + '\')">' + (w ? '<em data-gbp="' + x.id + '" style="transform:scaleY(' + (pr.pct / 100).toFixed(3) + ')"></em>' : '') + '</i><span' + (dsc ? ' data-since="' + x.id + '">' + (jobSince(x) || '0:00') : '>' + lab) + '</span></button>';
       }).join('') + '</div>' + (stale ? '<button class="vs-dk-q" data-gba="clear">Clear ' + stale + ' stalled</button>' : '') + '</div>';
     }
     return '<div class="vs-dk-body">' + h + '</div>' + fold;
