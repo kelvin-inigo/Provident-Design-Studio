@@ -439,6 +439,25 @@
     if (kind !== 'clip') return [it.at, it.at + it.dur];
     const st = clipStarts()[P.clips.indexOf(it)]; return [st, st + clipLen(it)];
   }
+  // A TRANSITION STRADDLES ITS CUT (2026-11-27, by request: "fix the transitions, it looks glitchy").
+  // It used to run over the first `trD` seconds of the incoming clip with the outgoing one frozen on
+  // its last frame underneath, so a moving shot stopped dead and then faded: a stutter at every cut.
+  // Now half of it runs before the cut and half after. Before the cut the outgoing clip is still
+  // playing and the incoming one waits on its first frame; after it the incoming clip plays and the
+  // outgoing one rests on its last. Whichever is still is always the fainter of the two. A trimmed
+  // clip uses the footage beyond its trim instead of resting (sync() plays it, silent). The track
+  // stays end to end and sound still cuts on the cut. `h` is half the length, never more than half
+  // of either clip, so two transitions on one clip cannot meet.
+  function trOf(i) {
+    const c = P.clips[i]; if (!(i > 0) || !c || !c.tr || c.tr === 'cut') return null;
+    const h = Math.min((c.trD || .5) / 2, clipLen(c) / 2, clipLen(P.clips[i - 1]) / 2);
+    return h > .01 ? { tr: c.tr, h } : null;
+  }
+  function trAt(t) {
+    const st = clipStarts();
+    for (let i = 1; i < P.clips.length; i++) { const x = trOf(i); if (x && t >= st[i] - x.h && t < st[i] + x.h) return { tr: x.tr, p: (t - (st[i] - x.h)) / (2 * x.h), from: P.clips[i - 1], to: P.clips[i] }; }
+    return null;
+  }
   function clipAt(t) {
     const st = clipStarts();
     for (let i = 0; i < P.clips.length; i++) if (t >= st[i] && t < st[i] + clipLen(P.clips[i]) - 1e-6) return { c: P.clips[i], start: st[i], i };
@@ -791,12 +810,16 @@
       const on = T >= st[i] && T < st[i] + len;
       const vr = c.rate || 1;
       if (el.playbackRate !== vr) { el.playbackRate = vr; try { el.preservesPitch = true; } catch (e) {} }
-      drive(el, c.in + (T - st[i]) * vr, on, c.mute ? 0 : c.vol);
-      if (on && playing && (el.seeking || el.readyState < 2)) hold = true;
-      // pre-roll the next clip so the cut lands on a decoded frame
-      if (!on && st[i] > T && st[i] - T < 1.2 && !el.seeking && Math.abs(el.currentTime - c.in) > .02) el.currentTime = c.in;
-      // just finished: hold its last frame, the next clip's transition draws it underneath
-      if (!on && T >= st[i] + len && T - (st[i] + len) < 1.6 && !el.seeking && Math.abs(el.currentTime - (c.out - .04)) > .15) el.currentTime = Math.max(c.in, c.out - .04);
+      // Its picture runs on, silent, through the half of a transition that lies outside it: after its
+      // end always (drive() rests it on the file's last frame when nothing is left), before its start
+      // only when the file has that much footage ahead of the trim; otherwise it waits on its first frame.
+      const xi = trOf(i), xo = trOf(i + 1), hIn = xi && c.in >= xi.h * vr - .001 ? xi.h : 0, hOut = xo ? xo.h : 0;
+      const vis = on || (T >= st[i] - hIn && T < st[i]) || (T >= st[i] + len && T < st[i] + len + hOut);
+      drive(el, c.in + (T - st[i]) * vr, vis, on && !c.mute ? c.vol : 0);
+      if (vis && playing && (el.seeking || el.readyState < 2)) hold = true;
+      // pre-roll the next clip so the cut (and a transition into it) lands on a decoded frame
+      const pre = c.in - hIn * vr;         // where its picture starts: ahead of the trim when the transition plays that footage
+      if (!vis && st[i] > T && st[i] - T < 1.2 && !el.seeking && Math.abs(el.currentTime - pre) > .02) el.currentTime = pre;
     });
     Object.keys(vel).forEach(id => { if (!live[id]) { vel[id].pause(); vel[id].removeAttribute('src'); delete vel[id]; } });
     const liveG = {};
@@ -1495,21 +1518,23 @@
     if (a && !pic && media[a.c.mid] && media[a.c.mid].kind === 'video' && draw._had) return;   // nothing decoded yet: leave the last frame up; 'seeked' repaints
     cx.fillStyle = ART.ground; cx.fillRect(0, 0, g.w, g.h);
     if (pic) {
-      const tr = a.i > 0 && a.c.tr && a.c.tr !== 'cut' ? a.c.tr : '', D = tr ? Math.min(a.c.trD || .5, clipLen(a.c)) : 0, p = tr ? (T - a.start) / D : 1;
+      // a transition straddles its cut (trAt): `was` is the clip going out, `to` the one coming in,
+      // and the clip under the playhead is one of the two
+      const X = trAt(T), was = X ? (X.from === a.c ? pic : picOf(X.from)) : null, to = X ? (X.to === a.c ? pic : picOf(X.to)) : null;
       const put = q => drawCover(q.src, q.w, q.h, q.c);
-      if (!tr || p >= 1) put(pic);
+      if (!X || !to) put(pic);                                                  // no transition here, or the incoming clip has no frame yet
       else {
-        const was = picOf(P.clips[a.i - 1]), e = p * p * (3 - 2 * p);          // smoothstep
-        if (tr === 'dip') {                                                     // out to navy, in from navy
+        const tr = X.tr, p = X.p, e = p * p * (3 - 2 * p);                      // smoothstep
+        if (tr === 'dip') {                                                     // out to navy up to the cut, in from navy after it
           if (p < .5) { if (was) put(was); cx.fillStyle = 'rgba(' + ART.wash + ',' + Math.min(1, p * 2) + ')'; }
-          else { put(pic); cx.fillStyle = 'rgba(' + ART.wash + ',' + Math.min(1, (1 - p) * 2) + ')'; }
+          else { put(to); cx.fillStyle = 'rgba(' + ART.wash + ',' + Math.min(1, (1 - p) * 2) + ')'; }
           cx.fillRect(0, 0, g.w, g.h);
         } else {
           if (was) put(was);
           cx.save();
           if (tr === 'fade') cx.globalAlpha = e;
           else { cx.beginPath(); if (tr === 'wipe') cx.rect(0, 0, g.w * e, g.h); else { const n = 12, sw = g.w / n; for (let k = 0; k < n; k++) cx.rect(k * sw, 0, sw * e, g.h); } cx.clip(); }
-          put(pic); cx.restore();
+          put(to); cx.restore();
         }
       }
     }
