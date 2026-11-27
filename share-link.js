@@ -6511,6 +6511,46 @@
 .vdo-files label{display:flex;flex-direction:column;gap:6px;font:400 13px/1.3 var(--ps-font);color:var(--ps-ink-2);min-width:0}
 .vdo-files input{min-width:0;font:400 12px/1.3 var(--ps-font);color:var(--ps-ink)}
 @media (max-width:760px){.vdo-b{grid-template-columns:minmax(0,1fr)}.vdo-stage{height:46vh}.vdo-files{grid-template-columns:minmax(0,1fr)}}
+/* ADD VIDEO, REDRAWN (2026-11-27, /impeccable). One list for what CASV sent: rows joined by a
+   hairline, a radio mark, the chosen row tinted (never a heavy ring). The two files are tiles of
+   the kit, not the browser's Choose File. Name and audience share a row. */
+.shl-dlg-c.vdo-add{width:min(540px,100%);gap:20px}
+.vdo-src{gap:10px}
+.vdo-src>b{font:600 14px/1.3 var(--ps-font);color:var(--ps-ink)}
+.vdo-list{display:flex;flex-direction:column;max-height:248px;overflow-y:auto;border-radius:14px;box-shadow:inset 0 0 0 1px var(--ps-hair)}
+.vdo-list .vdo-pick{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:48px;padding:0 16px 0 14px;border-radius:0;box-shadow:none;font:500 14.5px/1.3 var(--ps-font);transition:background-color var(--ps-motion,.15s) var(--ps-ease,ease)}
+.vdo-list .vdo-pick+.vdo-pick{box-shadow:inset 0 1px 0 var(--ps-hair)}
+.vdo-list .vdo-pick:hover{background:var(--ps-fill)}
+.vdo-list .vdo-pick[aria-pressed=true],.vdo-list .vdo-pick[aria-pressed=true]+.vdo-pick{box-shadow:inset 0 1px 0 var(--ps-hair)}
+.vdo-list .vdo-pick:first-child{box-shadow:none}
+.vdo-list .vdo-pick[aria-pressed=true]{background:var(--ps-tint-1,var(--ps-fill))}
+.vdo-list .vdo-pick:focus-visible{outline:2px solid var(--ps-ink);outline-offset:-2px;border-radius:12px}
+.vdo-list .vdo-pick i{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ps-ink-2)}
+.vdo-list .vdo-pick i svg{width:12px;height:12px;fill:none;stroke:var(--ps-primary-i,#fff);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.vdo-list .vdo-pick[aria-pressed=true] i{background:var(--ps-primary);box-shadow:none}
+.vdo-list .vdo-pick[aria-pressed=true] i svg{opacity:1}
+.vdo-list .vdo-pick span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vdo-list .vdo-pick s{margin:0;white-space:nowrap;font:400 13px/1.3 var(--ps-font);color:var(--ps-ink-2);font-variant-numeric:tabular-nums}
+.shl-dlg .vdo-own{display:block;margin:0;padding:0;border:0;box-shadow:none;background:none}
+.vdo-own .vdo-files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vdo-own summary{width:max-content}
+.vdo-own summary{display:inline-flex;align-items:center;gap:8px;min-height:28px;cursor:pointer;list-style:none;font:500 13.5px/1.3 var(--ps-font);color:var(--ps-link);border-radius:6px}
+.vdo-own summary::-webkit-details-marker{display:none}
+.vdo-own summary::after{content:"";width:6px;height:6px;border-right:1.75px solid currentColor;border-bottom:1.75px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform var(--ps-motion,.15s) var(--ps-ease,ease)}
+.vdo-own[open] summary::after{transform:translateY(1px) rotate(-135deg)}
+.vdo-own summary:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
+.vdo-files{margin-top:10px}
+.vdo-files .vdo-file{position:relative;gap:3px;padding:12px 14px;border-radius:12px;background:var(--ps-fill);cursor:pointer;transition:background-color var(--ps-motion,.15s) var(--ps-ease,ease)}
+.vdo-files .vdo-file:hover{background:var(--ps-fill-h)}
+.vdo-file b{font:500 14px/1.3 var(--ps-font);color:var(--ps-ink)}
+.vdo-file s{text-decoration:none;font:400 12.5px/1.3 var(--ps-font);color:var(--ps-ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vdo-file[data-on] s{color:var(--ps-ink)}
+.vdo-file[data-on]{box-shadow:inset 0 0 0 1px var(--ps-line)}
+.vdo-files .vdo-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.vdo-file:focus-within{outline:2px solid var(--ps-ink);outline-offset:2px}
+.vdo-two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;align-items:start}
+.vdo-add .shl-st:empty{display:none}
+@media (max-width:640px){.vdo-two{grid-template-columns:minmax(0,1fr)}.vdo-list .vdo-pick{min-height:52px}}
 `;
     document.head.appendChild(s);
   }
@@ -6689,11 +6729,16 @@
     let pick = null, out = [];
     const el = document.createElement('div'); el.className = 'shl-dlg';
     el.innerHTML = '<div class="shl-dlg-c vdo-add" role="dialog" aria-modal="true" aria-labelledby="vda-t">' +
-      '<div><h2 id="vda-t">' + (rep ? 'Replace the video' : 'Add video') + '</h2><p class="shl-lead">Made in the Video Studio (CASV). The Reel 9:16 and the Square 1:1 are saved in this ad set’s Drive folder, in Video.' + (rep ? ' Its comments stay.' : '') + '</p></div>' +
-      '<label class="rsp-f"><span>Name</span><input class="p-in" data-f="title" maxlength="80" autocomplete="off"></label>' +
-      '<label class="rsp-f"><span>Audience</span><select class="p-in" data-f="aud"><option value="">All audiences</option>' + auds.map(a => '<option>' + esc(a) + '</option>').join('') + '</select></label>' +
-      '<div class="vdo-src"><b>From CASV on this computer</b><div data-out><p class="vdo-empty">Looking for the Video Studio…</p></div></div>' +
-      '<div class="vdo-src"><b>Or choose the two files</b><div class="vdo-files"><label>Reel 9:16<input type="file" accept="video/mp4,.mp4" data-file="9x16"></label><label>Square 1:1<input type="file" accept="video/mp4,.mp4" data-file="1x1"></label></div></div>' +
+      // REDRAWN 2026-11-27 (/impeccable): the video comes first (picking one names it), as one list
+      // with a radio mark; the two files are behind one line unless CASV has nothing; the name and
+      // the audience share a row; the browser's own Choose File buttons are gone
+      '<div><h2 id="vda-t">' + (rep ? 'Replace the video' : 'Add video') + '</h2><p class="shl-lead">The Reel 9:16 and the Square 1:1 are saved in this ad set’s Drive folder, in Video.' + (rep ? ' Its comments stay.' : '') + '</p></div>' +
+      '<div class="vdo-src"><b id="vda-l">Sent from the Video Studio on this computer</b><div data-out><p class="vdo-empty">Looking for the Video Studio…</p></div>' +
+        '<details class="vdo-own"><summary>Choose the two files instead</summary><div class="vdo-files">' +
+        [['9x16', 'Reel 9:16'], ['1x1', 'Square 1:1']].map(z => '<label class="vdo-file"><b>' + z[1] + '</b><s data-fn="' + z[0] + '">Choose an MP4</s><input type="file" accept="video/mp4,.mp4" data-file="' + z[0] + '" aria-label="' + z[1] + ' file"></label>').join('') +
+        '</div></details></div>' +
+      '<div class="vdo-two"><label class="rsp-f"><span>Name</span><input class="p-in" data-f="title" maxlength="80" autocomplete="off"></label>' +
+      '<label class="rsp-f"><span>Audience</span><select class="p-in" data-f="aud"><option value="">All audiences</option>' + auds.map(a => '<option>' + esc(a) + '</option>').join('') + '</select></label></div>' +
       '<p class="shl-st" aria-live="polite"></p>' +
       '<div class="shl-acts"><button type="button" class="p-ghost" data-x="1">Cancel</button><button type="button" class="p-btn" data-go="1">' + (rep ? 'Replace video' : 'Add video') + '</button></div></div>';
     document.body.appendChild(el);
@@ -6701,8 +6746,11 @@
     const ti = $('[data-f="title"]'), au = $('[data-f="aud"]');
     if (rep) { ti.value = rep.title || ''; au.value = rep.aud || ''; }
     const drawOut = () => {
-      $('[data-out]').innerHTML = out.length ? out.slice(0, 6).map(o => '<button type="button" class="vdo-pick" data-pick="' + esc(o.id) + '" aria-pressed="' + (pick === o.id) + '"><span>' + esc(o.title || 'Video') + '</span><s>' + esc(vidT(o.dur) + ' · sent ' + ago((o.at || 0) * 1000)) + '</s></button>').join('')
-        : '<p class="vdo-empty">Nothing is waiting. In the Video Studio on this computer press <b>Send to CAS</b>, then open this again. On another computer, choose the two files below.</p>';
+      // the day is enough for an older one ("Nov 26"); a recent one keeps "1 min ago"
+      const when = o => ago((o.at || 0) * 1000).replace(/ \d{1,2}:\d{2} ?[AP]M$/i, '');
+      $('[data-out]').innerHTML = out.length ? '<div class="vdo-list" role="group" aria-labelledby="vda-l">' + out.slice(0, 6).map(o => '<button type="button" class="vdo-pick" data-pick="' + esc(o.id) + '" aria-pressed="' + (pick === o.id) + '"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span>' + esc(o.title || 'Video') + '</span><s>' + esc(vidT(o.dur) + ' · ' + when(o)) + '</s></button>').join('') + '</div>'
+        : '<p class="vdo-empty">Nothing is waiting. In the Video Studio on this computer press <b>Send to CAS</b>, then open this again. On another computer, choose the two files.</p>';
+      if (!out.length) $('.vdo-own').open = true;
     };
     fetch(CASV_AT() + '/api/outbox/list').then(r => r.json()).then(j => {
       out = (j.videos || []).filter(o => o.sizes && o.sizes['9x16'] && o.sizes['1x1']);
@@ -6711,10 +6759,14 @@
       drawOut();
     }).catch(() => drawOut());
     const close = () => el.remove();
+    // one source at a time: choosing a file lets go of the picked video, and picking a video clears the files
+    const fileDraw = () => ['9x16', '1x1'].forEach(k => { const i = $('[data-file="' + k + '"]'), f = i.files[0], t = $('[data-fn="' + k + '"]'); t.textContent = f ? f.name : 'Choose an MP4'; i.parentNode.toggleAttribute('data-on', !!f); });
+    el.addEventListener('change', e => { if (!e.target.matches || !e.target.matches('[data-file]')) return; if (e.target.files[0] && pick) { pick = null; drawOut(); } fileDraw(); st(''); });
     el.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
     el.addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.x) return close();
+      if (b.dataset.pick && b.dataset.pick !== pick) { ['9x16', '1x1'].forEach(k => { $('[data-file="' + k + '"]').value = ''; }); fileDraw(); }
       if (b.dataset.pick) { pick = pick === b.dataset.pick ? null : b.dataset.pick; if (pick && !ti.value.trim()) ti.value = (out.find(o => o.id === pick) || {}).title || ''; st(''); drawOut(); return; }
       if (!b.dataset.go) return;
       const files = { '9x16': $('[data-file="9x16"]').files[0], '1x1': $('[data-file="1x1"]').files[0] }, own = files['9x16'] || files['1x1'];

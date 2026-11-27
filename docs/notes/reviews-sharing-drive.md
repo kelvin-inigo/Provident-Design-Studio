@@ -3163,3 +3163,22 @@ footer are as they were; less is said and one switch is gone.
   stays open through a refused toggle (its lock message shows); a brief edit saved and showed on
   the page with the Video section; a changed name then Cancel asked Discard / Keep editing.
   **Not exercised:** a phone, a ticket's settings, real Drive.
+
+## Add video, redrawn (2026-11-27, /impeccable "redesign this")
+
+`vidAddFrom` in `share-link.js`. The old window asked for the name first, drew each CASV video
+as its own ringed pill with a date that wrapped, offered the two files at the same weight, and
+showed the browser's own Choose File buttons.
+
+- **The video first.** What CASV sent is one list (`.vdo-list`): rows joined by a hairline, a
+  radio mark, the chosen row tinted. Picking one fills the name. An older video shows the day
+  only ("Nov 26"); a recent one keeps "1 min ago".
+- **The two files are behind "Choose the two files instead"** (`details.vdo-own`), open by
+  itself when CASV has nothing. They are two tiles (`.vdo-file`) that show the chosen file's name.
+- **One source at a time:** choosing a file lets go of the picked video, and picking a video
+  clears the files. Before, files silently won over a picked video.
+- **Name and audience share a row** (stacked on a phone).
+- **Trap:** the first window's two options also carry `.vdo-pick`; the list's rules are scoped
+  to `.vdo-list .vdo-pick` so they do not reach them.
+- Checked with a stand-in for CASV's list (five videos, then none), desktop and phone width.
+  The upload itself was not run.
