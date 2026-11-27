@@ -79,6 +79,9 @@ To read and write those files, the studio asks each person to **sign in with Goo
    One line per address the studio is served from, each ending in `/gback.html`. Without it,
    sign-in from the Home Screen app stops at Google with **Error 400: redirect_uri_mismatch**.
    Sign-in in a browser tab does not use it.
+
+   **Done for the live site on 2026-11-27.** In the Provident Design Studio project the client is
+   named **Web client 1** (not "Design Studio web"); its ID starts `210522580023-`.
 6. Click **Create**.
 7. Copy the **Client ID** (`…apps.googleusercontent.com`) and send it to the design team.
 
