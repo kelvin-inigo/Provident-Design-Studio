@@ -570,6 +570,32 @@ and a copy of its design becomes the Arabic, laid out right to left, with no que
 Ad set tab's **Arabic copy** card has **Write the Arabic** to run it again after the layout
 changed. Undo puts the English back. The content team checks the Arabic at the translation step.
 
+#### Carrying a design to the other language
+
+When the English is revised after its Arabic was made (or the Arabic after the English), you don't
+have to make the Arabic again and send it back for translation. In the **Ad set** tab's header,
+**Carry design to Arabic** (on the English project) or **Carry design to English** (on the Arabic)
+puts this project's design on the other language of the same audience and keeps that project's
+own words exactly as they are.
+
+- **What goes across:** the components and their order, style variants, S / M / L / XL, alignment,
+  spacing, floating graphics, Scaling, each size's own layout, the look, the QR's placement,
+  co-branding, the photos and graphics, and a video background.
+- **What stays:** every word of the other project, its Arabic typeface, its campaign name, its
+  history and its review step. An approved Arabic stays approved.
+- **Before it runs,** a summary lists how many parts keep their words, any **new** part the other
+  language has no words for yet, any part this design **removed** (taken out of the other one
+  too), and any **Check** where this design has more or fewer tags or key facts than the other
+  keeps. For new parts on the Arabic, **Write the Arabic for the new parts** (ticked) has Claude
+  write those lines only; the approved lines are never sent. A part changed with **Turn into**
+  counts as new.
+- **Afterwards:** **Open the Arabic** (or English) to look at it, **Reopen translation check** (or
+  copy check) when new parts were added to an approved project, and **Undo**, which puts the other
+  project back as it was. The other project's Activity says "Carried the design from the English".
+- It works on the whole project: every variant or carousel page (matched by page number) and
+  every size. Arabic's taller type can need more room than the English settings give it; the
+  coverage chip under the canvas shows it.
+
 When every audience is done, performance marketing downloads the package from their link. They
 don't have to wait for the approvals: anything the designer has marked **Design done** (sent for
 review) can be downloaded straight away, whatever its copy check says. If only an audience's
@@ -1448,8 +1474,9 @@ The top bar's **Ad set | Design** switch. **Ad set** is this project's place in 
 them from their link):
 
 - **The header** names the audience and language and where it stands, with **Back to design**,
-  **Already approved** and **Overview** (every audience and language of the campaign, rendered
-  from the latest work). The next step itself (**Send to copy check**, **Create next audience**,
+  **Already approved**, **Carry design to Arabic** / **to English** (when the audience has both
+  languages; see *Carrying a design to the other language*) and **Overview** (every audience and
+  language of the campaign, rendered from the latest work). The next step itself (**Send to copy check**, **Create next audience**,
   **Make the Arabic**) is in the top bar, on both tabs.
 - **A project knows its ad set.** Open it from Recent, a saved file or another window, and it
   looks up its campaign by itself (the top bar says *Finding its ad set…*), then follows the ad

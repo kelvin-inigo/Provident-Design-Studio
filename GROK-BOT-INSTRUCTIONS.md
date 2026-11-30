@@ -104,6 +104,12 @@ theme are in More), and a studio opens in Ad set (CAS) or Guided (OPS) with the 
    Claude writes its words in Arabic under the team's Arabic copy rules, right to left (Google
    Translate if Claude cannot). Then **Send to…** › **Translation check** and
    the content team's **Approve translation**. **No Arabic for this audience** skips it.
+   **Revised the English after the Arabic was approved?** Don't delete and remake the Arabic:
+   the Ad set tab's **Carry design to Arabic** puts the English design on the Arabic and keeps its
+   approved words (and **Carry design to English** goes the other way). A summary first lists the
+   parts that keep their words, new parts with no Arabic yet (Claude can write just those), parts
+   removed, and tag or key-fact counts that differ; the Arabic stays approved, and **Reopen
+   translation check** is offered only when new parts were added. **Undo** puts it back.
 6. When every audience is done, performance marketing downloads the package from their link and
    presses **Launch** once the ads run. They can download anything the designer has sent for review
    earlier, approved or not. The campaign moves to **Closed**.

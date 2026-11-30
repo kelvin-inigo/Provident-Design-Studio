@@ -3279,6 +3279,246 @@
     run.then(done, done);
     return run;
   };
+  // ══ CARRY THE DESIGN TO THE OTHER LANGUAGE (2026-11-30, by request) ═══════════════════════════
+  // "the english revised design to be carried over to arabic without touching the approved copy …
+  // or vice versa". The English and the Arabic of one audience (same market, audience and phase)
+  // are a pair: Make the Arabic copied the whole design, so their components share ids. Carrying
+  // takes THIS project's design onto the other one and keeps every word the other one has.
+  // - DESIGN is everything but the words: the components and their order, style variants, sizes,
+  //   clusters, hidden, spacing, floating graphics, Scaling, every size's own layout, the look,
+  //   QR placement, co-brand, photos and graphics (re-uploaded into the target's own Assets).
+  // - WORDS are the component fields CARRY_WORDS, matched by page (a carousel) and component id,
+  //   when the kind is the same. The target keeps its pid, campaign name, typeface, copy history
+  //   and the Arabic face of its look; its review status is not touched.
+  // - A component only the source has (added, or Turned into another kind) comes with the
+  //   source's words and is listed as needing the other language; an Arabic target can have
+  //   Claude write those lines only. A component the source removed goes from the target too.
+  // Both projects are stored in the Latin frame (Arabic is mirrored when drawn), so no direction
+  // needs anything flipped. One save on the target, logged there; Undo puts it back.
+  const CARRY_WORDS = ['text', 'sub', 'chips', 'cols', 'f', 'serif'];
+  const CARRY_KEEP = ['pid', 'campaign', 'font', 'copyStatus', 'copyLog'];
+  const cjs = o => JSON.parse(JSON.stringify(o));
+  // the other language of this project's audience, in this phase
+  function carryTwin(rs, it) {
+    if (!rs || !it) return null;
+    const lang = it.lang || 'ENG', ph = phOf(rs, it);
+    return (rs.items || []).find(x => x !== it && x.sid && x.market === it.market && x.aud === it.aud && (x.lang || 'ENG') !== lang && phOf(rs, x) === ph) || null;
+  }
+  // `src` design + `tgt` words. Returns the new state and what happened, part by part.
+  function carryMerge(C, src, tgt) {
+    const out = cjs(src), car = s => !!(C.isCarousel && C.isCarousel(s));
+    CARRY_KEEP.forEach(k => { if (tgt[k] !== undefined) out[k] = cjs(tgt[k]); else delete out[k]; });
+    // the look's Arabic face is the Arabic project's choice
+    if (out.look && tgt.look) ['fA', 'wA'].forEach(k => { if (tgt.look[k] !== undefined) out.look[k] = tgt.look[k]; });
+    // the ad set's QR stamp belongs to the project that took it (rsQrApply)
+    if (out.qr && tgt.qr) { if (tgt.qr.rsq !== undefined) out.qr.rsq = tgt.qr.rsq; else delete out.qr.rsq; }
+    const wordy = m => m && (C.COPY_TYPES.indexOf(m.type) >= 0 || m.type === 'cust');
+    const nameOf = m => m.type === 'cust' ? ((m.spec && (m.spec.name || m.spec.title)) || 'Custom component') : (C.COPY_NAME[m.type] || m.type);
+    const specK = m => m.type === 'cust' ? JSON.stringify(((m.spec && m.spec.fields) || []).map(f => f.key)) : '';
+    const nTgt = car(tgt) ? (tgt.variants || []).length : 1;
+    const tgtList = vi => car(tgt) ? (vi < nTgt ? C.modulesFor(tgt, vi) : []) : (tgt.modules || []);
+    const pageL = vi => car(out) ? 'Page ' + (vi + 1) : '';
+    const kept = [], added = [], dropped = [], counts = [], done = new Set();
+    const fill = (list, tl, vi) => {
+      if (!Array.isArray(list) || done.has(list)) return;
+      done.add(list);
+      const by = {}; (tl || []).forEach(m => { if (m && m.id) by[m.id] = m; });
+      list.forEach(m => {
+        if (!wordy(m)) return;
+        const t = by[m.id];
+        if (t && t.type === m.type && specK(t) === specK(m)) {
+          const n = k => Array.isArray(m[k]) && Array.isArray(t[k]) && m[k].length !== t[k].length ? k : '';
+          const dk = n('chips') || n('cols');
+          if (dk) counts.push({ page: pageL(vi), label: nameOf(m), src: m[dk].length, tgt: t[dk].length });
+          CARRY_WORDS.forEach(k => { if (t[k] !== undefined) m[k] = cjs(t[k]); else delete m[k]; });
+          kept.push({ page: pageL(vi), label: nameOf(m), id: m.id });
+        } else added.push({ page: pageL(vi), label: nameOf(m), id: m.id, vi, m });
+      });
+    };
+    if (car(out)) {
+      (out.variants || []).forEach((v, vi) => { if (Array.isArray(v.mods)) fill(v.mods, tgtList(vi), vi); });
+      // pages with no list of their own draw the shared one
+      fill(out.modules || [], (tgt.modules && tgt.modules.length) ? tgt.modules : tgtList(0), 0);
+    } else fill(out.modules || [], tgt.modules && !car(tgt) ? tgt.modules : tgtList(0), 0);
+    // what the target had that the design no longer draws
+    const nOut = car(out) ? (out.variants || []).length : 1;
+    for (let vi = 0; vi < Math.max(nTgt, 1); vi++) {
+      const ids = new Set((vi < nOut ? (car(out) ? C.modulesFor(out, vi) : out.modules || []) : []).map(m => m.id));
+      tgtList(vi).forEach(m => { if (wordy(m) && !ids.has(m.id)) dropped.push({ page: car(tgt) ? 'Page ' + (vi + 1) : '', label: nameOf(m), id: m.id }); });
+      if (!car(tgt)) break;
+    }
+    return { st: out, kept, added, dropped, counts };
+  }
+  // only the new parts get the other language: Claude first, Google Translate if Claude cannot
+  async function carryWriteAr(added, ctx, say) {
+    const sub = { adMode: 'single', modules: added.map(a => a.m) };
+    let n = 0, by = 'Claude', why = '';
+    const cl = arClaude(ctx);
+    if (cl) {
+      say && say('Claude is writing the Arabic for the new parts…');
+      try { n = await arTranslateState(sub, cl, null); }
+      catch (e) { why = (e && e.message) || String(e); }
+    }
+    if (!cl || why) {
+      const tr = await arTranslator(null);
+      n = await arTranslateState(sub, tr, p => say && say('Google Translate · ' + Math.round(p * 100) + '%'));
+      try { tr.destroy && tr.destroy(); } catch (e) {}
+      by = 'Google Translate';
+    }
+    return { n, by, why };
+  }
+  function carryDlg(o) {
+    injectCss();
+    const el = document.createElement('div');
+    el.className = 'shl-dlg';
+    const row = (b, t, bad) => '<div class="rnx-row"><b>' + esc(b) + '</b><span class="rnx-st' + (bad ? ' bad' : '') + '">' + esc(t) + '</span></div>';
+    const names = l => l.map(x => (x.page ? x.page + ' · ' : '') + x.label).join(', ');
+    el.innerHTML = '<div class="shl-dlg-c" role="dialog" aria-modal="true" aria-labelledby="cry-t"><h2 id="cry-t">' + esc(o.title) + '</h2>' +
+      '<p class="shl-lead">' + esc(o.lead) + '</p>' +
+      row('Words kept', o.r.kept.length + (o.r.kept.length === 1 ? ' part keeps its ' : ' parts keep their ') + o.tl + ' words, unchanged.') +
+      (o.r.added.length ? row('New, no ' + o.tl + ' yet', names(o.r.added) + (o.arb ? '. Claude can write the Arabic for these only.' : '. They come with the Arabic words; write the English for them.')) : '') +
+      (o.r.dropped.length ? row('Removed', names(o.r.dropped) + ' — not in this design any more, so taken out of the ' + o.tl + ' too.') : '') +
+      (o.r.counts.length ? row('Check', o.r.counts.map(c => (c.page ? c.page + ' · ' : '') + c.label + ': this design has ' + c.src + ', the ' + o.tl + ' keeps its ' + c.tgt).join('; ') + '.') : '') +
+      row('Review', o.copy ? 'The ' + o.tl + ' stays approved' + (o.r.added.length ? ' — reopen its check afterwards for the new parts.' : '.') : 'Its step stays where it is.') +
+      (o.arb && o.r.added.length ? '<label class="cry-w" style="display:flex;gap:8px;align-items:center;padding:12px 0 0;font:400 13px/1.5 var(--ps-font);color:var(--ps-ink)"><input type="checkbox" checked> Write the Arabic for the new parts</label>' : '') +
+      '<p class="shl-st" aria-live="polite"></p>' +
+      '<div class="shl-acts"><button class="p-ghost" type="button" data-a="no">Cancel</button><button class="p-btn shl-go" type="button" data-a="go">' + esc(o.btn) + '</button></div></div>';
+    document.body.appendChild(el);
+    const $ = q => el.querySelector(q);
+    let res;
+    const p = new Promise(r => { res = r; });
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button[data-a]'); if (!b || b.disabled) return;
+      if (b.dataset.a === 'no') { el.remove(); res(null); }
+      else if (b.dataset.a === 'go') { const w = $('.cry-w input'); res({ write: !!(w && w.checked) }); }
+    });
+    el.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('.shl-go').disabled) { el.remove(); res(null); } });
+    setTimeout(() => { const g = $('.shl-go'); if (g) g.focus(); }, 0);
+    return {
+      answer: p,
+      busy: t => { $('.shl-st').textContent = t; el.querySelectorAll('.shl-acts button').forEach(b => { b.disabled = true; }); },
+      done: (t, acts) => {
+        $('.shl-st').textContent = t; $('.shl-st').classList.remove('bad');
+        const f = $('.shl-acts');
+        f.innerHTML = (acts || []).map((a, i) => '<button type="button" class="p-ghost" data-x="' + i + '">' + esc(a.label) + '</button>').join('') + '<button type="button" class="p-btn" data-x="close">Done</button>';
+        f.onclick = async e => {
+          const b = e.target.closest('button'); if (!b) return;
+          if (b.dataset.x === 'close') { el.remove(); return; }
+          const a = acts[+b.dataset.x]; if (!a) return;
+          if (a.close) el.remove();
+          await a.run(b);
+        };
+        f.querySelector('.p-btn').focus();
+      },
+      fail: t => { $('.shl-st').textContent = t; $('.shl-st').classList.add('bad'); const f = $('.shl-acts'); f.innerHTML = '<button type="button" class="p-btn">Close</button>'; f.querySelector('button').onclick = () => el.remove(); },
+      close: () => el.remove()
+    };
+  }
+  // put the target's photos in step with this tab's: a slot whose picture differs is uploaded into
+  // the target's own store; a slot the design no longer uses is cleared. The ad set's QR stays the
+  // target's. Returns the save's `imgs` map, and the target's old pictures (for Undo).
+  async function carryPhotos(eng, tsid, timgs, say) {
+    const C = IS(), map = {}, old = {}, mine = {};
+    (eng.shSlots ? eng.shSlots() : []).forEach(sl => { const r = C && C.getRec ? C.getRec(sl) : null; if (r && r.u) mine[sl] = r; });
+    const skip = sl => sl === 'adstudio-qr';
+    // the same picture is known by the hash its own project stored it under (a picture pulled from
+    // the store serialises differently here, so hashing this tab's copy would call it new)
+    const own = (eng._sh && eng._sh.imgs) || {}, same = sl => timgs[sl] && (timgs[sl].h === own[sl] || timgs[sl].h === fnv(JSON.stringify(mine[sl])));
+    const up = Object.keys(mine).filter(sl => !skip(sl) && !same(sl));
+    const gone = Object.keys(timgs).filter(sl => !skip(sl) && !mine[sl]);
+    // the target's own pictures are kept in memory first: uploading reuses its file names
+    await pool(up.concat(gone).filter(sl => timgs[sl]), 3, async sl => { try { const r = await fetchRec(tsid, timgs[sl]); if (r) old[sl] = r; } catch (e) {} });
+    let k = 0;
+    for (const sl of up) { say && say('Copying the pictures · ' + (++k) + ' of ' + up.length); map[sl] = await putRec(tsid, sl, mine[sl]); }
+    gone.forEach(sl => { map[sl] = null; });
+    return { map, old, n: up.length + gone.length };
+  }
+  // a variant's video background is a file in the source project's Assets: the target gets its own
+  async function carryClips(src, tgt, tsid, say) {
+    if (!isDs(tsid)) return;
+    const tv = tgt.variants || [];
+    for (let vi = 0; vi < (src.variants || []).length; vi++) {
+      const v = src.variants[vi], f = v && v.bgClip && v.bgClip.f;
+      if (!f || (tv[vi] && tv[vi].bgClip && tv[vi].bgClip.f === f)) continue;
+      say && say('Copying the video background…');
+      const blob = await dsClipGet(f), m = await dsClipPut(tsid, vi, blob);
+      if (m && m.id) v.bgClip = Object.assign({}, v.bgClip, { f: m.id });
+    }
+  }
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__carryMerge = carryMerge;   // a test handle, local only (as __rv)
+  SP.carryOn = function () {
+    const S = this._sh, rs = S && S.rs, it = rs ? this.rsItem() : null;
+    return this.shApp() === 'provident-ad-studio' && rs && rs.tok && rs.tok.dd && it && !isPost(rs) ? carryTwin(rs, it) : null;
+  };
+  SP.carryDesign = async function () {
+    const S = this._sh, rs = S && S.rs, it = rs ? this.rsItem() : null, tw = this.carryOn();
+    if (!tw || this._carryBusy) return;
+    const C = this.constructor, arb = (tw.lang || 'ENG') === 'ARB', tl = arb ? 'Arabic' : 'English', fl = arb ? 'English' : 'Arabic';
+    const title = 'Carry this design to the ' + tl;
+    this._carryBusy = true; this.adtRender && this.adtRender();
+    let dlg = null;
+    try {
+      // the design that goes is the latest one: anything waiting to save goes first
+      const pend = () => S.busy || canon(this.shPub()) !== S.baseS || S.dirty.size > 0;
+      for (let i = 0; i < 40 && pend(); i++) { if (!S.busy) await this.shSave(); else await new Promise(r => setTimeout(r, 250)); if (pend()) await new Promise(r => setTimeout(r, 250)); }
+      if (isDs(tw.sid)) await window.providentDrive.signIn();
+      let d = await api('get', { id: tw.sid });
+      if (!d || !d.state) throw new Error('The ' + tl + ' project could not be read.');
+      const prev = cjs(d.state), src = this.shPub();
+      let r = carryMerge(C, src, this.shNorm(d.state));
+      dlg = carryDlg({ title, tl, arb, r, copy: !!tw.copy, btn: 'Carry the design',
+        lead: 'The ' + tl + ' project (' + [tw.market, tw.aud].filter(Boolean).join(' · ') + ') takes this ' + fl + ' design: layout, styles, sizes, Scaling and pictures. Its own words are not touched.' });
+      const ans = await dlg.answer;
+      if (!ans) return;
+      const say = t => dlg.busy(t);
+      say('Reading the ' + tl + '…');
+      let pics = null, wrote = null;
+      const wroteW = {};
+      for (let tries = 0; tries < 4; tries++) {
+        if (tries) { d = await api('get', { id: tw.sid }); r = carryMerge(C, src, this.shNorm(d.state)); }
+        if (!pics) pics = await carryPhotos(this, tw.sid, d.imgs || {}, say);
+        await carryClips(r.st, d.state, tw.sid, say);
+        // the new parts' Arabic is written once; a retry after someone else's save reuses it
+        if (arb && ans.write && r.added.length && !wrote) {
+          wrote = await carryWriteAr(r.added, { aud: audRoot(tw.aud || ''), market: tw.market || '', project: rs.name || src.campaign || '' }, say);
+          r.added.forEach(a => { wroteW[a.id] = {}; CARRY_WORDS.forEach(k => { if (a.m[k] !== undefined) wroteW[a.id][k] = cjs(a.m[k]); }); });
+        } else r.added.forEach(a => { if (wroteW[a.id]) Object.assign(a.m, cjs(wroteW[a.id])); });
+        say('Saving the ' + tl + '…');
+        const by = StudioBase.shareName() || 'Designer';
+        const text = 'Carried the design from the ' + fl + ' (' + r.kept.length + ' kept' + (r.added.length ? ', ' + r.added.length + ' new' : '') + (r.dropped.length ? ', ' + r.dropped.length + ' removed' : '') + ')';
+        try {
+          const sv = await api('save', { id: tw.sid }, { base: d.rev || 0, state: r.st, by, changes: [{ kind: 'design', page: '', text }], imgs: pics.map, sum: this.rvSum(r.st), rid: rs.rid });
+          d.rev = sv.rev;
+          break;
+        } catch (e) { if (!e.stale || tries === 3) throw e; }
+      }
+      // the target's preview on Status and the PM link, drawn from its new state and pictures
+      try {
+        const own = {}, C2 = IS(), q = rs.qr;
+        (this.shSlots ? this.shSlots() : []).forEach(sl => { const x = C2 && C2.getRec ? C2.getRec(sl) : null; if (x && x.u && sl !== 'adstudio-qr') own[sl] = x; });
+        if (q && q.u) own['adstudio-qr'] = { u: q.u, s: 1, x: 0, y: 0 };
+        const th = await this.rvThumb(r.st, own);
+        if (th) await api('thumb', { id: tw.sid }, { thumb: th, v: THUMB_V, sum: this.rvSum(r.st) });
+      } catch (e) {}
+      const acts = [{ label: 'Open the ' + tl, run: () => { window.open(rsLink(tw.sid), '_blank', 'noopener'); } }];
+      if (r.added.length && tw.copy) acts.push({ label: arb ? 'Reopen translation check' : 'Reopen copy check', close: true, run: () => this.rvStep('copy-open:' + tw.sid) });
+      acts.push({ label: 'Undo', run: async b => {
+        b.disabled = true; dlg.busy('Putting the ' + tl + ' back…');
+        try {
+          const cur = await api('get', { id: tw.sid }), back = {};
+          for (const sl of Object.keys(pics.map)) back[sl] = pics.old[sl] ? await putRec(tw.sid, sl, pics.old[sl]) : null;
+          await api('save', { id: tw.sid }, { base: cur.rev || 0, state: prev, by: StudioBase.shareName() || 'Designer', changes: [{ kind: 'design', page: '', text: 'Undid the design carried from the ' + fl }], imgs: back, sum: this.rvSum(prev), rid: rs.rid });
+          dlg.done('The ' + tl + ' is back as it was.', []);
+        } catch (e) { dlg.fail('Could not put it back: ' + (e.message || e)); }
+      } });
+      dlg.done('Done. The ' + tl + ' has this design' + (pics.n ? ', and ' + pics.n + (pics.n === 1 ? ' picture' : ' pictures') + ' changed' : '') + '.' +
+        (wrote ? ' ' + wrote.by + ' wrote the Arabic for ' + r.added.length + (r.added.length === 1 ? ' new part' : ' new parts') + (wrote.why ? ' — Claude could not (' + wrote.why + ')' : '') + '. Check it before the translation check.' : r.added.length ? ' ' + r.added.length + (r.added.length === 1 ? ' new part needs' : ' new parts need') + ' its ' + tl + '.' : ''), acts);
+      this.shPoll(true);
+    } catch (e) {
+      const m = (e && e.message) || String(e);
+      if (dlg) dlg.fail(m); else busyDlg(title, '').fail(m);
+    } finally { this._carryBusy = false; this.adtRender && this.adtRender(); }
+  };
   SP.rsNextDlg = function (o) {
     injectCss();
     const FO = window.providentFolder, el = document.createElement('div');
@@ -4375,6 +4615,8 @@
         '<div class="adt-acts">' + (rs.tok && rs.tok.dd && !it.copy ? '<button type="button" class="adt-q" data-act="approved:' + esc(it.sid) + '" title="For an ad already signed off outside the review: marks it approved without the content team"' + (busy ? ' disabled' : '') + '>Already approved</button>' : '') +
         (back ? '<button type="button" class="adt-q" data-act="' + back.act + ':' + esc(it.sid) + '"' + (busy ? ' disabled' : '') + '>' + esc(back.label) + '</button>' : '') +
         (rs.tok && rs.tok.dd && !(nx && nx.send) ? '<button type="button" class="adt-q" data-send="' + esc(it.sid) + '" title="Pick the task this project goes to next, and who gets it"' + (busy ? ' disabled' : '') + '>Send to…</button>' : '') +
+        (() => { const tw = this.carryOn(); if (!tw) return ''; const tl = (tw.lang || 'ENG') === 'ARB' ? 'Arabic' : 'English';
+          return '<button type="button" class="adt-q" data-a="carry" title="' + esc('Puts this design on the ' + tl + ' project and keeps its own words, which stay approved') + '"' + (busy || this._carryBusy ? ' disabled' : '') + '>' + esc(this._carryBusy ? 'Carrying…' : 'Carry design to ' + tl) + '</button>'; })() +
         '<button type="button" class="p-ghost adt-ov" data-a="overview" title="Every audience and language of the campaign, rendered from the latest work">' + PICO.img.replace('<svg', '<svg class="adt-gi"') + '<span>Overview</span></button>' + '</div></div>' +
         (mine ? stepperHtml(stepsOf(mine), false, true) : '') + dlc + '</section>' + briefHtml(rs.ticket, true);
       // the campaign's audiences: each planned cell, with its progress; the designer sets them here
@@ -4419,6 +4661,7 @@
     if (b.dataset.a === 'setup') return this.reviewCreate();
     if (b.dataset.a === 'find') return this.rsFind(true);
     if (b.dataset.a === 'overview') return this.rsOverview();
+    if (b.dataset.a === 'carry') return this.carryDesign();
     if ((b.dataset.a === 'vid' || b.dataset.a === 'vidadd') && rs) {
       const by = StudioBase.shareName() || 'Designer', after = r => { if (r) { this.rsSet(r); this.adtRender(); } };
       if (b.dataset.a === 'vid') vidOpen(S.id, rs, b.dataset.vid, by, after); else vidAdd(S.id, rs, by, after);
