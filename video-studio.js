@@ -2208,6 +2208,7 @@
     const drop = (want, label, sub) => '<button class="vs-drop" data-up="' + want + '">' + ico('upload') + '<span>' + label + '</span><s>' + sub + '</s></button>';
     const rm = id => '<span class="vs-x" data-rm="' + id + '" title="Remove from the library and the timeline">' + ico('close') + '</span>';
     const none = (t, body) => '<div class="vs-none"><b>' + t + '</b>' + body + '</div>';
+    if (tab === 'media' || tab === 'audio' || tab === 'logos') h += driveSec();
     if (tab === 'media' || tab === 'audio') {
       h += '<div class="vs-sec">' + (tab === 'media' ? drop('media', 'Drop video or photos', 'MP4, MOV, WebM, JPG or PNG') + '<button class="vs-link" data-hf="1" title="Browse the videos you made on Higgsfield and import them">Or import from Higgsfield</button>' : drop('audio', 'Drop music or sound', 'MP3, WAV or M4A') + '<button class="vs-link" data-mk="vo" title="Voiceover and music are made in the Generate tab on the right">Or generate a voiceover or music</button>') + '</div>';
       h += libSec(tab, M) + (tab === 'media' && P.casBg ? '<div class="vs-sec"><button class="vs-mini" data-liball="1">' + (P.casBg.all ? 'Show only this video\'s media' : 'Show everything in the library') + '</button></div>' : '');
@@ -2314,6 +2315,8 @@
     else if ((el = q('data-dirren'))) dirRename();
     else if ((el = q('data-dirdel'))) dirDelete();
     else if ((el = q('data-liball')) && P.casBg) { P.casBg.all = !P.casBg.all; save(); renderLib(); }
+    else if ((el = q('data-dsync'))) dsSync();
+    else if ((el = q('data-dsx'))) { dsOpen = false; renderLib(); }
     else if ((el = q('data-up'))) pickFiles(el.dataset.up);
     else if ((el = q('data-go'))) { rtab = el.dataset.go; document.body.dataset.pane = 'edit'; paintPane(); renderInspector(); }
     else if ((el = q('data-addclip'))) addClip(el.dataset.addclip);
@@ -2959,7 +2962,7 @@
     if (d.what === 'ready') { await WS.flush(); await DB.idle(); try { e.source.postMessage({ casv: 1, what: 'go' }, site); } catch (x) {} }
     else if (d.what === 'saved') driveSaved(d);
     else if (d.what === 'linked') driveLinked(d);
-    else if (d.what === 'sync') { syncS = d.state === 'off' ? null : Object.assign({}, d, { seen: Date.now() }); syncPaint(); if (d.state === 'ok') syncPull(); }
+    else if (d.what === 'sync') { syncS = d.state === 'off' ? null : Object.assign({}, d, { seen: Date.now() }); syncPaint(); dsPaint(); if (d.state === 'ok') syncPull(); }
     else if (d.what === 'opened') casInbox();
   });
   function driveSaved(d) {
@@ -2983,7 +2986,7 @@
   // goes up, what is in the folder comes down into the working folder. This side links the video,
   // opens the window, shows its state on the cloud button and on each library file, and takes in
   // files the window downloaded (syncPull). A video's link is P.drive.set, the same as Save's.
-  let syncS = null, syncTold = 0;
+  let syncS = null, syncTold = 0, syncWin = null;
   function driveLinked(d) {
     if (!d || !d.set || !/^[\w-]{10,}$/.test(d.set.folder || '')) return;
     if (P.drive && P.drive.set && P.drive.set.folder === d.set.folder) return;
@@ -2995,6 +2998,7 @@
     if (!WS.ok) { toast('Restart the Video Studio on this computer, then try again: it is running an older helper.'); return; }
     clearTimeout(saveT); WS.setItem(PKEY, JSON.stringify(P));
     const w = window.open(CAS_SITE().replace(/\/?$/, '/') + 'casv-save.html#sync.' + (location.port || '80'), 'casv-sync', 'width=460,height=560');
+    syncWin = w || null;
     if (!w) toast('Allow pop-ups for this page, then press the cloud button again.');
   }
   function syncPaint() {
@@ -3007,6 +3011,54 @@
       : on ? 'Google Drive: in step with ' + P.drive.set.name + ' › Video › Assets'
       : 'Google Drive link is closed: new files stay on this computer until you open it. Click to open it.';
     b.title = t; b.setAttribute('aria-label', t);
+  }
+  // SYNC IN THE LIBRARY (2026-11-30, by request: "make the CASV library have a sync button that
+  // shows what media are already on the google drive Asset folder, so after sync all media can be
+  // seen in library"). The Drive link window does the work; Sync opens it (or asks it for a round
+  // now) and lists what its heartbeat says is in <ad set>/Video/Assets. Every video of the ad set
+  // shares that folder (the user's pick), so a teammate's or another video's files come in too.
+  let dsOpen = false, dsAt = 0, dsSig = '';
+  function dsSync() {
+    dsOpen = true; dsAt = Date.now(); dsSig = '';
+    // the window already open (here or from another tab) is asked for a round now, not opened again
+    if (!(P.drive && P.drive.set) || !syncOn()) syncGo();
+    else { try { if (syncWin && !syncWin.closed) syncWin.postMessage({ casv: 1, what: 'syncnow' }, new URL(CAS_SITE()).origin); } catch (e) {} syncPull(); }
+    renderLib();
+  }
+  function dsRows() {
+    const have = {}; Object.values(media).forEach(m => { if (m.gid) have[m.gid] = m; });
+    return ((syncS && syncS.files) || []).map(f => {
+      const m = have[f.id], st = f.st === 'skip' ? ['skip', 'Not used here']
+        : m ? (m.at && m.at >= dsAt ? ['new', 'Added'] : ['ok', 'In the library'])
+        : f.st === 'fail' ? ['bad', 'Could not download'] : ['wait', 'Coming in…'];
+      return { f, st };
+    });
+  }
+  function dsPaint() {
+    if (!dsOpen || !['media', 'audio', 'logos'].includes(tab)) return;
+    const sig = (syncOn() ? syncS.state + (syncS.at > dsAt ? '1' : '0') : 'x') + '|' + (P.drive && P.drive.set ? P.drive.set.folder : '') + '|' + dsRows().map(r => r.f.id + r.st[0]).join(',');
+    if (sig !== dsSig) { dsSig = sig; renderLib(); }
+  }
+  function driveSec() {
+    const linked = !!(P.drive && P.drive.set), on = syncOn(), bad = on && syncS.state === 'error', fresh = on && syncS.at > dsAt;
+    const busy = dsOpen && !fresh && !bad && Date.now() - dsAt < 60000;
+    let h = '<div class="vs-sec vs-ds"><div class="vs-dsh">' + ico(on && !bad ? 'cloud_done' : linked ? 'cloud_off' : 'cloud_upload') +
+      '<span><b>Google Drive</b></span>' +
+      '<button class="vs-mini" data-dsync="1" title="' + (linked ? 'Bring in every file in Video › Assets on Google Drive, and send up what is only on this computer' : 'Choose the ad set this video belongs to, then bring in what its Video › Assets folder holds') + '"' + (busy ? ' data-busy="1"' : '') + '>' + (busy ? 'Syncing…' : linked ? 'Sync' : 'Link and sync') + '</button></div>' +
+      '<s class="vs-dss">' + (linked ? esc(P.drive.set.name) + ' › Video › Assets' : 'Not linked to an ad set yet') + '</s>';
+    if (!dsOpen) return h + '</div>';
+    h += '<div class="vs-dsl"><div class="vs-dst"><s>';
+    if (bad) h += 'Google Drive: ' + esc(syncS.msg || 'the Drive link stopped') + ' Open the Drive link window to carry on.';
+    else if (!fresh) h += 'The Drive link window is opening. Sign in there if Google asks, and keep it open while you work.';
+    else if (!Array.isArray(syncS.files)) h += 'Files from Drive still come in, but this Drive link window is an older one and sends no list. Close it and press Sync again.';
+    else {
+      const rows = dsRows(), n = syncS.total || rows.length, inn = rows.filter(r => r.st[0] === 'ok' || r.st[0] === 'new').length;
+      h += n ? n + (n === 1 ? ' file' : ' files') + ' on Drive · ' + inn + ' in the library' + (syncS.up ? ' · ' + syncS.up + ' sent up from this computer' : '') : 'The Assets folder is empty. What you import goes there.';
+    }
+    h += '</s><button class="vs-dsx" data-dsx="1" title="Close the list" aria-label="Close the list">' + ico('close') + '</button></div>';
+    if (fresh && !bad && Array.isArray(syncS.files)) h += '<ul>' + dsRows().map(r => '<li data-st="' + r.st[0] + '"' + (r.f.why ? ' title="' + esc(r.f.why) + '"' : '') + '><b>' + esc(r.f.n) + '</b><s>' + r.st[1] + '</s></li>').join('') + '</ul>' +
+      (syncS.total > (syncS.files || []).length ? '<p class="vs-dsn">Showing the first ' + syncS.files.length + '.</p>' : '');
+    return h + '</div></div>';
   }
   // files the Drive link downloaded, and the Drive ids it wrote, come into the library
   let syncBusy = false;
@@ -3031,11 +3083,11 @@
   // the window also leaves its state in the working folder: read when no message came (another tab, a reload)
   setInterval(async () => {
     if (!(P.drive && P.drive.set) && WS.ok) await driveAsk();   // linked from the Drive link window, which may not be this page's own
-    if (P.drive && P.drive.set && !syncOn() && WS.ok) {
+    if (P.drive && P.drive.set && (!syncOn() || Date.now() - syncS.seen > 4000) && WS.ok) {   // every round, so Sync's list keeps up
       try { const v = ((await (await fetch('/api/work/state')).json()).state || {}).sync, d = v && JSON.parse(v);
-        if (d && d.at && Date.now() - d.at < 15000) syncS = Object.assign({}, d, { seen: d.at }); } catch (e) {}
+        if (d && d.at && Date.now() - d.at < 15000 && (!syncS || d.at >= (syncS.at || 0))) syncS = Object.assign({}, d, { seen: d.at }); } catch (e) {}
     }
-    syncPaint(); if (P.drive && P.drive.set && syncOn()) syncPull();
+    syncPaint(); dsPaint(); if (P.drive && P.drive.set && syncOn()) syncPull();
   }, 5000);
   window.addEventListener('focus', driveAsk);
   const recordOnce = () => new Promise(res => exportVideo(res));
