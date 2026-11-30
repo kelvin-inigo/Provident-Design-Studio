@@ -3263,5 +3263,7 @@ Three reports from the user via the Inbox (on the live site, current main):
   "· tick when delivered", ticked fills green. Read-only chips (PM, CT) keep the dot.
 - "why the stats are not showing?": the four step counters left the phase card in 9545064 ("counters
   out", streamline) but `.rvd-now`'s top hairline stayed, so the card showed an empty band between
-  two lines. `.rvd-phs+.rvd-now` drops it. Whether the counters come back is the user's call (asked).
+  two lines. `.rvd-phs+.rvd-now` drops it. The user then asked for the counters back ("Yes, bring
+  them back", Rev 1.96): `steps` sits between the tabs and Waiting on again, drawn only when the
+  phase has audiences (an empty phase keeps the single line).
 - The "Open in the studio" box over a tile is the browser's own tooltip (a `title`), not ours.

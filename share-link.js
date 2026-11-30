@@ -7398,7 +7398,9 @@
     const sent = this.sentNote && (rs.items || []).some(x => x.sid === this.sentNote.sid) ? '<p class="rvd-sent" tabindex="-1" role="' + (this.sentNote.bad ? 'alert' : 'status') + '"' + (this.sentNote.bad ? ' data-bad="1"' : '') + '><i></i><span>' + esc(this.sentNote.t) + '</span>' +
       (() => { const ui = this.sentNote.at && (rs.items || []).find(x => x.sid === this.sentNote.sid); return ui && canUndo(ui) && ui.undo.at === this.sentNote.at && !ro ? '<button type="button" class="rvd-undo" data-a="undo" data-sid="' + esc(ui.sid) + '" data-at="' + ui.undo.at + '">Undo</button>' : ''; })() +
       '<button type="button" class="rvd-sentx" data-a="sentx" aria-label="Dismiss">' + ico('x') + '</button></p>' : '';
-    const phase = '<section class="rvd-phc" aria-label="' + esc(phN(tab)) + '">' + this.phTabsHtml(d, rs, phs, tab, allAuds) + nowLine + sent + '</section>';
+    // THE STEP COUNTS ARE BACK (2026-11-30, by request: "Yes, bring them back" after they left in
+    // 9545064): Design · ENG copy check · Translation · Done for this phase, between the tabs and Waiting on
+    const phase = '<section class="rvd-phc" aria-label="' + esc(phN(tab)) + '">' + this.phTabsHtml(d, rs, phs, tab, allAuds) + (auds.length ? steps : '') + nowLine + sent + '</section>';
     // AUDIENCES: one row each — who, where it stands, then a tile per language
     // A TILE SAYS WHO HAS IT (2026-11-21, /impeccable critique): the task it was sent to and the person
     // A HAND-OFF'S NOTE (2026-11-21, by request) under the tile's state, until the next step moves it
