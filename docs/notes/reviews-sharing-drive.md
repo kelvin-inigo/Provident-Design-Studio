@@ -3227,3 +3227,25 @@ parts were added to an approved project; the button is in the Ad set tab's heade
 - **Known limits:** Undo re-uploads the target's old pictures from a downloaded copy, so they come
   back as the same picture under a new hash (other tabs fetch it once more); a video background the
   carry replaced is not restored by Undo (dsClipPut overwrote the target's file).
+
+## Add video is one dialog (2026-11-30, by request)
+
+"redesign the UI of this" (screenshot of the ad set page's Add video mid-upload, routed from the
+Inbox; the user called it CASV). Mock https://claude.ai/artifact/838PRDno1FKP5aNP633oDN, approved
+"Yes, build it". Architecture PDF Revision 1.94.
+- `vidAdd(id, rs, by, after, rep, want)` is the whole flow; `vidAddFrom` and the first chooser are
+  gone. "Make a new one in CASV" is the last tile of the From CASV list; it runs the old logic
+  (`casvEnsure`, the QR on CASV's inbox, `#new=`, a 3 s outbox poll) and the new video lands in the
+  list, picked, without closing the dialog.
+- Layout: header band (`.vda-h`: icon, title, "MVP video · <ad set>", ×), Name + Audience in one row,
+  `.vda-seg` switch (From CASV with a count | Your files), poster cards (`part=poster` from the outbox,
+  object URLs revoked on close), two shaped drop slots (`[data-slot]`, native file drop — these are
+  OS files, not an in-app drag), a per-file checklist while saving (`[data-row]` wait/run/done/skip,
+  indeterminate bar: `dsUpsert` has no byte progress). The footer line (`.vda-st`) says what is
+  next when there is no message. Add is disabled until a video or both files are chosen.
+- Opens on From CASV when CASV answered; on Your files when it did not, or when the video being
+  replaced was added from files. Close and Escape do nothing while saving.
+- Choosing flags a wide Reel or a tall Square at once; the save still refuses a wide Reel.
+- Verified on share-dev :8793 with the real CASV outbox (8794, read only): add from two files, add
+  from CASV with a 119 MB `.casv`, Replace titled and filled; light and dark contrast; 375 px bottom
+  sheet. Not tried: Safari, a drop from Finder, CAS's Ad set tab, the live site.

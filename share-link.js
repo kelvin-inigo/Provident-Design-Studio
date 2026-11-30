@@ -6748,24 +6748,96 @@
 .vdo-notes .vdo-na button{padding:0;border:none;background:none;color:var(--ps-ink-2);font:500 12px/1.3 var(--ps-font);text-decoration:underline;cursor:pointer}
 .vdo-empty{margin:0;font:400 13px/1.45 var(--ps-font);color:var(--ps-ink-2)}
 .vdo-own{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:12px;border-top:1px solid var(--ps-hair)}
-.vdo-add{display:flex;flex-direction:column;gap:16px}
-.vdo-add select{width:100%}
-.vdo-src{display:flex;flex-direction:column;gap:8px}
-.vdo-src>b{font:500 13px/1.2 var(--ps-font);color:var(--ps-ink-2)}
-.vdo-pick{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border:none;border-radius:12px;background:none;box-shadow:inset 0 0 0 1px var(--ps-line);color:var(--ps-ink);font:400 14px/1.3 var(--ps-font);text-align:left;cursor:pointer}
-.vdo-pick[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ps-ink)}
-.vdo-pick s{text-decoration:none;margin-left:auto;color:var(--ps-ink-2);font-size:13px}
-.vdo-opt{padding:14px 16px}
-.vdo-opt span{display:flex;flex-direction:column;gap:4px;min-width:0}
-.vdo-opt b{font:500 15px/1.3 var(--ps-font);color:var(--ps-ink)}
-.vdo-opt s{margin-left:0;font:400 13px/1.4 var(--ps-font)}
-.vdo-opt:hover:not(:disabled){background:var(--ps-fill)}
-.vdo-opt:disabled{opacity:.55;cursor:default}
-.vdo-opt:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
-.vdo-files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.vdo-files label{display:flex;flex-direction:column;gap:6px;font:400 13px/1.3 var(--ps-font);color:var(--ps-ink-2);min-width:0}
-.vdo-files input{min-width:0;font:400 12px/1.3 var(--ps-font);color:var(--ps-ink)}
-@media (max-width:760px){.vdo-b{grid-template-columns:minmax(0,1fr)}.vdo-stage{height:46vh}.vdo-files{grid-template-columns:minmax(0,1fr)}}
+.shl-dlg-c.vda{width:min(540px,100%);max-height:calc(100vh - 32px);padding:0;display:flex;flex-direction:column;overflow:hidden}
+.vda [hidden]{display:none!important}
+.vda-h{display:flex;align-items:center;gap:12px;padding:18px 20px 16px;border-bottom:1px solid var(--ps-hair)}
+.vda-ic{flex:none;width:40px;height:40px;border-radius:12px;background:var(--ps-fill-on);color:var(--ps-ink);display:grid;place-items:center}
+.vda-tt{flex:1;min-width:0}
+.vda .vda-tt h2{margin:0;font:500 19px/1.25 var(--ps-font);color:var(--ps-ink);letter-spacing:0}
+.vda-tt span{display:block;font:400 13px/1.35 var(--ps-font);color:var(--ps-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vda-x{flex:none;width:32px;height:32px;padding:0;border:none;border-radius:10px;background:none;color:var(--ps-ink-2);display:grid;place-items:center;cursor:pointer}
+.vda-x .rva-i{width:20px;height:20px;fill:currentColor}
+.vda-x:hover:not(:disabled){background:var(--ps-fill);color:var(--ps-ink)}
+.vda-b{display:flex;flex-direction:column;gap:16px;padding:18px 20px;min-height:0;overflow:auto}
+.vda-flds{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px}
+.vda-f{display:flex;flex-direction:column;gap:6px;min-width:0}
+.vda-f>span{font:500 11px/1.2 var(--ps-font);letter-spacing:.06em;text-transform:uppercase;color:var(--ps-ink-2)}
+.vda-f .p-in{width:100%;box-sizing:border-box;height:40px;font-size:14px}
+.vda-seg{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--ps-fill)}
+.vda-seg button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border:none;border-radius:9px;background:none;color:var(--ps-ink-2);font:400 13px/1 var(--ps-font);cursor:pointer}
+.vda-seg button:hover:not(:disabled){color:var(--ps-ink)}
+.vda-seg button[aria-checked=true]{background:var(--ps-card);color:var(--ps-ink);box-shadow:0 0 0 1px var(--ps-line)}
+.vda-seg b{font:500 11px/1 var(--ps-font);padding:3px 6px;border-radius:6px;background:var(--ps-fill-on);color:var(--ps-ink)}
+.vda-list{display:flex;flex-direction:column;gap:8px}
+.vda-vc,.vda-mk{display:flex;align-items:center;gap:12px;width:100%;min-width:0;border:none;background:none;color:var(--ps-ink);font-family:var(--ps-font);text-align:left;cursor:pointer}
+.vda-vc{padding:8px 12px 8px 8px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--ps-line)}
+.vda-vc:hover:not(:disabled){background:var(--ps-fill)}
+.vda-vc[aria-pressed=true]{background:var(--ps-card-h);box-shadow:inset 0 0 0 2px var(--ps-ink)}
+.vda-po{position:relative;flex:none;width:36px;height:64px;border-radius:6px;overflow:hidden;background:var(--ps-fill-h)}
+.vda-po img{width:100%;height:100%;object-fit:cover;display:block}
+.vda-po i{position:absolute;right:3px;bottom:3px;padding:2px 3px;border-radius:3px;background:rgba(10,11,13,.72);color:#fff;font:500 9px/1 var(--ps-font);font-style:normal}
+.vda-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.vda-tx b{font:400 14px/1.3 var(--ps-font);color:var(--ps-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vda-tx s{text-decoration:none;font:400 12px/1.35 var(--ps-font);color:var(--ps-ink-2)}
+.vda-rd{flex:none;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ps-dim);display:grid;place-items:center;color:transparent}
+.vda-vc[aria-pressed=true] .vda-rd{background:var(--ps-ink);box-shadow:none;color:var(--ps-card)}
+.vda-mk{padding:12px;border-radius:12px;outline:1.5px dashed var(--ps-line);outline-offset:-1.5px}
+.vda-mk:hover:not(:disabled){background:var(--ps-fill)}
+.vda-mk:disabled{cursor:default}
+.vda-mk:disabled .vda-pl,.vda-mk:disabled .vda-ext{opacity:.5}
+.vda-pl{flex:none;width:36px;height:36px;border-radius:10px;background:var(--ps-fill);display:grid;place-items:center}
+.vda-pl .rva-i,.vda-ext{width:20px;height:20px;fill:currentColor}
+.vda-ext{flex:none;color:var(--ps-ink-2)}
+.vda-wait{margin:0;padding:6px 2px;font:400 13px/1.45 var(--ps-font);color:var(--ps-ink-2)}
+.vda-empty{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:12px;background:var(--ps-card-h)}
+.vda-empty b{font:400 14px/1.3 var(--ps-font);color:var(--ps-ink)}
+.vda-empty s{text-decoration:none;font:400 12px/1.45 var(--ps-font);color:var(--ps-ink-2)}
+.vda-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vda-sl{position:relative;display:flex;min-width:0;min-height:188px;border-radius:12px;outline:1.5px dashed var(--ps-line);outline-offset:-1.5px;cursor:pointer}
+.vda-sl:hover,.vda-sl.over{background:var(--ps-fill)}
+.vda-sl.over{outline-color:var(--ps-ink)}
+.vda-sl:focus-within{outline:2px solid var(--ps-ink);outline-offset:2px}
+.vda-fi{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.vda-sv{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px 12px;text-align:center}
+.vda-sv>b{font:400 14px/1.2 var(--ps-font);color:var(--ps-ink)}
+.vda-sv>s,.vda-fn s{text-decoration:none;font:400 12px/1.4 var(--ps-font);color:var(--ps-ink-2)}
+.vda-sv u{color:var(--ps-ink);text-underline-offset:2px}
+.vda-sh{display:grid;place-items:center;border:1.5px solid var(--ps-dim);border-radius:5px;color:var(--ps-dim)}
+.vda-sh-9x16{width:34px;height:60px}
+.vda-sh-1x1{width:52px;height:52px}
+.vda-sl.on{outline:none;background:var(--ps-card-h);box-shadow:inset 0 0 0 1px var(--ps-line)}
+.vda-sl.on:focus-within{outline:2px solid var(--ps-ink);outline-offset:2px}
+.vda-sl.on .vda-sv{align-items:stretch;justify-content:flex-start;text-align:left;gap:8px;padding:12px}
+.vda-top{display:flex;align-items:center;gap:8px}
+.vda-top b{flex:1;font:400 14px/1.2 var(--ps-font);color:var(--ps-ink)}
+.vda-ok{flex:none;width:20px;height:20px;border-radius:50%;background:var(--ps-good,#22B457);color:var(--ps-card);display:grid;place-items:center}
+.vda-th{flex:none;height:104px;border-radius:8px;overflow:hidden;background:var(--ps-stage,#0A0B0D)}
+.vda-th img{width:100%;height:100%;object-fit:cover;display:block}
+.vda-fn{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vda-fn>span{font:400 12px/1.3 var(--ps-font);color:var(--ps-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vda-prog{display:flex;flex-direction:column;gap:14px}
+.vda-sum{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;background:var(--ps-card-h)}
+.vda-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.vda-rows li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:6px 10px}
+.vda-rows b{font:400 14px/1.3 var(--ps-font);color:var(--ps-ink)}
+.vda-rows s{text-decoration:none;font:400 12px/1.3 var(--ps-font);color:var(--ps-ink-2);font-variant-numeric:tabular-nums;text-align:right}
+.vda-dot{width:20px;height:20px;border-radius:50%;box-sizing:border-box;display:grid;place-items:center;color:transparent;box-shadow:inset 0 0 0 1.5px var(--ps-line)}
+.vda-rows li[data-s=done] .vda-dot{background:var(--ps-good,#22B457);color:var(--ps-card);box-shadow:none}
+.vda-rows li[data-s=run] .vda-dot{box-shadow:none;border:2px solid var(--ps-line);border-top-color:var(--ps-ink);animation:vda-sp 1s linear infinite}
+.vda-rows li[data-s=wait] b,.vda-rows li[data-s=skip] b{color:var(--ps-ink-2)}
+.vda-bar{display:none;grid-column:2/4;height:4px;border-radius:2px;background:var(--ps-fill);overflow:hidden}
+.vda-rows li[data-s=run] .vda-bar{display:block}
+.vda-bar i{display:block;width:38%;height:100%;border-radius:2px;background:var(--ps-ink);animation:vda-mv 1.4s ease-in-out infinite}
+@keyframes vda-sp{to{transform:rotate(360deg)}}
+@keyframes vda-mv{0%{transform:translateX(-100%)}100%{transform:translateX(270%)}}
+@media (prefers-reduced-motion:reduce){.vda-rows li[data-s=run] .vda-dot,.vda-bar i{animation:none}}
+.vda-ft{display:flex;align-items:center;gap:8px;padding:14px 20px;border-top:1px solid var(--ps-hair)}
+.vda .vda-st{flex:1;min-width:0;margin:0;min-height:0;font:400 12px/1.4 var(--ps-font);color:var(--ps-ink-2)}
+.vda .vda-st.bad{color:var(--ps-bad)}
+.vda-ft .p-ghost,.vda-ft .p-btn{flex:none;white-space:nowrap}
+.vda-vc:focus-visible,.vda-mk:focus-visible,.vda-seg button:focus-visible,.vda-x:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
+@media (max-width:520px){.vda-flds{grid-template-columns:minmax(0,1fr)}.vda-sl{min-height:156px}.vda-h,.vda-b,.vda-ft{padding-left:16px;padding-right:16px}.vda-ft{flex-wrap:wrap}.vda .vda-st{flex-basis:100%}.vda-ft .p-ghost{margin-left:auto}}
+@media (max-width:760px){.vdo-b{grid-template-columns:minmax(0,1fr)}.vdo-stage{height:46vh}}
 `;
     document.head.appendChild(s);
   }
@@ -6784,7 +6856,7 @@
           '<button type="button" data-a="vidrep" data-vid="' + esc(v.id) + '">Replace video</button>' +
           '<button type="button" class="rva-dng" data-a="vidrm" data-vid="' + esc(v.id) + '">Remove</button></span></details>' : '') + '</div>'; };
     const ph = can ? '<button type="button" class="rvd-ph" data-a="vidadd" title="Takes the two sizes from the Video Studio on this computer, or two files you choose, into this ad set’s Drive folder">' +
-        '<span class="rvd-phi">' + ico('add') + '</span><span class="rva-lt-t"><b>Add video</b><s>From CASV on this computer, or choose the two files</s></span></button>'
+        '<span class="rvd-phi">' + ico('add') + '</span><span class="rva-lt-t"><b>Add video</b><s>From CASV, or your own two files</s></span></button>'
       : list.length ? '' : '<div class="rva-lt" data-empty="1"><span class="rva-lt-th"></span><span class="rva-lt-t"><b>Video</b><s>Not added yet — the designer adds it from the Video Studio</s></span></div>';
     return '<section class="rvd-sec vdo-sec"><h3>Video <s>' + list.length + '</s></h3><div class="rvd-aut">' + list.map(card).join('') + ph + '</div></section>';
   }
@@ -6809,9 +6881,9 @@
       return { thumb: c.toDataURL('image/webp', .7), dur: video ? src.duration || 0 : 0, w, h };
     } catch (e) { return { thumb: '', dur: 0 }; } finally { URL.revokeObjectURL(url); }
   }
-  // ADD VIDEO ASKS FIRST (2026-11-16, by request): one made in CASV already (the dialog below), or
-  // a new one: that opens the Video Studio on this computer and waits here, and the video it sends
-  // (Send to CAS) comes back picked. The MVP video is CASV's alone; the animated ads are CAS's.
+  // MAKE A NEW ONE IN CASV (2026-11-16, by request; a tile of Add video since 2026-11-30): opens the
+  // Video Studio on this computer and waits, and the video it sends (Send to CAS) comes back picked.
+  // The MVP video is CASV's alone; the animated ads are CAS's.
   const CASV_PAGE = () => CASV_AT() + '/Provident%20Video%20Studio.html';
   // CASV ON DEMAND (2026-11-26, by request): CASV is not on a Mac until someone asks for it.
   // Everything that calls CASV (Add video › Make a new one here, CAS's Edit in CASV, the home's
@@ -6888,131 +6960,230 @@
     });
   }
   window.CasvGet = { ensure: casvEnsure, up: casvUp, at: CASV_AT };
-  function vidAdd(id, rs, by, after, rep) {
-    if (rep) return vidAddFrom(id, rs, by, after, rep);
+  // ADD (or replace) a video: ONE dialog (2026-11-30 redesign, by request; mock
+  // https://claude.ai/artifact/838PRDno1FKP5aNP633oDN). The chooser it used to open first is folded
+  // in: "Make a new one in CASV" is the last tile of the From CASV list, and the video CASV sends
+  // back lands in that list, picked. A header band (icon, title, the ad set), Name and Audience in
+  // one row, the source as a switch (From CASV | Your files), the two sizes as shaped drop slots,
+  // and the save as a checklist per file. What is saved, and where, is unchanged.
+  // `rep` is the record being replaced: its id, comments and name stay. `want`: the CASV video to have picked.
+  const VDA_I = {
+    cam: 'M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l2.29 2.29c.63.63 1.71.18 1.71-.71V8.91c0-.89-1.08-1.34-1.71-.71L17 10.5z',
+    ok: 'M9 16.17 5.53 12.7a.996.996 0 1 0-1.41 1.41l4.18 4.18c.39.39 1.02.39 1.41 0L20.29 7.71a.996.996 0 1 0-1.41-1.41L9 16.17z',
+    up: 'M10 16h4c.55 0 1-.45 1-1v-5h1.59c.89 0 1.34-1.08.71-1.71L12.71 3.7a.996.996 0 0 0-1.41 0L6.71 8.29c-.63.63-.19 1.71.7 1.71H9v5c0 .55.45 1 1 1zm-4 2h12c.55 0 1 .45 1 1s-.45 1-1 1H6c-.55 0-1-.45-1-1s.45-1 1-1z'
+  };
+  const vdaI = (k, s) => '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true"><path fill="currentColor" d="' + VDA_I[k] + '"/></svg>';
+  const vdaMB = b => Math.max(1, Math.round((b || 0) / 1048576)) + ' MB';
+  function vidAdd(id, rs, by, after, rep, want) {
     vidCss();
+    const auds = [...new Set(rsAuds(rs).map(a => a.label))];
+    let pick = null, out = [], src = 'casv', looked = false, down = false, poll = 0, busy = false, waiting = false;
+    const files = { '9x16': null, '1x1': null }, info = {}, posters = {};
+    const slot = k => '<label class="vda-sl" data-slot="' + k + '"><input type="file" class="vda-fi" accept="video/mp4,.mp4" data-file="' + k + '" aria-label="' + esc(VID_SIZE[k]) + ' file"><span class="vda-sv"></span></label>';
     const el = document.createElement('div'); el.className = 'shl-dlg';
-    el.innerHTML = '<div class="shl-dlg-c vdo-add" role="dialog" aria-modal="true" aria-labelledby="vdc-t">' +
-      '<div><h2 id="vdc-t">Add video</h2><p class="shl-lead">The MVP video is made in the Video Studio (CASV) on this computer.</p></div>' +
-      '<div class="vdo-src"><button type="button" class="vdo-pick vdo-opt" data-c="have"><span><b>Add one made in CASV</b><s>A video sent from the Video Studio, or its two files</s></span></button>' +
-      '<button type="button" class="vdo-pick vdo-opt" data-c="new"><span><b>Make a new one in CASV</b><s>Opens the Video Studio on a new, empty video. Press Send to CAS there when it’s done.</s></span></button></div>' +
-      '<p class="shl-st" aria-live="polite"></p>' +
-      '<div class="shl-acts"><button type="button" class="p-ghost" data-x="1">Cancel</button></div></div>';
+    el.innerHTML = '<div class="shl-dlg-c vda" role="dialog" aria-modal="true" aria-labelledby="vda-t">' +
+      '<div class="vda-h"><span class="vda-ic">' + vdaI('cam', 22) + '</span><div class="vda-tt"><h2 id="vda-t">' + (rep ? 'Replace the video' : 'Add video') + '</h2>' +
+      '<span>' + esc(['MVP video', rs.name || ''].filter(Boolean).join(' · ')) + '</span></div>' +
+      '<button type="button" class="vda-x" data-x="1" aria-label="Close">' + ico('x') + '</button></div>' +
+      '<div class="vda-b">' +
+      '<div class="vda-flds" data-edit><label class="vda-f"><span>Name</span><input class="p-in" data-f="title" maxlength="80" autocomplete="off" placeholder="Name the video"></label>' +
+      '<label class="vda-f"><span>Audience</span><select class="p-in" data-f="aud"><option value="">All audiences</option>' + auds.map(a => '<option>' + esc(a) + '</option>').join('') + '</select></label></div>' +
+      '<div class="vda-seg" role="radiogroup" aria-label="Where the video comes from" data-edit>' +
+      '<button type="button" role="radio" data-src="casv">From CASV<b data-n hidden></b></button><button type="button" role="radio" data-src="files">Your files</button></div>' +
+      '<div class="vda-list" data-pane="casv" data-out></div>' +
+      '<div class="vda-slots" data-pane="files" hidden>' + slot('9x16') + slot('1x1') + '</div>' +
+      '<div class="vda-prog" data-prog hidden></div>' +
+      '</div>' +
+      '<div class="vda-ft"><p class="shl-st vda-st" aria-live="polite"></p><button type="button" class="p-ghost" data-x="1">Cancel</button>' +
+      '<button type="button" class="p-btn" data-go="1">' + (rep ? 'Replace video' : 'Add video') + '</button></div></div>';
     document.body.appendChild(el);
-    const st = (t, bad) => { const p = el.querySelector('.shl-st'); p.textContent = t || ''; p.classList.toggle('bad', !!t && bad !== false); };
-    let poll = 0;
-    const close = () => { clearInterval(poll); el.remove(); };
-    const ids = async () => ((await (await fetch(CASV_AT() + '/api/outbox/list')).json()).videos || []).filter(o => o.sizes && o.sizes['9x16'] && o.sizes['1x1']).map(o => o.id + ':' + (o.at || ''));
-    el.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-    el.addEventListener('click', async e => {
-      const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.x) return close();
-      if (b.dataset.c === 'have') { close(); return vidAddFrom(id, rs, by, after); }
-      if (b.dataset.c !== 'new') return;
-      let seen;
-      // not on this Mac yet: offer to install it (CASV on demand)
+    const $ = q => el.querySelector(q);
+    const ti = $('[data-f="title"]'), au = $('[data-f="aud"]'), go = $('[data-go]');
+    if (rep) { ti.value = rep.title || ''; au.value = rep.aud || ''; }
+    // the footer line: a message when there is one, otherwise what the dialog needs next
+    let msg = '', bad = false;
+    const hint = () => src === 'files'
+      ? (files['9x16'] && files['1x1'] ? 'Saved to the ad set’s Drive, in Video' : files['9x16'] ? 'Add the Square 1:1 too' : files['1x1'] ? 'Add the Reel 9:16 too' : 'The Reel 9:16 and the Square 1:1, as MP4')
+      : (pick ? 'Saved to the ad set’s Drive, in Video' : out.length ? 'Pick the video CASV sent' : '');
+    const foot = () => {
+      const p = $('.shl-st'); p.textContent = msg || hint(); p.classList.toggle('bad', !!msg && bad);
+      if (!busy) go.disabled = src === 'files' ? !(files['9x16'] && files['1x1']) : !pick;
+    };
+    const st = (t, b) => { msg = t || ''; bad = !!t && b !== false; foot(); };
+    const setSrc = s => {
+      src = s;
+      el.querySelectorAll('[data-src]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.src === s)));
+      el.querySelectorAll('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== s; });
+      st('');
+    };
+    const drawOut = () => {
+      const n = $('[data-n]'); n.hidden = !out.length; n.textContent = out.length;
+      const mk = '<button type="button" class="vda-mk" data-new="1"' + (waiting ? ' disabled' : '') + '><span class="vda-pl">' + ico('add') + '</span><span class="vda-tx"><b>Make a new one in CASV</b>' +
+        '<s>' + (waiting ? 'The Video Studio is open in a new tab. Press Send to CAS there and it shows up here.' : 'Opens the Video Studio. Press Send to CAS there and it shows up here.') + '</s></span>' + ico('ext', 'rva-i vda-ext') + '</button>';
+      const list = out.slice(0, 6).map(o => '<button type="button" class="vda-vc" data-pick="' + esc(o.id) + '" aria-pressed="' + (pick === o.id) + '">' +
+        '<span class="vda-po">' + (posters[o.id] ? '<img src="' + esc(posters[o.id]) + '" alt="">' : '') + '<i>' + esc(vidT(o.dur)) + '</i></span>' +
+        '<span class="vda-tx"><b>' + esc(o.title || 'Video') + '</b><s>' + esc('Reel and Square · sent ' + ago((o.at || 0) * 1000)) + '</s></span>' +
+        '<span class="vda-rd">' + vdaI('ok', 14) + '</span></button>').join('');
+      const empty = !looked ? '<p class="vda-wait">Looking for the Video Studio…</p>'
+        : '<div class="vda-empty"><b>' + (down ? 'The Video Studio isn’t running on this computer' : 'Nothing sent from CASV yet') + '</b>' +
+          '<s>' + (down ? 'Make a new one below starts it. On another computer, use Your files.' : 'In the Video Studio press Send to CAS, or make a new one below. On another computer, use Your files.') + '</s></div>';
+      $('[data-out]').innerHTML = (out.length ? list : empty) + mk;
+      foot();
+    };
+    const drawSlot = k => {
+      const f = files[k], i = info[k] || {}, box = $('[data-slot="' + k + '"]');
+      box.classList.toggle('on', !!f);
+      box.querySelector('.vda-sv').innerHTML = f
+        ? '<span class="vda-top"><b>' + esc(VID_SIZE[k]) + '</b><span class="vda-ok">' + vdaI('ok', 14) + '</span></span>' +
+          '<span class="vda-th">' + (i.thumb ? '<img src="' + esc(i.thumb) + '" alt="">' : '') + '</span>' +
+          '<span class="vda-fn"><span>' + esc(f.name) + '</span><s>' + esc([vdaMB(f.size), i.dur ? vidT(i.dur) : ''].filter(Boolean).join(' · ')) + ' · <u>Change</u></s></span>'
+        : '<span class="vda-sh vda-sh-' + k + '">' + vdaI('up', 20) + '</span><b>' + esc(VID_SIZE[k]) + '</b><s>Drop the MP4 here<br>or <u>choose a file</u></s>';
+    };
+    const take = async (k, f) => {
+      if (!f) return;
+      if (!/\.mp4$/i.test(f.name) && f.type !== 'video/mp4') return st('Choose an MP4 for the ' + VID_SIZE[k] + '.');
+      files[k] = f; info[k] = {}; drawSlot(k); st('');
+      const th = await vidThumb(f, true);
+      if (files[k] !== f) return;
+      info[k] = th; drawSlot(k);
+      // the right file in the right slot: a Reel is taller than wide, a Square is not
+      if (k === '9x16' && th.w && th.h && th.w >= th.h) st('That file is not a tall video. Check the Reel 9:16 and the Square 1:1 are the right way round.');
+      else if (k === '1x1' && th.w && th.h && th.h > th.w * 1.2) st('That file is a tall video. Check the Reel 9:16 and the Square 1:1 are the right way round.');
+    };
+    // the checklist the save works through, one row per file
+    const prog = rows => {
+      el.querySelectorAll('[data-edit],[data-pane]').forEach(x => { x.hidden = true; });
+      const box = $('[data-prog]'); box.hidden = false;
+      const o = src === 'casv' && out.find(x => x.id === pick), f9 = info['9x16'] || {};
+      const th = o ? posters[o.id] : f9.thumb;
+      box.innerHTML = '<div class="vda-sum"><span class="vda-po">' + (th ? '<img src="' + esc(th) + '" alt="">' : '') + '</span><span class="vda-tx"><b>' + esc(ti.value.trim()) + '</b>' +
+        '<s>' + esc([vidT(o ? o.dur : f9.dur), au.value || 'All audiences', o ? 'from CASV' : 'your files'].join(' · ')) + '</s></span></div>' +
+        '<ul class="vda-rows" aria-live="polite">' + rows.map(r => '<li data-row="' + r.k + '" data-s="wait"><span class="vda-dot">' + vdaI('ok', 14) + '</span><b>' + esc(r.t) + '</b><s>' + esc(r.s || '') + '</s><span class="vda-bar"><i></i></span></li>').join('') + '</ul>';
+      $('#vda-t').textContent = rep ? 'Replacing the video' : 'Adding the video';
+    };
+    const row = (k, s, sub) => { const r = $('[data-row="' + k + '"]'); if (!r) return; r.dataset.s = s; if (sub != null) r.querySelector('s').textContent = sub; };
+    const unprog = () => {
+      el.querySelectorAll('[data-edit]').forEach(x => { x.hidden = false; });
+      $('[data-prog]').hidden = true; $('#vda-t').textContent = rep ? 'Replace the video' : 'Add video';
+      setSrc(src);
+    };
+    const close = () => {
+      if (busy) return;
+      clearInterval(poll); el.remove();
+      Object.values(posters).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
+    };
+    const fromCasv = j => (j.videos || []).filter(o => o.sizes && o.sizes['9x16'] && o.sizes['1x1']);
+    const poster = o => {
+      if (posters[o.id] !== undefined) return; posters[o.id] = '';
+      fetch(CASV_AT() + '/api/outbox/file?id=' + encodeURIComponent(o.id) + '&part=poster').then(r => r.ok ? r.blob() : null)
+        .then(b => { if (b && el.isConnected) { posters[o.id] = URL.createObjectURL(b); drawOut(); } }).catch(() => {});
+    };
+    const load = async () => {
+      try { out = fromCasv(await (await fetch(CASV_AT() + '/api/outbox/list')).json()); down = false; }
+      catch (er) { out = []; down = true; }
+      looked = true; out.slice(0, 6).forEach(poster);
+    };
+    load().then(() => {
+      if (rep && rep.casv && out.some(o => o.id === rep.casv)) pick = rep.casv; else if (want && out.some(o => o.id === want)) pick = want; else if (out.length === 1) pick = out[0].id;
+      if (pick && !ti.value) ti.value = (out.find(o => o.id === pick) || {}).title || '';
+      // opens on From CASV when CASV answered; on Your files when it did not, or when the video
+      // being replaced was added from files
+      if (down || (rep && !rep.casv && !pick)) setSrc('files');
+      drawOut();
+    });
+    // MAKE A NEW ONE: CASV starts a new video named after the ad set (asking first, keeping the one
+    // open as its last video); the ad set's QR goes with it, parked on CASV's inbox. This dialog
+    // waits, and the first new video in CASV's outbox comes back picked.
+    const makeNew = async () => {
       if (!(await casvEnsure({ why: 'The MVP video is made in CASV.' }))) return;
-      try { seen = new Set(await ids()); }
+      let seen;
+      try { seen = new Set(fromCasv(await (await fetch(CASV_AT() + '/api/outbox/list')).json()).map(o => o.id + ':' + (o.at || ''))); }
       catch (er) { return st('The Video Studio is not running on this computer. Start it, then press Make a new one again.'); }
-      // #new: CASV starts a new video (asking first, keeping the one open as its last video), named after the ad set
-      // the ad set's QR (Ad set settings) goes with it: parked on CASV's inbox as a JPEG on white,
-      // named by &qr= — CASV puts it on the new video's QR code
       let qid = '';
       if (rs.qr && rs.qr.u) try {
-        const id = Math.random().toString(36).slice(2, 12), photo = await qrJpeg(rs.qr.u);
-        const r = await fetch(CASV_AT() + '/api/inbox/photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, photo }) });
-        if (r.ok) qid = id;
+        const qi = Math.random().toString(36).slice(2, 12), photo = await qrJpeg(rs.qr.u);
+        const r = await fetch(CASV_AT() + '/api/inbox/photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: qi, photo }) });
+        if (r.ok) qid = qi;
       } catch (er) {}
       window.open(CASV_PAGE() + '#new=' + encodeURIComponent(rs.name || '') + (qid ? '&qr=' + qid : ''), '_blank');
-      el.querySelectorAll('.vdo-opt').forEach(x => { x.disabled = true; });
-      st('The Video Studio is open in a new tab. Make the video there and press Send to CAS — it comes back here. You can also close this and press Add video later.', false);
+      waiting = true; down = false; drawOut();
       clearInterval(poll);
       poll = setInterval(async () => {
         if (!el.isConnected) return clearInterval(poll);
-        let now; try { now = await ids(); } catch (er) { return; }
-        const got = now.find(k => !seen.has(k));
-        if (got) { close(); vidAddFrom(id, rs, by, after, null, got.split(':')[0]); }
+        let now; try { now = fromCasv(await (await fetch(CASV_AT() + '/api/outbox/list')).json()); } catch (er) { return; }
+        const got = now.find(o => !seen.has(o.id + ':' + (o.at || '')));
+        if (!got) return;
+        clearInterval(poll); waiting = false; out = now; out.slice(0, 6).forEach(poster);
+        pick = got.id; if (!ti.value.trim()) ti.value = got.title || '';
+        setSrc('casv'); drawOut(); st('It came back from the Video Studio. Check the name, then add it.', false);
       }, 3000);
-    });
-    setTimeout(() => { const f = el.querySelector('.vdo-opt'); if (f) f.focus(); }, 0);
-  }
-  // ADD (or replace) a video. `rep` is the record being replaced: its id, comments and name stay.
-  // `want`: the CASV video to have picked (one just sent from a new project).
-  function vidAddFrom(id, rs, by, after, rep, want) {
-    vidCss();
-    const auds = [...new Set(rsAuds(rs).map(a => a.label))];
-    let pick = null, out = [];
-    const el = document.createElement('div'); el.className = 'shl-dlg';
-    el.innerHTML = '<div class="shl-dlg-c vdo-add" role="dialog" aria-modal="true" aria-labelledby="vda-t">' +
-      '<div><h2 id="vda-t">' + (rep ? 'Replace the video' : 'Add video') + '</h2><p class="shl-lead">Made in the Video Studio (CASV). The Reel 9:16 and the Square 1:1 are saved in this ad set’s Drive folder, in Video.' + (rep ? ' Its comments stay.' : '') + '</p></div>' +
-      '<label class="rsp-f"><span>Name</span><input class="p-in" data-f="title" maxlength="80" autocomplete="off"></label>' +
-      '<label class="rsp-f"><span>Audience</span><select class="p-in" data-f="aud"><option value="">All audiences</option>' + auds.map(a => '<option>' + esc(a) + '</option>').join('') + '</select></label>' +
-      '<div class="vdo-src"><b>From CASV on this computer</b><div data-out><p class="vdo-empty">Looking for the Video Studio…</p></div></div>' +
-      '<div class="vdo-src"><b>Or choose the two files</b><div class="vdo-files"><label>Reel 9:16<input type="file" accept="video/mp4,.mp4" data-file="9x16"></label><label>Square 1:1<input type="file" accept="video/mp4,.mp4" data-file="1x1"></label></div></div>' +
-      '<p class="shl-st" aria-live="polite"></p>' +
-      '<div class="shl-acts"><button type="button" class="p-ghost" data-x="1">Cancel</button><button type="button" class="p-btn" data-go="1">' + (rep ? 'Replace video' : 'Add video') + '</button></div></div>';
-    document.body.appendChild(el);
-    const $ = q => el.querySelector(q), st = (t, bad) => { const p = $('.shl-st'); p.textContent = t || ''; p.classList.toggle('bad', !!t && bad !== false); };
-    const ti = $('[data-f="title"]'), au = $('[data-f="aud"]');
-    if (rep) { ti.value = rep.title || ''; au.value = rep.aud || ''; }
-    const drawOut = () => {
-      $('[data-out]').innerHTML = out.length ? out.slice(0, 6).map(o => '<button type="button" class="vdo-pick" data-pick="' + esc(o.id) + '" aria-pressed="' + (pick === o.id) + '"><span>' + esc(o.title || 'Video') + '</span><s>' + esc(vidT(o.dur) + ' · sent ' + ago((o.at || 0) * 1000)) + '</s></button>').join('')
-        : '<p class="vdo-empty">Nothing is waiting. In the Video Studio on this computer press <b>Send to CAS</b>, then open this again. On another computer, choose the two files below.</p>';
     };
-    fetch(CASV_AT() + '/api/outbox/list').then(r => r.json()).then(j => {
-      out = (j.videos || []).filter(o => o.sizes && o.sizes['9x16'] && o.sizes['1x1']);
-      if (rep && rep.casv && out.some(o => o.id === rep.casv)) pick = rep.casv; else if (want && out.some(o => o.id === want)) pick = want; else if (out.length === 1) pick = out[0].id;
-      if (pick && !ti.value) ti.value = (out.find(o => o.id === pick) || {}).title || '';
-      drawOut();
-    }).catch(() => drawOut());
-    const close = () => el.remove();
     el.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    el.addEventListener('change', e => { const i = e.target.closest('[data-file]'); if (i) take(i.dataset.file, i.files[0]); });
+    el.querySelectorAll('[data-slot]').forEach(box => {
+      box.addEventListener('dragover', e => { if (busy) return; e.preventDefault(); box.classList.add('over'); });
+      box.addEventListener('dragleave', () => box.classList.remove('over'));
+      box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('over'); if (!busy) take(box.dataset.slot, e.dataTransfer.files[0]); });
+    });
     el.addEventListener('click', async e => {
-      const b = e.target.closest('button'); if (!b) return;
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
       if (b.dataset.x) return close();
+      if (b.dataset.src) return setSrc(b.dataset.src);
+      if (b.dataset.new) return makeNew();
       if (b.dataset.pick) { pick = pick === b.dataset.pick ? null : b.dataset.pick; if (pick && !ti.value.trim()) ti.value = (out.find(o => o.id === pick) || {}).title || ''; st(''); drawOut(); return; }
       if (!b.dataset.go) return;
-      const files = { '9x16': $('[data-file="9x16"]').files[0], '1x1': $('[data-file="1x1"]').files[0] }, own = files['9x16'] || files['1x1'];
-      const title = ti.value.replace(/\s+/g, ' ').trim();
+      const own = src === 'files', title = ti.value.replace(/\s+/g, ' ').trim();
       if (!title) { st('Name the video.'); ti.focus(); return; }
       if (own && !(files['9x16'] && files['1x1'])) return st('Choose both files: the Reel 9:16 and the Square 1:1.');
-      if (!own && !pick) return st('Pick the video CASV sent, or choose the two files.');
-      const btns = el.querySelectorAll('button,input,select'); btns.forEach(x => { x.disabled = true; });
+      if (!own && !pick) return st('Pick the video CASV sent, or switch to Your files.');
+      const o = own ? null : out.find(x => x.id === pick);
+      if (!own && !o) return st('Pick the video CASV sent, or switch to Your files.');
+      const ctl = el.querySelectorAll('button,input,select'); ctl.forEach(x => { x.disabled = true; });
+      busy = true; go.textContent = rep ? 'Replacing…' : 'Adding…';
+      prog([{ k: '9x16', t: VID_SIZE['9x16'], s: own ? vdaMB(files['9x16'].size) : '' }, { k: '1x1', t: VID_SIZE['1x1'], s: own ? vdaMB(files['1x1'].size) : '' }]
+        .concat(o && o.project ? [{ k: 'proj', t: 'Video Studio project' }] : []));
+      st('Keep this tab open until it’s done.', false);
       try {
         const blobs = {}, bytes = {}; let th = { thumb: '', dur: 0 }, casv = '', pget = null, proj = '', projBytes = 0;
         if (own) {
-          for (const k of ['9x16', '1x1']) { blobs[k] = files[k]; }
-          th = await vidThumb(files['9x16'], true);
-          // the right file in the right slot: a Reel is taller than wide, a Square is not
+          for (const k of ['9x16', '1x1']) blobs[k] = files[k];
+          th = info['9x16'] && info['9x16'].thumb ? info['9x16'] : await vidThumb(files['9x16'], true);
           if (th.w && th.h && th.w >= th.h) throw new Error('The file chosen as the Reel 9:16 is not a tall video. Check the two files are the right way round.');
         } else {
-          const o = out.find(x => x.id === pick), get = async part => { const r = await fetch(CASV_AT() + '/api/outbox/file?id=' + o.id + '&part=' + part); if (!r.ok) throw new Error('The Video Studio no longer has that file. Send it to CAS again.'); return r.blob(); };
-          st('Taking the video from the Video Studio…', false);
-          for (const k of ['9x16', '1x1']) blobs[k] = new Blob([await get(k)], { type: 'video/mp4' });
+          const get = async part => { const r = await fetch(CASV_AT() + '/api/outbox/file?id=' + o.id + '&part=' + part); if (!r.ok) throw new Error('The Video Studio no longer has that file. Send it to CAS again.'); return r.blob(); };
+          for (const k of ['9x16', '1x1']) { row(k, 'run', 'taking it from the Video Studio'); blobs[k] = new Blob([await get(k)], { type: 'video/mp4' }); row(k, 'wait', vdaMB(blobs[k].size)); }
           try { th = await vidThumb(await get('poster'), false); } catch (er) { th = await vidThumb(blobs['9x16'], true); }
           th.dur = o.dur || th.dur; casv = o.id; if (o.project) pget = () => get('project');
         }
         st('Opening the ad set’s Video folder…', false);
         const folder = await dsFolder(rs.folder, 'Video'), f = {}, base = dsSafe(title);
+        st('Keep this tab open until it’s done.', false);
         for (const k of ['9x16', '1x1']) {
-          st('Uploading the ' + VID_SIZE[k] + ' (' + Math.max(1, Math.round(blobs[k].size / 1048576)) + ' MB)…', false);
+          row(k, 'run', vdaMB(blobs[k].size) + ' · uploading');
           f[k] = (await dsUpsert(folder, base + '_' + k + '.mp4', new Blob([blobs[k]], { type: 'video/mp4' }))).id; bytes[k] = blobs[k].size;
           delete VID_BLOBS[f[k]];
+          row(k, 'done', vdaMB(blobs[k].size) + ' · uploaded');
         }
         // THE PROJECT GOES WITH IT (2026-11-16): CASV's one-file project (.casv: the project and its
         // media) is saved beside the two videos. If it cannot be saved the video is still added.
         if (pget) {
           try {
+            row('proj', 'run', 'taking it from the Video Studio');
             const pb = await pget();
-            st('Saving the Video Studio project (' + Math.max(1, Math.round(pb.size / 1048576)) + ' MB)…', false);
+            row('proj', 'run', vdaMB(pb.size) + ' · uploading');
             proj = (await dsUpsert(folder, base + '.casv', new Blob([pb], { type: 'application/octet-stream' }))).id; projBytes = pb.size;
-          } catch (er) { proj = ''; }
+            row('proj', 'done', vdaMB(pb.size) + ' · saved');
+          } catch (er) { proj = ''; row('proj', 'skip', 'not saved; the video is still added'); }
         }
         st('Saving…', false);
         const r = await api('rsvideo', { id }, { by, act: 'add', v: { id: rep ? rep.id : '', title, aud: au.value, dur: th.dur, f, bytes, casv: casv || (rep && rep.casv) || '', thumb: th.thumb, proj, projBytes } });
-        close(); if (after) after(r.rs);
-      } catch (er) { btns.forEach(x => { x.disabled = false; }); st(er.message || String(er)); }
+        busy = false; close(); if (after) after(r.rs);
+      } catch (er) {
+        busy = false; ctl.forEach(x => { x.disabled = false; }); go.textContent = rep ? 'Replace video' : 'Add video';
+        unprog(); drawOut(); st(er.message || String(er));
+      }
     });
+    setSrc('casv'); drawOut(); drawSlot('9x16'); drawSlot('1x1');
     setTimeout(() => ti.focus(), 0);
   }
   // PLAY, COMMENT, DOWNLOAD. Anyone on the ad set comments; the designer replaces or removes.

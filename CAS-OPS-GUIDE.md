@@ -1054,16 +1054,19 @@ admin see Add video.
 1. In the Video Studio press **Send to CAS**, name the video and press **Record and send**. It records
    the **Reel 9:16** and then the **Square 1:1** (twice the video's length) and keeps both on that
    computer.
-2. In Status, open the ad set and press **Add video**. It asks first:
-   - **Add one made in CASV**: under **From CASV on this computer** pick the video, choose its
-     **Audience** (or All audiences) and press **Add video**. Both sizes are uploaded into the ad
-     set's Drive folder, in **Video**.
-   - **Make a new one in CASV**: opens the Video Studio on this computer in a new tab (it must be
-     running) and starts a new, empty video named after the ad set. If a video is open there it
-     asks first, and keeps that one: **Reopen the last video** (on the empty timeline) brings it
-     back. Make the video and press **Send to CAS**; the Add video window comes back with that
-     video picked and named. Then choose its audience and press **Add video**.
-3. On another computer, use **Or choose the two files** and pick the Reel and the Square.
+2. In Status, open the ad set and press **Add video**. One window opens: **Name** and **Audience**
+   at the top, then a switch between **From CASV** and **Your files**.
+   - **From CASV** lists the videos sent from the Video Studio on this computer, with a poster and
+     when each was sent. Pick one, choose its **Audience** (or All audiences) and press **Add
+     video**. Both sizes are uploaded into the ad set's Drive folder, in **Video**; the window shows
+     each file as it goes (Reel 9:16, Square 1:1, then the Video Studio project).
+   - **Make a new one in CASV** (the last tile of that list): opens the Video Studio on this
+     computer in a new tab and starts a new, empty video named after the ad set. If a video is open
+     there it asks first, and keeps that one: **Reopen the last video** (on the empty timeline)
+     brings it back. Make the video and press **Send to CAS**; it shows up in the list, picked and
+     named. Then choose its audience and press **Add video**.
+3. On another computer, switch to **Your files** and drop (or choose) the MP4s into the **Reel 9:16**
+   and **Square 1:1** slots. A wide video in the Reel slot is refused.
 
 **The project is saved with it.** Send to CAS also packs the Video Studio project and the media it
 uses into one file. Add video (or Replace video) saves that file in the ad set's Drive folder, in

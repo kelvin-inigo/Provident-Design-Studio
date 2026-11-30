@@ -223,10 +223,11 @@ theme are in More), and a studio opens in Ad set (CAS) or Guided (OPS) with the 
     in the ad set's Activity. Once allowed, the person opens the same link again.
   - If someone asks why a link "says 404", tell them it's a link for another team: use their own
     team's link, or press Request access and ask the designer to allow it.
-- **Video** (the MVP video, on the ad set's Status page): **Add video** asks first. **Add one made
-  in CASV** takes a video sent from the Video Studio (or its two files). **Make a new one in CASV**
-  opens the Video Studio on that computer (it must be running), and the video comes back picked
-  when the designer presses **Send to CAS** there. A video tile's **⋯** holds **Replace video** and
+- **Video** (the MVP video, on the ad set's Status page): **Add video** is one window: Name and
+  Audience, then **From CASV** (videos sent from the Video Studio on that computer) or **Your
+  files** (drop the Reel 9:16 and the Square 1:1 MP4s into their slots). **Make a new one in CASV**,
+  the last tile of the From CASV list, opens the Video Studio, and the video shows up in the list,
+  picked, when the designer presses **Send to CAS** there. A video tile's **⋯** holds **Replace video** and
   **Remove**.
 - **In the Video Studio (CASV):** **Start from a video script** (the page icon in the top bar)
   takes the video-script skill's .md and its brochure PDF and lays out a first cut; **Whole video ›
