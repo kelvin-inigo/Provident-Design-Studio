@@ -463,7 +463,7 @@ def hf_run(jp):
     def save(**k):
         job = json.load(open(jp)); job.update(k); json.dump(job, open(jp, 'w'), indent=1); return job
     try:
-        job = save(started=int(time.time()))
+        job = save(started=int(time.time()), port=PORT)
         if job.get('extend') and not job.get('start'):
             job = save(step='extending')
             name, err = ext_run(job)
@@ -476,8 +476,23 @@ def hf_run(jp):
         if rc or not m:
             return save(status='failed', error=(out or 'no job id came back')[-300:])
         save(job_id=m.group(0), step='rendering')
-        hf('generate', 'wait', m.group(0), '--timeout', '25m', '--interval', '5s', '--quiet', timeout=1600)
-        rc, out = hf('generate', 'get', m.group(0))
+        hf_finish(jp, m.group(0))
+    except Exception as e:                   # never leave a clip reading "Generating…" forever
+        try:
+            save(status='failed', error='%s: %s' % (type(e).__name__, e))
+        except Exception:
+            pass
+
+
+def hf_finish(jp, job_id):
+    """Wait for Higgsfield's job, then download the clip. Also what a restarted helper runs for a
+    clip it left rendering (hf_resume)."""
+    def save(**k):
+        job = json.load(open(jp)); job.update(k); json.dump(job, open(jp, 'w'), indent=1); return job
+    try:
+        job = json.load(open(jp))
+        hf('generate', 'wait', job_id, '--timeout', '25m', '--interval', '5s', '--quiet', timeout=1600)
+        rc, out = hf('generate', 'get', job_id)
         u, _ = hf_result(out, 'mp4|mov|webm')
         if rc or not u:
             return save(status='failed', error=(out or 'no video came back')[-300:])
@@ -486,11 +501,35 @@ def hf_run(jp):
         with urllib.request.urlopen(u, timeout=300) as r, open(mp4, 'wb') as f:
             shutil.copyfileobj(r, f)
         save(status='done', video=job['id'] + '.mp4', done_at=int(time.time()))
-    except Exception as e:                   # never leave a clip reading "Generating…" forever
+    except Exception as e:
         try:
             save(status='failed', error='%s: %s' % (type(e).__name__, e))
         except Exception:
             pass
+
+
+def hf_resume():
+    """A clip left 'working' when this helper stopped (a restart, the Mac sleeping it off) is picked
+    up again (2026-11-30, bug: "higgs is already done with the video generation but its not placed
+    back in CASV timeline, progress bar is stuck"). One Higgsfield already has (job_id) is waited for
+    and downloaded; one stopped before Higgsfield answered is marked failed with a check-first note, so it is not paid twice.
+    Only this port's jobs: _animate/ is shared with test helpers."""
+    for f in sorted(os.listdir(QUEUE)) if os.path.isdir(QUEUE) else []:
+        if not f.endswith('.json'):
+            continue
+        jp = os.path.join(QUEUE, f)
+        try:
+            job = json.load(open(jp))
+        except Exception:
+            continue
+        if job.get('status') != 'working' or (job.get('port') or 8794) != PORT:
+            continue
+        if job.get('job_id'):
+            job.update(step='rendering'); json.dump(job, open(jp, 'w'), indent=1)
+            threading.Thread(target=hf_finish, args=(jp, job['job_id']), daemon=True).start()
+        else:
+            job.update(status='failed', error='The Video Studio restarted while this clip was being sent. Check Import from Higgsfield first: if it is there, bring it in from there; if not, press Generate again.')
+            json.dump(job, open(jp, 'w'), indent=1)
 
 
 # ── voiceovers: a script spoken by a chosen voice. Mac voices are free and offline (`say`);
@@ -1131,4 +1170,5 @@ if __name__ == '__main__':
         print('merged' if ext_merge(padded, painted, int(y), int(h), out) else 'used as it came (no Pillow, or no band)')
         sys.exit(0)
     print('Video Studio on http://localhost:%d/' % PORT, flush=True)
+    hf_resume()
     ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()
