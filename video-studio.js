@@ -93,22 +93,24 @@
     return [
       // People: Yes ADDS people (2026-11-30, by request: "if i turn on yes, it still didnt add people in the video").
       // Anyone already in the photo stays as they are; an empty photo gets one or two residents who walk in.
-      ['SCENE CONTEXT', 'Photoreal real estate film made from this exact photograph.' + (ppl ? ' People bring it to life: anyone already in @Image 1 stays as they are, and if it shows no one, one or two stylish residents who suit the place step into frame from the side within the first second and move naturally through the space.' : ' No people in frame.') + (note ? ' Direction: ' + note.replace(/\.?$/, '.') : '')],
+      // ENJOYING THE PLACE (2026-11-30, by request: "people enjoying and interacting with the environment, make it
+      // natural, no weird movement, correct physics and perspective scale, make them blend in the background").
+      ['SCENE CONTEXT', 'Photoreal real estate film made from this exact photograph.' + (ppl ? ' People enjoy the place: anyone in @Image 1 stays as is; if it is empty, one or two residents who suit it walk in from the side in the first second and use the space naturally, kept in the midground or background so they blend in.' : ' No people in frame.') + (note ? ' Direction: ' + note.replace(/\.?$/, '.') : '')],
       ['ACTIVE REFERENCES', '@Image 1 = start frame: the photograph exactly as framed, every room, building, view, object and material in it' + (ppl ? ', and any person in it with their face, hair and clothing' : '') + '. 100% matches the reference.'],
       ['LOCATION MAP', 'Camera at the photograph\'s own height and position. Foreground, midground and background stay exactly where they are in @Image 1.'],
-      ['FIRST FRAME / BLOCKING', 'Opens on the exact framing of @Image 1' + (ppl ? '; anyone already there in the pose and gaze of @Image 1; the residents who join walk in from the frame edge, they never pop into view' : '') + '.'],
+      ['FIRST FRAME / BLOCKING', 'Opens on the exact framing of @Image 1' + (ppl ? '; anyone there keeps their pose; newcomers walk in from the edge, never popping in' : '') + '.'],
       ['FORMAT MODE', 'One continuous shot, the camera does not cut on its own.'],
       ['OPTICS', 'The photograph\'s own lens and depth of field; no zoom, no lens change.'],
       ['CAMERA', mv[2] + '. Soft highlight roll-off, true-to-life colour.'],
       ['ACTION', t[0] + 's to ' + t[1] + 's: ' + (hold ? 'the frame holds on the exact framing of @Image 1' : 'the camera begins its move from the exact framing of @Image 1') + '.\n' +
-        t[1] + 's to ' + t[2] + 's: ' + (hold ? 'the frame stays still' : 'the move continues evenly') + '; gentle natural motion where it already exists: light, leaves, water, curtains' + (ppl ? '; the residents walk unhurried, pause and take in the space' : '') + '.\n' +
+        t[1] + 's to ' + t[2] + 's: ' + (hold ? 'the frame stays still' : 'the move continues evenly') + '; gentle natural motion where it already exists: light, leaves, water, curtains' + (ppl ? '; the residents pause and use the space: sit, lean on a rail, take in the view' : '') + '.\n' +
         t[2] + 's to ' + t[3] + 's: ' + (hold ? 'everything settles' : 'the move eases out and the frame comes to rest') + (ppl ? '; the people settle into a natural pause' : '') + '.'],
-      ['PERFORMANCE', ppl ? 'Relaxed and natural: an unhurried walk, an easy glance at the view, a quiet smile; real proportions, living eyes with catch-lights, pore-level skin realism.' : 'No people in frame; none appear.'],
-      ['PHYSICS', ppl ? 'Natural motion only: the people, fabric and light; the architecture never warps or morphs.' : 'Only natural motion that already exists in @Image 1; nothing warps or morphs.'],
+      ['PERFORMANCE', ppl ? 'Unposed and natural, unaware of the camera; calm everyday movement, nothing sudden, fast or robotic; real proportions, pore-level skin realism.' : 'No people in frame; none appear.'],
+      ['PHYSICS', ppl ? 'Real physics: feet planted, contact shadows, hands touching what they hold; people scaled to the perspective where they stand, matching light, shadow and focus; architecture never warps.' : 'Only natural motion that already exists in @Image 1; nothing warps or morphs.'],
       ['LIGHTING', 'Light stays as in @Image 1: same direction, colour and shadows.'],
       ['AUDIO', SOUND],
       ['STYLE', 'Photoreal editorial luxury film, fine natural grain.'],
-      ['POSITIVE LOCKS', (ppl ? 'Anyone already in @Image 1 keeps their face, hair and outfit. ' : '') + 'Architecture, layout, furniture, materials and proportions stay 100% as in @Image 1. Any text, sign or logo stays sharp and unchanged. ' + (ppl ? 'No new objects, text or logos appear.' : 'No new people, objects, text or logos appear.')]
+      ['POSITIVE LOCKS', (ppl ? 'Anyone already in @Image 1 keeps their face, hair and outfit. People never float, slide or morph. ' : '') + 'Architecture, layout, furniture, materials and proportions stay 100% as in @Image 1. Any text, sign or logo stays sharp and unchanged. ' + (ppl ? 'No new objects, text or logos appear.' : 'No new people, objects, text or logos appear.')]
     ].map(s => s[0] + '\n' + s[1]).join('\n\n');
   }
   // what a written prompt was written for; when these change, the prompt is flagged (not dropped)

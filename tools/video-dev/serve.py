@@ -97,10 +97,16 @@ CASV_RULES = """These CASV rules override the framework:
 - POSITIVE LOCKS always ends: "{locks_end}"
 - 2,500 characters is Higgsfield's hard cap: aim for about 2,200 for the whole prompt, all 14 headings in order. Keep each section to one or two tight sentences."""
 # People: Yes ADDS people (2026-11-30, by request: "if i turn on yes, it still didnt add people in the video")
+# Enjoying the place (2026-11-30, by request: "people enjoying and interacting with the environment, make it natural, no weird
+# movement, correct physics and perspective scale, make them blend in the background").
 PEOPLE_YES = ('The user wants people in this clip (People: Yes). Keep everyone you see exactly as they are. If the photo shows no one, '
-              'add one or two stylish residents who suit the place (age, dress and mood that fit it): they walk in from the frame edge in '
-              'the first second, never popping into view, and move unhurried through the space, pausing to take it in. Write them into '
-              'SCENE CONTEXT, FIRST FRAME, ACTION and PERFORMANCE.')
+              'add one or two residents who suit the place (age, dress and mood that fit it): they walk in from the frame edge in '
+              'the first second, never popping into view, then enjoy and use what is actually in the photo (sit, lean on a rail, touch '
+              'the water, take in the view). Natural and unposed, unaware of the camera; calm everyday movement, nothing sudden, fast, '
+              'repeated or robotic. PHYSICS: feet planted with weight and contact shadows, real gait, hands truly touching what they hold; '
+              'sized to the perspective and scale of where they stand, matching the light, shadows, colour, focus and grain, kept in the '
+              'midground or background so they blend in and the place stays the hero. Write them into SCENE CONTEXT, FIRST FRAME, ACTION, '
+              'PERFORMANCE and PHYSICS, and add to POSITIVE LOCKS that people never float, slide, stretch, morph or pass through objects.')
 PEOPLE_NO = ('The user\'s People setting says: no. The photo wins: describe every person you actually see (ACTIVE REFERENCES, PERFORMANCE, '
              'POSITIVE LOCKS). Only if you see no one does PERFORMANCE read "No people in frame; none appear."')
 EXT_RULE = ('The flat grey bands above and below the photo are not part of the shot: before the video is made, Nano Banana fills them '
