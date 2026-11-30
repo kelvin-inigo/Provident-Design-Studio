@@ -1502,3 +1502,12 @@ Mock shown first (artifact https://claude.ai/artifact/E9L9m3P8ztwo8hyHt9dhts), t
 - The row reads **People**, with a tooltip saying what Yes and No do.
 - Still true: a prompt Claude wrote, or one edited by hand, before People changed is flagged as written for other settings but is still used as it is. Write it again after switching to Yes.
 - Checked by building the prompt: Yes at 12 s with a note is 2,376 characters (cap 2,500), asks for residents and drops the people ban; No is 1,681 and keeps it. No real Higgsfield generation run.
+
+## The Assistant's selection spans tracks (2026-11-30, by request: "i picked 3 clips in video time line the i select the voiceover clip, so it should understand i need to work with those layers")
+
+- **`pick`** (a Set of `kind:id`) beside `multi`: a Shift/Cmd-click on another track (or on a second sound or mograph, kinds with no group) carries what was picked before (`sel` plus its `group()`) into `pick`, and the click starts there as usual. Picked items are highlighted (`on()`). Shift/Cmd-click a picked item again takes it out. A plain click on anything outside the current item or group, a keyboard select, the Brand-tab clip link, or clicking off clears it; `renderAll` drops picked items that no longer exist.
+- `multi` / `group()` are unchanged: dragging, trims, Delete, Duplicate and the inspector still act only on the current track's item or group.
+- `aiSel()` merges `pick` with the current item or group per track (clips in timeline order) and names them, e.g. "Using: 3 clips (2, 3, 4) + the voice / sound “voice.wav”". `aiProject` sends `selected.kind: 'mixed'` with `parts {clips, texts, audio, mographs}`. A run keeps `pick` as it keeps `multi`.
+- `ASSIST_RULES` SELECTED: a mixed selection is one request about those items together; clips plus a voice means work the clips against that voice and change only the clips unless asked; a selected voice or music is the one to use.
+- **Tested** on 8796 at 1440×900 with real clicks: four 4 s photos and a `say` voice (four lines). Click clip 2, Shift-click clips 3 and 4, Shift-click the voice: all four highlighted and the chip shown. "line these up with the voice over": clips 2–4 changed only (clip 3 at 5.04, clip 4 at 7.38, on their lines), the voice untouched, the four stayed highlighted, and Claude said clip 2 could start on its line only if clip 1 were shortened. A plain click on clip 1 left only clip 1. No console errors.
+- Not tested: texts or mographs in a mix, Grok, phones.

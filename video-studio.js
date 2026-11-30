@@ -172,6 +172,13 @@
   // any member stretches or shrinks the whole group about its far end, so the spacing between the
   // texts scales with them; dragging a body moves them together; Delete removes them all.
   const multi = new Set();
+  // ACROSS TRACKS, FOR THE ASSISTANT (2026-11-30, by request: "i picked 3 clips in video time line then
+  // i select the voiceover clip, so it should understand i need to work with those layers"). Shift- or
+  // Cmd-click on another track keeps what was picked on the track before in `pick` ("kind:id") and
+  // starts there; it is highlighted and goes to the Assistant with the current item or group. Moving,
+  // trimming, Delete and the inspector still act on the current track's item or group only. A plain
+  // click elsewhere, or clicking off, clears it.
+  const pick = new Set();
   // VIDEO CLIPS TOO (2026-11-18, by request): the same Shift- or Cmd-click on the Video track.
   // Clips sit end to end, so an end of any member scales every member's length by one factor
   // (the right end moves each clip's end, the left end its start); a body moves them as a block.
@@ -1577,7 +1584,7 @@
     let h = '<div class="vs-ruler" style="margin-left:' + LBL + 'px;--mi:' + (step * pps / (step === 5 || step === 10 || step === 15 ? 5 : 4)) + 'px">';   // minor ticks are the ruler's own background
     for (let t = 0; t * pps < W - LBL; t += step) h += '<span class="vs-tick" style="left:' + (t * pps) + 'px">' + (step < 1 ? t.toFixed(1) : Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0')) + '</span>';
     h += '</div>';
-    const grp = group(), on = (k, id) => sel && sel.kind === k && (sel.id === id || (grp && multi.has(id))) ? ' data-on="1"' : '';
+    const grp = group(), on = (k, id) => (sel && sel.kind === k && (sel.id === id || (grp && multi.has(id)))) || pick.has(k + ':' + id) ? ' data-on="1"' : '';
     const hd = '<span class="vs-hd l" data-h="l"></span><span class="vs-hd r" data-h="r"></span>';
     TRACKS.forEach(tr => {
       let body = '', rowH = 38;
@@ -1648,7 +1655,7 @@
   tl.addEventListener('keydown', e => {
     const el = e.target.closest && e.target.closest('.vs-it'); if (!el || e.target !== el || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault(); e.stopPropagation();
-    multi.clear(); sel = { kind: el.dataset.kind, id: el.dataset.id }; rtab = 'sel'; renderAll();
+    multi.clear(); pick.clear(); sel = { kind: el.dataset.kind, id: el.dataset.id }; rtab = 'sel'; renderAll();
     const again = tl.querySelector('.vs-it[data-id="' + el.dataset.id + '"]'); if (again) again.focus({ preventScroll: true });
   });
   tl.addEventListener('pointerdown', e => {
@@ -1658,7 +1665,11 @@
     if (e.target.closest('.vs-ph')) { drag = { mode: 'seek' }; if (playing) pause(); }
     else if (itEl) {
       const kind = itEl.dataset.kind, id = itEl.dataset.id, h = e.target.closest('.vs-hd');
-      const add = !!GK[kind] && (e.shiftKey || e.metaKey);
+      const mod = e.shiftKey || e.metaKey, pk = kind + ':' + id;
+      if (mod && pick.has(pk)) { pick.delete(pk); renderAll(); e.preventDefault(); return; }   // Shift-click again takes it back out
+      if (mod && sel && find(sel) && (sel.kind !== kind || !GK[kind]) && sel.id !== id) { (group() || [find(sel)]).forEach(t => pick.add(sel.kind + ':' + t.id)); if (sel.kind !== kind) multi.clear(); }
+      if (!mod && !pick.has(pk) && !(sel && sel.kind === kind && (sel.id === id || multi.has(id)))) pick.clear();
+      const add = !!GK[kind] && mod;
       if (add) {
         if (sel && sel.kind === kind) multi.add(sel.id); else multi.clear();
         if (multi.has(id) && multi.size > 1 && !h) {          // a second Shift-click takes it back out
@@ -2604,13 +2615,19 @@
   try { AI.open = localStorage.getItem(AIKEY) === '1'; } catch (e) {}
   function aiSel() {
     if (!sel || !find(sel)) return null;
-    const g = group(), items = g || [find(sel)], k = sel.kind, n = items.length;
-    let what;
-    if (k === 'clip') what = n === 1 ? 'clip ' + (P.clips.indexOf(items[0]) + 1) : n + ' clips (' + items.map(c => P.clips.indexOf(c) + 1).join(', ') + ')';
-    else if (k === 'text') what = n === 1 ? 'the text ' + aiQ(items[0].text) : n + ' texts';
-    else if (k === 'audio') what = 'the ' + (items[0].track === 'sfx' ? 'voice / sound' : 'music') + ' ' + aiQ((media[items[0].mid] || {}).name || '');
-    else what = 'the mograph ' + aiQ((media[items[0].mid] || {}).name || '');
-    return { kind: k, ids: items.map(x => x.id), what, key: k + ':' + items.map(x => x.id).join(',') };
+    const by = { clip: [], text: [], audio: [], logo: [] }, seen = new Set();
+    const put = (k, it) => { if (it && by[k] && !seen.has(k + ':' + it.id)) { seen.add(k + ':' + it.id); by[k].push(it); } };
+    pick.forEach(key => { const i = key.indexOf(':'), k = key.slice(0, i); put(k, find({ kind: k, id: key.slice(i + 1) })); });
+    (group() || [find(sel)]).forEach(it => put(sel.kind, it));
+    by.clip.sort((a, b) => P.clips.indexOf(a) - P.clips.indexOf(b));
+    const nm = it => aiQ((media[it.mid] || {}).name || ''), parts = [];
+    if (by.clip.length) parts.push(by.clip.length === 1 ? 'clip ' + (P.clips.indexOf(by.clip[0]) + 1) : by.clip.length + ' clips (' + by.clip.map(c => P.clips.indexOf(c) + 1).join(', ') + ')');
+    if (by.text.length) parts.push(by.text.length === 1 ? 'the text ' + aiQ(by.text[0].text) : by.text.length + ' texts');
+    by.audio.forEach(a => parts.push('the ' + (a.track === 'sfx' ? 'voice / sound' : 'music') + ' ' + nm(a)));
+    by.logo.forEach(l => parts.push('the mograph ' + nm(l)));
+    const kinds = Object.keys(by).filter(k => by[k].length), all = kinds.flatMap(k => by[k].map(x => ({ kind: k, id: x.id })));
+    return { kind: kinds.length > 1 ? 'mixed' : kinds[0], ids: all.map(x => x.id), what: parts.join(' + '), key: all.map(x => x.kind + ':' + x.id).join(','),
+      parts: { clips: by.clip.map(x => x.id), texts: by.text.map(x => x.id), audio: by.audio.map(x => x.id), mographs: by.logo.map(x => x.id) } };
   }
   function aiSelPaint() {
     const el = $('#aiSel'); if (!el) return;
@@ -2652,7 +2669,7 @@
     const s = bot.summary();
     s.library = Object.values(media).filter(ownV).map(m => ({ id: m.id, kind: m.kind, name: m.name, seconds: m.dur ? +m.dur.toFixed(2) : undefined, width: m.w, height: m.h, mograph: m.gfx ? true : undefined }));
     s.playhead = +T.toFixed(2);
-    { const s0 = aiSel(); if (s0 && AI.skip !== s0.key) s.selected = { kind: s0.kind === 'logo' ? 'mograph' : s0.kind, ids: s0.ids, what: s0.what }; }
+    { const s0 = aiSel(); if (s0 && AI.skip !== s0.key) s.selected = { kind: s0.kind === 'logo' ? 'mograph' : s0.kind, ids: s0.ids, what: s0.what }; if (s0.kind === 'mixed') s.selected.parts = s0.parts; }
     s.lists = { anims: ANIMS.map(a => a[0]), presets: ['headline', 'full', 'caption', 'centre', 'number'], sizes: ['Small', 'Medium', 'Large', 'Jumbo'] };
     return s;
   }
@@ -2723,7 +2740,7 @@
   async function aiRun() {
     const text = AI.text.trim(); if (!text || AI.busy) return;
     if (playing) pause();
-    const keepSel = sel && { sel: Object.assign({}, sel), multi: [...multi] };
+    const keepSel = sel && { sel: Object.assign({}, sel), multi: [...multi], pick: [...pick] };
     Object.assign(AI, { busy: true, wait: true, log: [], said: '', err: '', t0: Date.now(), before: JSON.stringify(P) });
     aiHold = true;
     paintAi();
@@ -2752,7 +2769,7 @@
     } catch (e) { AI.err = 'CASV’s helper did not answer. Is it still running?'; }
     clearInterval(tick);
     AI.busy = false; AI.wait = false; aiHold = false; sel = null;
-    if (keepSel && find(keepSel.sel)) { sel = keepSel.sel; multi.clear(); keepSel.multi.forEach(id => multi.add(id)); }   // what was highlighted stays highlighted
+    if (keepSel && find(keepSel.sel)) { sel = keepSel.sel; multi.clear(); keepSel.multi.forEach(id => multi.add(id)); pick.clear(); keepSel.pick.forEach(k => pick.add(k)); }   // what was highlighted stays highlighted
     if (any) {                         // one step back for ⌘Z too: the video as it was before the run
       if (undo[undo.length - 1] !== AI.before) { undo.push(AI.before); if (undo.length > 80) undo.shift(); redo.length = 0; }
       dirty = true; save();
@@ -3616,7 +3633,7 @@
     b.addEventListener('change', e => { if (e.target.dataset.gbs === 'dur') { e.target.blur(); renderAll(); } });
     b.addEventListener('click', e => {
       const c = e.target.closest('[data-gbc]');
-      if (c) { const it = P.clips.find(x => x.id === c.dataset.gbc); if (!it) return; multi.clear(); sel = { kind: 'clip', id: it.id }; rtab = 'sel'; if (playing) pause(); seek(clipStarts()[P.clips.indexOf(it)] || 0); renderAll(); return; }
+      if (c) { const it = P.clips.find(x => x.id === c.dataset.gbc); if (!it) return; multi.clear(); pick.clear(); sel = { kind: 'clip', id: it.id }; rtab = 'sel'; if (playing) pause(); seek(clipStarts()[P.clips.indexOf(it)] || 0); renderAll(); return; }
       const a = e.target.closest('[data-gba]'); if (!a) return;
       const it = barSel(), k = a.dataset.gba;
       if (k === 'fold') { deckFold = !deckFold; try { localStorage.setItem('provident-video-deck', deckFold ? 'fold' : 'open'); } catch (x) {} b._h = ''; renderBar(); fitCanvas(); const f = b.querySelector('[data-gba=fold]'); if (f) f.focus(); return; }
@@ -4248,6 +4265,7 @@
     $('#delBtn').disabled = $('#dupBtn').disabled = !find(sel);
     T = clamp(T, 0, Math.max(0, total()));
     if (!sel || !GK[sel.kind] || !multi.has(sel.id)) multi.clear();
+    if (!sel) pick.clear(); else pick.forEach(k => { const i = k.indexOf(':'); if (!find({ kind: k.slice(0, i), id: k.slice(i + 1) })) pick.delete(k); });
     renderLib(); renderInspector(); renderTimeline(); dirty = true; save();
   }
   $('#undoBtn').innerHTML = ico('undo'); $('#redoBtn').innerHTML = ico('redo'); $('#splitBtn').innerHTML = ico('content_cut');
