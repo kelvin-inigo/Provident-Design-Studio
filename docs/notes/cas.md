@@ -4261,3 +4261,61 @@ studio file is untouched, so no artwork path moved.
   **Not exercised:** an audience with Arabic, an Arabic project, a multi-audience ad set, a phone.
 - Seen and left: a Broad audience made from New campaign starts with Arabic off (the form's Arabic
   button was not pressed), though broad phases are meant to run in English and Arabic.
+
+
+# CAS OPENS FASTER, SAVES AD SET SETTINGS FASTER, AND NO LONGER HANGS ON A FIGURES ROW (2026-11-30, branch claude/vigorous-shaw-26693d, NOT on main)
+
+By request (Inbox): "make it faster on loading ad design on CAS, also when modifying adset settings".
+Measured first, on real projects from disk (Dubai Creek Harbour, 2 pages, 5 photos, 8 MB; Talay
+Option 1, 2 pages, 14.5 MB) put into the demo "Palm Springs by Nakheel" ad set (9 projects) on the
+Drive stand-in with `DRIVE_DELAY_MS=200`, Chrome at 1440, a project link opened in a new workspace.
+Main-thread work was never the problem on this Mac (no stall over 60 ms); the waits are Drive round
+trips made one after another, plus one real hang.
+
+- **Opening a project link waited for 7 Drive trips in a row**: the project's metadata, then its
+  body; the ad set's metadata, then its body; the project's metadata AGAIN (op `get` read it with
+  `fresh` true right after `dsResolve` had); then the pictures 3 at a time (two waves). Now `get`
+  asks `dsResolve` for a `fast` read (metadata and body at once, `dsRead1`'s existing mode — the page
+  reloads into the project straight after, so no later write trusts those cache entries), takes that
+  same read instead of a second one, and fetches all pictures at once (`pool(slots, 8)`): **3 trips**.
+- **A write no longer re-reads the project file to find its ad set** (`dsResolve`): a project's
+  `review.rid` does not change, so a cached copy answers; the ad set itself is still read fresh, and
+  if it no longer lists the project the file is read again (`again`). Every save, step and setting
+  is one trip shorter.
+- **Ad set settings › Save read the ad set's metadata twice**: `rsset` asked Drive for the file name
+  on every save, name changed or not. It now uses the metadata the fresh read just brought (`DSC`).
+  With the point above: **4 trips → 2** (read, write). A rename still renames the file (tested both
+  ways, file name and log line follow).
+- **runtime.js: the shipped 3 MB `.image-slots.state.json` was downloaded 3 times** on the first
+  reload of every new workspace — the studio asks for the store several times while it boots and each
+  ran the one-off seed clean-up. Concurrent asks now share one read (`storeRead` / `readStore`), and a
+  store that starts empty is marked clean at once (`seed-purged-v1`), so a new workspace downloads
+  nothing. An old workspace that never ran the clean-up still runs it once (tested: one download, the
+  shipped photo removed, the user's own kept). Reaches OPS too: checked there (boots, store survives a
+  write and a reload, no download).
+- **A HANG, NOT A SLOW LOAD: the figures row's fit loop** (`modLayout`, the plain/row/icon figures
+  branch): `while (measure() > iw && figPx > E) figPx = C.typeAt(figPx, -1)`. `typeAt` stops at the
+  ladder's 24px floor, and on a scaled-down size (Talay: `scaleBy` st 70/79) the label rung `E` is
+  below 24, so a row still too wide at 24 stepped 24 to 24 forever — 40 million `measureText` calls in
+  20 s, the tab frozen (found from the preview path: `renderVals › mkCanvas › scrimStops › clusterH ›
+  modPx › modLayout`). The loop now ends when a step cannot shrink; every row that fitted before takes
+  exactly the same steps. The guard fires 24 times per render on Talay. (`buildOps`' own spec loop at
+  the figures ladder already had a step counter.)
+
+Numbers (same server, both builds warm, `_PRE` = HEAD served alongside):
+
+| path | before | after |
+|---|---|---|
+| open DCH project link → all 8 photo slots drawn | 2.23 s (Drive 1.44 s, 9 MB seed downloads) | 1.24 s (Drive 0.62 s, 0) |
+| open Talay project link | hangs (renderer frozen > 60 s) | 1.58 s |
+| Ad set settings › Save (brief changed) | 0.85 s, 4 trips | 0.45 s, 2 trips |
+| Ad set settings › Save with a rename | — | 0.65 s |
+At a real Drive trip (~300–500 ms from Dubai) the open saves ~1.2–2 s and a settings save ~0.6–1 s.
+
+Proven: **op census against `_PRE` (both warm, same workspace): 1,920 builds, 28,830 ops, 0
+differing** — 4 templates + the DCH project + the Talay state × dark/light × left/centre × scale
+100/70 × spec style (as built, row, boxrow, glass, icon) × sq/pt/st/ls/bn/bs × each page. A design
+edit autosaves (rev 4 → 5, the change on Drive).
+Not changed, seen: the first boot before any Drive request is ~0.3 s warm / ~0.9 s cold (React from
+unpkg and the first mount, ~420 ms); the reload into the project is ~0.4 s; the home page
+(`index.html`) also downloads the shipped 3 MB `.image-slots.state.json` twice on load.

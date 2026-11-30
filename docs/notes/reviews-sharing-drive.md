@@ -3163,3 +3163,11 @@ footer are as they were; less is said and one switch is gone.
   stays open through a refused toggle (its lock message shows); a brief edit saved and showed on
   the page with the Video section; a changed name then Cancel asked Discard / Keep editing.
   **Not exercised:** a phone, a ticket's settings, real Drive.
+
+# FEWER DRIVE TRIPS TO OPEN A PROJECT AND TO SAVE (2026-11-30, branch, not on main)
+
+`dsApi1`'s `get` reads with `fast` (metadata and body at once) and reuses `dsResolve`'s read; a
+write's `dsResolve` takes the project's ad set id (`review.rid`) from the cache and reads only the ad
+set fresh (again from Drive if the ad set no longer lists the project); `rsset` names the file from
+the metadata that read brought; `shareOpenLink` fetches all pictures at once. Open: 7 trips → 3.
+Ad set settings › Save: 4 → 2. Details and numbers: `cas.md`, "CAS OPENS FASTER…".

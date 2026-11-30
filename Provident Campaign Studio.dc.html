@@ -11486,7 +11486,11 @@ class CampaignStudio extends StudioBase {
         };
         // a row too wide for its column steps its figures down the ladder together, no lower
         // than the label's rung, and only then wraps onto a second row
-        while (measure() > iw && figPx > E) figPx = C.typeAt(figPx, -1);
+        // A STEP THAT CANNOT SHRINK ENDS IT (2026-11-30): the ladder stops at its 24px floor, and on
+        // a scaled-down canvas the label's rung E sits below it, so a row still too wide at 24 kept
+        // `figPx > E` true and stepped 24 to 24 forever — the tab hung opening that project. Every
+        // row that fitted before takes exactly the same steps, so nothing that drew has moved.
+        while (measure() > iw && figPx > E) { const nx = C.typeAt(figPx, -1); if (!(nx < figPx)) break; figPx = nx; }
         const fH = autoH(figPx), pairH = labH + pg + fH;
         const rows = []; let row = [], w = 0;
         cells.forEach((c, i) => {

@@ -436,7 +436,7 @@
     return d;
   }
   function dsLog(rs, by, changes) { const e = dsEntry(by, changes, ''); if (e) { e.rev = 0; rs.log = (rs.log || []).concat(e).slice(-500); } }
-  async function dsResolve(id, p, fresh, fast) {
+  async function dsResolve(id, p, fresh, fast, again) {
     if (id[0] === 'R') {
       const fid = id.slice(id.indexOf('.') + 1), rs = await dsRead(fid, fresh, fast);
       const role = Object.keys(rs.tok || {}).find(r => rs.tok[r] === id);
@@ -444,9 +444,15 @@
       if (p && !(rs.items || []).some(x => x.sid === p)) throw dsFail(404, 'That project is not in this ad set.');
       return { sid: p || null, role, rs, rid: fid };
     }
-    const d = await dsRead(id.slice(1), fresh), rv = d.review || {};
+    // A WRITE READS THE AD SET, NOT THE PROJECT AGAIN (2026-11-30, performance). The project file is
+    // read here only for the id of its ad set, which does not change: what this page read of it
+    // already says it, so a save or a setting no longer waits a Drive round trip for it. The ad set
+    // itself is read fresh, and if it no longer lists the project the file is read again below.
+    const c0 = DSC[id.slice(1)], hit = fresh === true && !again && c0 && c0.d && c0.d.review && c0.d.review.rid ? c0.d : null;
+    const d = hit || await dsRead(id.slice(1), fresh, fast), rv = d.review || {};
     let rs = null;
-    if (rv.rid) { try { rs = await dsRead(rv.rid, fresh); if (rs.deleted || !(rs.items || []).some(x => x.sid === id)) rs = null; } catch (e) { if (e.gdAuth) throw e; rs = null; } }
+    if (rv.rid) { try { rs = await dsRead(rv.rid, fresh, fast); if (rs.deleted || !(rs.items || []).some(x => x.sid === id)) rs = null; } catch (e) { if (e.gdAuth) throw e; rs = null; } }
+    if (hit && !rs) return dsResolve(id, p, fresh, fast, true);
     return { sid: id, role: rs ? 'dd' : null, rs, rid: rs ? rv.rid : null };
   }
   const DS_STEP = { 'design-done': [['dd'], 'design', true], 'design-open': [['dd'], 'design', false], 'copy-done': [['ct'], 'copy', true], 'copy-open': [['ct', 'dd'], 'copy', false],
@@ -479,7 +485,10 @@
     q = q || {}; body = body || {};
     if (op === 'rsinfo') return dsInfo(String(q.ids || '').split(',').filter(Boolean), q.full === '1');
     const writes = DS_WRITES;
-    const R = await dsResolve(q.id, q.p, writes[op] ? true : q.warm ? 'warm' : false);
+    // OPENING A PROJECT (op 'get') asks for each file's metadata and content at once: one Drive
+    // round trip per file instead of two (dsRead1's `fast`). The page reloads into the project
+    // straight after, so nothing later trusts these entries; a save reads the careful way.
+    const R = await dsResolve(q.id, q.p, writes[op] ? true : q.warm ? 'warm' : false, op === 'get');
     // VIEW ONLY (2026-11-18): such a role writes nothing to a CAMPAIGN ad set or a project in one.
     // An OPS post is the same kind of record (isPost) and stays writable — social media drafts and
     // closes posts through here — and so does a project that is in no ad set. rsreq, asking the
@@ -597,7 +606,8 @@
         if (rs.name && nm !== rs.name) chg.push('Renamed the campaign to “' + nm + '”');
         rs.name = nm;
         // the file in the Main folder follows the ad set's name (an older one in its subfolder keeps 'Ad set.json')
-        try { const m = await dsMeta(R.rid); if (m.name.endsWith(DS_TAIL) && m.name !== dsSetName(rs.name)) await dsFetch('/drive/v3/files/' + R.rid + '?supportsAllDrives=true&fields=' + DS_F, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: dsSetName(rs.name) }) }); } catch (e) {}
+        // the metadata the fresh read of the ad set just fetched names the file: no second trip
+        try { const m0 = DSC[R.rid] && DSC[R.rid].meta, m = m0 && m0.name ? m0 : await dsMeta(R.rid); if (m.name.endsWith(DS_TAIL) && m.name !== dsSetName(rs.name)) await dsFetch('/drive/v3/files/' + R.rid + '?supportsAllDrives=true&fields=' + DS_F, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: dsSetName(rs.name) }) }); } catch (e) {}
       }
       if (body.eng_only && typeof body.eng_only === 'object') { rs.eng_only = rs.eng_only || {}; Object.keys(body.eng_only).slice(0, 40).forEach(k => { if (body.eng_only[k]) rs.eng_only[k] = true; else delete rs.eng_only[k]; }); }
       // the designer's settings, from the Ad set tab: the planned audiences and their Arabic
@@ -986,7 +996,8 @@
     if (!R.sid) throw dsFail(400, 'Name the project (p=) — this is an ad set link.');
     const fid = R.sid.slice(1);
     if (op === 'get' || op === 'sync' || op === 'rev') {
-      const d = await dsRead(fid, op === 'get' && q.warm ? 'warm' : op !== 'rev'), rv = d.review || {}, log = rv.log || [], n = log.length;
+      // 'get' takes the read dsResolve has just made (a link naming another project reads it here)
+      const d = await (op === 'get' ? dsRead(fid, q.warm ? 'warm' : false, true) : dsRead(fid, op !== 'rev')), rv = d.review || {}, log = rv.log || [], n = log.length;
       if (op === 'rev') return { rev: rv.rev || 0, n, role: R.role, rs: pub() };
       const from = op === 'get' ? Math.max(0, n - 200) : Math.min(n, Math.max(0, Number(q.from) || 0));
       const out = { state: d.state, rev: rv.rev || 0, imgs: rv.imgs || {}, log: log.slice(from), from, n, role: R.role, rs: pub() };
@@ -1829,7 +1840,8 @@
     dlg.busy('');
     dlg.step(1, slots.length ? '0 of ' + slots.length : 'None', slots.length ? 0 : undefined);
     try {
-      await pool(slots, 3, async sl => {
+      // all of a project's pictures at once (were 3 at a time: two or three waves of Drive trips)
+      await pool(slots, 8, async sl => {
         if (dlg.gone()) return;   // Cancel stops the open, not just the dialog
         const rec = await fetchRec(id, d.imgs[sl]);
         if (rec) images[sl] = rec;

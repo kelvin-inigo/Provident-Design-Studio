@@ -1525,3 +1525,11 @@ images. The Vercel store (Upstash) then held 545 keys, 232.5 MB of its 250 MB fr
   so the test server ran from the shell. The studios' own sign-in screen needs a real Google
   account, so the browser test stopped there; the API was tested over HTTP and against a stand-in
   Upstash instead.
+
+## The photo store reads the shipped seed file once, and a new workspace never (2026-11-30, branch, not on main)
+
+runtime.js's fetch shim ran the one-off seed clean-up for every caller that asked before the mirror
+was filled (three on a studio boot), so the shipped 3 MB `.image-slots.state.json` was downloaded
+three times on the first reload of each workspace. Concurrent asks now share `storeRead`
+(`readStore`), and a store that starts empty sets `seed-purged-v1` at once. Details and numbers:
+`cas.md`, "CAS OPENS FASTER…".

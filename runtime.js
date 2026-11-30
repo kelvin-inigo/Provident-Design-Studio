@@ -933,15 +933,27 @@
         });
       };
       if (mirror[key] != null) return Promise.resolve(served(mirror[key]));
+      // ONE READ, HOWEVER MANY ASK (2026-11-30, performance): the studio asks for the store several
+      // times as it boots, before the first answer has filled the mirror, and each used to run its
+      // own clean-up below — the shipped 3 MB file was downloaded three times on the first load of
+      // every workspace. They now share the one read.
+      if (!storeRead) storeRead = readStore(input, init).then(function (t) { storeRead = null; return t; }, function (e) { storeRead = null; throw e; });
+      return storeRead.then(served);
+    };
+  }
+  var storeRead = null;
+  function readStore(input, init) {
+      var key = SIDECAR;
       // A STORE STARTS EMPTY. It used to seed from the .image-slots.state.json shipped beside
       // the studio, which holds photos from the app's first version — so every fresh tab, and
       // every new campaign whose slot ids matched (adstudio-bg-0 …), opened on an old picture.
       // A store seeded that way earlier is cleaned ONCE: every slot whose bytes are exactly
       // the shipped file's is dropped, and anything uploaded since is kept.
       return idbGet(key).then(function (stored) {
-        if (stored == null) { mirror[key] = '{}'; return served('{}'); }
+        // a store that starts empty never held the shipped photos: nothing to clean, ever
+        if (stored == null) { mirror[key] = '{}'; idbSet(SEEDKEY, 1).catch(function () {}); return '{}'; }
         return idbGet(SEEDKEY).then(function (done) {
-          if (done) { mirror[key] = stored; return served(stored); }
+          if (done) { mirror[key] = stored; return stored; }
           return realFetch(input, init).then(function (r) { return r.ok ? r.text() : ''; }, function () { return ''; })
             .then(function (t) {
               var out = stored;
@@ -954,11 +966,10 @@
               } catch (e) {}
               idbSet(SEEDKEY, 1).catch(function () {});
               mirror[key] = out;
-              return served(out);
+              return out;
             });
         });
       });
-    };
   }
 
   W.providentSidecar = function () {
