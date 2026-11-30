@@ -51,6 +51,11 @@ python3 "$A" fail  <id> <reason>      # mark failed; the studio shows the reason
      shadow-side placement and the colour words. Do not pick another move.
    - **Length and size are the job's:** ACTION's three beats add up to `duration`.
    - **`note`** (if any) is the user's extra direction: work it into SCENE CONTEXT or ACTION.
+   - **`people: true`** means the user wants people IN the clip (2026-11-30: "if i turn on yes, it
+     still didnt add people in the video"). Keep everyone you see as they are; if the photo shows no
+     one, add one or two stylish residents who suit the place, walking in from the frame edge in the
+     first second (never popping in) and moving unhurried through the space. Write them into SCENE
+     CONTEXT, FIRST FRAME, ACTION and PERFORMANCE.
    - **`people: false`** means the user sees no one: PERFORMANCE reads "No people in frame; none
      appear." If you do see people, write them in anyway and say so in the report.
    - **`extend: true`**: the grey bands are not part of the shot; Nano Banana fills them with more of
@@ -59,7 +64,8 @@ python3 "$A" fail  <id> <reason>      # mark failed; the studio shows the reason
    - **AUDIO** is always: "Natural sound of the environment in each scene, every interaction with
      the environment, accurate sound details." followed by the ambience you would pick (the user's
      standing sound rule).
-   - **POSITIVE LOCKS** always ends: "No new people, objects, text or logos appear."
+   - **POSITIVE LOCKS** ends: "No new people, objects, text or logos appear." With `people: true`
+     it ends "No new objects, text or logos appear." instead.
    - **2,500 characters at most** (`prompt` refuses longer).
 
    Write `{"prompt": "...", "sheet": "<Pass 1, short>", "words": "<Pass 2>"}` to a file in your
