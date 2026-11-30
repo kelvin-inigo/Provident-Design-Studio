@@ -189,6 +189,8 @@ Steps (the studio checks every value):
 {op:'add_audio', media, track?:'music'|'sound', at?, volume? (0-1), speed? (percent)} - music starts at 0 and is cut to the video's length.
 {op:'set', id, ...the same fields} changes a clip, text or audio by its id (index moves a clip; speed is a percent, 25-400 for a clip). {op:'remove', id}.
 {op:'wordmark', on?, align?:'left'|'centre', vpos?:'top'|'bottom', ink?:'white'|'navy'}. {op:'size', size:'9:16'|'1:1'}. {op:'name', name}.
+VOICE: a voiceover on the sound track carries "voice": "lines" are its phrases as spoken, each with "at" (when it starts) and "to" (when it ends), "words" each word's start, "pauses" where it stops; all in seconds from the start of the video. "source" says whether the words were heard from the audio ("heard", the wording may be slightly off: numbers as digits, names misspelled) or come from the script it was made from ("script", times estimated from loudness).
+To line up texts on the voice: match each text to the line (or word) where the voice says it or what it is about, set its at to that line's at, and its seconds so it lasts until the next text starts (or its line's to plus 0.5 s for the last one). Keep the texts' wording. If a voice has no lines, use its pauses and say the words were not available. Two texts never show at the same place at the same time.
 Only use ids that are in the video below (clips, texts, audio, library). Text is plain; **double asterisks** is the only markup.
 Brand rules: sentence-case headlines, but names (projects, buildings, communities, developers, people) keep their capitals exactly as the person wrote them, e.g. "Welcome to Palm Central"; short texts; never two texts at the same place at the same time; never invent prices, payment plans, permits, listing numbers or dates; if the instruction needs a fact that is not given, leave it out and say so.
 If the instruction cannot be done with these steps (for example it needs footage that is not in the library), do what you can and say what is missing.
@@ -554,6 +556,45 @@ class H(SimpleHTTPRequestHandler):
                         os.remove(fp)
                     except OSError:
                         pass
+        if path == '/api/listen':                 # hear a voiceover: each word with its time (the Assistant lines texts up on it)
+            # LINE UP ON THE VOICE (2026-11-30, by request: "line up the overlay text on the voice over").
+            # macOS's own speech recognition on this Mac (casv-listen.swift, SpeechAnalyzer): free, on
+            # device, nothing sent anywhere. Compiled once into _work/bin like the converter.
+            if n <= 0 or n > 512 * 1024 * 1024:
+                return self._json(400, {'error': 'bad size'})
+            ext = q.get('ext', 'mp3') if re.match(r'^[a-z0-9]{2,4}$', q.get('ext', '')) else 'mp3'
+            tmp = os.path.join(WORK, 'listen'); os.makedirs(tmp, exist_ok=True)
+            src = os.path.join(tmp, q['id'] + '.' + ext)
+            with open(src, 'wb') as f:
+                left = n
+                while left > 0:
+                    chunk = self.rfile.read(min(left, 1 << 20))
+                    if not chunk:
+                        break
+                    f.write(chunk); left -= len(chunk)
+            try:
+                if left:
+                    return self._json(400, {'error': 'incomplete'})
+                tool, code = os.path.join(ROOT, '_work', 'bin', 'casv-listen'), os.path.join(ROOT, 'tools', 'video-dev', 'casv-listen.swift')
+                if not os.path.exists(tool) or os.path.getmtime(tool) < os.path.getmtime(code):
+                    os.makedirs(os.path.dirname(tool), exist_ok=True)
+                    c = subprocess.run(['/usr/bin/swiftc', '-O', '-parse-as-library', code, '-o', tool], capture_output=True, text=True, timeout=600)
+                    if c.returncode != 0:
+                        return self._json(200, {'error': 'Listening needs macOS 26 or later and Apple\'s command line tools.'})
+                loc = q.get('lang') if re.match(r'^[a-z]{2}(-[A-Z]{2})?$', q.get('lang', '')) else 'en-US'
+                r = subprocess.run([tool, src, loc], capture_output=True, text=True, timeout=600)
+                try:
+                    j = json.loads((r.stdout or '').strip().splitlines()[-1])
+                except (ValueError, IndexError):
+                    j = {'error': 'macOS could not hear this file.'}
+                return self._json(200, j)
+            except subprocess.TimeoutExpired:
+                return self._json(200, {'error': 'Listening took longer than ten minutes.'})
+            finally:
+                try:
+                    os.remove(src)
+                except OSError:
+                    pass
         if path == '/api/work/media':             # one media file into the working folder
             if n <= 0 or n > 2048 * 1024 * 1024:
                 return self._json(400, {'error': 'bad size'})

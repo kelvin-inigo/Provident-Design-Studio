@@ -2143,7 +2143,7 @@
     if (!box) return renderLib();
     box.innerHTML = libList(key, M); if (n) n.textContent = libCount(libPick(key, M).length, libAll(key, M).length);
   }
-  const dbRec = r => ({ id: r.id, at: r.at || Date.now(), pid: ownV(r) ? P.id : r.pid, kind: r.kind, name: r.name, blob: r.blob, dur: r.dur, w: r.w, h: r.h, poster: r.poster, peaks: r.peaks, cuts: r.cuts, cutsV: r.cutsV, stripU: r.stripU, stripM: r.stripM, gfx: r.gfx, cm: r.cm, gid: r.gid, gname: r.gname });
+  const dbRec = r => ({ id: r.id, at: r.at || Date.now(), pid: ownV(r) ? P.id : r.pid, kind: r.kind, name: r.name, blob: r.blob, dur: r.dur, w: r.w, h: r.h, poster: r.poster, peaks: r.peaks, cuts: r.cuts, cutsV: r.cutsV, stripU: r.stripU, stripM: r.stripM, gfx: r.gfx, cm: r.cm, gid: r.gid, gname: r.gname, words: r.words });
   async function libRename(id) {
     const m = media[id]; if (!m) return;
     const v = await ask('Rename', 'A name you will recognise. It shows here and on the timeline.', 'Rename', m.name);
@@ -2592,7 +2592,7 @@
   const aiWhat = id => {
     const c = P.clips.find(x => x.id === id); if (c) return 'clip ' + (P.clips.indexOf(c) + 1);
     const t = P.texts.find(x => x.id === id); if (t) return 'the text ' + aiQ(t.text);
-    const a = P.audio.find(x => x.id === id); if (a) return 'the ' + (a.track === 'sound' ? 'sound' : 'music');
+    const a = P.audio.find(x => x.id === id); if (a) return 'the ' + (a.track === 'sfx' ? 'sound' : 'music');
     return 'an item';
   };
   function aiLabel(o) {
@@ -2630,7 +2630,7 @@
       : '<span class="vs-note">It works with the files already in this video’s library and changes the timeline here, step by step. Nothing is saved to Drive or sent anywhere. ⌘Return starts it.</span>';
     h += '</div>';
     const rows = AI.log.slice();
-    if (AI.busy && AI.wait) rows.push({ t: who + (AI.log.length ? ' is fixing the steps that did not work' : ' is reading the video and planning') + '…', s: 'run', e: mmss((Date.now() - AI.t0) / 1000) });
+    if (AI.busy && AI.wait) rows.push({ t: AI.ear ? 'Listening to the voiceover on this Mac…' : who + (AI.log.length ? ' is fixing the steps that did not work' : ' is reading the video and planning') + '…', s: 'run', e: mmss((Date.now() - AI.t0) / 1000) });
     if (rows.length) h += '<div class="vs-sec"><ul class="vs-ai-log" aria-live="polite">' + rows.map(l => '<li data-s="' + l.s + '"><i></i><span>' + esc(l.t) + (l.e ? '<small>' + esc(l.e) + '</small>' : '') + '</span></li>').join('') + '</ul></div>';
     if (AI.err) h += '<div class="vs-sec"><span class="vs-note" data-bad="1">' + esc(AI.err) + '</span></div>';
     if (!AI.busy && (AI.said || AI.before)) h += '<div class="vs-sec">' + (AI.said ? '<p class="vs-ai-said">' + esc(AI.said) + '</p>' : '') +
@@ -2653,6 +2653,7 @@
     const tick = setInterval(() => { if (AI.wait) paintAi(); }, 1000);
     let errors = [], any = false;
     try {
+      if (P.audio.some(a => a.track === 'sfx' && media[a.mid] && media[a.mid].words === undefined && !media[a.mid]._heard)) { AI.ear = true; paintAi(); await listenVoices(); AI.ear = false; }
       for (let round = 0; round < 2; round++) {
         AI.wait = true; paintAi();
         const res = await fetch('/api/assist', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -4463,6 +4464,42 @@
   const b64In = t => { const bin = atob(t), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
   const bnum = (v, d) => (v != null && isFinite(+v) ? +v : d);
   const bpick = (to, from, keys) => { keys.forEach(k => { if (from[k] != null) to[k] = from[k]; }); };
+  // THE VOICE AS SPOKEN (2026-11-30, by request: "line up the overlay text on the voice over"). A
+  // voiceover piece on the Sound track tells the Assistant what is said when, in timeline seconds:
+  // words heard on this Mac (m.words, serve.py /api/listen) or, failing that, its script timed from
+  // loudness (capTiming); phrases break at punctuation or a 0.35 s gap; pauses from voiceStops.
+  function voiceOf(a) {
+    const m = media[a.mid]; if (a.track !== 'sfx' || !m) return undefined;
+    const r = a.rate || 1, end = a.in + a.dur * r, tl = ft => +(a.at + (ft - a.in) / r).toFixed(2), inn = ft => ft >= a.in - .05 && ft < end;
+    let ws = [], source;
+    if (m.words && m.words.length) { ws = m.words.map(x => ({ w: x[2], t0: x[0], t1: x[1] })); source = 'heard'; }
+    else { const c = String(a.cap || '').trim() && capTiming(a); if (c) { c.groups.forEach(g => g.ws.forEach(w => ws.push(w))); source = 'script'; } }
+    ws = ws.filter(w => inn(w.t0));
+    const lines = []; let cur = null;
+    ws.forEach((w, i) => {
+      if (!cur) cur = { at: tl(w.t0), say: [] };
+      cur.say.push(w.w); cur.to = tl(w.t1);
+      const nx = ws[i + 1];
+      if (!nx || /[.!?…,;:]["')\]]?$/.test(w.w) || nx.t0 - w.t1 >= .35) { lines.push({ at: cur.at, to: cur.to, say: cur.say.join(' ') }); cur = null; }
+    });
+    const v = { pauses: voiceStops(m).filter(inn).map(tl) };
+    if (source) Object.assign(v, { source, lines, words: ws.slice(0, 600).map(w => [tl(w.t0), w.w]) });
+    return v;
+  }
+  // hear each voiceover once on this Mac (free, on device) so the Assistant knows what is said when
+  async function listenVoices() {
+    const ms = [...new Set(P.audio.filter(a => a.track === 'sfx').map(a => a.mid))].map(id => media[id]).filter(m => m && m.blob && m.words === undefined && !m._heard);
+    for (const m of ms) {
+      m._heard = 1;
+      try {
+        const ext = (String(m.name || '').match(/\.([a-z0-9]{2,4})$/i) || [, (m.blob.type || '').indexOf('wav') >= 0 ? 'wav' : (m.blob.type || '').indexOf('mp4') >= 0 || (m.blob.type || '').indexOf('m4a') >= 0 ? 'm4a' : 'mp3'])[1].toLowerCase();
+        const res = await fetch('/api/listen?id=' + uid() + '&ext=' + ext, { method: 'PUT', body: m.blob });
+        if (!res.ok) continue;
+        const j = await res.json(); if (!j.words) continue;
+        m.words = j.words.map(x => [x.t, x.e, x.w]); DB.put(dbRec(m));
+      } catch (e) {}
+    }
+  }
   const bot = {
     ready: false,
     push(key, b64) { (botBuf[key] = botBuf[key] || []).push(b64In(b64)); return botBuf[key].length; },
@@ -4472,7 +4509,7 @@
       return { name: P.name || '', size: P.size === '1x1' ? '1:1' : '9:16', seconds: +total().toFixed(2),
         clips: P.clips.map(c => { const m = media[c.mid] || {}; return { id: c.id, media: c.mid, name: m.name, kind: m.kind, from: +c.in.toFixed(2), to: +c.out.toFixed(2), speed: Math.round((c.rate || 1) * 100), seconds: +clipLen(c).toFixed(2), fit: c.fit, mute: !!c.mute }; }),
         texts: P.texts.map(t => ({ id: t.id, at: t.at, seconds: t.dur, eyebrow: t.eyebrow, text: plain(t.text), sub: t.sub, size: t.size, pos: t.pos, align: t.align, anim: t.anim })),
-        audio: P.audio.map(a => ({ id: a.id, media: a.mid, name: (media[a.mid] || {}).name, track: a.track, at: a.at, seconds: a.dur, speed: Math.round((a.rate || 1) * 100), volume: a.vol })),
+        audio: P.audio.map(a => ({ id: a.id, media: a.mid, name: (media[a.mid] || {}).name, track: a.track === 'sfx' ? 'sound' : 'music', at: a.at, seconds: a.dur, speed: Math.round((a.rate || 1) * 100), volume: a.vol, voice: voiceOf(a) })),
         wordmark: { on: P.brand.on, align: P.brand.align, vpos: P.brand.vpos, ink: P.brand.ink },
         media: Object.values(media).filter(m => used.indexOf('"' + m.id + '"') >= 0 || m.bot).map(m => ({ id: m.id, kind: m.kind, name: m.name, seconds: m.dur ? +m.dur.toFixed(2) : undefined, width: m.w, height: m.h })) };
     },
@@ -4518,7 +4555,7 @@
           T = Math.max(0, bnum(o.at, 0)); addText(pre); const t = P.texts[P.texts.length - 1]; if (pre === 'full') { t.eyebrow = ''; t.sub = ''; } textSet(t, o); done.push({ op: o.op, id: t.id });
         } else if (o.op === 'add_audio') {
           const m = media[o.media]; if (!m || m.kind !== 'audio') throw new Error('add_audio: no sound has the media id ' + o.media + '.');
-          const track = o.track === 'sound' ? 'sound' : 'music'; T = Math.max(0, bnum(o.at, 0)); addAudio(o.media, track, true);
+          const track = o.track === 'sound' ? 'sfx' : 'music'; /* the Sound track's key is sfx */ T = Math.max(0, bnum(o.at, 0)); addAudio(o.media, track, true);
           const a = P.audio[P.audio.length - 1]; if (o.volume != null) a.vol = clamp(bnum(o.volume, a.vol), 0, 1); if (o.speed != null) setRate(a, 'audio', bnum(o.speed, 100) / 100); done.push({ op: o.op, id: a.id });
         } else if (o.op === 'set') {
           const w = byId(o.id), it = P[w[0]][w[1]];
