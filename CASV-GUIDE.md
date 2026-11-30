@@ -133,6 +133,8 @@ Type what you want in the floating window, pick **Claude** or **Grok**, press **
   name the video; line texts or clips up on the voiceover (it listens to the voice on this Mac,
   free); make a **mograph** for a stretch of the voice (it cuts the voice, gives you **Copy for
   Claude** to paste in Claude for the Claude Motion film, and places the export on the Mograph track).
+  Every mograph comes out in the house style: white line art on transparent, no text, a pulsing
+  location node with thin lines that draw out to one to three small icons as the voice names them.
 - What you highlight on the timeline (one item or a Shift/⌘ group) is what "this" or "these" means;
   the chip under the box shows it, and its × leaves it out.
 - It cannot press buttons for you: animating a photo, Extend photo, generating a voiceover or music,

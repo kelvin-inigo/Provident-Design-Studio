@@ -188,7 +188,7 @@ Steps (the studio checks every value):
 {op:'add_text', preset?:'headline'|'full'|'caption'|'centre'|'number', text, eyebrow?, sub?, at, seconds, size?:'Small'|'Medium'|'Large'|'Jumbo', pos?:'top'|'centre'|'bottom', align?:'left'|'centre', anim?} - at is when it appears (seconds from the start); anim is one of the names in lists.anims.
 {op:'add_audio', media, track?:'music'|'sound', at?, volume? (0-1), speed? (percent)} - music starts at 0 and is cut to the video's length.
 {op:'set', id, ...the same fields} changes a clip, text or audio by its id (index moves a clip; speed is a percent, 25-400 for a clip). {op:'remove', id}.
-{op:'mograph', from, to, brief} - a motion graphic for the voiceover between from and to (seconds from the start, inside a voice's lines): CASV cuts that stretch of voice and hands the person a ready prompt for Claude Motion; the film's export lands on the Mograph track at from. brief says what to show (words, numbers, style), drawn from what the voice says there. Use it only when asked for a mograph / motion graphic / animation for the voice; one per stretch asked for; if no stretch is named, the whole voice.
+{op:'mograph', from, to, brief} - a motion graphic for the voiceover between from and to (seconds from the start, inside a voice's lines): CASV cuts that stretch of voice and hands the person a ready prompt for Claude Motion; the film's export lands on the Mograph track at from. brief names the one to three things the voice mentions there, each as a simple line icon in the order spoken (e.g. 'a park (trees), green spaces (a leaf), the beach (waves)'); the house style is added by CASV (white line art, no text), so never ask for words, numbers or colours. Use it only when asked for a mograph / motion graphic / animation for the voice; one per stretch asked for; if no stretch is named, the whole voice.
 {op:'wordmark', on?, align?:'left'|'centre', vpos?:'top'|'bottom', ink?:'white'|'navy'}. {op:'size', size:'9:16'|'1:1'}. {op:'name', name}.
 VOICE: a voiceover on the sound track carries "voice": "lines" are its phrases as spoken, each with "at" (when it starts) and "to" (when it ends), "words" each word's start, "pauses" where it stops; all in seconds from the start of the video. "source" says whether the words were heard from the audio ("heard", the wording may be slightly off: numbers as digits, names misspelled) or come from the script it was made from ("script", times estimated from loudness).
 To line up texts on the voice: match each text to the line (or word) where the voice says it or what it is about, set its at to that line's at, and its seconds so it lasts until the next text starts (or its line's to plus 0.5 s for the last one). Keep the texts' wording. If a voice has no lines, use its pauses and say the words were not available. Two texts never show at the same place at the same time.
@@ -269,16 +269,32 @@ MOTION_TYPE = 'https://claude.ai/artifact/S4skLPbN9WeoFmuiTfaEFy'
 VOICE_DIR = os.path.expanduser('~/Downloads/CASV voice')
 
 
+# THE HOUSE STYLE (2026-11-30, by request: "change the mograph prompt to be in this style, so any future
+# work will be consistently like this", on "Lunaya by Zaya - Voice 17.4–20.7 s.mov", the film the user
+# made from this prompt: 608x1080, 60 fps, 3.3 s, white line art on transparent, no text). Every
+# mograph is described in that style; only the voice, the icons and the size change.
+MOGRAPH_STYLE = (
+    'STYLE (keep it exactly; every Provident mograph looks like this): minimal white line art on a fully transparent background, no text, no numbers, no fills, no colour. '
+    'Hairline strokes about 3 px at 1080 wide, pure white, round caps and joins; secondary strokes at about 40% white. '
+    'One anchor node: a small filled white dot inside a thin white ring, with a fainter inner ring (about 100 px across), sitting centred about 37% down the frame. '
+    'It draws on first (the ring traces round from the top like a pen, the dot pops in), then gives a soft slow pulse (a faint halo ring that grows and fades) that repeats gently while the film runs. '
+    'From the node, thin straight connector lines draw out one at a time, fanning downwards like a tree, and each ends at a small outline icon (about 70 px, the same hairline stroke) about 60% down the frame. '
+    'Icons are simple, open line drawings, never filled or detailed: for example trees with a ground line for a park, a leaf for green or nature, three wavy lines for water or the beach, a building outline, a road, a car, a school, a shopping bag. '
+    'Spread the icons evenly across the width inside 80 px side margins, one, two or three of them at most, left to right in the order the voice says them. '
+    'Each connector and its icon draw on stroke by stroke (like a pen, 0.3 to 0.4 s, ease out) at the moment the voice says its word, so the drawing is complete just after the word is spoken. '
+    'Nothing slides, bounces, scales up or flashes; the only movements are strokes drawing on and the node\'s pulse. When everything is drawn, it holds still to the end of the film.')
+
+
 def mograph_prompt(b, fname):
     w, h = ('1080', '1080') if b.get('size') == '1:1' else ('1080', '1920')
     return ('Make a Claude Motion film: a motion graphic for one line of a real estate video\'s voiceover, for Provident Real Estate. '
-            'Decide the style yourself; don\'t ask me questions. '
+            'Follow the style below exactly; don\'t ask me questions. '
             'The voice is the attached file ' + fname + ' (' + str(b.get('seconds')) + ' s). Put it in the film as its voiceover so the film plays in step with it. '
             'Its words, each with its start in seconds from the start of the file: ' + json.dumps(b.get('words') or [], ensure_ascii=False) + '. '
-            'The film is exactly as long as the voice, ' + w + 'x' + h + ' (' + (b.get('size') or '9:16') + '). It sits as an overlay on property footage: no full-frame backgrounds (I will export it as MOV overlay), and keep the middle of the frame mostly clear. '
-            'What it shows: ' + (str(b.get('brief') or '').strip().rstrip('.')[:1500] or 'the key words and numbers of the voice, each arriving the moment it is spoken') + '. '
-            'Brand: Google Sans Flex only (headings weight 400, everything else 300, small tracked caps at 500); white type with navy #0B1F3A accents; no gold; no logos; '
-            'only the facts the voice says (no invented prices, dates or permits). Title it "' + str(b.get('name') or 'Voice mograph')[:60] + '".')
+            'The film is exactly as long as the voice, ' + w + 'x' + h + ' (' + (b.get('size') or '9:16') + '). It sits as an overlay on property footage: no background at all (I will export it as MOV overlay with transparency). '
+            'What it shows, as icons: ' + (str(b.get('brief') or '').strip().rstrip('.')[:1500] or 'the places and features the voice names, one icon each') + '. '
+            + MOGRAPH_STYLE + ' '
+            'No words, logos or gold; only things the voice says. Title it "' + str(b.get('name') or 'Voice mograph')[:60] + '".')
 
 
 def assist_grok(q):

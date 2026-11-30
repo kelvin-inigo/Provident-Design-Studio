@@ -1485,3 +1485,11 @@ Mock shown first (artifact https://claude.ai/artifact/E9L9m3P8ztwo8hyHt9dhts), t
 - **E · Right rail:** Selected · Brand · Generate are underline tabs; section heads are tracked caps (500, 11 px); every slider is one line (label, slider, value chip) via `.vs-f:has(> input[type=range])` with the label `display:contents`; `.vs-acts` ghost buttons are 8 px tiles two across (an odd last one spans).
 - **Proved:** canvas frames hashed at 0.5 / 3 / 7.2 / 12 / 20 s on the test video before and after: identical. Top bar at 1280: no overflow (Export ends at 1274). Phone 375: no sideways scroll, transport fits. Light theme checked by reload. Contrast: flag text 4.97, playhead line 5.37 dark / 4.97 light, tabs 6.47 / 6.21.
 - **Not checked:** Safari, every Brand / Generate / text / component panel in detail beyond a look, a real export (the drawing code is untouched). Help page screenshots need recapturing.
+
+## Mographs have one house style (2026-11-30, by request: "change the mograph prompt to be in this style, so any future work will be consistently like this")
+
+- The reference is the user's own film from the mograph prompt, `Lunaya by Zaya - Voice 17.4–20.7 s.mov` (LUNAYA's Video/Assets on Drive): QuickTime Animation (`rle `) with alpha, 608×1080, 60 fps, 3.3 s. macOS's AVFoundation no longer opens `rle `; `casv-convert` turned it into HEVC with alpha so its frames could be read.
+- What it is: no text at all. Hairline white line art on transparent. A node (dot, thin ring, faint inner ring) about 37% down draws on and pulses; thin connector lines fan down to small outline icons about 60% down (trees with a ground line, a leaf, three waves), each drawing on stroke by stroke in turn, then everything holds.
+- `serve.py`: `MOGRAPH_STYLE` describes exactly that and is part of every `mograph_prompt`. "Decide the style yourself" and the type/navy brand lines are gone; the brief is now "what it shows, as icons". `ASSIST_RULES` tells the Assistant to write the brief as one to three things in the order spoken, each as a line icon, never words, numbers or colours.
+- `CASV-GUIDE.md` says so under The Assistant.
+- Checked: the prompt printed for a three-icon sample. Not run: a Claude Motion film from the new prompt. The user's helper (:8794) needs a restart for it.
