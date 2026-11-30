@@ -2414,11 +2414,11 @@
   function renderInspector() {
     const it = find(sel), el = $('#insp'); let h = '';
     const key = it ? sel.kind + ':' + sel.id : '';
-    if (key !== selKey) { selKey = key; if (!(rtab === 'ai' && (!it || aiHold))) rtab = it ? 'sel' : 'doc'; if (it) { document.body.dataset.pane = 'edit'; paintPane(); } }
+    if (key !== selKey) { selKey = key; rtab = it ? 'sel' : 'doc'; if (it) { document.body.dataset.pane = 'edit'; paintPane(); } }
     $('#rtabs').querySelectorAll('button').forEach(b => { const on = b.dataset.rtab === rtab; if (on) b.dataset.on = '1'; else delete b.dataset.on; b.setAttribute('aria-selected', on); });
-    genTab(); $('#gen').hidden = rtab !== 'gen'; $('#ai').hidden = rtab !== 'ai'; el.hidden = rtab === 'gen' || rtab === 'ai';
+    genTab(); $('#gen').hidden = rtab !== 'gen'; el.hidden = rtab === 'gen';
     if (rtab === 'gen') { paintGen(); return; }
-    if (rtab === 'ai') { paintAi(); return; }
+    aiSelPaint();
     if (rtab === 'doc') { el.innerHTML = docHtml(); return; }
     { const g = group(); if (g && sel.kind === 'clip') {
       const st = clipStarts(), ix = g.map(c => P.clips.indexOf(c)), a0 = Math.min(...ix.map(k => st[k])), L = g.reduce((a, c) => a + clipLen(c), 0);
@@ -2590,7 +2590,38 @@
   // The person writes what to do; Claude or Grok (serve.py /api/assist) answers with the bot's own
   // edit steps, applied through VideoStudio.bot.edit one at a time so each shows as it lands. Steps
   // that fail go back once for a fix. The video as it was is kept: Undo all (or ⌘Z) takes the run back.
-  const AI = { text: '', engine: 'claude', busy: false, log: [], said: '', err: '', before: null, can: null, t0: 0 };
+  const AI = { text: '', engine: 'claude', busy: false, log: [], said: '', err: '', before: null, can: null, t0: 0, open: false, skip: '' };
+  // THE FLOATING WINDOW AND WHAT IS HIGHLIGHTED (2026-11-30, by request: "assistant ui to be sort of
+  // floating window in the right bottom corner, and on the timeline, what ever i highlight, even as
+  // group it recognize it when i prompt it"). The window sits bottom right over the timeline and stays
+  // open while things are selected; minimised it is a pill. The selection (one item, or a Shift/Cmd
+  // group) shows as a chip and goes with the instruction as `selected`; the chip's × leaves it out
+  // until the selection changes. Open or not is kept per computer.
+  const AIKEY = 'provident-video-ai-open';
+  try { AI.open = localStorage.getItem(AIKEY) === '1'; } catch (e) {}
+  function aiSel() {
+    if (!sel || !find(sel)) return null;
+    const g = group(), items = g || [find(sel)], k = sel.kind, n = items.length;
+    let what;
+    if (k === 'clip') what = n === 1 ? 'clip ' + (P.clips.indexOf(items[0]) + 1) : n + ' clips (' + items.map(c => P.clips.indexOf(c) + 1).join(', ') + ')';
+    else if (k === 'text') what = n === 1 ? 'the text ' + aiQ(items[0].text) : n + ' texts';
+    else if (k === 'audio') what = 'the ' + (items[0].track === 'sfx' ? 'voice / sound' : 'music') + ' ' + aiQ((media[items[0].mid] || {}).name || '');
+    else what = 'the mograph ' + aiQ((media[items[0].mid] || {}).name || '');
+    return { kind: k, ids: items.map(x => x.id), what, key: k + ':' + items.map(x => x.id).join(',') };
+  }
+  function aiSelPaint() {
+    const el = $('#aiSel'); if (!el) return;
+    const s0 = aiSel(); if (s0 && AI.skip && AI.skip !== s0.key) AI.skip = '';
+    if (!s0) { el.hidden = true; el.innerHTML = ''; return; }
+    const off = AI.skip === s0.key;
+    el.hidden = false; el.className = 'vs-ai-sel'; if (off) el.dataset.off = '1'; else delete el.dataset.off;
+    el.innerHTML = '<span>' + (off ? 'Not using the selection' : 'Using: ' + esc(s0.what)) + '</span><button type="button" data-aiskip="1" aria-label="' + (off ? 'Use the selection' : 'Leave the selection out') + '" title="' + (off ? 'Use it' : 'Leave it out') + '">' + ico(off ? 'add' : 'close') + '</button>';
+  }
+  function aiShow(open) {
+    AI.open = open; try { localStorage.setItem(AIKEY, open ? '1' : '0'); } catch (e) {}
+    $('#aiw').hidden = !open; $('#aiPill').hidden = open;
+    if (open) { paintAi(); aiSelPaint(); const t = $('#aiIn'); if (t && !t.disabled) t.focus(); }
+  }
   const aiQ = t => { t = plain(t); return '“' + t.slice(0, 40) + (t.length > 40 ? '…' : '') + '”'; };
   const aiWhat = id => {
     const c = P.clips.find(x => x.id === id); if (c) return 'clip ' + (P.clips.indexOf(c) + 1);
@@ -2618,12 +2649,13 @@
     const s = bot.summary();
     s.library = Object.values(media).filter(ownV).map(m => ({ id: m.id, kind: m.kind, name: m.name, seconds: m.dur ? +m.dur.toFixed(2) : undefined, width: m.w, height: m.h, mograph: m.gfx ? true : undefined }));
     s.playhead = +T.toFixed(2);
+    { const s0 = aiSel(); if (s0 && AI.skip !== s0.key) s.selected = { kind: s0.kind === 'logo' ? 'mograph' : s0.kind, ids: s0.ids, what: s0.what }; }
     s.lists = { anims: ANIMS.map(a => a[0]), presets: ['headline', 'full', 'caption', 'centre', 'number'], sizes: ['Small', 'Medium', 'Large', 'Jumbo'] };
     return s;
   }
   function aiHtml() {
     const eng = AI.engine, who = eng === 'grok' ? 'Grok' : 'Claude', off = !!(AI.can && !AI.can[eng]);
-    let h = '<div class="vs-sec"><div class="vs-h"><b>Assistant</b><s>Claude or Grok edits this video</s></div>' +
+    let h = '<div class="vs-sec"><div id="aiSel" hidden></div>' +
       '<textarea class="p-in vs-ai-in" id="aiIn" rows="4" spellcheck="true" aria-label="What should the assistant do" placeholder="e.g. Make each clip 3 seconds, add the headline “Palm Central” at the start and show the wordmark at the top"' + (AI.busy ? ' disabled' : '') + '>' + esc(AI.text) + '</textarea>' +
       '<div class="vs-ai-row"><div class="vs-seg" role="radiogroup" aria-label="Which assistant">' +
       [['claude', 'Claude'], ['grok', 'Grok']].map(([k, l]) => '<button type="button" role="radio" data-aieng="' + k + '" aria-checked="' + (eng === k) + '"' + (eng === k ? ' data-on="1"' : '') + (AI.busy ? ' disabled' : '') + '>' + l + '</button>').join('') +
@@ -2642,10 +2674,10 @@
     return h;
   }
   function paintAi() {
-    const el = $('#ai'); if (!el || rtab !== 'ai') return;
+    const el = $('#ai'); if (!el || !AI.open) return;
     if (AI.can == null) { AI.can = {}; fetch('/api/assist/status', { cache: 'no-store' }).then(r => r.ok ? r.json() : { claude: true, grok: true }).then(j => { AI.can = j; paintAi(); }).catch(() => { AI.can = null; }); }
     const f = document.activeElement && document.activeElement.id === 'aiIn' ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
-    el.innerHTML = aiHtml();
+    el.innerHTML = aiHtml(); aiSelPaint();
     if (f) { const t = $('#aiIn'); if (t && !t.disabled) { t.focus(); t.setSelectionRange(f[0], f[1]); } }
   }
   // A MOGRAPH FOR THE VOICE (2026-11-30, by request): the Assistant's {op:'mograph', from, to, brief}.
@@ -2688,6 +2720,7 @@
   async function aiRun() {
     const text = AI.text.trim(); if (!text || AI.busy) return;
     if (playing) pause();
+    const keepSel = sel && { sel: Object.assign({}, sel), multi: [...multi] };
     Object.assign(AI, { busy: true, wait: true, log: [], said: '', err: '', t0: Date.now(), before: JSON.stringify(P) });
     aiHold = true;
     paintAi();
@@ -2716,6 +2749,7 @@
     } catch (e) { AI.err = 'CASV’s helper did not answer. Is it still running?'; }
     clearInterval(tick);
     AI.busy = false; AI.wait = false; aiHold = false; sel = null;
+    if (keepSel && find(keepSel.sel)) { sel = keepSel.sel; multi.clear(); keepSel.multi.forEach(id => multi.add(id)); }   // what was highlighted stays highlighted
     if (any) {                         // one step back for ⌘Z too: the video as it was before the run
       if (undo[undo.length - 1] !== AI.before) { undo.push(AI.before); if (undo.length > 80) undo.shift(); redo.length = 0; }
       dirty = true; save();
@@ -2728,6 +2762,9 @@
     mark(); P = JSON.parse(AI.before); AI.before = null; AI.said = 'Taken back: the video is as it was before the assistant started.'; AI.log = []; AI.err = '';
     sel = null; partnerLoad(); fitCanvas(); renderAll(); dirty = true; save(); paintAi();
   }
+  $('#aiPill').addEventListener('click', () => aiShow(true));
+  $('#aiMin').innerHTML = ico('remove'); $('#aiMin').addEventListener('click', () => aiShow(false));
+  aiShow(AI.open);
   { const el = $('#ai');
     el.addEventListener('input', e => { if (e.target.id === 'aiIn') AI.text = e.target.value; });
     el.addEventListener('keydown', e => { if (e.target.id === 'aiIn' && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); aiRun(); } });
@@ -2736,6 +2773,7 @@
       if (b.dataset.aieng) { AI.engine = b.dataset.aieng; paintAi(); }
       else if (b.id === 'aiGo') aiRun();
       else if (b.id === 'aiUndo') aiUndo();
+      else if (b.dataset.aiskip) { const s0 = aiSel(); AI.skip = s0 && AI.skip !== s0.key ? s0.key : ''; aiSelPaint(); }
       else if (b.dataset.aiact) {                          // a mograph step's hand-off to Claude
         const l = AI.log[+b.dataset.ailine]; if (!l) return;
         if (b.dataset.aiact === 'copy') {

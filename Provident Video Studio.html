@@ -98,7 +98,29 @@ a.p-wm{text-decoration:none;border-radius:6px}
 .vs-sec{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px}
 /* ── the Assistant (2026-11-27): an instruction in, the bot's edit steps applied live ── */
 #ai{display:flex;flex-direction:column}
-#ai[hidden]{display:none}
+.vs-aiw{position:fixed;right:16px;bottom:16px;z-index:40;width:344px;max-height:min(72vh,640px);display:flex;flex-direction:column;box-sizing:border-box;
+  border-radius:16px;background:var(--ps-card);color:var(--ps-ink);box-shadow:inset 0 0 0 1px var(--ps-line),0 12px 32px rgba(0,0,0,.28)}
+.vs-aiw[hidden]{display:none}
+.vs-aiw-h{display:flex;align-items:baseline;gap:8px;padding:12px 10px 4px 16px}
+.vs-aiw-h b{font:500 13px/1.3 var(--ps-font)}
+.vs-aiw-h s{text-decoration:none;font:400 11.5px/1.3 var(--ps-font);color:var(--ps-dim);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-aiw-x{margin-left:auto;align-self:center;width:28px;height:28px;flex:none;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--ps-ink-2);cursor:pointer}
+.vs-aiw-x:hover{background:var(--ps-fill-h);color:var(--ps-ink)}
+.vs-aiw-x svg{width:18px;height:18px;fill:currentColor}
+.vs-aiw #ai{overflow-y:auto;min-height:0}
+.vs-aiw #ai .vs-sec:first-child{padding-top:6px}
+.vs-aipill{position:fixed;right:16px;bottom:16px;z-index:40;height:36px;padding:0 16px;border:0;border-radius:var(--ps-pill);background:var(--ps-card);color:var(--ps-ink);
+  font:500 13px/1 var(--ps-font);cursor:pointer;box-shadow:inset 0 0 0 1px var(--ps-line),0 8px 20px rgba(0,0,0,.24)}
+.vs-aipill:hover{background:var(--ps-fill-h)}
+.vs-aipill[hidden]{display:none}
+.vs-ai-sel{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;max-width:100%;box-sizing:border-box;padding:3px 4px 3px 10px;border-radius:var(--ps-pill);
+  box-shadow:inset 0 0 0 1px var(--ps-line);font:400 12px/1.3 var(--ps-font);color:var(--ps-ink)}
+.vs-ai-sel span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-ai-sel button{width:20px;height:20px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--ps-ink-2);cursor:pointer}
+.vs-ai-sel button:hover{background:var(--ps-fill-h);color:var(--ps-ink)}
+.vs-ai-sel button svg{width:14px;height:14px;fill:currentColor}
+.vs-ai-sel[data-off]{color:var(--ps-dim)}
+@media (max-width:720px){.vs-aiw{left:8px;right:8px;bottom:8px;width:auto}.vs-aipill{right:8px;bottom:8px}}
 .vs-ai-in{width:100%;box-sizing:border-box;min-height:96px;resize:vertical;font:400 13px/1.45 var(--ps-font)}
 .vs-ai-row{display:flex;align-items:center;gap:8px}
 .vs-ai-row .vs-seg{flex:none}
@@ -932,12 +954,17 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
   <i class="vs-rzx" id="libRz" role="separator" aria-orientation="vertical" aria-label="Library width" tabindex="0" title="Drag to make the library wider or narrower. Double-click to put it back."></i>
   <aside class="vs-rail r" aria-label="Settings">
     <div class="vs-rh"><div class="vs-seg" id="rtabs" role="tablist" aria-label="What to edit">
-      <button data-rtab="sel" role="tab">Selected</button><button data-rtab="doc" role="tab">Brand</button><button data-rtab="gen" role="tab">Generate</button><button data-rtab="ai" role="tab" title="Tell Claude or Grok what to do; the edits appear in this video">Assistant</button>
+      <button data-rtab="sel" role="tab">Selected</button><button data-rtab="doc" role="tab">Brand</button><button data-rtab="gen" role="tab">Generate</button>
     </div></div>
     <div id="insp"></div>
     <div id="gen" hidden></div>
-    <div id="ai" hidden></div>
   </aside>
+  <!-- the Assistant floats in the bottom-right corner (2026-11-30); minimised it is a pill there -->
+  <section class="vs-aiw" id="aiw" role="dialog" aria-label="Assistant" hidden>
+    <div class="vs-aiw-h"><b>Assistant</b><s>Claude or Grok edits this video</s><button type="button" class="vs-aiw-x" id="aiMin" aria-label="Minimise the Assistant" title="Minimise"></button></div>
+    <div id="ai"></div>
+  </section>
+  <button type="button" class="vs-aipill" id="aiPill" aria-label="Open the Assistant" title="Tell Claude or Grok what to do; the edits appear in this video">Assistant</button>
   <div class="vs-mseg"><div class="vs-seg" id="mseg" role="tablist" aria-label="Panel">
     <button data-pane="add" role="tab">Add</button><button data-pane="edit" role="tab">Edit</button>
   </div></div>
