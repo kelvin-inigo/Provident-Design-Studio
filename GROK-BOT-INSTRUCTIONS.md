@@ -181,7 +181,7 @@ theme are in More), and a studio opens in Ad set (CAS) or Guided (OPS) with the 
 - **Deliverables** (a card in the **Ad set** tab): every audience needs **Static**, **Animated**
   (the same CAS design with a video as its background instead of the photo, 1:1 and 9:16 — made
   in CAS) and the **MVP video** (the short key-facts video — made only in the Video Studio, CASV,
-  and added in the ad set's **Video** section), each in English and Arabic. Static ticks itself once the
+  and added in the ad set's **MVP video** section), each in English and Arabic. Static ticks itself once the
   project is sent on; press **Missing** beside the other two when they are delivered. It shows
   what is missing and never blocks **Done**. The animated version is made in CAS: **Background image** › **Background** › **Video**, upload
   the clip made from the photo (Higgsfield), and it plays behind the design on the 1:1 and 9:16

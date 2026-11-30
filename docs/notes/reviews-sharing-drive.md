@@ -3249,3 +3249,19 @@ Inbox; the user called it CASV). Mock https://claude.ai/artifact/838PRDno1FKP5aN
 - Verified on share-dev :8793 with the real CASV outbox (8794, read only): add from two files, add
   from CASV with a 119 MB `.casv`, Replace titled and filled; light and dark contrast; 375 px bottom
   sheet. Not tried: Safari, a drop from Finder, CAS's Ad set tab, the live site.
+
+## The ad set page: MVP video on every ad set, tick boxes, no empty band (2026-11-30, reported)
+
+Three reports from the user via the Inbox (on the live site, current main):
+- "the place holder is not set to create an MVP video": `vidOn` waited for `rs.video.on`, which
+  only a settings save sets since 28f1ec5 took the Video switch out — ad sets made before it (their
+  DAMAC Hills Lilac) showed no video section at all. `vidOn = rs => !!rs` now; the section is
+  headed **MVP video**, its placeholder says **Make the MVP video** (**Add another video** once one
+  exists) and opens the same Add video dialog.
+- "make these controls more obvious": the Also to deliver chips (099d288) were grey labels. A
+  designer's chip is now a card-coloured button with a ring and a 16px check box, the lead says
+  "· tick when delivered", ticked fills green. Read-only chips (PM, CT) keep the dot.
+- "why the stats are not showing?": the four step counters left the phase card in 9545064 ("counters
+  out", streamline) but `.rvd-now`'s top hairline stayed, so the card showed an empty band between
+  two lines. `.rvd-phs+.rvd-now` drops it. Whether the counters come back is the user's call (asked).
+- The "Open in the studio" box over a tile is the browser's own tooltip (a `title`), not ours.

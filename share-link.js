@@ -6677,7 +6677,10 @@
   const vidRoot = s => String(s || '').replace(/ · Unbranded$/, '').replace(/ · Design \d+$/, '');
   const vidFor = (rs, a) => vidList(rs).filter(v => !a || !v.aud || vidRoot(v.aud) === vidRoot(a.label));
   const VID_RM_Q = v => 'Remove “' + v.title + '” from this ad set?\n\nIts comments go with it. The Reel, the Square and its Video Studio project go to Google Drive’s trash, where they can be restored for 30 days.';
-  const vidOn = rs => !!(rs && rs.video && (rs.video.on || vidList(rs).length));
+  // EVERY AD SET HAS ONE (2026-11-30, by request): the MVP video is in every campaign's minimum and
+  // Ad set settings lost its Video switch on 27 Nov, so the section no longer waits for rs.video.on
+  // (older ad sets never had it set, and showed no way to add the video)
+  const vidOn = rs => !!rs;
   const VID_SIZE = { '9x16': 'Reel 9:16', '1x1': 'Square 1:1' };
   const VID_BLOBS = {};
   // COMMENTS REACH CASV WITHOUT THE PLAYER (2026-11-16). A PM's comment used to sit on Drive until
@@ -6856,9 +6859,9 @@
           '<button type="button" data-a="vidrep" data-vid="' + esc(v.id) + '">Replace video</button>' +
           '<button type="button" class="rva-dng" data-a="vidrm" data-vid="' + esc(v.id) + '">Remove</button></span></details>' : '') + '</div>'; };
     const ph = can ? '<button type="button" class="rvd-ph" data-a="vidadd" title="Takes the two sizes from the Video Studio on this computer, or two files you choose, into this ad set’s Drive folder">' +
-        '<span class="rvd-phi">' + ico('add') + '</span><span class="rva-lt-t"><b>Add video</b><s>From CASV, or your own two files</s></span></button>'
-      : list.length ? '' : '<div class="rva-lt" data-empty="1"><span class="rva-lt-th"></span><span class="rva-lt-t"><b>Video</b><s>Not added yet — the designer adds it from the Video Studio</s></span></div>';
-    return '<section class="rvd-sec vdo-sec"><h3>Video <s>' + list.length + '</s></h3><div class="rvd-aut">' + list.map(card).join('') + ph + '</div></section>';
+        '<span class="rvd-phi">' + ico('add') + '</span><span class="rva-lt-t"><b>' + (list.length ? 'Add another video' : 'Make the MVP video') + '</b><s>In CASV, or add your own two files</s></span></button>'
+      : list.length ? '' : '<div class="rva-lt" data-empty="1"><span class="rva-lt-th"></span><span class="rva-lt-t"><b>Video</b><s>Not added yet — the designer makes it in the Video Studio</s></span></div>';
+    return '<section class="rvd-sec vdo-sec"><h3>MVP video <s>' + list.length + '</s></h3><div class="rvd-aut">' + list.map(card).join('') + ph + '</div></section>';
   }
   // (the download buttons are data-vdl, never data-dl: the home page's own click handler takes every
   // [data-dl] on the page for an OPS post's files and answers with an alert)
@@ -7465,7 +7468,7 @@
     const dlChips = a => {
       const cs = dlRows(rs, a).filter(r => r.k !== 'static').flatMap(r => r.cells.map((x, i) => x.na ? null : Object.assign({ label: r.label + (i ? ' AR' : ' EN') }, x))).filter(Boolean);
       if (!cs.length) return '';
-      return '<div class="rvd-dl" role="group" aria-label="Also to deliver"><span class="rvd-dlk">Also to deliver</span>' + cs.map(x => canDl
+      return '<div class="rvd-dl" role="group" aria-label="Also to deliver"><span class="rvd-dlk">Also to deliver' + (canDl ? '<s> · tick when delivered</s>' : '') + '</span>' + cs.map(x => canDl
         ? '<button type="button" class="rvd-dlc" data-a="dltick" data-dl="' + x.id + '" data-dlk="' + esc(a.key) + '" aria-pressed="' + x.on + '" title="' + esc(x.on ? 'Ready, ticked by ' + (x.by || 'someone') + '. Click to untick.' : 'Pending. Click when it is delivered.') + '">' + (x.on ? PICO.tick : '<i></i>') + esc(x.label) + '</button>'
         : '<span class="rvd-dlc"' + (x.on ? ' data-on="1"' : '') + ' title="' + (x.on ? 'Ready' : 'Pending') + '">' + (x.on ? PICO.tick : '<i></i>') + esc(x.label) + '</span>').join('') + '</div>';
     };
@@ -9761,6 +9764,15 @@ button.rvd-dlc:hover:not(:disabled){background:var(--ps-fill-h)}
 button.rvd-dlc[aria-pressed="true"]:hover:not(:disabled){background:var(--ps-good-q);box-shadow:inset 0 0 0 1px var(--ps-good)}
 .rvd-dlc:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
 .rvd-dlc:disabled{opacity:.6;cursor:default}
+/* TICK BOXES, NOT LABELS (2026-11-30, by request: "make these controls more obvious"). A designer's
+   chip is a card-coloured button with a ring and a real check box; ticked, the box fills green. */
+.rvd-dlk s{text-decoration:none;font-weight:400;color:var(--ps-dim)}
+button.rvd-dlc{height:32px;padding:0 12px 0 9px;gap:8px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-line)}
+button.rvd-dlc:hover:not(:disabled){background:var(--ps-fill);box-shadow:inset 0 0 0 1px var(--ps-dim)}
+button.rvd-dlc>i{width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--ps-dim)}
+button.rvd-dlc:hover:not(:disabled)>i{box-shadow:inset 0 0 0 1.5px var(--ps-ink)}
+button.rvd-dlc>svg{box-sizing:border-box;width:16px;height:16px;padding:1px;border-radius:5px;background:var(--ps-good);fill:var(--ps-card)}
+button.rvd-dlc[aria-pressed="true"]{background:var(--ps-good-q);box-shadow:inset 0 0 0 1px transparent}
 .rvd-ausm b{font-weight:500;color:var(--ps-ink)}
 /* a Start tile says what it starts; how it does it is its tooltip */
 .rvd-lkc .rvd-ph .rva-lt-t s{display:none}
@@ -9835,6 +9847,9 @@ button.rvd-dlc[aria-pressed="true"]:hover:not(:disabled){background:var(--ps-goo
 .sho[data-busy] .shl-go{display:none}
 /* PHASES (2026-10-30): a tab per package on an ad set's page, and the start phase on the setup */
 .rvd-phs{display:flex;align-items:flex-end;flex-wrap:wrap;gap:4px 22px;margin:0 0 20px;padding-bottom:2px;border-bottom:1px solid var(--ps-hair)}
+/* the tabs' hairline is the only line: the step counters that sat between it and Waiting on left
+   on 27 Nov (9545064) and left an empty band between two lines (2026-11-30, reported) */
+.rvd-phs+.rvd-now{margin-top:0;padding-top:0;border-top:none}
 .rvd-pt{display:inline-flex;align-items:center;gap:8px;height:40px;margin:0 0 -1px;padding:0 2px;border:none;border-bottom:2px solid transparent;background:none;color:var(--ps-ink-2);font:500 14px/1 var(--ps-font);cursor:pointer;white-space:nowrap;transition:color var(--ps-motion,.15s) var(--ps-ease,ease),border-color var(--ps-motion,.15s) var(--ps-ease,ease)}
 .rvd-pt:hover{color:var(--ps-ink)}
 .rvd-pt[aria-selected="true"]{color:var(--ps-ink);border-bottom-color:var(--ps-ink)}

@@ -148,7 +148,7 @@ say so and point to the step above.
     are done in all, and every organic post with its picture and its four steps
     A campaign's line says how many audiences and designs it has (**1 audience · 4 designs**: an
     audience's **Design 2**, **3**… and its unbranded version are designs of it). A video added in
-    the ad set's **Video** section counts as **MVP video** for the audience it was added for, or for
+    the ad set's **MVP video** section counts as **MVP video** for the audience it was added for, or for
     every audience when added for **All audiences**. A design with the **Animated** badge (a video
     behind it) counts as **Animated** in its language.
     (**Draft**, **Design**, **Copy check**, **Ready**). It only shows; **Open the ad set**, **Open
@@ -639,7 +639,7 @@ leave the new market empty and make its designs yourself.
 Every audience has three deliverables, each in English and Arabic: **Static**, **Animated** (the
 same CAS design with a video as its background instead of the photo, 1:1 and 9:16, made in CAS) and
 the **MVP video** (the short key-facts video, made only in the Video Studio, CASV, and added in the
-ad set's **Video** section). The **Ad set** tab shows them at the top, under the steps, as
+ad set's **MVP video** section). The **Ad set** tab shows them at the top, under the steps, as
 **To deliver**: one chip each (Static EN, Animated EN, MVP video EN, and the Arabic ones when the
 audience has Arabic). **Static** turns green by itself when the project is sent on. Click
 **Animated** or **MVP video** when it is delivered; it turns green and the Activity says who ticked
@@ -770,7 +770,7 @@ steps: **Design › ENG copy check › Translation › Done**.
    task press **Something else** in that sheet (or **Send to…** where the button says that).
    The ad set page lists what each design must deliver: the **Static** in English and Arabic
    (the two tiles), and under them **Also to deliver**: **Animated** and **MVP video**, per
-   language. Click one when it is delivered; it turns green. Each audience says **k of n ready**.
+   language, each a tick box (**tick when delivered**). Tick one when it is delivered; it turns green. Each audience says **k of n ready**.
    On the ad set page the **Brief** is at the top. Designs and unbranded versions nobody has
    started are folded under **n not started yet** at the foot of their audience; open it to
    start one. **Drive location** is under **Drive location, remove or delete** at the side.
@@ -1001,7 +1001,8 @@ its designs, each design's look (branded or unbranded) and its languages.
   and **Decline**, and everyone already let in with **Remove**. Allowing lets that person open that
   link of this ad set; it gives nothing in any other ad set. When the access check is off, every
   link opens as before.
-- **Video** (when the ad set has video on): a card with each video and **Add video**. The **⋯** on a
+- **MVP video** (on every ad set): a card with each video and **Make the MVP video** (**Add another
+  video** once one is there). The **⋯** on a
   video's tile holds **Replace video** and **Remove**.
 - **Activity:** every step and every word changed in every project, newest first, under its day,
   one line each. The latest six show; **Show all** lists the rest. The buttons above it show one
@@ -1046,9 +1047,8 @@ Studio** then updates CASV and opens that window. CASV's **provident.** wordmark
 window or tab.
 
 **It is always on.** Every campaign delivers the MVP video, so there is no switch in **Ad set
-settings** any more (an older ad set gets it the next time its settings are saved). The ad
-set page shows a **Video** section with an **Add video** placeholder. Only the designer and the
-admin see Add video.
+settings** any more. Every ad set page, old or new, shows an **MVP video** section with a **Make
+the MVP video** placeholder, which opens Add video. Only the designer and the admin see it.
 
 **The designer adds it.**
 1. In the Video Studio press **Send to CAS**, name the video and press **Record and send**. It records
