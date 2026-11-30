@@ -579,7 +579,7 @@
         continue;
       }
       // the first video dropped goes straight onto the timeline; so does anything dropped on the stage
-      if (rec.gfx) { if (P.clips.length) addLogo(rec.id, true); }
+      if (rec.gfx) { if (P.clips.length) { addLogo(rec.id, true); const l = P.logos[P.logos.length - 1]; if (cmx && cmx.at != null && l && l.mid === rec.id) { l.at = cmx.at; const room = total() - l.at; l.dur = Math.max(.2, Math.min(rec.dur || l.dur, room > .2 ? room : l.dur)); } } }
       else if (kind === 'image' && want === 'stage' && P.clips.length) addLogo(rec.id, true);
       else if ((kind === 'video' || kind === 'image') && (firstVideo || want === 'stage')) { addClip(rec.id, true); firstVideo = false; }
       if (kind === 'audio' && want === 'stage') addAudio(rec.id, 'music', true);
@@ -2604,6 +2604,7 @@
       case 'add_clip': return 'Add ' + nm(o.media) + ' to the timeline';
       case 'add_text': return 'Add the text ' + aiQ(o.text);
       case 'add_audio': return 'Add ' + nm(o.media) + (o.track === 'sound' ? ' as a sound' : ' as music');
+      case 'mograph': return 'Make a Claude Motion mograph for the voice, ' + (+o.from || 0).toFixed(1) + '–' + (+o.to || 0).toFixed(1) + ' s';
       case 'set': return 'Change ' + aiWhat(o.id);
       case 'remove': return 'Remove ' + aiWhat(o.id);
       case 'wordmark': return o.on === false ? 'Hide the wordmark' : 'Set the wordmark';
@@ -2634,7 +2635,7 @@
     h += '</div>';
     const rows = AI.log.slice();
     if (AI.busy && AI.wait) rows.push({ t: AI.ear ? 'Listening to the voiceover on this Mac…' : who + (AI.log.length ? ' is fixing the steps that did not work' : ' is reading the video and planning') + '…', s: 'run', e: mmss((Date.now() - AI.t0) / 1000) });
-    if (rows.length) h += '<div class="vs-sec"><ul class="vs-ai-log" aria-live="polite">' + rows.map(l => '<li data-s="' + l.s + '"><i></i><span>' + esc(l.t) + (l.e ? '<small>' + esc(l.e) + '</small>' : '') + '</span></li>').join('') + '</ul></div>';
+    if (rows.length) h += '<div class="vs-sec"><ul class="vs-ai-log" aria-live="polite">' + rows.map(l => '<li data-s="' + l.s + '"><i></i><span>' + esc(l.t) + (l.e ? '<small>' + esc(l.e) + '</small>' : '') + (l.href ? '<a class="vs-link" href="' + esc(l.href) + '" target="_blank" rel="noopener">' + esc(l.hl || 'Open') + '</a>' : '') + (l.acts ? '<span class="vs-ai-acts">' + l.acts.map(([k, t]) => '<button type="button" class="vs-link" data-aiact="' + k + '" data-ailine="' + AI.log.indexOf(l) + '">' + esc(t) + '</button>').join(' ') + '</span>' : '') + '</span></li>').join('') + '</ul></div>';
     if (AI.err) h += '<div class="vs-sec"><span class="vs-note" data-bad="1">' + esc(AI.err) + '</span></div>';
     if (!AI.busy && (AI.said || AI.before)) h += '<div class="vs-sec">' + (AI.said ? '<p class="vs-ai-said">' + esc(AI.said) + '</p>' : '') +
       (AI.before ? '<div class="vs-acts"><button type="button" class="p-ghost p-sm" id="aiUndo">Undo all</button></div>' : '') + '</div>';
@@ -2646,6 +2647,43 @@
     const f = document.activeElement && document.activeElement.id === 'aiIn' ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
     el.innerHTML = aiHtml();
     if (f) { const t = $('#aiIn'); if (t && !t.disabled) { t.focus(); t.setSelectionRange(f[0], f[1]); } }
+  }
+  // A MOGRAPH FOR THE VOICE (2026-11-30, by request): the Assistant's {op:'mograph', from, to, brief}.
+  // CASV cuts that stretch of the voiceover (a WAV, kept in this video's library and saved in
+  // Downloads › CASV voice by serve.py /api/mograph, which also writes the prompt). Only a Claude in
+  // the desktop app can make a Claude Motion film, so the step hands over: Copy for Claude, Show the
+  // voice file. CASV waits for the Export as Bring from Claude Motion does (an hour); it lands on the
+  // Mograph track at `from` (CMW.at). Mographs play muted here, so the voice in the film never doubles.
+  const wavOf = (buf, a, b) => {
+    const sr = buf.sampleRate, i0 = Math.max(0, Math.floor(a * sr)), i1 = Math.min(buf.length, Math.ceil(b * sr)), n = Math.max(0, i1 - i0), ch = buf.numberOfChannels;
+    const out = new DataView(new ArrayBuffer(44 + n * 2)), str = (o, t) => { for (let i = 0; i < t.length; i++) out.setUint8(o + i, t.charCodeAt(i)); };
+    str(0, 'RIFF'); out.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+    out.setUint32(24, sr, true); out.setUint32(28, sr * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); str(36, 'data'); out.setUint32(40, n * 2, true);
+    const d = []; for (let c = 0; c < ch; c++) d.push(buf.getChannelData(c));
+    for (let i = 0; i < n; i++) { let v = 0; for (let c = 0; c < ch; c++) v += d[c][i0 + i]; v = Math.max(-1, Math.min(1, v / ch)); out.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); }
+    return new Blob([out], { type: 'audio/wav' });
+  };
+  async function aiMograph(o, line) {
+    const from = +o.from, to = +o.to;
+    if (!isFinite(from) || !isFinite(to) || to - from < 1) throw new Error('mograph: from and to must be at least a second apart.');
+    if (to - from > 90) throw new Error('mograph: at most 90 seconds of voice at a time.');
+    const a = P.audio.find(x => x.track === 'sfx' && media[x.mid] && x.at < to && x.at + x.dur > from);
+    if (!a) throw new Error('mograph: there is no voiceover on the Sound track between ' + from.toFixed(1) + ' and ' + to.toFixed(1) + ' s.');
+    const m = media[a.mid], r = a.rate || 1, t0 = Math.max(from, a.at), t1 = Math.min(to, a.at + a.dur);
+    const f0 = a.in + (t0 - a.at) * r, f1 = a.in + (t1 - a.at) * r;
+    const buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await m.blob.arrayBuffer());
+    const wav = wavOf(buf, f0, f1), name = 'Voice ' + t0.toFixed(1) + '–' + t1.toFixed(1) + ' s';
+    const keepTab = tab; await addFiles([new File([wav], name + '.wav', { type: 'audio/wav' })], 'media'); tab = keepTab;   // the cut is kept in this video's library
+    const v = voiceOf(a) || {}, words = (v.words || []).filter(w => w[0] >= t0 - .05 && w[0] < t1).map(w => [+(w[0] - t0).toFixed(2), w[1]]);
+    const bin = new Uint8Array(await wav.arrayBuffer()); let b64 = ''; for (let k = 0; k < bin.length; k += 32768) b64 += String.fromCharCode.apply(null, bin.subarray(k, k + 32768));
+    const go = await (await fetch('/api/mograph', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ wav: btoa(b64), words, seconds: +(t1 - t0).toFixed(2), brief: String(o.brief || ''), size: P.size === '1x1' ? '1:1' : '9:16', name: (P.name ? P.name + ' - ' : '') + name }) })).json().catch(() => ({ error: 'old' }));
+    if (go.error) throw new Error(go.error === 'old' ? 'CASV’s helper is older than this. Restart it, then ask again.' : go.error);
+    // waits as Bring from Claude Motion does (no link yet: the film is made in Claude), up to an hour
+    cmStop(); CMW = { url: '', rep: '', since: Date.now() / 1000, t0: Date.now(), last: {}, msg: '', at: t0, long: 1 }; cmTick();
+    line.t = 'Voice cut ready (' + name + '). Copy for Claude, paste it in a Claude chat in the desktop app and attach the voice file. Export the film as MOV (overlay); CASV puts it on the Mograph track at ' + t0.toFixed(1) + ' s.';
+    line.acts = [['copy', 'Copy for Claude'], ['show', 'Show the voice file']]; line.prompt = go.prompt; line.file = go.file;
+    AI.said = 'The voice cut is ready for Claude Motion. Paste the prompt in Claude with the voice file attached; CASV is waiting for the film’s export.';
   }
   async function aiRun() {
     const text = AI.text.trim(); if (!text || AI.busy) return;
@@ -2669,8 +2707,8 @@
         errors = [];
         for (const op of r.ops || []) {
           const line = { t: aiLabel(op), s: 'run' }; AI.log.push(line); paintAi();
-          try { bot.edit([op]); line.s = 'ok'; any = true; }
-          catch (e) { line.s = 'bad'; line.e = String((e && e.message) || e); errors.push({ step: op, error: line.e }); }
+          try { if (op.op === 'mograph') await aiMograph(op, line); else bot.edit([op]); line.s = 'ok'; any = true; }
+          catch (e) { line.s = 'bad'; line.e = String((e && e.message) || e); if (op.op !== 'mograph') errors.push({ step: op, error: line.e }); else AI.said = 'The mograph could not be made (see the red step). The voice cut is in the library.'; }   // a film is not retried unasked
           paintAi(); await new Promise(res => setTimeout(res, 180));
         }
         if (!errors.length || !(r.ops || []).length) break;
@@ -2698,6 +2736,16 @@
       if (b.dataset.aieng) { AI.engine = b.dataset.aieng; paintAi(); }
       else if (b.id === 'aiGo') aiRun();
       else if (b.id === 'aiUndo') aiUndo();
+      else if (b.dataset.aiact) {                          // a mograph step's hand-off to Claude
+        const l = AI.log[+b.dataset.ailine]; if (!l) return;
+        if (b.dataset.aiact === 'copy') {
+          const ok = () => toast('Copied. Paste it in Claude and attach ' + l.file + '.');
+          // the helper's pbcopy when the browser refuses the clipboard
+          navigator.clipboard.writeText(l.prompt || '').then(ok, () => fetch('/api/mograph/copy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: l.prompt || '' }) })
+            .then(r => r.json()).then(j => j.ok ? ok() : toast('Could not copy. Try again.')).catch(() => toast('Could not copy. Try again.')));
+        }
+        else fetch('/api/mograph/show', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file: l.file }) }).then(r => r.json()).then(j => { if (j.error) toast(j.error); }).catch(() => toast('CASV’s helper did not answer.'));
+      }
     });
   }
   const gen = $('#gen');
@@ -3563,7 +3611,7 @@
     const s = Math.round((Date.now() - CMW.t0) / 1000);
     return '<div class="vs-cmw" role="status"><b>' + (CMW.rep ? 'Waiting for the new export' : 'Waiting for Claude Motion') + ' <s>' + Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2) + '</s></b>' +
       (CMW.msg ? '<span data-bad="1">' + esc(CMW.msg) + '</span>' : '<span>In the film’s tab press the download arrow (Export) and choose <b>MOV (overlay)</b> for a transparent background, or MP4. CASV adds the file when it lands in Downloads.</span>') +
-      '<span class="vs-cmw-a"><a class="vs-link" href="' + esc(CMW.url) + '" target="_blank" rel="noopener">Open the film again</a><button class="vs-link" data-cmx="1">Stop waiting</button></span></div>';
+      '<span class="vs-cmw-a">' + (CMW.url ? '<a class="vs-link" href="' + esc(CMW.url) + '" target="_blank" rel="noopener">Open the film again</a>' : '') + '<button class="vs-link" data-cmx="1">Stop waiting</button></span></div>';
   }
   async function cmStart(url, rep) {
     if (!url) {
@@ -3591,7 +3639,7 @@
   }
   async function cmTick() {
     const w = CMW; if (!w) return;
-    if (Date.now() - w.t0 > 20 * 60e3) { cmStop(); toast('Stopped waiting for Claude Motion after 20 minutes. Drop the exported file here instead.'); renderLib(); return; }
+    if (Date.now() - w.t0 > (w.long ? 60 : 20) * 60e3) { cmStop(); toast('Stopped waiting for Claude Motion after 20 minutes. Drop the exported file here instead.'); renderLib(); return; }
     try {
       const r = await fetch('/api/cm/wait?since=' + w.since, { cache: 'no-store' }), j = await r.json();
       w.msg = r.ok ? '' : (j.error || 'CASV could not look in Downloads.');

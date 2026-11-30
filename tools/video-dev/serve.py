@@ -188,6 +188,7 @@ Steps (the studio checks every value):
 {op:'add_text', preset?:'headline'|'full'|'caption'|'centre'|'number', text, eyebrow?, sub?, at, seconds, size?:'Small'|'Medium'|'Large'|'Jumbo', pos?:'top'|'centre'|'bottom', align?:'left'|'centre', anim?} - at is when it appears (seconds from the start); anim is one of the names in lists.anims.
 {op:'add_audio', media, track?:'music'|'sound', at?, volume? (0-1), speed? (percent)} - music starts at 0 and is cut to the video's length.
 {op:'set', id, ...the same fields} changes a clip, text or audio by its id (index moves a clip; speed is a percent, 25-400 for a clip). {op:'remove', id}.
+{op:'mograph', from, to, brief} - a motion graphic for the voiceover between from and to (seconds from the start, inside a voice's lines): CASV cuts that stretch of voice and hands the person a ready prompt for Claude Motion; the film's export lands on the Mograph track at from. brief says what to show (words, numbers, style), drawn from what the voice says there. Use it only when asked for a mograph / motion graphic / animation for the voice; one per stretch asked for; if no stretch is named, the whole voice.
 {op:'wordmark', on?, align?:'left'|'centre', vpos?:'top'|'bottom', ink?:'white'|'navy'}. {op:'size', size:'9:16'|'1:1'}. {op:'name', name}.
 VOICE: a voiceover on the sound track carries "voice": "lines" are its phrases as spoken, each with "at" (when it starts) and "to" (when it ends), "words" each word's start, "pauses" where it stops; all in seconds from the start of the video. "source" says whether the words were heard from the audio ("heard", the wording may be slightly off: numbers as digits, names misspelled) or come from the script it was made from ("script", times estimated from loudness).
 To line up texts on the voice: match each text to the line (or word) where the voice says it or what it is about, set its at to that line's at, and its seconds so it lasts until the next text starts (or its line's to plus 0.5 s for the last one). Keep the texts' wording. If a voice has no lines, use its pauses and say the words were not available. Two texts never show at the same place at the same time.
@@ -232,6 +233,29 @@ def assist_claude(q):
         return res.get('structured_output') or json.loads(re.search(r'\{.*\}', res.get('result') or '', re.S).group(0))
     except Exception:
         raise LookupError('Claude gave no steps back. ' + out.strip()[-240:])
+
+
+# A MOGRAPH FOR THE VOICE (2026-11-30, by request: "if prompt to ask for mograph for voice over, it can
+# listen to voice over, crop a version of it then imports to Claude motion and it asks for animation").
+# Claude Motion films can only be made by a Claude inside the Claude desktop app (its Artifact tools
+# are not there for Claude Code started by this helper: tried, 2026-11-30). So the user picked "one
+# paste in Claude": the page cuts the voice stretch, this saves it in ~/Downloads/CASV voice/ and
+# writes the prompt (its words with their times, the brand, the size); the person pastes the prompt
+# into Claude with the file attached, presses Export on the film, and /api/cm/wait catches it.
+MOTION_TYPE = 'https://claude.ai/artifact/S4skLPbN9WeoFmuiTfaEFy'
+VOICE_DIR = os.path.expanduser('~/Downloads/CASV voice')
+
+
+def mograph_prompt(b, fname):
+    w, h = ('1080', '1080') if b.get('size') == '1:1' else ('1080', '1920')
+    return ('Make a Claude Motion film: a motion graphic for one line of a real estate video\'s voiceover, for Provident Real Estate. '
+            'Decide the style yourself; don\'t ask me questions. '
+            'The voice is the attached file ' + fname + ' (' + str(b.get('seconds')) + ' s). Put it in the film as its voiceover so the film plays in step with it. '
+            'Its words, each with its start in seconds from the start of the file: ' + json.dumps(b.get('words') or [], ensure_ascii=False) + '. '
+            'The film is exactly as long as the voice, ' + w + 'x' + h + ' (' + (b.get('size') or '9:16') + '). It sits as an overlay on property footage: no full-frame backgrounds (I will export it as MOV overlay), and keep the middle of the frame mostly clear. '
+            'What it shows: ' + (str(b.get('brief') or '').strip().rstrip('.')[:1500] or 'the key words and numbers of the voice, each arriving the moment it is spoken') + '. '
+            'Brand: Google Sans Flex only (headings weight 400, everything else 300, small tracked caps at 500); white type with navy #0B1F3A accents; no gold; no logos; '
+            'only the facts the voice says (no invented prices, dates or permits). Title it "' + str(b.get('name') or 'Voice mograph')[:60] + '".')
 
 
 def assist_grok(q):
@@ -669,6 +693,27 @@ class H(SimpleHTTPRequestHandler):
             body = json.loads(self.rfile.read(n) or b'{}')
         except Exception:
             return self._json(400, {'error': 'bad json'})
+        if path == '/api/mograph':                # the voice cut into Downloads and the prompt for Claude
+            name = re.sub(r'[^\w .,()–-]+', '', str(body.get('name') or 'Voice'))[:80].strip() or 'Voice'
+            if not body.get('wav'):
+                return self._json(400, {'error': 'bad request'})
+            try:
+                os.makedirs(VOICE_DIR, exist_ok=True)
+                fname = name + '.wav'
+                with open(os.path.join(VOICE_DIR, fname), 'wb') as f:
+                    f.write(base64.b64decode(body['wav']))
+            except OSError:
+                return self._json(200, {'error': 'CASV could not write to Downloads. Allow it in System Settings › Privacy & Security › Files and Folders.'})
+            return self._json(200, {'file': fname, 'prompt': mograph_prompt(body, fname)})
+        if path == '/api/mograph/copy':           # the prompt onto this Mac's clipboard, when the browser refuses
+            subprocess.run(['pbcopy'], input=str(body.get('text') or '')[:20000].encode('utf-8'), env=dict(os.environ, LANG='en_US.UTF-8'))
+            return self._json(200, {'ok': True})
+        if path == '/api/mograph/show':           # show the voice cut in Finder, to drag into Claude
+            fp = os.path.join(VOICE_DIR, os.path.basename(str(body.get('file') or '')))
+            if not os.path.isfile(fp):
+                return self._json(200, {'error': 'The voice file is not in Downloads › CASV voice any more.'})
+            subprocess.run(['open', '-R', fp])
+            return self._json(200, {'ok': True})
         if path == '/api/assist':                 # the Assistant: an instruction in, the bot's edit steps out
             try:
                 q = assist_prompt(body)
