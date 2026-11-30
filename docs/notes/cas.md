@@ -4317,5 +4317,6 @@ differing** — 4 templates + the DCH project + the Talay state × dark/light ×
 100/70 × spec style (as built, row, boxrow, glass, icon) × sq/pt/st/ls/bn/bs × each page. A design
 edit autosaves (rev 4 → 5, the change on Drive).
 Not changed, seen: the first boot before any Drive request is ~0.3 s warm / ~0.9 s cold (React from
-unpkg and the first mount, ~420 ms); the reload into the project is ~0.4 s; the home page
-(`index.html`) also downloads the shipped 3 MB `.image-slots.state.json` twice on load.
+unpkg and the first mount, ~420 ms); the reload into the project is ~0.4 s. (The home does NOT download
+`.image-slots.state.json`: two downloads first logged here came from a console call of
+`StudioBase.sidecar()` on the home, which has no runtime.js; checked on a real load, local and ngrok.)
