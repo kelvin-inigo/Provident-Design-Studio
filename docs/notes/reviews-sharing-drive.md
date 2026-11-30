@@ -3171,3 +3171,59 @@ write's `dsResolve` takes the project's ad set id (`review.rid`) from the cache 
 set fresh (again from Drive if the ad set no longer lists the project); `rsset` names the file from
 the metadata that read brought; `shareOpenLink` fetches all pictures at once. Open: 7 trips → 3.
 Ad set settings › Save: 4 → 2. Details and numbers: `cas.md`, "CAS OPENS FASTER…".
+
+# CARRY A DESIGN TO THE OTHER LANGUAGE, KEEPING ITS WORDS (2026-11-30, branch claude/loving-grothendieck-f52892)
+
+By request: "a design was done on english, and arabic was generated, then revision was done on
+english but arabic translation check is already done … what i need is to just carry over design
+from english, or vice versa". Before, the only way was to delete the Arabic, make it again and send
+it back through Translation. Decided with the user: whole project (every variant/page, every size);
+new parts come with the source's words and are listed, Claude writing the Arabic for those lines
+only; removed parts are dropped; the review step is never changed, Reopen is offered only when new
+parts were added to an approved project; the button is in the Ad set tab's header. share-link.js only.
+
+- **`carryTwin(rs, it)`**: the other language of the same market, audience and phase. `SP.carryOn()`
+  returns it for a designer (`rs.tok.dd`) in a campaign ad set, else null; `adtRender` draws
+  **Carry design to Arabic / English** (`data-a="carry"`, `adt-q`) beside Already approved.
+- **`carryMerge(C, src, tgt)`** (local test handle `window.__carryMerge`): a copy of the source
+  state; the target's `CARRY_KEEP` (pid, campaign, font, copyStatus, copyLog), its look's `fA`/`wA`
+  and its `qr.rsq`; then every word component (`COPY_TYPES` + `cust`) takes the target's
+  `CARRY_WORDS` (text, sub, chips, cols, f, serif) when the same id has the same type (and, for
+  `cust`, the same field keys) on the same page. Carousel pages match by index; `s.modules` (pages
+  without their own list) matches the target's `s.modules`. Returns kept / added (no match: a new
+  id, a Turn into, a page the target lacks) / dropped (target parts the design no longer draws) /
+  counts (chips or cols differ in number; the target's are kept).
+- **`carryDesign()`**: flushes this tab's pending save (as rvStep does), `get`s the target by its
+  own sid, merges, shows **`carryDlg`** (the summary, `.rnx-row` rows; the "Write the Arabic for the
+  new parts" box for an Arabic target), then: `carryPhotos` (a slot whose stored hash differs is
+  `putRec` into the target's store, a slot the design no longer has is cleared, `adstudio-qr` is
+  never touched; the target's old pictures are fetched first for Undo, because dsPutRec reuses the
+  file name), `carryClips` (a variant's `bgClip.f` copied into the target's Assets), `carryWriteAr`
+  (arClaude → arTranslator on a sub-state of the added modules only), one `save` with
+  `{kind:'design', text:'Carried the design from the English (n kept, n new, n removed)'}`, retried
+  on a stale base, then the target's preview (`rvThumb(state, own photos)` + `thumb`).
+  Done offers Open the Arabic/English, Reopen translation/copy check (`rvStep('copy-open:'+sid)`,
+  only with new parts on an approved target) and Undo (saves the previous state and re-uploads
+  the old pictures).
+- **The same picture is recognised by the hash its own project stored** (`_sh.imgs[slot]`), or by
+  hashing this tab's copy: a picture pulled from the store serialises differently, so hashing the
+  local copy alone called an unchanged photo new and re-uploaded it.
+- Verified on the Drive stand-in (:8791, signed in as a designer, a real campaign made from New ›
+  A campaign, Arabic made with Make the Arabic, the Arabic hand-edited and marked Already approved):
+  the English revised (styles, S/M/L, centred, gap, Scaling 83, order, Tags removed, a Body added, a
+  third key fact, a new photo, and the hook's English changed); a real click on Carry design to
+  Arabic → the summary (6 kept, Body new, Tags removed, key facts 3 vs 2) → Carry the design: the
+  Arabic file's six kept parts' words identical byte for byte to before, its pid/campaign/font/
+  copyStatus/copyLog identical, its design (state minus words and kept keys) deep-equal to the
+  English, the English unchanged, the Body written in Arabic (Google Translate, since the stand-in
+  has no Claude key), the item still approved, the open Arabic tab pulled it and drew it mirrored.
+  The reverse (Arabic design → English) the same, with the English hook's "AED 2.1M" kept; Undo put
+  the English state back byte for byte. Carousel merge checked through `__carryMerge` (page
+  matching, Turn into as new, an extra page, a dropped part, a tag count). Whole-file diff: 243
+  lines added to share-link.js, none on an artwork path; no studio file touched.
+- **Not exercised:** real Google Drive; a real Claude call for the new parts (the stand-in has no
+  key, so the Google fallback ran); a video background carry; the old share store (non-Drive ad
+  sets) path; a phone width.
+- **Known limits:** Undo re-uploads the target's old pictures from a downloaded copy, so they come
+  back as the same picture under a new hash (other tabs fetch it once more); a video background the
+  carry replaced is not restored by Undo (dsClipPut overwrote the target's file).
