@@ -10,15 +10,20 @@ press for anything it cannot do itself.
 - **Top bar**, left to right: the video's name (click it for the **File** menu), the size switch
   **9:16 | 1:1**, **Undo** (⌘Z) and **Redo** (⇧⌘Z), **Preview** (see the video inside Facebook and
   Instagram), the Google Drive cloud (the Drive link), **Save to Google Drive**, **Send to CAS**,
-  and **Export** (**Export the video** as an MP4 to Downloads, **Save this frame** as a PNG).
+  and **Export**, the one navy button (**Export the video** as an MP4 to Downloads, **Save this frame** as a PNG).
 - **File menu** (the video's name): **Name of this video**, **Start a new video**, **Open a project
   file** (.casv), **Open from an ad set** (Google Drive), **Save to another ad set**, **Start from a
   video script**, **Reopen the last video**, the light or dark theme, **Install CASV as an app**.
 - **Left rail** is what you can add: **Media** (video and photos), **Audio** (music, voiceover,
   sound), **Text**, **Mograph** (motion graphics and logos). Drag its edge to make it wider.
-- **Timeline**, top to bottom: Text, Mograph, Video (the clips), Sound, Music. Its bar has **Add**,
-  **Cut at the playhead** (S), **Duplicate** (⌘D), **Delete** (⌫), **Back to the start**, **Play**
-  (Space), **Markers**, the lengths switch, **Shortcuts**, the zoom (⌘ scroll) and the height handle.
+- **Under the picture** (the transport): the time and the video's length, **Back to the start**,
+  **One frame back** (←), **Play** (Space), **One frame on** (→), **To the end**, and the camera,
+  **Save this frame** (a PNG).
+- **Timeline**, top to bottom: Text, Mograph, Video (the clips), Music, Sound; each track's head has
+  its colour on the left edge, and an empty Music or Sound track says "Drop music here" / "Drop a
+  sound here". The playhead is the pink line with the time on its flag. The bar has **Cut at the
+  playhead** (S), **Duplicate** (⌘D), **Delete** (⌫), the lengths switch, **Markers**, the zoom
+  (⌘ scroll), **Shortcuts** and the height handle.
 - **Right rail**: **Selected** (settings for what you clicked), **Brand** (the wordmark, the
   collaboration logo and the QR code, once for the whole video), **Generate** (voiceover, music, and
   the queue of photos being animated).

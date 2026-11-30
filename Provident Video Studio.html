@@ -803,6 +803,83 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 .vs-toast[data-on]{display:block;animation:vs-up 180ms var(--ps-ease)}
 @keyframes vs-up{from{opacity:0;transform:translate(-50%,6px)}}
 
+/* ── EDITOR POLISH (2026-11-30, by request: "a proper video editor UI … looks like buttons and
+   text"; mock approved first). Chrome only: nothing here reaches the canvas pixels or the export.
+   A top bar · B library · C viewer and its transport · D timeline · E settings rail ── */
+:root{--vs-ph:#FF3C78;--vs-phf:#D81B5A;--vs-cvsh:0 0 0 1px rgba(255,255,255,.06),0 18px 48px rgba(0,0,0,.55)}
+:root[data-theme="light"]{--vs-ph:#D81B5A;--vs-cvsh:0 0 0 1px rgba(10,11,13,.08),0 14px 36px rgba(10,11,13,.18)}
+/* A: the size switch names its shape */
+#sizeSeg button{display:inline-flex;align-items:center;justify-content:center}
+.vs-rg{display:inline-block;flex:none;box-sizing:border-box;border:1.5px solid currentColor;border-radius:2px;margin-right:7px}
+[data-size="9x16"] > .vs-rg{width:8px;height:13px}
+[data-size="1x1"] > .vs-rg{width:11px;height:11px}
+/* B: the library's tabs carry the track icons; media tiles stand portrait; Drive is one card */
+#tabs{padding:3px;border-radius:12px}
+#tabs button{height:auto;padding:7px 0 6px;border-radius:9px;display:flex;flex-direction:column;align-items:center;gap:4px;font:500 11px/1 var(--ps-font)}
+#tabs button .vs-i{width:18px;height:18px}
+.vs-grid[data-m] .vs-t > i{aspect-ratio:4 / 5;box-shadow:inset 0 0 0 1px var(--ps-hair);transition:transform var(--ps-motion) var(--ps-ease),box-shadow var(--ps-motion) var(--ps-ease)}
+.vs-grid[data-m] .vs-t:hover > i{transform:translateY(-1px);box-shadow:inset 0 0 0 1px var(--ps-line),0 6px 16px rgba(0,0,0,.28)}
+.vs-rail.l .vs-ds{margin:10px 12px 2px;padding:10px 12px;border-radius:12px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-hair)}
+.vs-rail.l .vs-ds + .vs-sec{border-top:0}
+#sizeSeg .vs-l{margin-right:.3em}
+.vs-rail.l .vs-dsh b{white-space:nowrap}
+.vs-rail.l .vs-drop{min-height:48px;border-width:1px;background:transparent;border-radius:12px}
+/* C: the picture sits in a monitor; play, time and frame steps live under it */
+.vs-stage{grid-template-rows:auto minmax(0,1fr) auto auto}
+#cv{border-radius:2px;box-shadow:var(--vs-cvsh)}
+.vs-tp{position:relative;display:flex;align-items:center;gap:4px;min-height:50px;padding:0 12px 0 18px;background:var(--ps-sb);border-top:1px solid var(--ps-hair)}
+.vs-tp .vs-time{font:400 20px/1 var(--ps-font);letter-spacing:.01em;min-width:0}
+.vs-tp .vs-time s{font-size:13px;margin-left:3px}
+.vs-tpc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:2px}
+#endBtn .vs-i{transform:scaleX(-1)}
+#shotBtn{margin-left:auto;color:var(--ps-ink-2)}
+#shotBtn:hover{color:var(--ps-ink)}
+.vs-tp .vs-ib.p{background:var(--ps-ink);color:var(--ps-sb)}
+.vs-tp .vs-ib.p:hover{background:var(--ps-ink-2)}
+.vs-tp .vs-ib:disabled{color:var(--ps-dim);cursor:default;background:transparent}
+.vs-bar{grid-template-columns:minmax(0,1fr) auto}
+/* D: track heads with a colour key; a ruler with minor ticks; the playhead carries its time */
+.vs-trk-l{width:112px;padding-left:15px;font:400 12.5px/1 var(--ps-font);box-shadow:inset 3px 0 0 var(--tc)}
+.vs-trk:nth-child(even){background:color-mix(in srgb,var(--ps-ink) 1.5%,transparent)}
+.vs-ruler{height:26px;background:repeating-linear-gradient(90deg,var(--ps-line) 0 1px,transparent 1px var(--mi,16px)) 0 100% / 100% 5px no-repeat}
+.vs-tick{border-left:0;padding-left:5px;font:400 10.5px/18px var(--ps-font)}
+.vs-tick::before{content:"";position:absolute;left:0;bottom:0;height:10px;border-left:1px solid var(--ps-dim)}
+.vs-ph::before{display:none}
+.vs-ph::after{border-left:1.5px solid var(--vs-ph)}
+.vs-ph > b{position:absolute;top:3px;left:6.75px;transform:translateX(-50%);height:18px;padding:0 6px;border-radius:5px;background:var(--vs-phf);color:#fff;
+  font:500 10.5px/18px var(--ps-font);font-variant-numeric:tabular-nums;white-space:nowrap;z-index:1}
+.vs-ph > b::after{content:"";position:absolute;left:50%;bottom:-4px;margin-left:-4px;border:4px solid transparent;border-bottom:0;border-top-color:var(--vs-phf)}
+.vs-tl[data-snapped] .vs-ph > b{background:var(--ps-link);color:var(--ps-app)}
+.vs-tl[data-snapped] .vs-ph > b::after{border-top-color:var(--ps-link)}
+.vs-it{border-radius:6px}
+.vs-it[data-kind=clip] .n,.vs-it[data-kind=clip][data-on] .n{margin:0;padding:5px 8px 12px;border-radius:0;max-width:none;width:100%;color:#fff;font:500 11.5px/1 var(--ps-font);
+  background:linear-gradient(rgba(10,11,13,.74),rgba(10,11,13,0))}
+.vs-it[data-on] .vs-hd{background:var(--ps-ink)}
+.vs-it[data-on] .vs-hd.l{border-radius:6px 0 0 6px}.vs-it[data-on] .vs-hd.r{border-radius:0 6px 6px 0}
+.vs-it[data-on] .vs-hd::after,.vs-it[data-kind=clip][data-on] .vs-hd::after{background:var(--ps-sb);box-shadow:none;opacity:1}
+.vs-trk-e{position:absolute;top:5px;bottom:5px;width:280px;display:flex;align-items:center;padding-left:10px;box-sizing:border-box;border:1px dashed var(--ps-line);border-radius:6px;
+  font:400 11.5px/1 var(--ps-font);color:var(--ps-dim);pointer-events:none}
+/* E: underline tabs; small-caps section heads; every slider on one line; actions as tiles in pairs */
+.vs-rail.r .vs-rh{padding:3px 16px 0;border-bottom:1px solid var(--ps-hair)}
+#rtabs{background:none;padding:0;gap:20px;border-radius:0}
+#rtabs button{flex:none;height:40px;padding:0 1px;border-radius:0;background:none;font:500 13px/1 var(--ps-font);color:var(--ps-dim);box-shadow:inset 0 -2px 0 transparent}
+#rtabs button:hover{color:var(--ps-ink)}
+#rtabs button[data-on]{background:none;color:var(--ps-ink);box-shadow:inset 0 -2px 0 var(--ps-ink)}
+.vs-rail.r .vs-cap{top:44px;padding-top:12px}
+.vs-rail.r .vs-cap b{font:400 15px/1.3 var(--ps-font)}
+.vs-rail.r .vs-h b{font:500 11px/1.3 var(--ps-font);letter-spacing:.08em;text-transform:uppercase;color:var(--ps-ink-2)}
+.vs-rail.r .vs-f:has(> input[type=range]){display:grid;grid-template-columns:minmax(64px,96px) minmax(0,1fr) auto;align-items:center;column-gap:10px;min-height:30px}
+.vs-rail.r .vs-f:has(> input[type=range]) > label{display:contents}
+.vs-rail.r .vs-f:has(> input[type=range]) > input{order:1}
+.vs-rail.r .vs-f:has(> input[type=range]) > label s{order:2;min-width:46px;height:24px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:flex-end;padding:0 7px;
+  border-radius:6px;background:var(--ps-fill);color:var(--ps-ink);font-size:12px}
+.vs-rail.r .vs-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vs-rail.r .vs-acts > :only-child,.vs-rail.r .vs-acts > :last-child:nth-child(odd){grid-column:1 / -1}
+.vs-rail.r .vs-acts > .p-ghost{height:auto;min-height:34px;padding:7px 11px;border-radius:var(--ps-r-sm);background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-line);
+  justify-content:flex-start;text-align:left;white-space:normal;line-height:1.25}
+.vs-rail.r .vs-acts > .p-ghost:hover:not(:disabled){background:var(--ps-card-h)}
+@media (max-width:520px){#fbBtn,#ffBtn{display:none}.vs-tp .vs-time{font-size:16px}}
+
 /* ── narrower windows ── */
 /* THE SETTINGS PANEL RUNS TO THE FOOT OF THE WINDOW (2026-11-26, by request: "more important than
    the timeline"). On a desktop the main grid's children join the page grid, so the right panel
@@ -906,8 +983,8 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 </svg></a>
   <button class="p-ghost vs-tq vs-file" id="fileBtn" popovertarget="filePop" aria-expanded="false" title="This video: rename it, start a new one or open another"><span id="fileName"></span></button>
   <div class="p-seg" id="sizeSeg" role="radiogroup" aria-label="Video size">
-    <button data-size="9x16" role="radio"><span class="vs-l">Reel </span>9:16</button>
-    <button data-size="1x1" role="radio"><span class="vs-l">Square </span>1:1</button>
+    <button data-size="9x16" role="radio"><i class="vs-rg" aria-hidden="true"></i><span class="vs-l">Reel </span>9:16</button>
+    <button data-size="1x1" role="radio"><i class="vs-rg" aria-hidden="true"></i><span class="vs-l">Square </span>1:1</button>
   </div>
   <span class="vs-sp"></span>
   <i class="vs-brk"></i>
@@ -916,10 +993,10 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
     <button class="p-ghost p-ico-t" id="redoBtn" title="Redo (⇧⌘Z)" aria-label="Redo"></button>
   </div>
   <button class="p-ghost p-ico-t vs-tq" id="previewBtn2" title="See the video inside Facebook and Instagram" aria-label="Preview"></button>
-  <button class="p-ghost p-ico-t" id="outBtn" popovertarget="outPop" aria-expanded="false" title="Save the video or a single frame to Downloads"></button>
   <button class="p-ghost p-ico" id="syncBtn" aria-label="Google Drive link"></button>
   <button class="p-ghost p-ico-t" id="saveBtn" aria-label="Save to Google Drive"></button>
-  <button class="p-btn p-ico-t" id="sendBtn" aria-label="Send to CAS" title="Record both sizes and hand them to CAS for the ad set"></button>
+  <button class="p-ghost p-ico-t" id="sendBtn" aria-label="Send to CAS" title="Record both sizes and hand them to CAS for the ad set"></button>
+  <button class="p-btn p-ico-t" id="outBtn" popovertarget="outPop" aria-expanded="false" title="Save the video or a single frame to Downloads"></button>
 </header>
 
 <div class="vs-body">
@@ -949,6 +1026,17 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
       </div></div>
     </div>
     <div class="vs-gbar" id="genBar" role="region" aria-label="Generate with Higgsfield" hidden></div>
+    <div class="vs-tp" id="tp" role="group" aria-label="Playback">
+      <span class="vs-time" id="time">0:00.00 <s>/ 0:00.00</s></span>
+      <div class="vs-tpc">
+        <button class="vs-ib" id="homeBtn" title="Back to the start" aria-label="Back to the start"></button>
+        <button class="vs-ib" id="fbBtn" title="One frame back (←)" aria-label="One frame back"></button>
+        <button class="vs-ib p" id="playBtn" title="Play or pause (Space)" aria-label="Play"></button>
+        <button class="vs-ib" id="ffBtn" title="One frame on (→)" aria-label="One frame on"></button>
+        <button class="vs-ib" id="endBtn" title="To the end" aria-label="To the end"></button>
+      </div>
+      <button class="vs-ib" id="shotBtn" title="Save this frame as a PNG" aria-label="Save this frame"></button>
+    </div>
   </section>
 
   <i class="vs-rzx" id="libRz" role="separator" aria-orientation="vertical" aria-label="Library width" tabindex="0" title="Drag to make the library wider or narrower. Double-click to put it back."></i>
@@ -978,11 +1066,6 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
       <button class="p-ghost p-ico-t" id="dupBtn" title="Duplicate (⌘D)" aria-label="Duplicate"></button>
       <button class="p-ghost p-ico-t" id="delBtn" title="Delete (⌫)" aria-label="Delete"></button>
     </div>
-  </div>
-  <div>
-    <button class="vs-ib" id="homeBtn" title="Back to the start" aria-label="Back to the start"></button>
-    <button class="vs-ib p" id="playBtn" title="Play or pause (Space)" aria-label="Play"></button>
-    <span class="vs-time" id="time">0:00.00 <s>/ 0:00.00</s></span>
   </div>
   <div>
     <button class="vs-chipb" id="lenBtn" aria-pressed="false" title="Show each piece's length on the timeline. A piece being resized always shows it."></button>

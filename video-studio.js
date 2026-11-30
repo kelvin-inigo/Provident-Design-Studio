@@ -124,7 +124,7 @@
   function extBox(c) { const g = G(), h = Math.round(g.w / photoAspect(c)); return { y: Math.round((g.h - h) / 2), h }; }
   const promptOf = c => c.genPromptBy && c.genPrompt ? c.genPrompt : promptFor(c);
   const ANIMS = [['none', 'None'], ['fade', 'Fade'], ['rise', 'Rise'], ['lines', 'Line by line'], ['words', 'Word by word']];
-  const LBL = 92;
+  const LBL = 112;
 
   // ── state ────────────────────────────────────────────────────────────────────────────
   const PKEY = 'provident-video-project', LKEY = 'provident-video-dev-logos', TKEY = 'provident-video-theme';
@@ -1571,8 +1571,8 @@
   }
   function renderTimeline() {
     const end = total(), W = LBL + Math.max(tl.clientWidth - LBL, (end + 4) * pps + 80);
-    let h = '<div class="vs-ruler" style="margin-left:' + LBL + 'px">';
     const step = [.5, 1, 2, 5, 10, 15, 30, 60].find(s => s * pps >= 64) || 60;
+    let h = '<div class="vs-ruler" style="margin-left:' + LBL + 'px;--mi:' + (step * pps / (step === 5 || step === 10 || step === 15 ? 5 : 4)) + 'px">';   // minor ticks are the ruler's own background
     for (let t = 0; t * pps < W - LBL; t += step) h += '<span class="vs-tick" style="left:' + (t * pps) + 'px">' + (step < 1 ? t.toFixed(1) : Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0')) + '</span>';
     h += '</div>';
     const grp = group(), on = (k, id) => sel && sel.kind === k && (sel.id === id || (grp && multi.has(id))) ? ' data-on="1"' : '';
@@ -1590,6 +1590,7 @@
         const kind = tr.id === 'text' ? 'text' : tr.id === 'logo' ? 'logo' : 'audio';
         const items = kind === 'audio' ? P.audio.filter(a => a.track === tr.id) : listOf(kind);
         const ln = lanes(items), ih = kind === 'audio' ? 36 : 30;
+        if (!items.length && kind === 'audio') body += '<span class="vs-trk-e" style="left:' + (LBL + 10) + 'px">' + (tr.id === 'music' ? 'Drop music here' : 'Drop a sound here') + '</span>';
         rowH = ln.n * (ih + 4) + 4;
         items.forEach(it => {
           const m = media[it.mid] || {};
@@ -1605,7 +1606,7 @@
     markersAll().forEach(x => { h += '<i class="vs-mk" data-k="' + x.k + '" style="left:' + (LBL + x.t * pps) + 'px" title="' + MKT[x.k] + ' at ' + fmt(x.t) + '. Layers and the playhead snap here."></i>'; });
     if (MK.beat !== 'off') P.audio.forEach(a => { if (a.track === 'music') findBeats(media[a.mid]); });
     if (!drag) { P.clips.forEach(c => buildStrip(media[c.mid])); nextCut(); }
-    h += '<div class="vs-ph" id="ph" title="Drag to scrub"></div>';
+    h += '<div class="vs-ph" id="ph" title="Drag to scrub"><b id="phT"></b></div>';
     tlin.style.width = W + 'px'; tlin.innerHTML = h;
     tlin.querySelectorAll('canvas[data-wave]').forEach(c => {
       const a = P.audio.find(x => x.id === c.dataset.wave), m = a && media[a.mid]; if (!m || !m.peaks) return;
@@ -1617,7 +1618,7 @@
     paintPlayhead();
   }
   function paintPlayhead() {
-    const ph = $('#ph'); if (ph) ph.style.left = (LBL + T * pps) + 'px';
+    const ph = $('#ph'); if (ph) { ph.style.left = (LBL + T * pps) + 'px'; ph.firstChild.textContent = fmt(T); }
     $('#time').innerHTML = fmt(T) + ' <s>/ ' + fmt(total()) + '</s>';
     if (playing && ph) {                      // keep the playhead in view
       const x = LBL + T * pps;
@@ -4236,7 +4237,7 @@
     const g = G(), nm = g.name.split(' '), has = total() > 0;
     $('#szName').textContent = nm[0]; $('#szRatio').textContent = nm[1] || ''; $('#szMeta').textContent = g.w + ' × ' + g.h + (has ? ' · ' + fmt(total()) : '');
     $('#empty').style.display = has ? 'none' : '';
-    $('#exportBtn').disabled = $('#sendBtn').disabled = $('#frameBtn').disabled = $('#previewBtn2').disabled = $('#outBtn').disabled = !has;
+    $('#exportBtn').disabled = $('#sendBtn').disabled = $('#frameBtn').disabled = $('#shotBtn').disabled = $('#previewBtn2').disabled = $('#outBtn').disabled = !has;
     { const fn = $('#fileName'), nmv = P.name || (P.cas && P.cas.title) || '', fb = $('#fileBtn'); if (fn.firstChild == null || fn.dataset.v !== nmv) { fn.dataset.v = nmv; fn.textContent = nmv || 'Untitled video'; } if (nmv) delete fb.dataset.none; else fb.dataset.none = '1'; }
     drivePaint(); renderBar();
     { const l = $('#sendBtn').querySelector('.vs-l2'), want = P.casBg ? 'Send back to CAS' : 'Send to CAS'; if (l && l.textContent !== want) l.textContent = want;
@@ -4249,6 +4250,13 @@
   }
   $('#undoBtn').innerHTML = ico('undo'); $('#redoBtn').innerHTML = ico('redo'); $('#splitBtn').innerHTML = ico('content_cut');
   $('#dupBtn').innerHTML = ico('content_copy'); $('#delBtn').innerHTML = ico('delete'); $('#homeBtn').innerHTML = ico('skip_previous');
+  // the viewer's transport (2026-11-30 polish): a frame back or on, the end, and Save this frame beside the picture
+  $('#fbBtn').innerHTML = ico('chevron_left'); $('#ffBtn').innerHTML = ico('chevron_right'); $('#endBtn').innerHTML = ico('skip_previous'); $('#shotBtn').innerHTML = ico('photo_camera');
+  [['#fbBtn', -1], ['#ffBtn', 1]].forEach(([q, d]) => $(q).addEventListener('click', () => { if (playing) pause(); seek(T + d / 30); landOn(); }));
+  $('#endBtn').addEventListener('click', () => { if (playing) pause(); seek(total()); landOn(); });
+  $('#shotBtn').addEventListener('click', () => $('#frameBtn').click());
+  { const TI = { media: 'movie', audio: 'music_note', text: 'title', logos: 'image' };     // the library's tabs carry the track icons
+    $('#tabs').querySelectorAll('[data-tab]').forEach(b => b.insertAdjacentHTML('afterbegin', ico(TI[b.dataset.tab]))); }
   $('#safeBtn').innerHTML = ico('smartphone') + 'Safe zones';
   $('#newBtn').innerHTML = sico('add_box') + 'Start a new video'; $('#scriptBtn').innerHTML = sico('script') + 'Start from a video script'; $('#keysBtn').innerHTML = sico('keyboard'); $('#emptyUp').innerHTML = ico('upload') + 'Upload video or photos';
   $('#emptyUp').addEventListener('click', () => pickFiles('media'));
