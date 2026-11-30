@@ -2669,7 +2669,7 @@
     if (AI.busy && AI.wait) rows.push({ t: AI.ear ? 'Listening to the voiceover on this Mac…' : who + (AI.log.length ? ' is fixing the steps that did not work' : ' is reading the video and planning') + '…', s: 'run', e: mmss((Date.now() - AI.t0) / 1000) });
     if (rows.length) h += '<div class="vs-sec"><ul class="vs-ai-log" aria-live="polite">' + rows.map(l => '<li data-s="' + l.s + '"><i></i><span>' + esc(l.t) + (l.e ? '<small>' + esc(l.e) + '</small>' : '') + (l.href ? '<a class="vs-link" href="' + esc(l.href) + '" target="_blank" rel="noopener">' + esc(l.hl || 'Open') + '</a>' : '') + (l.acts ? '<span class="vs-ai-acts">' + l.acts.map(([k, t]) => '<button type="button" class="vs-link" data-aiact="' + k + '" data-ailine="' + AI.log.indexOf(l) + '">' + esc(t) + '</button>').join(' ') + '</span>' : '') + '</span></li>').join('') + '</ul></div>';
     if (AI.err) h += '<div class="vs-sec"><span class="vs-note" data-bad="1">' + esc(AI.err) + '</span></div>';
-    if (!AI.busy && (AI.said || AI.before)) h += '<div class="vs-sec">' + (AI.said ? '<p class="vs-ai-said">' + esc(AI.said) + '</p>' : '') +
+    if (!AI.busy && (AI.said || AI.before)) h += '<div class="vs-sec">' + (AI.said ? '<p class="vs-ai-said">' + esc(AI.said).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>') + '</p>' : '') +
       (AI.before ? '<div class="vs-acts"><button type="button" class="p-ghost p-sm" id="aiUndo">Undo all</button></div>' : '') + '</div>';
     return h;
   }

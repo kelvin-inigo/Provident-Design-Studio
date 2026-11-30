@@ -200,8 +200,29 @@ If the instruction cannot be done with these steps (for example it needs footage
 Answer with JSON only: "said" one or two plain sentences for the person (what you did, what you could not do), "ops" the steps."""
 
 
+# CASV's user guide (CASV-GUIDE.md at the root), read fresh on every request so an edit to the guide
+# reaches the Assistant without a restart. 2026-11-30, by request: "feed the user guide of CASV to the
+# assistant so it knows more how to execute all CASV's features".
+GUIDE_PATH = os.path.join(ROOT, 'CASV-GUIDE.md')
+GUIDE_USE = """HOW TO USE THE GUIDE BELOW: it is CASV's user guide, with the words on its buttons. Use it to understand what the person means (track names, panels, features) and to pick the right steps.
+When the person asks how to do something, or asks for something your steps cannot do (animating a photo, Extend photo, generating a voiceover or music, transitions, washes, components, logos, the QR code, Export, Save, Send to CAS, Drive), do the part your steps can do, then say exactly where to press, using the guide's words in bold, e.g. "Select the photo, then **Selected › Animate this photo** and press **Generate**". Never say you did what only the person can press, never press for credits, and do not answer from features the guide does not describe.
+For a how-to answer "said" may run to four short sentences, and "ops" may be empty."""
+
+
+def guide_text():
+    try:
+        with open(GUIDE_PATH, encoding='utf-8') as f:
+            return f.read()[:24000]
+    except OSError:
+        return ''
+
+
 def assist_prompt(b):
-    q = ASSIST_RULES + '\n\nTHE VIDEO NOW:\n' + json.dumps(b.get('project') or {}, ensure_ascii=False)
+    q = ASSIST_RULES
+    g = guide_text()
+    if g:
+        q += '\n\n' + GUIDE_USE + '\n\nTHE GUIDE:\n' + g
+    q += '\n\nTHE VIDEO NOW:\n' + json.dumps(b.get('project') or {}, ensure_ascii=False)
     q += '\n\nTHE INSTRUCTION:\n' + str(b.get('instruction') or '')[:4000]
     if b.get('errors'):
         q += ('\n\nYOUR LAST STEPS WERE APPLIED, BUT THESE FAILED (the video above already has the others). '

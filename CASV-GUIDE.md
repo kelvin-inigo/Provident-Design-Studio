@@ -1,0 +1,136 @@
+# CASV · the Video Studio guide
+
+CASV is Provident's video studio. It runs on your own Mac (the CASV helper) in Chrome, and makes
+the short videos that go on an ad set in CAS: a **Reel 9:16** and a **Square 1:1** from one timeline.
+This guide uses the words on the buttons. The Assistant reads it too, so it can tell you where to
+press for anything it cannot do itself.
+
+## The screen
+
+- **Top bar**, left to right: the video's name (click it for the **File** menu), the size switch
+  **9:16 | 1:1**, **Undo** (⌘Z) and **Redo** (⇧⌘Z), **Preview** (see the video inside Facebook and
+  Instagram), the Google Drive cloud (the Drive link), **Save to Google Drive**, **Send to CAS**,
+  and **Export** (**Export the video** as an MP4 to Downloads, **Save this frame** as a PNG).
+- **File menu** (the video's name): **Name of this video**, **Start a new video**, **Open a project
+  file** (.casv), **Open from an ad set** (Google Drive), **Save to another ad set**, **Start from a
+  video script**, **Reopen the last video**, the light or dark theme, **Install CASV as an app**.
+- **Left rail** is what you can add: **Media** (video and photos), **Audio** (music, voiceover,
+  sound), **Text**, **Mograph** (motion graphics and logos). Drag its edge to make it wider.
+- **Timeline**, top to bottom: Text, Mograph, Video (the clips), Sound, Music. Its bar has **Add**,
+  **Cut at the playhead** (S), **Duplicate** (⌘D), **Delete** (⌫), **Back to the start**, **Play**
+  (Space), **Markers**, the lengths switch, **Shortcuts**, the zoom (⌘ scroll) and the height handle.
+- **Right rail**: **Selected** (settings for what you clicked), **Brand** (the wordmark, the
+  collaboration logo and the QR code, once for the whole video), **Generate** (voiceover, music, and
+  the queue of photos being animated).
+- **Assistant**: the floating window at the bottom right; minimised it is the **Assistant** pill.
+
+## Start a video
+
+- **Upload video or photos**, or drop them on the empty timeline. The first video goes on the
+  timeline; everything goes into **Your media**.
+- **Reopen the last video**, **Or open a project file (.casv)**, **Or bring one in from Higgsfield**
+  (your finished Higgsfield videos: tick, then **Import** or **Import and add to timeline**).
+- **Or start from a video script**: choose the script (.md, from the video-script skill in Claude)
+  and its brochure PDF together. CASV takes the photo from each page the script names, cuts it to its
+  scene's time, frames it from the script's crop words, turns the on-screen lines into texts and the
+  last scene into the end card. **Brand › From the script** lists what is still needed (a missing
+  developer logo, lines that still say [NEED: …], pages with no photo); **Voiceover** and **Music**
+  open Generate with the script's lines filled in; **Queue N camera moves** queues each photo's move.
+  **Export** and **Send to CAS** ask first while a text still says [NEED: …].
+
+## The library
+
+- Each tab has **Your media** / **Your audio** / **Your mographs**: search, filters, stars, folders,
+  names, grid or list. Click a file to add it at the playhead.
+- **Google Drive › Link and sync** (or **Sync** once linked): links this video to an ad set's
+  Video/Assets folder on Drive. A window opens beside CASV and keeps the two the same: what you
+  import goes up, what teammates put there comes in. A green dot on a tile means it is on Drive.
+
+## The Video track (clips)
+
+- Clips play one after another; the track is magnetic. Trim an edge, drag to reorder, **S** cuts at
+  the playhead. Shift- or ⌘-click to pick several and change them together.
+- **Selected** for a clip: **Timing** (how long; a photo's **Lasts**), **Framing** (**Fill the
+  frame** or **Fit inside**, zoom, across and down), **Transition in** from the clip before (**Cut**,
+  **Fade**, **Wipe**, **Slats**, **Dip to navy**), **Speed** for video (**Plays at** 25–400%, **Fit
+  to a length**, **Back to natural speed**; or Option-drag an end), **Sound** (volume, mute,
+  **Detach audio** puts the clip's sound on the Music track, **Cut at scene changes · N**),
+  **Captions** (**Show On / Off**, from a voiceover's script).
+- **Extend photo** (a photo): CAS's Generative fill (Firefly or Nano Banana) widens the photo to
+  9:16 or 1:1; the result is a new photo in Your media and the clip uses it.
+- **Animate this photo** (a photo): pick a **Camera move** (each button plays it on your photo),
+  **Model** (Seedance 2.5, MAGI-2, Kling 3.0, Cinema Studio), **Duration**, **Quality**, **Bitrate**,
+  **Extend to 9:16** (Yes adds more of the scene above and below a wide photo instead of cropping, 2
+  credits), **People in it** (keeps faces and clothes), **Prompt** (exactly what Higgsfield gets;
+  **Have Claude write it from the photo** writes it from the picture, free, about a minute).
+  **Generate · N credits** shows Higgsfield's exact price and waits for your yes; **Or add it to the
+  queue for Claude** waits for **/animate-photos** in Claude. The finished clip takes the photo's
+  place and is added to Your media.
+- **Markers** (timeline bar): scene changes, voice pauses, music beats, shot markers; **Cut at
+  markers** cuts every clip at its scene changes or every Sound piece at its pauses.
+
+## Text
+
+- **Text › Add text** at the playhead: **Headline**, **Three lines**, **Caption**, **Centred**,
+  **Big number**; **End card**. **Add a component** (from CAS): Eyebrow, Headline, Hook, Body, Price,
+  Key facts, Tags, Bullets, Steps, Button, Divider, Spacer, each with CAS's **Style** tiles.
+- **Selected** for a text: the words (**double asterisks** make bold), size (Small, Medium, Large,
+  Jumbo), **Place and effect** (Top, Centre, Bottom; Left or Centre), **Effect** how it arrives
+  (None, Fade, Rise, Line by line, Word by word), **Wash behind it** (a scrim at the top or bottom, an
+  overlay when centred; colour and intensity), **Apply to all**. Several texts can show at once, never
+  in the same place.
+
+## Mograph
+
+- Drop a video, PNG or SVG (WebM and MOV keep transparency). **Or bring one from Claude Motion**:
+  paste the film's link, export it in Claude Motion, and the export lands at the playhead. A Claude
+  Motion mograph has **Open in Claude Motion** and **Update from Claude Motion**.
+- **Selected**: place and size, **Wash behind it**, **Speed** for a video mograph.
+
+## Audio
+
+- **Audio**: drop MP3, WAV or M4A, or **Or generate a voiceover or music** (opens **Generate**).
+  **Generate › Voiceover**: the script, an optional length (about 2.5 words a second), a voice (Mac
+  voices are free; Higgsfield voices cost credits and show the price first). **Music**: mood and
+  length, price first.
+- Voice and sounds go on the **Sound** track, music on the **Music** track (cut to the video's
+  length). **Selected**: **Volume**, **Fade in**, **Fade out**, **Speed** (50–200%), **Captions**
+  for a voiceover, **Cut at voice pauses · N**.
+
+## Brand
+
+- **Provident wordmark**: **Shown / Hidden**, **Align** Left or Centre, **Position** Top or Bottom,
+  **Colour** White or Navy, **Size**, **Wash behind it**. Never on the right.
+- **Collaboration logo**: None, Nakheel, Emaar, Meeras, Imtiaz, Beyond, or **Add a logo**;
+  **Logo colour** Match wordmark or Original. **QR code**: **Upload a QR code**.
+
+## Check, export and hand over
+
+- **Safe zones** shows the Reel interface over the picture (never exported). **Preview** shows it in
+  the Facebook and Instagram feeds.
+- **Export › Export the video** records it and saves the MP4 to Downloads (the size the switch shows).
+- **Send to CAS**: name it, **Record and send** records the Reel and then the Square and hands them
+  to CAS. On the ad set page in CAS: **Add video**, pick it under **From CASV on this computer**,
+  choose its **Audience**. Turn this on once in CAS: Status › the ad set › **Ad set settings** ›
+  **Video** › **Includes a video**. The project is packed with it (a .casv), so anyone can carry on.
+- Comments made on the ad set come back as numbered pins on the timeline. Fix, **Send to CAS** again,
+  then **Replace video** in CAS.
+- **Save to Google Drive** saves the project and its media into the ad set's Drive folder; **Open
+  from an ad set** brings one back on another computer.
+
+## The Assistant
+
+Type what you want in the floating window, pick **Claude** or **Grok**, press **Let it work**
+(⌘Return). It edits this video live; **Undo all** puts it back.
+
+- It can: add, trim, move, retime and remove clips, texts and sounds; set a clip's length, speed,
+  framing and mute; write and place texts (size, place, effect); set the wordmark; switch the size;
+  name the video; line texts or clips up on the voiceover (it listens to the voice on this Mac,
+  free); make a **mograph** for a stretch of the voice (it cuts the voice, gives you **Copy for
+  Claude** to paste in Claude for the Claude Motion film, and places the export on the Mograph track).
+- What you highlight on the timeline (one item or a Shift/⌘ group) is what "this" or "these" means;
+  the chip under the box shows it, and its × leaves it out.
+- It cannot press buttons for you: animating a photo, Extend photo, generating a voiceover or music,
+  transitions, washes, components, the collaboration logo, the QR code, Export, Save, Send to CAS. Ask
+  it how and it says where to press.
+- It never invents prices, payment plans, permits, listing numbers or dates, and never spends credits.
