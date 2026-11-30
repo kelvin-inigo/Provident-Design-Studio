@@ -1493,3 +1493,12 @@ Mock shown first (artifact https://claude.ai/artifact/E9L9m3P8ztwo8hyHt9dhts), t
 - `serve.py`: `MOGRAPH_STYLE` describes exactly that and is part of every `mograph_prompt`. "Decide the style yourself" and the type/navy brand lines are gone; the brief is now "what it shows, as icons". `ASSIST_RULES` tells the Assistant to write the brief as one to three things in the order spoken, each as a line icon, never words, numbers or colours.
 - `CASV-GUIDE.md` says so under The Assistant.
 - Checked: the prompt printed for a three-icon sample. Not run: a Claude Motion film from the new prompt. The user's helper (:8794) needs a restart for it.
+
+## People: Yes adds people (2026-11-30, bug: "this doesnt really work on higgs, if i turn on yes, it still didnt add people in the video")
+
+- Cause: "People in it: Yes" only meant "keep the people already in the photo still". Both prompt writers then ended POSITIVE LOCKS with "No new people, objects, text or logos appear", and Claude's rule said "the photo wins", so an empty photo could never get anyone.
+- Now Yes ADDS people. Anyone already in the photo stays as they are; a photo with no one gets one or two stylish residents who suit the place. They walk in from the frame edge in the first second (never popping in) and move unhurried through the space. With Yes, LOCKS ends "No new objects, text or logos appear." No is unchanged.
+- In three places: `promptFor` (the studio's own prompt), `serve.py` `PEOPLE_YES`/`PEOPLE_NO` + `{locks_end}` in `CASV_RULES` (Claude's describe job), and the `animate-photos` skill (branch and main copies).
+- The row reads **People**, with a tooltip saying what Yes and No do.
+- Still true: a prompt Claude wrote, or one edited by hand, before People changed is flagged as written for other settings but is still used as it is. Write it again after switching to Yes.
+- Checked by building the prompt: Yes at 12 s with a note is 2,376 characters (cap 2,500), asks for residents and drops the people ban; No is 1,681 and keeps it. No real Higgsfield generation run.

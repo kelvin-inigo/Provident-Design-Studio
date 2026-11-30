@@ -91,11 +91,18 @@ CASV_RULES = """These CASV rules override the framework:
 - The camera move is the user's. CAMERA starts with this move phrase as written: "{move_phrase}". Add only the shadow-side placement and the colour words. Do not pick another move.
 - The clip is {duration} seconds at {aspect}: ACTION's three beats add up to {duration} seconds.
 - Extra direction from the user (work it into SCENE CONTEXT or ACTION; empty means none): "{note}"
-- The user's People setting says: {people}. The photo wins: describe every person you actually see (ACTIVE REFERENCES, PERFORMANCE, POSITIVE LOCKS). Only if you see no one does PERFORMANCE read "No people in frame; none appear."
+- {people}
 - {frame}
 - AUDIO is always: "Natural sound of the environment in each scene, every interaction with the environment, accurate sound details." followed by the ambience you would pick.
-- POSITIVE LOCKS always ends: "No new people, objects, text or logos appear."
+- POSITIVE LOCKS always ends: "{locks_end}"
 - 2,500 characters is Higgsfield's hard cap: aim for about 2,200 for the whole prompt, all 14 headings in order. Keep each section to one or two tight sentences."""
+# People: Yes ADDS people (2026-11-30, by request: "if i turn on yes, it still didnt add people in the video")
+PEOPLE_YES = ('The user wants people in this clip (People: Yes). Keep everyone you see exactly as they are. If the photo shows no one, '
+              'add one or two stylish residents who suit the place (age, dress and mood that fit it): they walk in from the frame edge in '
+              'the first second, never popping into view, and move unhurried through the space, pausing to take it in. Write them into '
+              'SCENE CONTEXT, FIRST FRAME, ACTION and PERFORMANCE.')
+PEOPLE_NO = ('The user\'s People setting says: no. The photo wins: describe every person you actually see (ACTIVE REFERENCES, PERFORMANCE, '
+             'POSITIVE LOCKS). Only if you see no one does PERFORMANCE read "No people in frame; none appear."')
 EXT_RULE = ('The flat grey bands above and below the photo are not part of the shot: before the video is made, Nano Banana fills them '
             'with more of the same scene (more sky above, more ground, water or foreground below). Write LOCATION MAP and FIRST FRAME '
             'for that taller frame, with the photo in the middle, and never mention grey bands, borders or letterboxing.')
@@ -333,7 +340,7 @@ def desc_run(jp):
                'skill below: Pass 1 analysis sheet, Pass 2 word bank, Pass 3 the prompt with all 14 headings, and its checks.\n\n'
                % os.path.join(QUEUE, job['photo'])
                + CASV_RULES.format(move_phrase=job.get('move_phrase') or job.get('move') or '', duration=job.get('duration') or 5,
-                                   aspect=job.get('aspect') or '9:16', note=job.get('note') or '', people='yes' if job.get('people') else 'no',
+                                   aspect=job.get('aspect') or '9:16', note=job.get('note') or '', people=PEOPLE_YES if job.get('people') else PEOPLE_NO, locks_end='No new objects, text or logos appear.' if job.get('people') else 'No new people, objects, text or logos appear.',
                                    frame=EXT_RULE if job.get('extend') else 'The photo fills the frame exactly as you see it.')
                + '\n\nAnswer with the JSON only: "prompt" the finished prompt, "sheet" Pass 1 in short, "words" Pass 2.'
                + '\n\n--- THE SKILL ---\n' + skill)

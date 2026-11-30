@@ -91,22 +91,24 @@
     const mv = MOVES.find(x => x[0] === c.move); if (!mv) return '';
     const d = genDurOf(c), t = beatT(d), ppl = !!c.people, hold = c.move === 'hold', note = String(c.moveNote || '').trim();
     return [
-      ['SCENE CONTEXT', 'Photoreal real estate film made from this exact photograph.' + (ppl ? ' The people in it stay calm and natural.' : ' No people in frame.') + (note ? ' Direction: ' + note.replace(/\.?$/, '.') : '')],
-      ['ACTIVE REFERENCES', '@Image 1 = start frame: the photograph exactly as framed, every room, building, view, object and material in it' + (ppl ? ', and every person with their face, hair and clothing' : '') + '. 100% matches the reference.'],
+      // People: Yes ADDS people (2026-11-30, by request: "if i turn on yes, it still didnt add people in the video").
+      // Anyone already in the photo stays as they are; an empty photo gets one or two residents who walk in.
+      ['SCENE CONTEXT', 'Photoreal real estate film made from this exact photograph.' + (ppl ? ' People bring it to life: anyone already in @Image 1 stays as they are, and if it shows no one, one or two stylish residents who suit the place step into frame from the side within the first second and move naturally through the space.' : ' No people in frame.') + (note ? ' Direction: ' + note.replace(/\.?$/, '.') : '')],
+      ['ACTIVE REFERENCES', '@Image 1 = start frame: the photograph exactly as framed, every room, building, view, object and material in it' + (ppl ? ', and any person in it with their face, hair and clothing' : '') + '. 100% matches the reference.'],
       ['LOCATION MAP', 'Camera at the photograph\'s own height and position. Foreground, midground and background stay exactly where they are in @Image 1.'],
-      ['FIRST FRAME / BLOCKING', 'Opens on the exact framing of @Image 1' + (ppl ? '; everyone in the pose and gaze of @Image 1' : '') + '.'],
+      ['FIRST FRAME / BLOCKING', 'Opens on the exact framing of @Image 1' + (ppl ? '; anyone already there in the pose and gaze of @Image 1; the residents who join walk in from the frame edge, they never pop into view' : '') + '.'],
       ['FORMAT MODE', 'One continuous shot, the camera does not cut on its own.'],
       ['OPTICS', 'The photograph\'s own lens and depth of field; no zoom, no lens change.'],
       ['CAMERA', mv[2] + '. Soft highlight roll-off, true-to-life colour.'],
       ['ACTION', t[0] + 's to ' + t[1] + 's: ' + (hold ? 'the frame holds on the exact framing of @Image 1' : 'the camera begins its move from the exact framing of @Image 1') + '.\n' +
-        t[1] + 's to ' + t[2] + 's: ' + (hold ? 'the frame stays still' : 'the move continues evenly') + '; gentle natural motion where it already exists: light, leaves, water, curtains' + (ppl ? '; the people make only small natural movements, a breath, a blink, a slight turn of the head' : '') + '.\n' +
-        t[2] + 's to ' + t[3] + 's: ' + (hold ? 'everything settles' : 'the move eases out and the frame comes to rest') + (ppl ? '; everyone holds still' : '') + '.'],
-      ['PERFORMANCE', ppl ? 'Restraint: small movements, relaxed shoulders, a single slow blink, living eyes with catch-lights, pore-level skin realism.' : 'No people in frame; none appear.'],
-      ['PHYSICS', 'Only natural motion that already exists in @Image 1; nothing warps or morphs.'],
+        t[1] + 's to ' + t[2] + 's: ' + (hold ? 'the frame stays still' : 'the move continues evenly') + '; gentle natural motion where it already exists: light, leaves, water, curtains' + (ppl ? '; the residents walk unhurried, pause and take in the space' : '') + '.\n' +
+        t[2] + 's to ' + t[3] + 's: ' + (hold ? 'everything settles' : 'the move eases out and the frame comes to rest') + (ppl ? '; the people settle into a natural pause' : '') + '.'],
+      ['PERFORMANCE', ppl ? 'Relaxed and natural: an unhurried walk, an easy glance at the view, a quiet smile; real proportions, living eyes with catch-lights, pore-level skin realism.' : 'No people in frame; none appear.'],
+      ['PHYSICS', ppl ? 'Natural motion only: the people, fabric and light; the architecture never warps or morphs.' : 'Only natural motion that already exists in @Image 1; nothing warps or morphs.'],
       ['LIGHTING', 'Light stays as in @Image 1: same direction, colour and shadows.'],
       ['AUDIO', SOUND],
       ['STYLE', 'Photoreal editorial luxury film, fine natural grain.'],
-      ['POSITIVE LOCKS', (ppl ? 'Faces, hair and outfits stay 100% as in @Image 1. ' : '') + 'Architecture, layout, furniture, materials and proportions stay 100% as in @Image 1. Any text, sign or logo stays sharp and unchanged. No new people, objects, text or logos appear.']
+      ['POSITIVE LOCKS', (ppl ? 'Anyone already in @Image 1 keeps their face, hair and outfit. ' : '') + 'Architecture, layout, furniture, materials and proportions stay 100% as in @Image 1. Any text, sign or logo stays sharp and unchanged. ' + (ppl ? 'No new objects, text or logos appear.' : 'No new people, objects, text or logos appear.')]
     ].map(s => s[0] + '\n' + s[1]).join('\n\n');
   }
   // what a written prompt was written for; when these change, the prompt is flagged (not dropped)
@@ -3411,7 +3413,7 @@
       (wideOf(it) ? row('<span title="A photo wider than the video is not cropped: Nano Banana 2.1 adds more of the scene above and below first (' + EXT_CR + ' credits). No crops it to the frame.">Extend to ' + (P.size === '1x1' ? '1:1' : '9:16') + '</span>', '<div class="vs-seg">' + [[1, 'Yes'], [0, 'No']].map(q => '<button data-gx="' + q[0] + '"' + ((extOn(it) ? 1 : 0) === q[0] ? ' data-on="1"' : '') + '>' + q[1] + '</button>').join('') + '</div>') : '') +
       promptBox(it) +
       f('Extra direction <s>optional</s>', '<input class="p-in" data-s="moveNote" value="' + esc(it.moveNote || '') + '" placeholder="Golden hour light">') +
-      row('People in it', '<div class="vs-seg">' + [[0, 'No'], [1, 'Yes']].map(q => '<button data-gp="' + q[0] + '"' + ((it.people ? 1 : 0) === q[0] ? ' data-on="1"' : '') + '>' + q[1] + '</button>').join('') + '</div>') +
+      row('<span title="Yes: people walk through the scene; anyone already in the photo stays as they are. No: no one appears.">People</span>', '<div class="vs-seg">' + [[0, 'No'], [1, 'Yes']].map(q => '<button data-gp="' + q[0] + '"' + ((it.people ? 1 : 0) === q[0] ? ' data-on="1"' : '') + '>' + q[1] + '</button>').join('') + '</div>') +
         '<button class="vs-link" id="animBtn" title="Costs nothing until you run /animate-photos in Claude, which works through the queue"' + (it.move ? '' : ' disabled') + '>Add it to the queue for Claude instead</button>');
   }
   // THE PROMPT (2026-11-19, by request: "bake this skill in CASV"). The prompt is the
