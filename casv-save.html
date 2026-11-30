@@ -274,6 +274,9 @@
     var note = function (t, s2) { log.unshift([t, s2]); log = log.slice(0, 8); $('files').hidden = false; $('files').innerHTML = log.map(function (r) { return '<li><b>' + esc(r[0]) + '</b><s>' + esc(r[1]) + '</s></li>'; }).join(''); };
     // told twice, like Save: straight to the Video Studio's window, and left in its working folder
     var beat = function (o) { tell(o); work('/api/work/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'sync', value: JSON.stringify(o) }) }).catch(function () {}); };
+    // by its type, else by its extension (a file uploaded without a type reads application/octet-stream)
+    var EXT = { mp4: 'video/mp4', mov: 'video/quicktime', m4v: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', aac: 'audio/aac', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml' };
+    var TYPE = function (f) { var mt = String(f.mimeType || ''); return /^(video|audio|image)\//.test(mt) ? mt : EXT[String(f.name || '').split('.').pop().toLowerCase()] || mt; };
     var KIND = function (mt) { return /^video\//.test(mt) ? 'video' : /^audio\//.test(mt) ? 'audio' : /^image\//.test(mt) ? 'image' : ''; };
     var meta = function (md, add) { var o = Object.assign({}, md, add); delete o.size; delete o.mtime; return work('/api/work/meta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: md.id, meta: o }) }); };
     async function round() {
@@ -301,19 +304,26 @@
           var gid = await put(assets, nm, new Blob([b], { type: String(md.type || b.type || '').split(';')[0] || 'application/octet-stream' }), null);
           await meta(md, { gid: gid, gname: nm }); owned[gid] = 1; byName[nm] = { id: gid, name: nm }; up++; ups++; note(nm, 'uploaded · ' + mb(md.size || 0));
         }
-        // down: a file in the Assets folder the library does not have
+        // down: a file in the Assets folder the library does not have. One file failing (2026-11-30)
+        // is listed with its reason and the others still come in.
+        var files = [];
         for (var j = 0; j < there.length; j++) {
-          var f = there[j], kind = KIND(String(f.mimeType || ''));
-          if (owned[f.id] || !kind || /\.casv$/i.test(f.name)) continue;
-          st('Downloading ' + f.name + ' (' + mb(+f.size || 0) + ')…');
-          var blob = await get(f.id), id = Math.random().toString(36).slice(2, 12);
-          await work('/api/work/media?id=' + id, { method: 'PUT', body: blob });
-          await work('/api/work/meta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id, meta: { id: id, kind: kind, name: f.name.replace(/\.[^.]+$/, ''), pid: pid, at: Date.now(), type: f.mimeType, gid: f.id, gname: f.name } }) });
-          owned[f.id] = 1; down++; downs++; note(f.name, 'from Drive · ' + mb(blob.size));
+          var f = there[j], type = TYPE(f), kind = KIND(type), row = { id: f.id, n: f.name, s: +f.size || 0, k: kind };
+          files.push(row);
+          if (!kind || /\.casv$/i.test(f.name)) { row.st = 'skip'; continue; }
+          if (owned[f.id]) continue;
+          try {
+            st('Downloading ' + f.name + ' (' + mb(+f.size || 0) + ')…');
+            var blob = await get(f.id), id = Math.random().toString(36).slice(2, 12);
+            await work('/api/work/media?id=' + id, { method: 'PUT', body: blob });
+            await work('/api/work/meta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id, meta: { id: id, kind: kind, name: f.name.replace(/\.[^.]+$/, ''), pid: pid, at: Date.now(), type: type, gid: f.id, gname: f.name } }) });
+            owned[f.id] = 1; down++; downs++; note(f.name, 'from Drive · ' + mb(blob.size));
+          } catch (x) { row.st = 'fail'; row.why = String((x && x.message) || x).slice(0, 120); note(f.name, 'could not download'); }
         }
         var t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         st('Up to date · ' + lib.length + ' in the library · checked ' + t + '. Keep this window open while you work.');
-        beat({ what: 'sync', state: 'ok', up: ups, down: downs, set: { name: set.name, folder: set.folder }, at: Date.now() });
+        // the folder's files go with the heartbeat: CASV's library lists them under Sync (2026-11-30)
+        beat({ what: 'sync', state: 'ok', up: ups, down: downs, set: { name: set.name, folder: set.folder }, files: files.slice(0, 400), total: files.length, at: Date.now() });
       } catch (e) {
         st((e && e.message) || String(e), true);
         beat({ what: 'sync', state: 'error', msg: String((e && e.message) || e).slice(0, 200), at: Date.now() });
@@ -321,8 +331,11 @@
           acts('<button type="button" class="p-btn" id="in">Continue with Google</button>');
           $('in').onclick = async function () { try { await D.signIn(); acts(''); } catch (x) {} };
         }
-      } finally { busy = false; }
+      } finally { busy = false; if (again) { again = false; round(); } }
     }
+    // Sync in CASV's library asks for a round now instead of within 5 s
+    var again = false;
+    window.addEventListener('message', function (e) { if (e.origin === AT && e.data && e.data.casv === 1 && e.data.what === 'syncnow') { if (busy) again = true; else round(); } });
     window.addEventListener('pagehide', function () { tell({ what: 'sync', state: 'off' }); try { navigator.sendBeacon && fetch(AT + '/api/work/state', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'sync', value: null }) }); } catch (e) {} });
     await round();
     setInterval(round, 5000);
