@@ -1637,3 +1637,13 @@ A pass over Edit and the Generate page measured against DESIGN.md's named rules.
 - **Fix:** opening CASV straight onto the Generate page showed "No shot chosen" (the page was set before the video loaded); `gpRender` now picks the first photo when nothing is selected.
 - Checked on 8796: 1440 × 900 dark (Generate, Edit), light (Generate), 375 phone (stays on Edit, no sideways scroll); computed: heads `none 600`, tag ink on fill, chosen page `#243352` (dark) / `#DADDE1` with navy (light), preview ring only. No console errors.
 - Left alone: the floating Assistant keeps its shadow (the Assistant chat's surface); the rail's underline tabs (approved in the editor polish mock).
+
+## Clean-up of the clunky bits (2026-12-01, by request: "i dont need you to restructure it, i just need you to clean the designes of the UI, Polish it, currently it looks clunky")
+
+A `/impeccable redesign` was started first (a direction page: The Drawing Set, The Grading Suite …); the user stopped it in favour of a clean-up, so nothing of it was built. Style only, one block `CLEAN-UP` before "narrower windows"; nothing moved:
+- Top bar: Drive, Save and Send to CAS are quiet (transparent, fill on hover); Export stays the one navy button.
+- Timeline bar: cut / duplicate / delete are icons on the bar, no outlined box with dividers.
+- Drive card: tighter (10 px inset), 16 px icon, smaller Link and sync, so "Google Drive" no longer truncates at 1440; its note is an 11.5 px dim caption.
+- Drop zone: the formats line stays on one line (ellipsis).
+- Settings rail: slider values are plain tabular numbers (no filled chip); actions are 30 px pills sized to their words on one line, wrapping as a row ("Cut at scene changes" no longer breaks onto two lines); folded rows keep a hairline.
+- Checked on 8796 at 1440 × 900 dark and light, Edit and Generate: top bar fits, Drive title not clipped, every action 30 px tall.

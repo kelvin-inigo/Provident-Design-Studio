@@ -996,7 +996,6 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 .vs-rail.l .vs-ds{margin:10px 12px 2px;padding:10px 12px;border-radius:12px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-hair)}
 .vs-rail.l .vs-ds + .vs-sec{border-top:0}
 #sizeSeg .vs-l{margin-right:.3em}
-.vs-rail.l .vs-dsh b{white-space:nowrap}
 .vs-rail.l .vs-drop{min-height:48px;border-width:1px;background:transparent;border-radius:12px}
 /* C: the picture sits in a monitor; play, time and frame steps live under it */
 .vs-stage{grid-template-rows:auto minmax(0,1fr) auto auto}
@@ -1045,11 +1044,7 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 .vs-rail.r .vs-f:has(> input[type=range]){display:grid;grid-template-columns:minmax(64px,96px) minmax(0,1fr) auto;align-items:center;column-gap:10px;min-height:30px}
 .vs-rail.r .vs-f:has(> input[type=range]) > label{display:contents}
 .vs-rail.r .vs-f:has(> input[type=range]) > input{order:1}
-.vs-rail.r .vs-f:has(> input[type=range]) > label s{order:2;min-width:46px;height:24px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:flex-end;padding:0 7px;
-  border-radius:6px;background:var(--ps-fill);color:var(--ps-ink);font-size:12px}
-.vs-rail.r .vs-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.vs-rail.r .vs-acts > :only-child,.vs-rail.r .vs-acts > :last-child:nth-child(odd){grid-column:1 / -1}
-.vs-rail.r .vs-acts > .p-ghost{height:auto;min-height:34px;padding:7px 14px;white-space:normal;line-height:1.25}
+.vs-rail.r .vs-f:has(> input[type=range]) > label s{order:2;min-width:40px;text-align:right;color:var(--ps-ink);font:400 12.5px/1 var(--ps-font);font-variant-numeric:tabular-nums}
 @media (max-width:520px){#fbBtn,#ffBtn{display:none}.vs-tp .vs-time{font-size:16px}}
 
 /* ── WORKFLOW PAGES (2026-12-01, by request: "my ideal workflow is Script + Text Graphics + Voice over ·
@@ -1151,6 +1146,36 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 .vs-gp-mvs .vs-tk-t:disabled{opacity:.5;cursor:default}
 .vs-gp-mdl{flex-wrap:wrap;border-radius:12px}
 .vs-gp-mdl button{flex:1 1 40%}
+
+/* ── CLEAN-UP (2026-12-01, by request: "clean the designs of the UI, polish it, currently it looks
+   clunky"; nothing moved). Fewer filled boxes: quiet buttons in the bars, plain numbers beside
+   sliders, labels that stay on one line, a Drive card that fits. ── */
+/* the top bar: one navy action (Export); Drive, Save and Send to CAS are quiet until pointed at */
+.p-top #syncBtn,.p-top #saveBtn,.p-top #sendBtn{background:transparent;box-shadow:none}
+.p-top #syncBtn:hover,.p-top #saveBtn:hover:not(:disabled),.p-top #sendBtn:hover:not(:disabled){background:var(--ps-fill)}
+.p-top #sendBtn:disabled{background:transparent}
+/* the timeline's tools: icons on the bar, no box around them */
+.vs-bar .p-tgrp{border-color:transparent;gap:2px;overflow:visible}
+.vs-bar .p-tgrp > .p-ghost{width:34px;padding:0;justify-content:center;border-radius:var(--ps-r-sm)}
+.vs-bar .p-tgrp > .p-ghost + .p-ghost{border-left:0}
+/* the Drive card: title and button share the row without truncating; the note is a quiet caption */
+.vs-rail.l .vs-ds{margin:10px 10px 2px;padding:10px}
+.vs-rail.l .vs-dsh{gap:7px}
+.vs-rail.l .vs-dsh > .vs-i{width:16px;height:16px}
+.vs-rail.l .vs-dsh b{font-weight:500;white-space:nowrap}
+.vs-rail.l .vs-dsh .vs-mini{height:24px;padding:0 9px;font-size:11.5px}
+.vs-rail.l .vs-dss{margin-top:-2px}
+.vs-rail.l .vs-dsp p:not([data-k=done]){font-size:11.5px;color:var(--ps-dim)}
+/* the drop zone: two lines, never three */
+.vs-rail.l .vs-drop s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the settings rail's actions: pills sized to their words, on one line, wrapping as a row */
+.vs-rail.r .vs-acts{display:flex;flex-wrap:wrap;gap:8px}
+.vs-rail.r .vs-acts > *{flex:0 1 auto}
+.vs-rail.r .vs-acts > .p-ghost{height:30px;padding:0 14px;white-space:nowrap;font-size:12.5px}
+.vs-rail.r .vs-acts > .p-ghost:only-child{flex:1 1 auto}
+/* folded rows (Fit to a length, Apply to all, Prompt): a hairline row, not a box */
+.vs-rail.r .vs-pr{border-color:var(--ps-hair)}
+.vs-rail.r .vs-pr > summary{padding:8px 10px}
 
 /* ── narrower windows ── */
 /* THE SETTINGS PANEL RUNS TO THE FOOT OF THE WINDOW (2026-11-26, by request: "more important than
