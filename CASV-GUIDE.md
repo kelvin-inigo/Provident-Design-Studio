@@ -28,6 +28,9 @@ press for anything it cannot do itself.
   collaboration logo and the QR code, once for the whole video), **Generate** (voiceover, music, and
   the queue of photos being animated).
 - **Assistant**: the floating window at the bottom right; minimised it is the **Assistant** pill.
+- **Page bar** at the foot: **Script** (1), **Media** (2), **Generate** (3), **Edit** (4), one page per
+  stage of the work over the same video. Only **Edit** (the screen described here) opens so far; the
+  other three are greyed until they are built.
 
 ## Start a video
 

@@ -22,7 +22,7 @@
 :root{--vs-tlh:clamp(176px,32vh,268px);--vs-lwd:272px}
 html,body{height:100%;margin:0}
 body{background:var(--ps-app);color:var(--ps-ink);font:400 13px/1.3 var(--ps-font);
-  display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;overflow:hidden;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;overflow:hidden;
   accent-color:var(--ps-link);caret-color:var(--ps-ink)}
 button{font-family:inherit}
 .vs-i{display:inline-flex;width:18px;height:18px;flex:none}
@@ -1054,6 +1054,25 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 .vs-rail.r .vs-acts > .p-ghost:hover:not(:disabled){background:var(--ps-card-h)}
 @media (max-width:520px){#fbBtn,#ffBtn{display:none}.vs-tp .vs-time{font-size:16px}}
 
+/* ── WORKFLOW PAGES (2026-12-01, by request: "my ideal workflow is Script + Text Graphics + Voice over ·
+   Media pool import + PDF image extract … · Image to Video Generation · Cut + Refining"; critique and
+   mock shown first). A page bar at the foot, like DaVinci Resolve's; :root[data-page] names the page.
+   Edit is built; Script, Media and Generate stay disabled until each is shown and built. ── */
+:root{--vs-pgh:40px}
+/* Edit keeps today's timeline height: five tracks fill about 230 px, so a taller default only
+   shrank the picture (measured 299 px tall at 1440 × 900). It grows once the library moves to Media. */
+.vs-pg{display:flex;align-items:center;justify-content:center;gap:4px;height:var(--vs-pgh);box-sizing:border-box;padding:0 12px;
+  background:var(--ps-app);border-top:1px solid var(--ps-hair)}
+.vs-pg button{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 16px 0 8px;border:0;border-radius:8px;background:transparent;
+  color:var(--ps-ink-2);font:500 12.5px/1 var(--ps-font);cursor:pointer;transition:background-color var(--ps-motion) var(--ps-ease),color var(--ps-motion) var(--ps-ease)}
+.vs-pg button:hover:not(:disabled){background:var(--ps-fill);color:var(--ps-ink)}
+.vs-pg button[aria-current=page]{background:var(--ps-fill);color:var(--ps-ink)}
+.vs-pg button:disabled{color:var(--ps-dim);cursor:default;opacity:.6}
+.vs-pg kbd{display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:var(--ps-fill);color:var(--ps-ink-2);font:500 10.5px/1 var(--ps-font)}
+.vs-pg button[aria-current=page] kbd{background:var(--ps-ink);color:var(--ps-app)}
+.vs-aiw,.vs-aipill{bottom:calc(16px + var(--vs-pgh))}
+@media (max-width:860px){.vs-pg{display:none}:root{--vs-pgh:0px}}
+
 /* ── narrower windows ── */
 /* THE SETTINGS PANEL RUNS TO THE FOOT OF THE WINDOW (2026-11-26, by request: "more important than
    the timeline"). On a desktop the main grid's children join the page grid, so the right panel
@@ -1069,6 +1088,7 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
   .vs-rail.r{grid-row:2 / span 3;grid-column:3}
   .vs-bar{grid-row:3;grid-column:1 / 3}
   .vs-tl{grid-row:4;grid-column:1 / 3}
+  .vs-pg{grid-row:5;grid-column:1 / -1}
 }
 @media (min-width:861px) and (max-width:1180px){body{--vs-rw:296px}}
 @media (max-width:1180px){
@@ -1254,6 +1274,13 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 </div>
 
 <div class="vs-tl" id="tl"><div class="vs-tl-in" id="tlin"></div></div>
+<!-- the workflow pages (2026-12-01): one project, a page per stage of the work; keys 1–4 -->
+<nav class="vs-pg" id="pgBar" aria-label="Workflow pages">
+  <button data-page="script" title="Script, text and voice. Shown to you before it is built." disabled><kbd>1</kbd>Script</button>
+  <button data-page="media" title="Media, PDF and extend. Shown to you before it is built." disabled><kbd>2</kbd>Media</button>
+  <button data-page="gen" title="Image to video. Shown to you before it is built." disabled><kbd>3</kbd>Generate</button>
+  <button data-page="edit" title="Cut and refine (4)"><kbd>4</kbd>Edit</button>
+</nav>
 
 <div class="vs-pop vs-pop-mk" id="mkPop" popover></div>
 <div class="vs-pop vs-menu" id="filePop" popover>

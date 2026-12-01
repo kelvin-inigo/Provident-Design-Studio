@@ -5105,6 +5105,18 @@
   $('#sizeSeg').addEventListener('click', e => { const b = e.target.closest('[data-size]'); if (b && b.dataset.size !== P.size) { mark(); P.size = b.dataset.size; pTint = null; fitCanvas(); renderAll(); } });
   $('#undoBtn').addEventListener('click', () => restore(undo, redo)); $('#redoBtn').addEventListener('click', () => restore(redo, undo));
   $('#splitBtn').addEventListener('click', split); $('#delBtn').addEventListener('click', del); $('#dupBtn').addEventListener('click', dup);
+  // THE WORKFLOW PAGES (2026-12-01): Script · Media · Generate · Edit over one project, kept per
+  // computer. Only built pages can be opened; the others are disabled in the bar until they exist.
+  const PGKEY = 'provident-video-page', PG_ORDER = ['script', 'media', 'gen', 'edit'], PG_BUILT = { edit: 1 };
+  function setPage(p) {
+    if (!PG_BUILT[p]) return;
+    document.documentElement.dataset.page = p;
+    $('#pgBar').querySelectorAll('[data-page]').forEach(b => { if (b.dataset.page === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    try { localStorage.setItem(PGKEY, p); } catch (e) {}
+    fitCanvas(); renderTimeline();
+  }
+  $('#pgBar').addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (b && !b.disabled) setPage(b.dataset.page); });
+  { let p0 = 'edit'; try { p0 = localStorage.getItem(PGKEY) || 'edit'; } catch (e) {} setPage(PG_BUILT[p0] ? p0 : 'edit'); }
   $('#homeBtn').addEventListener('click', () => { seek(0); tl.scrollLeft = 0; });
   $('#playBtn').addEventListener('click', () => (playing ? pause() : play()));
   $('#previewBtn2').innerHTML = ico('visibility') + '<span class="vs-l">Preview</span>'; $('#previewBtn2').addEventListener('click', pvOpen);
@@ -5117,7 +5129,7 @@
     const root = document.documentElement;
     if (px == null) { root.style.removeProperty('--vs-tlh'); try { localStorage.removeItem(HKEY); } catch (e) {} }
     else {
-      px = Math.round(clamp(px, 120, Math.max(160, innerHeight - 56 - 48 - 190)));
+      px = Math.round(clamp(px, 120, Math.max(160, innerHeight - 56 - 48 - 40 - 190)));
       root.style.setProperty('--vs-tlh', px + 'px'); if (keep) { try { localStorage.setItem(HKEY, px); } catch (e) {} }
     }
     fitCanvas(); renderTimeline();
@@ -5163,6 +5175,7 @@
     if (mod && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); e.shiftKey ? restore(redo, undo) : restore(undo, redo); return; }
     if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); dup(); return; }
     if (typing || mod) return;
+    if (/^[1-4]$/.test(e.key) && !e.altKey) { setPage(PG_ORDER[+e.key - 1]); return; }
     if (e.code === 'Space') { e.preventDefault(); playing ? pause() : play(); }
     else if (e.key.toLowerCase() === 's') split();
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); del(); }
