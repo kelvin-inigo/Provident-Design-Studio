@@ -3833,10 +3833,9 @@
     else if (k === 'model') { it.genModel = v; it.genDur = genDurOf(it); }
     else if (k === 'q') { if (genMagi(it)) ; else if (genSeed(it)) { it.genRes = v; it.genMode = /1080p|4k/.test(v) ? 'pro' : 'std'; } else { it.genMode = v; delete it.genRes; delete it.genBit; } }
   }
-  // THE SET UP THE TAKE POP-UP (2026-12-01): every move in the site's groups, each tile playing that
-  // move on this photo (hover or focus plays it); the big preview plays the move under the pointer,
-  // else the chosen one; then model, length, quality and Generate, which asks for the credits in
-  // the strip as before. The strip under the picture stays the queue.
+  // THE SET UP THE TAKE POP-UP (2026-12-01): every move, the big preview playing the move under the pointer
+  // (else the chosen one), then model, length, quality and Generate, which asks for the credits in the strip
+  // as before. The strip under the picture stays the queue. Redesigned the same day (below).
   const TK = { id: null, hover: null };
   // THEIR EXAMPLE (2026-12-01, by request: "i mean get the actual preview from the website"): the
   // site's own clip for the move (ACM_FILE: its file under previews/hq/), played from their server
@@ -3864,10 +3863,67 @@
   const acmFile = (id, ext) => ACM_FILE[id] ? ACM + 'previews/hq/' + ACM_FILE[id] + '-hq.' + ext : '';
   let tkView = 'mine'; try { tkView = localStorage.getItem('provident-video-tkview') === 'site' ? 'site' : 'mine'; } catch (e) {}
   const MV_GROUPS = ['Pan/Tilt', 'Zoom/Lens', 'Dolly/Track', 'Physical moves', 'Human camera', 'Drone/Crane', 'Specials'];
+  const MV_GNAME = { 'Pan/Tilt': 'Pan and tilt', 'Zoom/Lens': 'Zoom and lens', 'Dolly/Track': 'Dolly and track', 'Physical moves': 'Physical moves', 'Human camera': 'Handheld', 'Drone/Crane': 'Drone and crane', 'Specials': 'Specials' };
+  const MV_SUGGEST = ['push_in', 'slide', 'orbit', 'crane_up', 'drone_push_in', 'hold'];   // what suits a property photo
+  // THE SET UP THE TAKE REDESIGN (2026-12-01, by request: "redesign the UX and UI of this"). The old grid showed
+  // 43 copies of the same photo, so moves could only be told apart by pointing at each. Now each move is a
+  // small drawing of what the camera does (mvGlyph: the frame, and the path the camera takes, which draws
+  // itself on hover), grouped, findable by name, with Suggested first. Your photo plays the move in the
+  // preview on the right, beside everything else the take needs: model, length, quality and one Generate.
+  const GL = { f: (x, y, w, h) => '<rect class="f" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="2"/>',
+    a: (d, hx, hy, deg, cls) => { const r = deg * Math.PI / 180, p = (k) => (hx - 5 * Math.cos(r + k)).toFixed(1) + ' ' + (hy - 5 * Math.sin(r + k)).toFixed(1);
+      return '<path class="a' + (cls ? ' ' + cls : '') + '" pathLength="1" d="' + d + '"/><path class="h' + (cls ? ' ' + cls : '') + '" d="M' + p(.5) + ' L' + hx + ' ' + hy + ' L' + p(-.5) + '"/>'; },
+    l: (d, cls) => '<path class="' + (cls || 'g') + '" d="' + d + '"/>', c: (x, y, r, cls) => '<circle class="' + (cls || 'g') + '" cx="' + x + '" cy="' + y + '" r="' + r + '"/>',
+    speed: (x, y, dir) => [0, 1, 2].map(i => '<path class="g" d="M' + (x + dir * i * 3) + ' ' + (y + i * 4) + ' l' + (dir * 5) + ' 0"/>').join('') };
+  const GFR = GL.f(24, 12, 24, 18);
+  const MV_GLYPH = {
+    hold: GFR + GL.l('M30 30 L26 38 M42 30 L46 38 M36 30 L36 38'),
+    pan_left: GFR + GL.a('M47 9 Q36 2 25 9', 25, 9, 155), pan_right: GFR + GL.a('M25 9 Q36 2 47 9', 47, 9, 25),
+    whip_pan_left: GFR + GL.a('M47 9 Q36 2 25 9', 25, 9, 155, 'b') + GL.speed(51, 4, 1), whip_pan_right: GFR + GL.a('M25 9 Q36 2 47 9', 47, 9, 25, 'b') + GL.speed(21, 4, -1),
+    tilt_up: GFR + GL.a('M54 31 Q61 21 54 11', 54, 11, -115), tilt_down: GFR + GL.a('M54 11 Q61 21 54 31', 54, 31, 115),
+    zoom_in: GL.f(16, 7, 40, 30) + GL.f(28, 16, 16, 12) + GL.a('M18 9 L27 15', 27, 15, 34) + GL.a('M54 35 L45 29', 45, 29, 214),
+    zoom_out: GL.f(16, 7, 40, 30) + GL.f(28, 16, 16, 12) + GL.a('M27 15 L18 9', 18, 9, 214) + GL.a('M45 29 L54 35', 54, 35, 34),
+    zoom_in_fast: GL.f(16, 7, 40, 30) + GL.f(28, 16, 16, 12) + GL.a('M18 9 L27 15', 27, 15, 34, 'b') + GL.a('M54 35 L45 29', 45, 29, 214, 'b'),
+    zoom_out_fast: GL.f(16, 7, 40, 30) + GL.f(28, 16, 16, 12) + GL.a('M27 15 L18 9', 18, 9, 214, 'b') + GL.a('M45 29 L54 35', 54, 35, 34, 'b'),
+    crash_zoom_in: GL.f(16, 7, 40, 30) + GL.f(31, 18, 10, 8) + GL.a('M18 9 L30 17', 30, 17, 34, 'b') + GL.a('M54 35 L42 27', 42, 27, 214, 'b') + GL.speed(58, 6, 1),
+    crash_zoom_out: GL.f(16, 7, 40, 30) + GL.f(31, 18, 10, 8) + GL.a('M30 17 L18 9', 18, 9, 214, 'b') + GL.a('M42 27 L54 35', 54, 35, 34, 'b') + GL.speed(58, 6, 1),
+    push_in: GL.l('M8 40 L30 22 M64 40 L42 22 M30 22 L42 22') + GL.a('M36 40 L36 26', 36, 26, -90),
+    pull_back: GL.l('M8 40 L30 22 M64 40 L42 22 M30 22 L42 22') + GL.a('M36 25 L36 40', 36, 40, 90),
+    tracking: GL.l('M8 40 L64 40') + GL.a('M12 34 C26 34 36 24 60 20', 60, 20, -10),
+    reverse_tracking: GL.l('M8 40 L64 40') + GL.c(52, 20, 3) + GL.a('M44 22 C34 26 26 32 12 36', 12, 36, 160),
+    side_tracking: GL.f(22, 6, 28, 18) + GL.l('M10 38 L62 38', 'g d') + GL.a('M14 32 L58 32', 58, 32, 0),
+    low_tracking: GL.l('M6 40 L66 40') + GL.f(24, 6, 24, 16) + GL.a('M14 35 L58 35', 58, 35, 0),
+    vehicle_tracking: GL.l('M6 40 L66 40 M6 34 L66 34', 'g d') + GL.c(26, 30, 2.5) + GL.c(40, 30, 2.5) + GL.l('M22 27 L44 27 L44 30 M22 27 L22 30') + GL.a('M14 20 L58 20', 58, 20, 0),
+    truck_left: GFR + GL.l('M36 30 L36 34') + GL.a('M50 37 L22 37', 22, 37, 180), truck_right: GFR + GL.l('M36 30 L36 34') + GL.a('M22 37 L50 37', 50, 37, 0),
+    pedestal_up: GFR + GL.l('M36 30 L36 34') + GL.a('M57 33 L57 10', 57, 10, -90), pedestal_down: GFR + GL.l('M36 30 L36 34') + GL.a('M57 10 L57 33', 57, 33, 90),
+    slider_left: GFR + GL.l('M18 38 L54 38') + GL.l('M18 36 L18 40 M54 36 L54 40') + GL.a('M42 34 L30 34', 30, 34, 180),
+    slide: GFR + GL.l('M18 38 L54 38') + GL.l('M18 36 L18 40 M54 36 L54 40') + GL.a('M30 34 L42 34', 42, 34, 0),
+    push_past: '<rect class="s" x="12" y="5" width="7" height="34" rx="1"/>' + GL.a('M24 40 C26 28 34 20 58 14', 58, 14, -15),
+    arc_left: GL.c(36, 18, 3, 's') + GL.a('M50 32 A16 7 0 0 1 22 32', 22, 32, 200), orbit: GL.c(36, 18, 3, 's') + GL.a('M22 32 A16 7 0 0 0 50 32', 50, 32, -20),
+    orbit_cw: GL.c(36, 20, 3, 's') + GL.a('M36 35 A20 10 0 1 1 56 22', 56, 22, 80), orbit_ccw: GL.c(36, 20, 3, 's') + GL.a('M36 35 A20 10 0 1 0 16 22', 16, 22, 100),
+    handheld: GFR + GL.a('M12 38 q4 -4 8 0 t8 0 t8 0 t8 0 t8 0 t8 0', 60, 38, 0),
+    crane_up: GL.l('M14 40 L22 40 M18 40 L18 30 L40 14') + GL.f(40, 9, 14, 10) + GL.a('M60 32 L60 12', 60, 12, -90),
+    crane_down: GL.l('M14 40 L22 40 M18 40 L18 30 L40 14') + GL.f(40, 9, 14, 10) + GL.a('M60 12 L60 32', 60, 32, 90),
+    drone_push_in: GL.l('M10 9 L22 9 M16 9 L16 12') + GL.c(10, 8, 2) + GL.c(22, 8, 2) + GL.l('M40 40 L40 26 L60 26 L60 40', 'g') + GL.a('M20 16 L42 30', 42, 30, 32),
+    drone_pull_back: GL.l('M10 9 L22 9 M16 9 L16 12') + GL.c(10, 8, 2) + GL.c(22, 8, 2) + GL.l('M40 40 L40 26 L60 26 L60 40', 'g') + GL.a('M42 30 L24 17', 24, 17, 216),
+    helicopter: GL.l('M24 40 L24 30 L34 30 L34 40 M40 40 L40 24 L48 24 L48 40', 'g') + GL.a('M8 30 Q36 -2 64 26', 64, 26, 50),
+    fpv: '<path class="g" d="M22 22 Q36 10 50 22 Q36 34 22 22 Z"/>' + GL.c(36, 22, 3.5, 's') + GL.a('M36 40 L36 32', 36, 32, -90),
+    tilt_shift: GL.f(12, 6, 48, 32) + GL.l('M14 10 L58 10 M14 13 L58 13 M14 31 L58 31 M14 34 L58 34', 'g d') + '<rect class="s" x="12" y="18" width="48" height="8"/>',
+    infinite_zoom: GL.f(12, 4, 48, 36) + GL.f(22, 11, 28, 22) + GL.f(29, 16, 14, 12) + GL.f(33, 19, 6, 6) + GL.a('M14 6 L31 18', 31, 18, 35),
+    earth_zoom_out: GL.c(36, 24, 13) + GL.l('M23 24 L49 24 M36 11 Q28 24 36 37 Q44 24 36 11') + GL.a('M48 14 L60 5', 60, 5, -37),
+    time_lapse: GL.f(14, 10, 44, 28) + '<path class="g d" d="M18 30 Q36 4 54 30"/>' + GL.c(27, 17, 2.5, 's') + GL.c(45, 17, 2.5, 's'),
+    pass_through: '<rect class="f" x="26" y="8" width="20" height="28" rx="1"/>' + GL.l('M36 8 L36 36 M26 22 L46 22') + GL.a('M8 30 C20 28 30 24 64 16', 64, 16, -13)
+  };
+  const mvGlyph = id => '<svg viewBox="0 0 72 44" aria-hidden="true" focusable="false">' + (MV_GLYPH[id] || GFR) + '</svg>';
   const tkIt = () => TK.id && P.clips.find(x => x.id === TK.id);
-  function tkOpen(it) { TK.id = it.id; TK.hover = null; $('#tkOv').dataset.on = '1'; if (playing) pause(); tkRender(); const t = $('#tkG [aria-pressed=true]') || $('#tkG [data-tkm]'); if (t) t.focus(); }
-  function tkClose() { TK.id = null; delete $('#tkOv').dataset.on; $('#tkG').innerHTML = ''; $('#tkP').innerHTML = ''; }
-  const tkU = (it, id, big) => { const m = media[it.mid] || {}, ph = m.url || m.poster || '';
+  let tkFind = '';
+  function tkOpen(it) {
+    TK.id = it.id; TK.hover = null; tkFind = ''; $('#tkOv').dataset.on = '1'; if (playing) pause(); tkRender();
+    const t = $('#tkG [aria-pressed=true]');         // the chosen move, else the search box: nothing is previewed until asked
+    if (t) { t.focus({ preventScroll: true }); t.scrollIntoView({ block: 'center' }); TK.hover = null; tkBig(it); } else { const f = $('#tkFind'); if (f) f.focus(); }
+  }
+  function tkClose() { TK.id = null; delete $('#tkOv').dataset.on; $('#tkG').innerHTML = ''; $('#tkP').innerHTML = ''; $('#tkNav').innerHTML = ''; }
+  const tkU = (it, id) => { const m = media[it.mid] || {}, ph = m.url || m.poster || '';
     return '<u class="vs-mvx"' + (id ? ' data-m="' + id + '"' : '') + ' style="background-image:url(\'' + ph + '\');background-position:' + (it.fx == null ? 50 : it.fx) + '% ' + (it.fy == null ? 50 : it.fy) + '%"></u>'; };
   function tkBig(it) {
     const id = TK.hover || it.move, mv = MOVES.find(x => x[0] === id);
@@ -3876,47 +3932,91 @@
     if (tkView === 'site') {
       big.className = 'vs-tk-big vs-tk-site';
       const v = big.querySelector('video'), src = acmFile(id, 'mp4'), nm = ((MOVES.find(x => x[0] === id) || [])[1] || '') + ' on aicameramovements.com';
-      if (!id) big.innerHTML = '';
+      if (!id) big.innerHTML = '<p class="vs-tk-pe">Point at a move to see it filmed.</p>';
       else if (!v) big.innerHTML = '<video src="' + src + '" poster="' + acmFile(id, 'jpg') + '" autoplay muted loop playsinline preload="auto" aria-label="' + esc(nm) + '"></video><s class="vs-tk-cr">Preview: aicameramovements.com</s>';
       else if (v.getAttribute('src') !== src) { v.src = src; v.poster = acmFile(id, 'jpg'); v.setAttribute('aria-label', nm); v.play().catch(() => {}); }
-    } else { big.className = 'vs-tk-big' + (id === 'tilt_shift' ? ' vs-tk-ts' : ''); big.innerHTML = tkU(it, id, 1); }
-    const a = $('#tkAcm'); if (a) a.href = acmUrl(id);
-    $('#tkMv').innerHTML = mv ? '<b>' + mv[1] + (TK.hover && TK.hover !== it.move ? ' <s>(preview)</s>' : '') + '</b><p>' + mv[4] + '</p>'
-      : '<b>Choose a camera move</b><p>Point at a move to see it play on this photo. Click to choose it.</p>';
+    } else { big.className = 'vs-tk-big' + (id === 'tilt_shift' ? ' vs-tk-ts' : ''); big.innerHTML = tkU(it, id); }
+    const a = $('#tkAcm'); if (a) { a.href = acmUrl(id); a.hidden = !id; }
+    const peek = TK.hover && TK.hover !== it.move;
+    $('#tkMv').innerHTML = mv ? '<div class="vs-tk-mvh">' + mvGlyph(mv[0]) + '<b>' + mv[1] + '</b>' + (peek ? '<em>Preview</em>' : '<em data-on="1">Chosen</em>') + '</div><p>' + mv[4] + '</p>'
+      : '<div class="vs-tk-mvh"><b>Choose a camera move</b></div><p>Point at a move to see it play on this photo. Click to choose it.</p>';
+  }
+  function tkTiles(list, it) {
+    return '<div class="vs-tk-gg" role="list">' + list.map(x => '<button class="vs-tk-t" role="listitem" data-tkm="' + x[0] + '" aria-pressed="' + (it.move === x[0]) + '" title="' + esc(x[4]) + '">' +
+      '<span class="vs-tk-gl">' + mvGlyph(x[0]) + '</span><b>' + x[1] + '</b></button>').join('') + '</div>';
+  }
+  function tkGrid() {
+    const it = tkIt(); if (!it) return;
+    const k = tkFind.trim().toLowerCase(), hit = x => !k || (x[1] + ' ' + x[3] + ' ' + x[4]).toLowerCase().indexOf(k) >= 0;
+    let h = '';
+    if (!k) h += '<section data-g="Suggested"><h3 class="vs-tk-gh">Suggested for property</h3>' + tkTiles(MV_SUGGEST.map(id => MOVES.find(x => x[0] === id)).filter(Boolean), it) + '</section>';
+    MV_GROUPS.forEach(g => { const l = MOVES.filter(x => x[3] === g && hit(x)); if (l.length) h += '<section data-g="' + g + '"><h3 class="vs-tk-gh">' + MV_GNAME[g] + '</h3>' + tkTiles(l, it) + '</section>'; });
+    $('#tkG').innerHTML = h || '<p class="vs-tk-none"><b>No move called “' + esc(tkFind.trim()) + '”</b>Try pan, zoom, orbit, drone or crane.</p>';
+    $('#tkNav').querySelectorAll('[data-tkg]').forEach(b => { const n = b.dataset.tkg === 'Suggested' ? (k ? 0 : MV_SUGGEST.length) : MOVES.filter(x => x[3] === b.dataset.tkg && hit(x)).length; b.disabled = !n; b.querySelector('s').textContent = n || ''; });
+    tkSpy();
+  }
+  function tkSpy() {                       // the group list marks the group at the top of the moves
+    const g = $('#tkG'), secs = [...g.querySelectorAll('section')], top = g.getBoundingClientRect().top + 56;
+    let cur = secs[0]; secs.forEach(s => { const h = s.querySelector('h3'); if ((h || s).getBoundingClientRect().top <= top) cur = s; });
+    if (g.scrollTop + g.clientHeight >= g.scrollHeight - 4 && secs.length) cur = secs[secs.length - 1];   // at the end: the last group
+    $('#tkNav').querySelectorAll('[data-tkg]').forEach(b => b.toggleAttribute('data-on', !!cur && b.dataset.tkg === cur.dataset.g));
   }
   function tkRender() {
     const it = tkIt(); if (!it) return tkClose();
     const m = media[it.mid] || {}, opt = (v, l, on) => '<option value="' + v + '"' + (on ? ' selected' : '') + '>' + l + '</option>', lim = genLim(it), d = genDurOf(it);
     $('#tkOv .vs-tk').toggleAttribute('data-sq', P.size === '1x1');
-    $('#tkS').textContent = m.name || '';
-    $('#tkG').innerHTML = MV_GROUPS.map(g => '<section><h3 class="vs-tk-gh">' + g + '</h3><div class="vs-tk-gg">' + MOVES.filter(x => x[3] === g).map(x =>
-      '<button class="vs-tk-t" data-tkm="' + x[0] + '" aria-pressed="' + (it.move === x[0]) + '" title="' + esc(x[4]) + '"><span' + (x[0] === 'tilt_shift' && tkView !== 'site' ? ' class="vs-tk-ts"' : '') + '>' + (tkView === 'site' ? '<img loading="lazy" alt="" src="' + acmFile(x[0], 'jpg') + '">' : tkU(it, x[0])) + '</span><b>' + x[1] + '</b></button>').join('') + '</div></section>').join('');
-    $('#tkP').innerHTML = '<div class="vs-seg vs-tk-v" role="group" aria-label="Preview"><button data-tkv="mine" aria-pressed="' + (tkView === 'mine') + '">On your photo</button><button data-tkv="site" aria-pressed="' + (tkView === 'site') + '">Their example</button></div>' +
-      '<div id="tkBig"></div><div class="vs-tk-mv" id="tkMv"></div>' +
-      '<a class="vs-link" id="tkAcm" href="' + ACM + '" target="_blank" rel="noopener noreferrer">Open this move on aicameramovements.com</a>' +
+    $('#tkS').innerHTML = '<i style="background-image:url(\'' + esc(m.poster || m.url || '') + '\')"></i><span title="' + esc(m.name || '') + '">' + esc(m.name || 'Photo') + '</span>';
+    $('#tkNav').innerHTML = '<label class="vs-tk-find"><input class="p-in" id="tkFind" type="search" placeholder="Find a move" autocomplete="off" aria-label="Find a move" value="' + esc(tkFind) + '"></label>' +
+      '<nav aria-label="Groups">' + ['Suggested'].concat(MV_GROUPS).map(g => '<button data-tkg="' + g + '"><span>' + (g === 'Suggested' ? 'Suggested' : MV_GNAME[g]) + '</span><s></s></button>').join('') + '</nav>';
+    tkGrid();
+    $('#tkP').innerHTML = '<div class="vs-tk-stage"><div id="tkBig"></div><div class="vs-seg vs-tk-v" role="group" aria-label="Preview"><button data-tkv="mine" aria-pressed="' + (tkView === 'mine') + '">On your photo</button><button data-tkv="site" aria-pressed="' + (tkView === 'site') + '">Their example</button></div></div>' +
+      '<div class="vs-tk-card"><div class="vs-tk-mv" id="tkMv"></div>' +
+      '<a class="vs-link" id="tkAcm" href="' + ACM + '" target="_blank" rel="noopener noreferrer">See it filmed on aicameramovements.com</a>' +
       '<div class="vs-tk-set">' +
-      '<label class="vs-row">Model<select class="p-in" data-tks="model">' + GEN_MODELS.map(x => opt(x[0], x[1], genModel(it)[0] === x[0])).join('') + '</select></label>' +
-      '<label class="vs-row">Length<input type="range" data-tks="dur" min="' + lim[0] + '" max="' + lim[1] + '" step="1" value="' + d + '"><b data-tko="1">' + d + ' s</b></label>' +
-      '<label class="vs-row">Quality<select class="p-in" data-tks="q">' + (genMagi(it) ? opt('1080p', '1080p', true) : genSeed(it) ? GEN_RES.map(x => opt(x[0], x[1], genRes(it)[0] === x[0])).join('') : opt('std', 'Standard', (it.genMode || 'std') === 'std') + opt('pro', 'Pro', it.genMode === 'pro')) + '</select></label></div>';
+      '<label class="vs-tk-row"><span>Model</span><select class="p-in" data-tks="model">' + GEN_MODELS.map(x => opt(x[0], x[1], genModel(it)[0] === x[0])).join('') + '</select></label>' +
+      '<label class="vs-tk-row"><span>Length</span><input type="range" data-tks="dur" min="' + lim[0] + '" max="' + lim[1] + '" step="1" value="' + d + '"><b data-tko="1">' + d + ' s</b></label>' +
+      '<label class="vs-tk-row"><span>Quality</span><select class="p-in" data-tks="q">' + (genMagi(it) ? opt('1080p', '1080p', true) : genSeed(it) ? GEN_RES.map(x => opt(x[0], x[1], genRes(it)[0] === x[0])).join('') : opt('std', 'Standard', (it.genMode || 'std') === 'std') + opt('pro', 'Pro', it.genMode === 'pro')) + '</select></label></div>' +
+      '</div><div class="vs-tk-foot"><button class="p-btn vs-tk-go" id="tkGo"></button><span class="vs-tk-note" id="tkN"></span></div>';
     tkBig(it); tkFoot(it);
   }
   function tkFoot(it) {
-    $('#tkN').textContent = it.move ? genWhat(it) : 'No move chosen yet';
-    const g = $('#tkGo'); g.disabled = !it.move || !!it.descJob; g.textContent = 'Generate' + (it.move ? ' · ' + genCredits(it) + ' credits' : '');
+    const g = $('#tkGo'); if (!g) return;
+    g.disabled = !it.move || !!it.descJob;
+    g.innerHTML = it.move ? 'Generate <s>' + genCredits(it) + ' credits</s>' : 'Choose a move to generate';
+    $('#tkN').textContent = it.move ? genWhat(it) + '. You confirm the credits under the picture before anything is spent.' : 'Nothing is spent until you confirm.';
   }
+  function tkGo() { const it = tkIt(); if (!it || !it.move || it.descJob) return; tkClose(); animSend(it, true); }
   { const o = $('#tkOv');
     $('#tkX').innerHTML = ico('close');
-    $('#tkX').addEventListener('click', tkClose); $('#tkDone').addEventListener('click', tkClose);
+    $('#tkX').addEventListener('click', tkClose);
     o.addEventListener('pointerdown', e => { if (e.target === o) tkClose(); });
-    $('#tkGo').addEventListener('click', () => { const it = tkIt(); if (!it || !it.move) return; tkClose(); animSend(it, true); });
     const hov = e => { const t = e.target.closest && e.target.closest('[data-tkm]'), it = tkIt(); if (!it) return; const v = t ? t.dataset.tkm : null; if (v !== TK.hover) { TK.hover = v; tkBig(it); } };
     $('#tkG').addEventListener('pointerover', hov); $('#tkG').addEventListener('focusin', hov);
-    $('#tkG').addEventListener('pointerleave', () => { const it = tkIt(); if (it && TK.hover) { TK.hover = null; tkBig(it); } });
+    $('#tkG').addEventListener('pointerleave', () => { const it = tkIt(); if (it && TK.hover && !$('#tkG').contains(document.activeElement)) { TK.hover = null; tkBig(it); } });
+    $('#tkG').addEventListener('focusout', e => { const it = tkIt(); if (it && !$('#tkG').contains(e.relatedTarget) && TK.hover) { TK.hover = null; tkBig(it); } });
+    $('#tkG').addEventListener('scroll', tkSpy, { passive: true });
     $('#tkG').addEventListener('click', e => { const t = e.target.closest('[data-tkm]'), it = tkIt(); if (!t || !it) return;
       mark(); genSet(it, 'move', t.dataset.tkm); TK.hover = null;
-      $('#tkG').querySelectorAll('[data-tkm]').forEach(b => b.setAttribute('aria-pressed', b === t)); tkBig(it); tkFoot(it); renderAll(); });
-    $('#tkP').addEventListener('click', e => { const v = e.target.closest('[data-tkv]'), it = tkIt(); if (!v || !it) return;
-      tkView = v.dataset.tkv; try { localStorage.setItem('provident-video-tkview', tkView); } catch (x) {} tkRender(); });
+      $('#tkG').querySelectorAll('[data-tkm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tkm === it.move)); tkBig(it); tkFoot(it); renderAll(); });
+    // arrow keys walk the tiles by rows and columns; Enter chooses (a button); ⌘Enter generates
+    $('#tkG').addEventListener('keydown', e => {
+      const t = e.target.closest('[data-tkm]'); if (!t || !/^Arrow/.test(e.key)) return;
+      const all = [...$('#tkG').querySelectorAll('[data-tkm]')], i = all.indexOf(t), r0 = t.getBoundingClientRect();
+      let n = null;
+      if (e.key === 'ArrowRight') n = all[i + 1]; else if (e.key === 'ArrowLeft') n = all[i - 1];
+      else { const down = e.key === 'ArrowDown', cand = all.filter(b => { const r = b.getBoundingClientRect(); return down ? r.top > r0.top + 4 : r.top < r0.top - 4; });
+        const rowTop = down ? Math.min(...cand.map(b => b.getBoundingClientRect().top)) : Math.max(...cand.map(b => b.getBoundingClientRect().top));
+        const row = cand.filter(b => Math.abs(b.getBoundingClientRect().top - rowTop) < 4);
+        n = row.sort((a, b) => Math.abs(a.getBoundingClientRect().left - r0.left) - Math.abs(b.getBoundingClientRect().left - r0.left))[0]; }
+      if (n) { e.preventDefault(); n.focus(); n.scrollIntoView({ block: 'nearest' }); }
+    });
+    o.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); tkGo(); } });
+    $('#tkNav').addEventListener('click', e => { const b = e.target.closest('[data-tkg]'); if (!b) return; const s = $('#tkG').querySelector('section[data-g="' + b.dataset.tkg + '"]'); if (s) $('#tkG').scrollTo({ top: s.offsetTop - $('#tkG').offsetTop - 4, behavior: 'smooth' }); });
+    $('#tkNav').addEventListener('input', e => { if (e.target.id !== 'tkFind') return; tkFind = e.target.value; tkGrid(); $('#tkG').scrollTop = 0; });
+    $('#tkNav').addEventListener('keydown', e => { if (e.target.id === 'tkFind' && e.key === 'ArrowDown') { const t = $('#tkG [data-tkm]'); if (t) { e.preventDefault(); t.focus(); } } });
+    $('#tkP').addEventListener('click', e => { const v = e.target.closest('[data-tkv]'), it = tkIt();
+      if (e.target.closest('#tkGo')) return tkGo();
+      if (!v || !it) return; tkView = v.dataset.tkv; try { localStorage.setItem('provident-video-tkview', tkView); } catch (x) {} $('#tkBig').innerHTML = ''; tkBig(it); });
     $('#tkP').addEventListener('change', e => { const k = e.target.dataset.tks, it = tkIt(); if (!k || !it) return;
       if (k === 'dur') { it.genDur = +e.target.value; } else { mark(); genSet(it, k, e.target.value); }
       tkRender(); renderAll(); });
