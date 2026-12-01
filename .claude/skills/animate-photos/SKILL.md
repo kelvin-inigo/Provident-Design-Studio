@@ -50,7 +50,9 @@ python3 "$A" fail  <id> <reason>      # mark failed; the studio shows the reason
    - **The camera move is the user's.** CAMERA starts with `move_phrase` as written; add only the
      shadow-side placement and the colour words. Do not pick another move.
    - **Length and size are the job's:** ACTION's three beats add up to `duration`.
-   - **`note`** (if any) is the user's extra direction: work it into SCENE CONTEXT or ACTION.
+   - **`note`** (if any) is the user's extra direction (2026-12-01: it was being lost): write it as its own
+     DIRECTION section right after SCENE CONTEXT, in its words, and make the other sections agree. It
+     overrides `people` and POSITIVE LOCKS where they disagree; if it asks for people, write people in.
    - **`people: true`** means the user wants people IN the clip (2026-11-30: "if i turn on yes, it
      still didnt add people in the video"). Keep everyone you see as they are; if the photo shows no
      one, add one or two residents who suit the place, walking in from the frame edge in the

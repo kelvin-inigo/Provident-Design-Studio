@@ -125,17 +125,18 @@
   // the 14 sections, filled without seeing the photo (Claude's version, written from it, replaces this)
   function promptFor(c) {
     const mv = MOVES.find(x => x[0] === c.move); if (!mv) return '';
-    const d = genDurOf(c), t = beatT(d), ppl = !!c.people, hold = c.move === 'hold' || c.move === 'time_lapse', note = String(c.moveNote || '').trim();
+    const note = String(c.moveNote || '').trim(), d = genDurOf(c), t = beatT(d), ppl = !!c.people || NOTE_PPL.test(note), hold = c.move === 'hold' || c.move === 'time_lapse';
     return [
       // People: Yes ADDS people (2026-11-30, by request: "if i turn on yes, it still didnt add people in the video").
       // Anyone already in the photo stays as they are; an empty photo gets one or two residents who walk in.
       // ENJOYING THE PLACE (2026-11-30, by request: "people enjoying and interacting with the environment, make it
       // natural, no weird movement, correct physics and perspective scale, make them blend in the background").
-      ['SCENE CONTEXT', 'Photoreal real estate film made from this exact photograph.' + (ppl ? ' People enjoy the place: anyone in @Image 1 stays as is; if it is empty, one or two residents who suit it walk in from the side in the first second and use the space naturally, kept in the midground or background so they blend in.' : ' No people in frame.') + (note ? ' Direction: ' + note.replace(/\.?$/, '.') : '')],
-      ['ACTIVE REFERENCES', '@Image 1 = start frame: the photograph exactly as framed, every room, building, view, object and material in it' + (ppl ? ', and any person in it with their face, hair and clothing' : '') + '. 100% matches the reference.'],
-      ['LOCATION MAP', 'Camera at the photograph\'s own height and position. Foreground, midground and background stay exactly where they are in @Image 1.'],
+      ['SCENE CONTEXT', 'Photoreal real estate film made from this exact photograph.' + (ppl ? NOTE_PPL.test(note) ? ' The people are as DIRECTION describes; anyone in @Image 1 stays as is, and newcomers walk in from the side, never popping in.' : ' People enjoy the place: anyone in @Image 1 stays as is; if it is empty, one or two residents who suit it walk in from the side in the first second and use the space naturally, kept in the midground or background so they blend in.' : ' No people in frame.')],
+      ['DIRECTION', note ? noteText(note) : ''],
+      ['ACTIVE REFERENCES', '@Image 1 = start frame: the photograph exactly as framed, everything in it' + (ppl ? ', and any person in it with their face, hair and clothing' : '') + '. 100% matches the reference.'],
+      ['LOCATION MAP', 'Camera at the photograph\'s own height and position; foreground, midground and background stay where they are.'],
       ['FIRST FRAME / BLOCKING', 'Opens on the exact framing of @Image 1' + (ppl ? '; anyone there keeps their pose; newcomers walk in from the edge, never popping in' : '') + '.'],
-      ['FORMAT MODE', 'One continuous shot, the camera does not cut on its own.'],
+      ['FORMAT MODE', 'One continuous shot, no cuts.'],
       ['OPTICS', /zoom/.test(c.move) ? 'The photograph\'s own lens to start; the focal length changes only as CAMERA says.'
         : c.move === 'tilt_shift' ? 'Tilt-shift lens: a narrow sharp band across the middle, soft blur above and below.' : 'The photograph\'s own lens and depth of field; no zoom, no lens change.'],
       ['CAMERA', mv[2] + '. Soft highlight roll-off, true-to-life colour.'],
@@ -147,11 +148,11 @@
       ['LIGHTING', 'Light stays as in @Image 1: same direction, colour and shadows.'],
       ['AUDIO', SOUND],
       ['STYLE', 'Photoreal editorial luxury film, fine natural grain.'],
-      ['POSITIVE LOCKS', (ppl ? 'Anyone already in @Image 1 keeps their face, hair and outfit. People never float, slide or morph. ' : '') + 'Architecture, layout, furniture, materials and proportions stay 100% as in @Image 1. Any text, sign or logo stays sharp and unchanged. ' + (ppl ? 'No new objects, text or logos appear.' : 'No new people, objects, text or logos appear.')]
-    ].map(s => s[0] + '\n' + s[1]).join('\n\n');
+      ['POSITIVE LOCKS', (ppl ? 'Anyone already in @Image 1 keeps their face, hair and outfit. People never float, slide or morph. ' : '') + 'Architecture, layout, furniture, materials and proportions stay 100% as in @Image 1. Any text, sign or logo stays sharp and unchanged. ' + (ppl ? 'No new objects, text or logos appear.' : 'No new people, objects, text or logos appear.') + (note ? ' DIRECTION overrides these.' : '')]
+    ].filter(s => s[1]).map(s => s[0] + '\n' + s[1]).join('\n\n');
   }
   // what a written prompt was written for; when these change, the prompt is flagged (not dropped)
-  const promptSig = c => [c.move, genDurOf(c), P.size, c.people ? 1 : 0].concat(c.genExt !== false && wideOf(c) ? ['ext'] : []).join('|');
+  const promptSig = c => [c.move, genDurOf(c), P.size, c.people ? 1 : 0, String(c.moveNote || '').trim().toLowerCase()].concat(c.genExt !== false && wideOf(c) ? ['ext'] : []).join('|');
   // EXTEND FIRST (2026-11-20, by request: a landscape photo was cropped to 9:16 before Higgsfield
   // saw it). A photo wider than the video is sent whole, full width and centred, with flat grey
   // bands above and below; the server has Nano Banana 2.1 paint those bands (more sky, more ground),
@@ -163,7 +164,20 @@
   const wideOf = c => { const g = G(), a = photoAspect(c); return a > g.w / g.h * 1.03; };
   const extOn = c => wideOf(c) && c.genExt !== false;
   function extBox(c) { const g = G(), h = Math.round(g.w / photoAspect(c)); return { y: Math.round((g.h - h) / 2), h }; }
-  const promptOf = c => c.genPromptBy && c.genPrompt ? c.genPrompt : promptFor(c);
+  // EXTRA DIRECTION ALWAYS REACHES THE MODEL (2026-12-01, by request: "is extra direction works? i dont feel like the
+  // extra instructions i put are considered in the prompt"). It was one clause at the end of SCENE CONTEXT, outvoted by
+  // "No people in frame" and "No new people … appear", and a prompt Claude wrote (or one edited by hand) left it out
+  // altogether. Now it is its own DIRECTION section right after SCENE CONTEXT, saying it wins where the rest disagrees;
+  // a direction that asks for people turns the people wording on (NOTE_PPL); and a written prompt that does not carry
+  // the direction word for word gets the section added when it is sent.
+  const NOTE_PPL = /\b(people|person|persons|man|men|woman|women|couple|couples|family|families|group|kids|child|children|residents?|crowd|guests?|friends|tourists|buyers?|someone|somebody|walker|jogger|swimmers?)\b/i;
+  const noteText = n => n.charAt(0).toUpperCase() + n.slice(1).replace(/\.?$/, '.') + ' (The user\'s direction: it overrides the rest.)';
+  const noteSec = c => { const n = String(c.moveNote || '').trim(); return n ? 'DIRECTION\n' + noteText(n) : ''; };
+  function withNote(p, c) {
+    const sec = noteSec(c), n = String(c.moveNote || '').trim(); if (!sec || p.toLowerCase().indexOf(n.toLowerCase()) >= 0) return p;
+    const i = p.indexOf('\n\n'); return i > 0 ? p.slice(0, i) + '\n\n' + sec + p.slice(i) : sec + '\n\n' + p;
+  }
+  const promptOf = c => c.genPromptBy && c.genPrompt ? withNote(c.genPrompt, c) : promptFor(c);
   const ANIMS = [['none', 'None'], ['fade', 'Fade'], ['rise', 'Rise'], ['lines', 'Line by line'], ['words', 'Word by word']];
   const LBL = 112;
 

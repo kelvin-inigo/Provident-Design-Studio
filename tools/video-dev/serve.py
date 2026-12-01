@@ -90,7 +90,7 @@ CLAUDE_LOGIN = ('Claude is not signed in on this computer, so it cannot read the
 CASV_RULES = """These CASV rules override the framework:
 - The camera move is the user's. CAMERA starts with this move phrase as written: "{move_phrase}". Add only the shadow-side placement and the colour words. Do not pick another move.
 - The clip is {duration} seconds at {aspect}: ACTION's three beats add up to {duration} seconds.
-- Extra direction from the user (work it into SCENE CONTEXT or ACTION; empty means none): "{note}"
+- Extra direction from the user (empty means none): "{note}". When it is given, write it as one extra section, DIRECTION, right after SCENE CONTEXT (the only heading added to the 14), using its words, and make every other section agree with it: it overrides the People setting and the POSITIVE LOCKS where they disagree (if it asks for people, write people in).
 - {people}
 - {frame}
 - AUDIO is always: "Natural sound of the environment in each scene, every interaction with the environment, accurate sound details." followed by the ambience you would pick.
