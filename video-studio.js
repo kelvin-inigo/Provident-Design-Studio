@@ -1978,7 +1978,7 @@
     return (pct === 100 || !(a.track || a.out) ? '' : 'Pitch is kept.') + far + lim;   // a mograph has no sound to keep
   }
   function voHint() {
-    const w = VO.text.trim().split(/\s+/).filter(Boolean).length, nat = w / PACE, tg = parseFloat(VO.target);
+    const w = voCap(VO.text).split(/\s+/).filter(Boolean).length, nat = w / PACE, tg = parseFloat(VO.target);
     if (!w) return 'About 2.5 words fit in a second of natural speech.';
     let h = w + ' words, about ' + nat.toFixed(1) + ' s at a natural pace.';
     if (tg > 0) {
@@ -1993,7 +1993,23 @@
   // one request, so the page times them itself: `t0` is set when the wait starts and the 1 s ticker
   // (beside jobSince's) repaints every <time data-el>. Photo takes and Claude's prompt use the job's own clock.
   const waitRow = o => '<div class="vs-jl" role="status"><span>' + o.busy + '</span><time data-el="' + o.t0 + '">' + mmss((Date.now() - o.t0) / 1000) + '</time></div><div class="vs-busy"><i></i></div>';
-  const VO = { text: '', voice: '', list: null, busy: '', quote: null, target: '', t0: 0 };
+  const VO = { text: '', voice: '', list: null, busy: '', quote: null, target: '', t0: 0, eng: 'v4', stab: .5, sim: .75 };
+  // VOICEOVER CONTROLS (2026-12-01, by request: "on CASV is there more controls on creating voice over?").
+  // What really reaches the voice: ElevenLabs v4 / v4 Turbo take Steady ↔ Expressive (stability) and
+  // Closer to the voice (similarity), and act on [tags] in the script (a tone, a pause). The standard
+  // model takes only the words, and a Mac voice only a pace; for those the helper turns a pause into
+  // a silence or "…" and drops other tags. Say it as (per video, P.sayAs) changes how a word is
+  // spoken (DAMAC → Dah-mack) while captions keep the real spelling.
+  const VO_ENG = [['v4', 'v4', 'ElevenLabs v4: tone, delivery and likeness'], ['v4t', 'v4 Turbo', 'ElevenLabs v4 Turbo: the same controls, cheaper'], ['v2', 'Standard', 'The model CASV used before: words only']];
+  const VO_TONE = [['[warm]', 'Warm'], ['[confident]', 'Confident'], ['[calm]', 'Calm'], ['[excited]', 'Excited'], ['[whispers]', 'Whisper']];
+  const voCap = t => String(t || '').replace(/\[[a-z][a-z \-]{0,24}\]/gi, ' ').replace(/\s{2,}/g, ' ').trim();   // what is read on screen
+  const voSay = t => (P.sayAs || []).reduce((o, r) => r && r.a && r.b ? o.replace(new RegExp('(^|[^\\w])(' + r.a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?=[^\\w]|$)', 'gi'), (m, pre) => pre + r.b) : o, String(t || ''));
+  function voInsert(tag) {
+    const ta = document.getElementById('voText'), at = ta ? ta.selectionStart : VO.text.length, end = ta ? ta.selectionEnd : at;
+    const before = VO.text.slice(0, at), sp = before && !/\s$/.test(before) ? ' ' : '';
+    VO.text = before + sp + tag + ' ' + VO.text.slice(end).replace(/^\s+/, ''); VO.quote = null; renderGen();
+    const t2 = document.getElementById('voText'); if (t2) { const c = before.length + sp.length + tag.length + 1; t2.focus(); t2.setSelectionRange(c, c); }
+  }
   // the generators live in the right rail's Generate panel (genHtml), one tab each
   const gsec = body => '<div class="vs-sec">' + body + '</div>';
   function voHtml() {
@@ -2001,18 +2017,34 @@
     const L = VO.list, opt = (v, t) => '<option value="' + esc(v) + '"' + (VO.voice === v ? ' selected' : '') + '>' + esc(t) + '</option>';
     const mine = (L.hf || []).filter(v => v.type !== 'preset'), pre = (L.hf || []).filter(v => v.type === 'preset');
     return gsec(
-      '<div class="vs-f"><label>Script</label><textarea class="p-in" id="voText" rows="5" placeholder="Type what the voice should say"' + (VO.busy ? ' disabled' : '') + '>' + esc(VO.text) + '</textarea></div>' +
+      '<div class="vs-f"><label>Script</label><textarea class="p-in" id="voText" rows="5" placeholder="Type what the voice should say"' + (VO.busy ? ' disabled' : '') + '>' + esc(VO.text) + '</textarea>' +
+        '<div class="vs-votools"><button class="vs-chipb" data-vot="[pause]" title="A short pause where the cursor is">Pause</button><button class="vs-chipb" data-vot="[long pause]" title="A longer pause where the cursor is">Long pause</button></div></div>' +
       '<div class="vs-f"><label>Length <s>seconds, optional</s></label><input class="p-in" type="number" id="voTarget" min="1" step="0.5" placeholder="Leave empty for natural speed" value="' + esc(VO.target) + '"' + (VO.busy ? ' disabled' : '') + '></div>' +
       '<span class="vs-note" id="voHint">' + voHint() + '</span>' +
       '<div class="vs-f"><label>Voice</label><select class="p-in" id="voVoice"' + (VO.busy ? ' disabled' : '') + '>' +
         ((L.mac || []).length ? '<optgroup label="On this Mac, free">' + L.mac.map(v => opt('mac:' + v, v)).join('') + '</optgroup>' : '') +
         (mine.length ? '<optgroup label="Your Higgsfield voices">' + mine.map(v => opt('hf:' + v.type + ':' + v.id, v.name)).join('') + '</optgroup>' : '') +
         (pre.length ? '<optgroup label="Higgsfield voices">' + pre.map(v => opt('hf:' + v.type + ':' + v.id, v.name + (v.gender ? ' · ' + v.gender : ''))).join('') + '</optgroup>' : '') +
-      '</select></div>' +
+      '</select></div>' + voDelivery() + voSayHtml() +
       (VO.busy ? waitRow(VO)
         : VO.quote != null ? '<span class="vs-note"><b>This will spend ' + VO.quote + ' credits</b> from your Higgsfield balance.</span><div class="vs-acts"><button class="p-ghost p-sm" id="voCancel">Cancel</button><button class="p-btn p-sm" id="voGo">Make it</button></div>'
         : '<div class="vs-acts"><button class="p-ghost p-sm" id="voHear">' + (VO.playing ? 'Stop' : 'Hear this voice') + '</button><button class="p-btn p-sm" id="voBtn">Make voiceover</button></div>') +
       '<span class="vs-note">' + (L.note === 'off' ? 'The local server is not running, so voiceovers cannot be made here.' : 'It lands on the Sound track at the playhead with captions already on. Mac voices are free; Higgsfield voices show their cost first.') + '</span>');
+  }
+  function voDelivery() {
+    if (!/^hf:/.test(VO.voice)) return '<span class="vs-note">A Mac voice takes the words and pauses only. Tone and delivery need a Higgsfield voice on ElevenLabs v4.</span>';
+    const v4 = VO.eng !== 'v2', dis = VO.busy ? ' disabled' : '';
+    const sl = (k, lab, lo, hi, v) => '<div class="vs-f vs-vosl"><label>' + lab + '</label><div class="vs-vor"><s>' + lo + '</s><input type="range" min="0" max="1" step="0.05" data-vos="' + k + '" value="' + v + '" aria-label="' + lab + '"' + dis + '><s>' + hi + '</s></div></div>';
+    return '<div class="vs-f"><label>Engine <s>ElevenLabs</s></label><div class="vs-seg vs-voeng" role="group" aria-label="Engine">' + VO_ENG.map(o => '<button data-voe="' + o[0] + '" title="' + o[2] + '" aria-pressed="' + (VO.eng === o[0]) + '"' + (VO.eng === o[0] ? ' data-on="1"' : '') + dis + '>' + o[1] + '</button>').join('') + '</div></div>' +
+      (v4 ? sl('stab', 'Delivery', 'Expressive', 'Steady', VO.stab) + sl('sim', 'Likeness', 'Freer', 'Closer to the voice', VO.sim) +
+        '<div class="vs-f"><label>Tone <s>where the cursor is</s></label><div class="vs-votools">' + VO_TONE.map(o => '<button class="vs-chipb" data-vot="' + o[0] + '"' + dis + '>' + o[1] + '</button>').join('') + '</div></div>'
+        : '<span class="vs-note">Standard takes only the words: tone tags are left out and a pause becomes a short break.</span>');
+  }
+  function voSayHtml() {
+    const L = P.sayAs || [], dis = VO.busy ? ' disabled' : '';
+    return '<details class="vs-pr" data-acc="sayas"' + (ACC.sayas ? ' open' : '') + '><summary><b>Say it as</b><s>' + (L.length ? L.length + (L.length === 1 ? ' word' : ' words') : 'names the voice gets wrong') + '</s>' + CHEV + '</summary><div class="vs-pr-b">' +
+      L.map((r, i) => '<div class="vs-sayr"><input class="p-in" data-sa="' + i + ':a" value="' + esc(r.a) + '" placeholder="DAMAC" aria-label="Word"' + dis + '><span aria-hidden="true">→</span><input class="p-in" data-sa="' + i + ':b" value="' + esc(r.b) + '" placeholder="Dah-mack" aria-label="Say it as"' + dis + '><button class="vs-x" data-sax="' + i + '" title="Remove" aria-label="Remove">' + ico('close') + '</button></div>').join('') +
+      '<button class="vs-link" data-saadd="1"' + dis + '>Add a word</button><span class="vs-note">The voice says it your way; captions keep the real spelling. Kept with this video.</span></div></details>';
   }
   // a short sample of the chosen voice: Higgsfield's own preview clip (free), or a Mac voice
   // reading one line (free). Nothing is added to the project.
@@ -2064,9 +2096,11 @@
   async function voMake(confirmed) {
     const text = VO.text.trim(), v = VO.voice.split(':'); if (!text) { toast('Type the script first.'); return; }
     if (!v[0]) { toast('Pick a voice.'); return; }
-    const tg = parseFloat(VO.target) > 0 ? parseFloat(VO.target) : 0, words = text.split(/\s+/).filter(Boolean).length;
+    const tg = parseFloat(VO.target) > 0 ? parseFloat(VO.target) : 0, words = voCap(text).split(/\s+/).filter(Boolean).length;
     // a Mac voice can be asked for a pace directly (words a minute); a Higgsfield voice cannot, so it is fitted afterwards
-    const body = v[0] === 'mac' ? { text, mac: v[1], wpm: tg ? Math.round(clamp(words / tg * 60 * 1.12, 110, 300)) : 0 } : { text, voice_type: v[1], voice_id: v[2] };
+    const said = voSay(text);
+    const body = v[0] === 'mac' ? { text: said, mac: v[1], wpm: tg ? Math.round(clamp(words / tg * 60 * 1.12, 110, 300)) : 0 }
+      : Object.assign({ text: said, voice_type: v[1], voice_id: v[2], engine: VO.eng }, VO.eng !== 'v2' ? { stability: VO.stab, similarity: VO.sim } : {});
     try {
       if (v[0] === 'hf' && !confirmed) {
         VO.busy = 'Asking Higgsfield for the price…'; VO.t0 = Date.now(); renderGen();
@@ -2084,7 +2118,7 @@
       if (!m) throw new Error('the audio could not be read');
       addAudio(m.id, 'sfx');
       const a = P.audio[P.audio.length - 1];
-      Object.assign(a, { capOn: true, cap: text, capN: '2', capStyle: 'plain', capSize: 'M', capCase: 'caps', capHi: true });
+      Object.assign(a, { capOn: true, cap: voCap(text), capN: '2', capStyle: 'plain', capSize: 'M', capCase: 'caps', capHi: true });
       let msg = 'The voiceover is on the Sound track, with captions.';
       if (tg) {                                            // land on the asked length exactly, within what still sounds natural
         a.rate = clamp(m.dur / tg, RATE[0], RATE[1]); a.dur = m.dur / a.rate;
@@ -2859,6 +2893,8 @@
     if (id === 'muText') MU.text = e.target.value; else if (id === 'muLen') { MU.len = e.target.value; MU.quote = null; }
     else if (id === 'voText' || id === 'voTarget') { VO[id === 'voText' ? 'text' : 'target'] = e.target.value; const hn = document.getElementById('voHint'); if (hn) hn.innerHTML = voHint(); }
     else if (id === 'voVoice') { VO.voice = e.target.value; VO.quote = null; renderGen(); }
+    else if (e.target.dataset.vos) { VO[e.target.dataset.vos] = +e.target.value; VO.quote = null; }
+    else if (e.target.dataset.sa) { const [i, k] = e.target.dataset.sa.split(':'), L = P.sayAs || []; if (L[+i]) { L[+i][k] = e.target.value.slice(0, 60); VO.quote = null; save(); } }
   });
   gen.addEventListener('click', e => {
     const q = a => e.target.closest('[' + a + ']'); let el;
@@ -2873,6 +2909,10 @@
     else if (e.target.closest('#muGo')) muMake(true);
     else if (e.target.closest('#muCancel')) { MU.quote = null; renderGen(); }
     else if ((el = q('data-mum'))) { MU.model = el.dataset.mum; MU.quote = null; renderGen(); }
+    else if ((el = q('data-vot'))) voInsert(el.dataset.vot);
+    else if ((el = q('data-voe'))) { VO.eng = el.dataset.voe; VO.quote = null; renderGen(); }
+    else if ((el = q('data-saadd'))) { mark(); (P.sayAs = P.sayAs || []).push({ a: '', b: '' }); ACC.sayas = true; save(); renderGen(); const f = gen.querySelector('[data-sa="' + (P.sayAs.length - 1) + ':a"]'); if (f) f.focus(); }
+    else if ((el = q('data-sax'))) { mark(); (P.sayAs || []).splice(+el.dataset.sax, 1); save(); renderGen(); }
     else if (e.target.closest('#voBtn')) voMake(false);
     else if (e.target.closest('#voGo')) voMake(true);
     else if (e.target.closest('#voCancel')) { VO.quote = null; renderGen(); }

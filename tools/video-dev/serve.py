@@ -571,9 +571,42 @@ def voice_list():
     return _voices
 
 
+# VOICEOVER CONTROLS (2026-12-01, by request: "on CASV is there more controls on creating voice over?").
+# Higgsfield's ElevenLabs v4 (and v4 Turbo) take stability and similarity, and keep the script's
+# [tags] ([warm], [pause] …) for the voice to act on. text2speech_v2 takes only text and voice, so
+# its tags are dropped and a pause becomes an ellipsis. The page sends the script already spoken
+# as written (its Say it as list applied); captions keep the real spelling.
+TTS_V4 = {'v4': 'elevenlabs_v4', 'v4t': 'elevenlabs_v4_turbo'}
+
+
+def tts_text(text, engine):
+    text = str(text or '')[:5000]
+    if engine in TTS_V4:
+        return text
+    text = re.sub(r'\[(long )?pause\]', lambda m: ' … … ' if m.group(1) else ' … ', text, flags=re.I)
+    return re.sub(r'\s{2,}', ' ', re.sub(r'\[[a-z][a-z \-]{0,24}\]', '', text, flags=re.I)).strip()
+
+
 def tts_args(body):
-    return ['text2speech_v2', '--prompt', str(body.get('text') or '')[:5000], '--variant', 'elevenlabs',
-            '--voice_id', str(body.get('voice_id') or ''), '--voice_type', str(body.get('voice_type') or 'preset')]
+    eng, vid, vt = str(body.get('engine') or 'v2'), str(body.get('voice_id') or ''), str(body.get('voice_type') or 'preset')
+    if eng in TTS_V4:
+        a = [TTS_V4[eng], '--dialogue', json.dumps([{'text': tts_text(body.get('text'), eng), 'voice_id': vid, 'voice_type': vt}])]
+        for k, f in (('stability', 'stability'), ('similarity', 'similarity_boost')):
+            try:
+                v = float(body.get(k))
+            except (TypeError, ValueError):
+                continue
+            a += ['--' + f, '%.2f' % max(0.0, min(1.0, v))]
+        return a
+    return ['text2speech_v2', '--prompt', tts_text(body.get('text'), eng), '--variant', 'elevenlabs',
+            '--voice_id', vid, '--voice_type', vt]
+
+
+def mac_text(text):
+    """A Mac voice: [pause] / [long pause] become silences `say` understands; other tags are dropped."""
+    text = re.sub(r'\[long pause\]', ' [[slnc 1200]] ', str(text or ''), flags=re.I)
+    text = re.sub(r'\[pause\]', ' [[slnc 600]] ', text, flags=re.I)
+    return re.sub(r'\s{2,}', ' ', re.sub(r'\[[a-z][a-z \-]{0,24}\]', '', text, flags=re.I)).strip()
 
 
 def music_args(body):
@@ -949,7 +982,7 @@ class H(SimpleHTTPRequestHandler):
                     return self._json(200, {'error': 'That Mac voice is not available.'})
                 out = os.path.join(QUEUE, jid + '.wav')
                 wpm = int(body.get('wpm') or 0)
-                r = subprocess.run(['say', '-v', body['mac']] + (['-r', str(max(90, min(320, wpm)))] if wpm else []) + ['--data-format=LEI16@44100', '-o', out, text], capture_output=True, text=True, timeout=120)
+                r = subprocess.run(['say', '-v', body['mac']] + (['-r', str(max(90, min(320, wpm)))] if wpm else []) + ['--data-format=LEI16@44100', '-o', out, mac_text(text)], capture_output=True, text=True, timeout=120)
                 if r.returncode or not os.path.exists(out):
                     return self._json(200, {'error': (r.stderr or 'The Mac voice failed.')[-200:]})
                 return self._json(200, {'file': jid + '.wav'})

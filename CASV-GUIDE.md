@@ -103,8 +103,12 @@ press for anything it cannot do itself.
 ## Audio
 
 - **Audio**: drop MP3, WAV or M4A, or **Or generate a voiceover or music** (opens **Generate**).
-  **Generate › Voiceover**: the script, an optional length (about 2.5 words a second), a voice (Mac
-  voices are free; Higgsfield voices cost credits and show the price first). **Music**: mood and
+  **Generate › Voiceover**: the script (with **Pause** / **Long pause** where the cursor is), an
+  optional length (about 2.5 words a second), a voice (Mac voices are free; Higgsfield voices cost
+  credits and show the price first). With a Higgsfield voice: **Engine** (v4, v4 Turbo or Standard);
+  on v4, **Delivery** (Expressive ↔ Steady), **Likeness** (Freer ↔ Closer to the voice) and **Tone**
+  (Warm, Confident, Calm, Excited, Whisper, put in where the cursor is). **Say it as** fixes names
+  the voice gets wrong (DAMAC → Dah-mack); captions keep the real spelling. **Music**: mood and
   length, price first.
 - Voice and sounds go on the **Sound** track, music on the **Music** track (cut to the video's
   length). **Selected**: **Volume**, **Fade in**, **Fade out**, **Speed** (50–200%), **Captions**
