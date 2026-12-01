@@ -53,7 +53,7 @@
 <script>
 (function () {
   'use strict';
-  var m = /^#(save|pick|open|sync)\.(\d{2,5})$/.exec(location.hash), D = window.providentDrive;
+  var m = /^#(save|pick|open|sync|auth)\.(\d{2,5})$/.exec(location.hash), D = window.providentDrive;
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var st = function (t, bad) { var p = $('st'); p.textContent = t || ''; if (bad) p.dataset.bad = '1'; else delete p.dataset.bad; };
@@ -341,6 +341,34 @@
     setInterval(round, 5000);
   }
 
+  // ── THE BRIEF SIGN-IN (2026-12-01, by request: "dont make it as a pop window … have progress bar and
+  // indicator of completed"). #auth.<port>: CASV now runs the Drive link itself, inside its own window,
+  // with progress per file. Google still refuses a sign-in on localhost, so this window opens only to
+  // sign in (often silently, with the site's own renewal), links the video to its ad set the first
+  // time, hands CASV the one-hour access token (by message, and to its helper's memory so a reload
+  // keeps it; never written to disk), and closes itself.
+  async function auth() {
+    $('h').textContent = 'Google Drive for the Video Studio'; document.title = 'Sign in · Video Studio';
+    st('Signing in…');
+    await signedIn();
+    var state = (await (await work('/api/work/state')).json()).state || {}, P = JSON.parse(state.project || 'null');
+    if (!P || P.v !== 1) throw new Error('There is no video open in the Video Studio.');
+    var set = P.drive && P.drive.set && P.drive.set.folder ? P.drive.set : null;
+    if (!set) {
+      st('Finding the ad sets…');
+      set = await choose(await findSets(), 'Choose the ad set “' + safe(P.name || (P.cas && P.cas.title)) + '” belongs to. Its files go to Video › Assets there, and it is remembered for this video.');
+      var ans = { what: 'linked', set: { name: set.name, folder: set.folder }, at: Date.now() };
+      try { await work('/api/work/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: 'drive', value: JSON.stringify(ans) }) }); } catch (e) {}
+      tell(ans);
+    }
+    if (!(await D.ensure())) throw new Error('Google did not sign in. Press Sign in again.');
+    var t = D.tok, pass = { what: 'token', at: t.at, exp: t.exp, base: D.base() };
+    try { await work('/api/drive/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pass) }); } catch (e) {}
+    tell(pass);
+    st('Signed in for the next hour. This window closes by itself.');
+    setTimeout(function () { window.close(); }, 700);
+  }
+
   async function open() {
     await signedIn();
     st('Finding the ad sets…');
@@ -376,7 +404,7 @@
     acts('<button type="button" class="p-btn" id="x">Close</button>'); $('x').onclick = function () { window.close(); };
   }
 
-  (OPEN ? open() : MODE === 'sync' ? sync() : save()).catch(function (e) {
+  (OPEN ? open() : MODE === 'sync' ? sync() : MODE === 'auth' ? auth() : save()).catch(function (e) {
     bar(null); st((e && e.message) || String(e), true);
     acts('<button type="button" class="p-btn" id="again">Try again</button>'); $('again').onclick = function () { location.reload(); };
   });

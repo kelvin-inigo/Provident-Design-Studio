@@ -235,6 +235,13 @@ button:disabled{opacity:.6;cursor:default}ol{margin:20px 0 0;padding-left:20px;c
 
     def do_OPTIONS(self):
         if self.is_api(): return self._api('OPTIONS')
+        if self.is_drive():   # a page on another port (CASV, 2026-12-01) calls the stand-in directly, as it would googleapis.com
+            self.send_response(204)
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.send_header('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS')
+            self.send_header('Access-Control-Allow-Headers', 'Authorization, Content-Type')
+            self.send_header('Access-Control-Max-Age', '600')
+            self.end_headers(); return
         self.send_error(405)
 
     def end_headers(self):
