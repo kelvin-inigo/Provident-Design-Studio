@@ -75,7 +75,7 @@ press for anything it cannot do itself.
   frame** or **Fit inside**, zoom, across and down), **Transition in** from the clip before (**Cut**,
   **Fade**, **Wipe**, **Slats**, **Dip to navy**), **Speed** for video (**Plays at** 25–400%, **Fit
   to a length**, **Back to natural speed**; or Option-drag an end), **Sound** (volume, mute,
-  **Detach audio** puts the clip's sound on the Music track, **Cut at scene changes · N**),
+  **Detach audio** puts the clip's sound on the Music track, **Scene cuts · N**),
   **Captions** (**Show On / Off**, from a voiceover's script).
 - **Extend photo** (a photo): CAS's Generative fill (Firefly or Nano Banana) widens the photo to
   9:16 or 1:1; the result is a new photo in Your media and the clip uses it.
