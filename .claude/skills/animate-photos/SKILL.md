@@ -53,16 +53,12 @@ python3 "$A" fail  <id> <reason>      # mark failed; the studio shows the reason
    - **`note`** (if any) is the user's extra direction (2026-12-01: it was being lost): write it as its own
      DIRECTION section right after SCENE CONTEXT, in its words, and make the other sections agree. It
      overrides `people` and POSITIVE LOCKS where they disagree; if it asks for people, write people in.
-   - **`people: true`** means the user wants people IN the clip (2026-11-30: "if i turn on yes, it
-     still didnt add people in the video"). Keep everyone you see as they are; if the photo shows no
-     one, add one or two residents who suit the place, walking in from the frame edge in the
-     first second (never popping in), then enjoying and using what is in the photo (sit, lean on a
-     rail, touch the water, take in the view): unposed, unaware of the camera, calm everyday movement,
-     nothing sudden or robotic. PHYSICS: feet planted with contact shadows, real gait, hands touching
-     what they hold, sized to the perspective of where they stand, matching light, shadow, colour,
-     focus and grain, kept in the midground or background so they blend in. Write them into SCENE
-     CONTEXT, FIRST FRAME, ACTION, PERFORMANCE and PHYSICS; POSITIVE LOCKS adds that people never
-     float, slide, stretch, morph or pass through objects.
+   - **`people: true`** comes with **`pmode`** (2026-12-01). `scene` (In the scene, the usual one): the people
+     are the ones in the photo, already mid-activity; they carry on (talking to each other, a gesture, a laugh,
+     using the space, relaxed and happy). No one enters, leaves or appears, and never add a person who is not
+     in the photo. `walk` (Walk in): keep everyone you see, and if the photo shows no one, one or two residents
+     who suit the place walk in from the frame edge in the first second, never popping in. Either way, each
+     person moves on their own timing, never in unison.
    - **`people: false`** means the user sees no one: PERFORMANCE reads "No people in frame; none
      appear." If you do see people, write them in anyway and say so in the report.
    - **`extend: true`**: the grey bands are not part of the shot; Nano Banana fills them with more of

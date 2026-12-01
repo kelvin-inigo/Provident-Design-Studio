@@ -84,7 +84,7 @@ press for anything it cannot do itself.
 - **Animate this photo** (a photo): the **Camera move** chosen in Set up the take,
   **Model** (Seedance 2.5, MAGI-2, Kling 3.0, Cinema Studio), **Duration**, **Quality**, **Bitrate**,
   **Extend to 9:16** (Yes adds more of the scene above and below a wide photo instead of cropping, 2
-  credits), **People** (Yes adds residents enjoying the place; anyone in the photo stays as they are), **Prompt** (exactly what Higgsfield gets;
+  credits), **People** (**In the scene**: the people in the photo carry on with what they're doing, each on their own timing, and nobody walks in; **Add people to this photo** paints them in first for about 2 credits, shown before any video is paid for. **Walk in**: people enter from the side. **No**: nobody appears), **Prompt** (exactly what Higgsfield gets;
   **Have Claude write it from the photo** writes it from the picture, free, about a minute).
   **Generate · N credits** shows Higgsfield's exact price and waits for your yes; **Or add it to the
   queue for Claude** waits for **/animate-photos** in Claude. The finished clip takes the photo's

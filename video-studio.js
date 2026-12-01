@@ -123,36 +123,45 @@
   const PMAX = 2500;                // Kling's prompt cap; every model gets the same prompt
   const beatT = d => [0, .3, .7, 1].map(f => (Math.round(d * f * 10) / 10).toFixed(1));
   // the 14 sections, filled without seeing the photo (Claude's version, written from it, replaces this)
+  // PEOPLE: No · In the scene · Walk in (2026-12-01, by request: "most of the time, i need people included in the
+  // scene acting like they are in the middle of what their doing, basically interacting with the environment, natural
+  // movements, maybe talking to each other, looking happy … dont have all of a sudden people appearing from nowhere"
+  // and "i need them randomize, not like moving in unison"). A video starts on the exact photo, so people who are not
+  // in it can only walk in or pop in; In the scene therefore means people ARE in the start frame (already in the photo,
+  // or painted in first with Add people to this photo) and simply carry on, each on their own timing. Walk in keeps the
+  // entrance for the shots that want one. A clip from before this has `people: true`, which reads as In the scene.
+  const pplMode = c => c.pmode || (c.people ? 'scene' : 'no');
   function promptFor(c) {
     const mv = MOVES.find(x => x[0] === c.move); if (!mv) return '';
-    const note = String(c.moveNote || '').trim(), d = genDurOf(c), t = beatT(d), ppl = !!c.people || NOTE_PPL.test(note), hold = c.move === 'hold' || c.move === 'time_lapse';
+    const note = String(c.moveNote || '').trim(), d = genDurOf(c), t = beatT(d), hold = c.move === 'hold' || c.move === 'time_lapse';
+    let pm = pplMode(c); if (pm === 'no' && NOTE_PPL.test(note)) pm = 'scene';
+    const ppl = pm !== 'no', walk = pm === 'walk', own = NOTE_PPL.test(note);
     return [
-      // People: Yes ADDS people (2026-11-30, by request: "if i turn on yes, it still didnt add people in the video").
-      // Anyone already in the photo stays as they are; an empty photo gets one or two residents who walk in.
-      // ENJOYING THE PLACE (2026-11-30, by request: "people enjoying and interacting with the environment, make it
-      // natural, no weird movement, correct physics and perspective scale, make them blend in the background").
-      ['SCENE CONTEXT', 'Photoreal real estate film made from this exact photograph.' + (ppl ? NOTE_PPL.test(note) ? ' The people are as DIRECTION describes; anyone in @Image 1 stays as is, and newcomers walk in from the side, never popping in.' : ' People enjoy the place: anyone in @Image 1 stays as is; if it is empty, one or two residents who suit it walk in from the side in the first second and use the space naturally, kept in the midground or background so they blend in.' : ' No people in frame.')],
+      ['SCENE CONTEXT', 'Photoreal real estate film made from this exact photograph.' + (!ppl ? ' No people in frame.'
+        : walk ? (own ? ' The people are as DIRECTION describes; anyone in @Image 1 stays as is, and newcomers walk in from the side, never popping in.' : ' People enjoy the place: anyone in @Image 1 stays as is; one or two residents who suit it walk in from the side in the first second and use the space, kept in the midground or background.')
+        : ' The people in @Image 1 are already in the middle of what they are doing and simply carry on' + (own ? ', as DIRECTION describes' : ': chatting, laughing, using the space') + '. No one enters, leaves or appears.')],
       ['DIRECTION', note ? noteText(note) : ''],
-      ['ACTIVE REFERENCES', '@Image 1 = start frame: the photograph exactly as framed, everything in it' + (ppl ? ', and any person in it with their face, hair and clothing' : '') + '. 100% matches the reference.'],
+      ['ACTIVE REFERENCES', '@Image 1 = start frame: the photograph exactly as framed, everything in it' + (ppl ? ', and every person in it with their face, hair and clothing' : '') + '. 100% matches the reference.'],
       ['LOCATION MAP', 'Camera at the photograph\'s own height and position; foreground, midground and background stay where they are.'],
-      ['FIRST FRAME / BLOCKING', 'Opens on the exact framing of @Image 1' + (ppl ? '; anyone there keeps their pose; newcomers walk in from the edge, never popping in' : '') + '.'],
+      ['FIRST FRAME / BLOCKING', 'Opens on the exact framing of @Image 1' + (!ppl ? '' : walk ? '; anyone there keeps their pose; newcomers walk in from the edge, never popping in' : '; everyone starts mid-action, exactly as posed in @Image 1') + '.'],
       ['FORMAT MODE', 'One continuous shot, no cuts.'],
       ['OPTICS', /zoom/.test(c.move) ? 'The photograph\'s own lens to start; the focal length changes only as CAMERA says.'
         : c.move === 'tilt_shift' ? 'Tilt-shift lens: a narrow sharp band across the middle, soft blur above and below.' : 'The photograph\'s own lens and depth of field; no zoom, no lens change.'],
       ['CAMERA', mv[2] + '. Soft highlight roll-off, true-to-life colour.'],
       ['ACTION', t[0] + 's to ' + t[1] + 's: ' + (hold ? 'the frame holds on the exact framing of @Image 1' : 'the camera begins its move from the exact framing of @Image 1') + '.\n' +
-        t[1] + 's to ' + t[2] + 's: ' + (hold ? 'the frame stays still' : 'the move continues evenly') + '; gentle natural motion where it already exists: light, leaves, water, curtains' + (ppl ? '; the residents pause and use the space: sit, lean on a rail, take in the view' : '') + '.\n' +
-        t[2] + 's to ' + t[3] + 's: ' + (hold ? 'everything settles' : 'the move eases out and the frame comes to rest') + (ppl ? '; the people settle into a natural pause' : '') + '.'],
-      ['PERFORMANCE', ppl ? 'Unposed and natural, unaware of the camera; calm everyday movement, nothing sudden, fast or robotic; real proportions, pore-level skin realism.' : 'No people in frame; none appear.'],
+        t[1] + 's to ' + t[2] + 's: ' + (hold ? 'the frame stays still' : 'the move continues evenly') + '; gentle natural motion where it already exists: light, leaves, water, curtains' +
+          (!ppl ? '' : walk ? '; the residents pause and use the space: sit, lean on a rail, take in the view' : '; each person carries on at their own pace: talking, a gesture, a laugh, a glance at the view') + '.\n' +
+        t[2] + 's to ' + t[3] + 's: ' + (hold ? 'everything settles' : 'the move eases out and the frame comes to rest') + (!ppl ? '' : walk ? '; the people settle into a natural pause' : '; they carry on, unhurried') + '.'],
+      ['PERFORMANCE', ppl ? 'Unposed and natural, unaware of the camera; relaxed and happy' + (walk ? '' : ', talking to each other') + '; each person moves on their own timing, never in unison; nothing sudden or robotic; real proportions, pore-level skin realism.' : 'No people in frame; none appear.'],
       ['PHYSICS', ppl ? 'Real physics: feet planted, contact shadows, hands touching what they hold; people scaled to the perspective where they stand, matching light, shadow and focus; architecture never warps.' : 'Only natural motion that already exists in @Image 1; nothing warps or morphs.'],
       ['LIGHTING', 'Light stays as in @Image 1: same direction, colour and shadows.'],
       ['AUDIO', SOUND],
       ['STYLE', 'Photoreal editorial luxury film, fine natural grain.'],
-      ['POSITIVE LOCKS', (ppl ? 'Anyone already in @Image 1 keeps their face, hair and outfit. People never float, slide or morph. ' : '') + 'Architecture, layout, furniture, materials and proportions stay 100% as in @Image 1. Any text, sign or logo stays sharp and unchanged. ' + (ppl ? 'No new objects, text or logos appear.' : 'No new people, objects, text or logos appear.') + (note ? ' DIRECTION overrides these.' : '')]
+      ['POSITIVE LOCKS', (!ppl ? '' : walk ? 'Anyone already in @Image 1 keeps their face, hair and outfit. People never float, slide or morph. ' : 'Everyone in @Image 1 keeps their face, hair and outfit; no one enters, leaves or appears. People never float, slide or morph. ') + 'Architecture, layout, furniture, materials and proportions stay 100% as in @Image 1. Any text, sign or logo stays sharp and unchanged. ' + (ppl ? 'No new objects, text or logos appear.' : 'No new people, objects, text or logos appear.') + (note ? ' DIRECTION overrides these.' : '')]
     ].filter(s => s[1]).map(s => s[0] + '\n' + s[1]).join('\n\n');
   }
   // what a written prompt was written for; when these change, the prompt is flagged (not dropped)
-  const promptSig = c => [c.move, genDurOf(c), P.size, c.people ? 1 : 0, String(c.moveNote || '').trim().toLowerCase()].concat(c.genExt !== false && wideOf(c) ? ['ext'] : []).join('|');
+  const promptSig = c => [c.move, genDurOf(c), P.size, pplMode(c), String(c.moveNote || '').trim().toLowerCase()].concat(c.genExt !== false && wideOf(c) ? ['ext'] : []).join('|');
   // EXTEND FIRST (2026-11-20, by request: a landscape photo was cropped to 9:16 before Higgsfield
   // saw it). A photo wider than the video is sent whole, full width and centred, with flat grey
   // bands above and below; the server has Nano Banana 2.1 paint those bands (more sky, more ground),
@@ -711,6 +720,35 @@
   // a photo clip. It fills the frame around the photo with Firefly or Nano Banana; the result is a
   // NEW photo in the media list and the clip is pointed at it, so Undo and the original both remain.
   // Firefly is the engine it opens on here until the user picks another (asked for by name).
+  // ADD PEOPLE TO THIS PHOTO (2026-12-01): for People: In the scene on a photo with nobody in it. Nano Banana 2.1 paints
+  // people in, already mid-activity and each doing something different (the Extra direction says who and what). The price
+  // is asked first and shown for a yes; the result is a NEW photo on the clip, like Extend photo, so Undo and the original
+  // stay, and nothing is spent on video until the user has seen it.
+  const PPLX = { busy: '', msg: '', t0: 0 };
+  async function peopleAdd(c) {
+    const m = c && media[c.mid]; if (!m || m.kind !== 'image' || PPLX.busy) return;
+    const image = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(''); r.readAsDataURL(m.blob); });
+    if (!image) { toast('The photo could not be read.'); return; }
+    const id = uid() + uid().slice(0, 3), body = { id, image, note: String(c.moveNote || '').trim() };
+    PPLX.busy = c.id; PPLX.msg = 'Asking Higgsfield for the price…'; PPLX.t0 = Date.now(); renderAll();
+    let q; try { q = await api('/api/people/cost', body); } catch (e) { q = { error: e.message }; }
+    PPLX.busy = ''; renderAll();
+    if (q.error) { toast('No price came back (' + q.error + ').'); return; }
+    const who = body.note ? '“' + body.note.slice(0, 80) + '”' : 'two to four people, chatting, sitting or enjoying the view';
+    if (!(await ask('Add people to this photo?', 'Nano Banana 2.1 paints ' + who + ' into the photo, already in the middle of what they are doing. It comes back as a new photo on this clip; the original stays in Your media. This spends ' + q.credits + ' credits from your Higgsfield balance.', 'Spend ' + q.credits + ' credits'))) return;
+    PPLX.busy = c.id; PPLX.msg = 'Painting the people in… about a minute.'; PPLX.t0 = Date.now(); renderAll();
+    try {
+      const r = await api('/api/people/make', body); if (r.error) throw new Error(r.error);
+      const blob = await (await fetch('/_animate/' + r.file)).blob(), ext = r.file.split('.').pop();
+      const rec = { id: uid(), kind: 'image', name: (m.name || 'Photo') + ' with people', blob: new File([blob], 'with-people.' + ext, { type: blob.type || 'image/png' }) };
+      await probe(rec); media[rec.id] = rec; DB.put(dbRec(rec));
+      if (P.casBg) (P.casBg.media = P.casBg.media || []).push(rec.id);
+      PPLX.busy = '';
+      if (P.clips.indexOf(c) < 0) { renderAll(); toast('The photo with people is in Your media.'); return; }
+      mark(); c.mid = rec.id; c.pmode = 'scene'; c.people = true; delete c.genPrompt; delete c.genPromptBy;
+      save(); renderAll(); toast('People added. Check the photo, then set up the take. The original is still in Your media.');
+    } catch (e) { PPLX.busy = ''; renderAll(); toast('The people could not be added (' + e.message + ').'); }
+  }
   function extendPhoto(c) {
     const m = c && media[c.mid], G = window.ProvidentGenfill; if (!G || !m || m.kind !== 'image') return;
     try { if (!localStorage.getItem('provident-genfill-engine')) localStorage.setItem('provident-genfill-engine', 'firefly'); } catch (e) {}
@@ -3003,7 +3041,8 @@
     if (b.dataset.gq) { mark(); it.genMode = b.dataset.gq; delete it.genRes; delete it.genBit; renderAll(); return; }
     if (b.dataset.gr) { mark(); it.genRes = b.dataset.gr; it.genMode = /1080p|4k/.test(it.genRes) ? 'pro' : 'std'; renderAll(); return; }
     if (b.dataset.gb) { mark(); it.genBit = b.dataset.gb; renderAll(); return; }
-    if (b.dataset.gp) { mark(); it.people = b.dataset.gp === '1'; renderAll(); return; }
+    if (b.dataset.gp) { mark(); it.pmode = b.dataset.gp; it.people = it.pmode !== 'no'; renderAll(); return; }
+    if (b.dataset.gpadd) return peopleAdd(it);
     if (b.dataset.gx) { mark(); it.genExt = b.dataset.gx === '1'; renderAll(); return; }
     if (b.id === 'descBtn') return descSend(it);
     if (b.id === 'descCancel') { const id = it.descJob; mark(); delete it.descJob; JOBS = JOBS.filter(j => j.id !== id); api('/api/animate/cancel', { id }).catch(() => {}); renderAll(); return; }
@@ -3676,7 +3715,9 @@
       (wideOf(it) ? row('<span title="A photo wider than the video is not cropped: Nano Banana 2.1 adds more of the scene above and below first (' + EXT_CR + ' credits). No crops it to the frame.">Extend to ' + (P.size === '1x1' ? '1:1' : '9:16') + '</span>', '<div class="vs-seg">' + [[1, 'Yes'], [0, 'No']].map(q => '<button data-gx="' + q[0] + '"' + ((extOn(it) ? 1 : 0) === q[0] ? ' data-on="1"' : '') + '>' + q[1] + '</button>').join('') + '</div>') : '') +
       promptBox(it) +
       f('Extra direction <s>optional</s>', '<input class="p-in" data-s="moveNote" value="' + esc(it.moveNote || '') + '" placeholder="Golden hour light">') +
-      row('<span title="Yes: people walk through the scene; anyone already in the photo stays as they are. No: no one appears.">People</span>', '<div class="vs-seg">' + [[0, 'No'], [1, 'Yes']].map(q => '<button data-gp="' + q[0] + '"' + ((it.people ? 1 : 0) === q[0] ? ' data-on="1"' : '') + '>' + q[1] + '</button>').join('') + '</div>') +
+      row('<span title="In the scene: people already in the photo carry on with what they are doing, each on their own timing; nobody walks in. Walk in: people enter from the side. No: nobody appears.">People</span>', '<div class="vs-seg">' + [['no', 'No'], ['scene', 'In the scene'], ['walk', 'Walk in']].map(q => '<button data-gp="' + q[0] + '"' + (pplMode(it) === q[0] ? ' data-on="1"' : '') + '>' + q[1] + '</button>').join('') + '</div>') +
+      (pplMode(it) === 'scene' ? '<div class="vs-pplx">' + (PPLX.busy === it.id ? '<span class="vs-note" role="status">' + esc(PPLX.msg) + ' <time data-el="' + PPLX.t0 + '">' + mmss((Date.now() - PPLX.t0) / 1000) + '</time></span>'
+        : '<span class="vs-note">The video starts on this exact photo, so the people have to be in it. No one in it yet? Paint them in first; you see the photo before any video is paid for.</span><button class="p-ghost p-sm" data-gpadd="1">Add people to this photo</button>') + '</div>' : '') +
         '<button class="vs-link" id="animBtn" title="Costs nothing until you run /animate-photos in Claude, which works through the queue"' + (it.move ? '' : ' disabled') + '>Add it to the queue for Claude instead</button>');
   }
   // THE PROMPT (2026-11-19, by request: "bake this skill in CASV"). The prompt is the
@@ -3725,7 +3766,7 @@
   }
   // what every job carries so Claude can write the prompt for exactly these settings
   const jobBase = (c, mv) => ({ name: media[c.mid].name, move: mv[1], move_phrase: mv[2], duration: genDurOf(c), resolution: genMagi(c) ? '1080p' : genRes(c)[0], bitrate: genBit(c), aspect: P.size === '1x1' ? '1:1' : '9:16',
-    note: String(c.moveNote || '').trim(), people: !!c.people, sig: promptSig(c), model: genModel(c)[2], mode: c.genMode === 'pro' ? 'pro' : 'std',
+    note: String(c.moveNote || '').trim(), people: pplMode(c) !== 'no' || NOTE_PPL.test(String(c.moveNote || '')), pmode: pplMode(c), sig: promptSig(c), model: genModel(c)[2], mode: c.genMode === 'pro' ? 'pro' : 'std',
     extend: extOn(c) || undefined, ext: extOn(c) ? extBox(c) : undefined });
   async function descSend(c) {
     const mv = MOVES.find(x => x[0] === c.move); if (!media[c.mid] || !mv) return;

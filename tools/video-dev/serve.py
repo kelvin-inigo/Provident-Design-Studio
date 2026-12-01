@@ -107,6 +107,11 @@ PEOPLE_YES = ('The user wants people in this clip (People: Yes). Keep everyone y
               'sized to the perspective and scale of where they stand, matching the light, shadows, colour, focus and grain, kept in the '
               'midground or background so they blend in and the place stays the hero. Write them into SCENE CONTEXT, FIRST FRAME, ACTION, '
               'PERFORMANCE and PHYSICS, and add to POSITIVE LOCKS that people never float, slide, stretch, morph or pass through objects.')
+PEOPLE_SCENE = ('The user wants people IN THE SCENE (People: In the scene, 2026-12-01): the video starts on this exact photo, '
+                'so the people are the ones you see in it. They are already in the middle of what they are doing and simply carry '
+                'on: talking to each other, a gesture, a laugh, using the space, relaxed and happy. Each person moves on their own '
+                'timing, never in unison. No one enters, leaves or appears; never add a person who is not in the photo. '
+                'Write them into SCENE CONTEXT, FIRST FRAME, ACTION and PERFORMANCE.')
 PEOPLE_NO = ('The user\'s People setting says: no. The photo wins: describe every person you actually see (ACTIVE REFERENCES, PERFORMANCE, '
              'POSITIVE LOCKS). Only if you see no one does PERFORMANCE read "No people in frame; none appear."')
 EXT_RULE = ('The flat grey bands above and below the photo are not part of the shot: before the video is made, Nano Banana fills them '
@@ -347,7 +352,7 @@ def desc_run(jp):
                'skill below: Pass 1 analysis sheet, Pass 2 word bank, Pass 3 the prompt with all 14 headings, and its checks.\n\n'
                % os.path.join(QUEUE, job['photo'])
                + CASV_RULES.format(move_phrase=job.get('move_phrase') or job.get('move') or '', duration=job.get('duration') or 5,
-                                   aspect=job.get('aspect') or '9:16', note=job.get('note') or '', people=PEOPLE_YES if job.get('people') else PEOPLE_NO, locks_end='No new objects, text or logos appear.' if job.get('people') else 'No new people, objects, text or logos appear.',
+                                   aspect=job.get('aspect') or '9:16', note=job.get('note') or '', people=(PEOPLE_YES + ' Each person moves on their own timing, never in unison.' if job.get('pmode') == 'walk' else PEOPLE_SCENE) if job.get('people') else PEOPLE_NO, locks_end='No new objects, text or logos appear.' if job.get('people') else 'No new people, objects, text or logos appear.',
                                    frame=EXT_RULE if job.get('extend') else 'The photo fills the frame exactly as you see it.')
                + '\n\nAnswer with the JSON only: "prompt" the finished prompt, "sheet" Pass 1 in short, "words" Pass 2.'
                + '\n\n--- THE SKILL ---\n' + skill)
@@ -600,6 +605,27 @@ def tts_args(body):
         return a
     return ['text2speech_v2', '--prompt', tts_text(body.get('text'), eng), '--variant', 'elevenlabs',
             '--voice_id', vid, '--voice_type', vt]
+
+
+# ADD PEOPLE TO THIS PHOTO (2026-12-01, by request: people "in the middle of what their doing … dont have all of a
+# sudden people appearing from nowhere" and "randomize, not like moving in unison"). A video starts on the exact photo,
+# so People: In the scene needs them in the start frame: Nano Banana 2.1 paints them into the photo first, the page shows
+# the result as a new photo on the clip, and only then is a video paid for. The user's Extra direction says who and what.
+PPL_MODEL = 'nano_banana_2_1'
+PPL_PROMPT = ('Add {who} to this photograph, already in the middle of what they are doing: {what}. They look like real '
+              'residents who suit the place: relaxed, happy, natural and unposed, each in their own pose and doing something '
+              'different, never lined up or mirroring each other. Real proportions and perspective scale for where each one '
+              'stands; feet on the ground with contact shadows; matching light direction, colour, grain and focus. Keep them in '
+              'the midground or background so they blend in, never covering the view or the architecture. Keep everything else '
+              'exactly as it is: framing, architecture, furniture, materials, sky. No text, logos or watermarks.')
+
+
+def ppl_args(body, photo):
+    note = re.sub(r'\s+', ' ', str(body.get('note') or '')).strip()[:300]
+    who, what = ('people as described: "%s"' % note, 'as described') if note else \
+        ('two to four people', 'chatting, sitting, leaning on a rail, enjoying the view')
+    return [PPL_MODEL, '--prompt', PPL_PROMPT.format(who=who, what=what), '--aspect_ratio', 'auto',
+            '--resolution', '2k' if body.get('res') != '1k' else '1k', '--image', photo]
 
 
 def mac_text(text):
@@ -948,7 +974,7 @@ class H(SimpleHTTPRequestHandler):
             open(os.path.join(QUEUE, jid + '.jpg'), 'wb').write(base64.b64decode(m.group(1)))
             # kind 'describe' (CASV, 2026-11-19): no video, only a prompt Claude writes from the photo
             # (status describe -> described); `read` on a video job asks Claude to write it first
-            job = {k: body.get(k) for k in ('id', 'name', 'move', 'move_phrase', 'prompt', 'duration', 'resolution', 'bitrate', 'aspect', 'mode', 'model', 'note', 'people', 'sig', 'read', 'kind', 'extend', 'ext')}
+            job = {k: body.get(k) for k in ('id', 'name', 'move', 'move_phrase', 'prompt', 'duration', 'resolution', 'bitrate', 'aspect', 'mode', 'model', 'note', 'people', 'pmode', 'sig', 'read', 'kind', 'extend', 'ext')}
             if job.get('extend'):                    # the same words /animate-photos sends to Nano Banana
                 job['extend_prompt'] = EXT_PROMPT.format(aspect=job.get('aspect') or '9:16')
             job = {k: v for k, v in job.items() if v is not None}
@@ -985,6 +1011,30 @@ class H(SimpleHTTPRequestHandler):
             if rc or not m:
                 return self._json(200, {'error': out[-300:] or 'Higgsfield gave no price.'})
             return self._json(200, {'credits': float(m.group(1))})
+        if path in ('/api/people/cost', '/api/people/make'):
+            data = str(body.get('image') or '')
+            if not re.match(r'^[a-z0-9]{6,40}$', jid) or ',' not in data:
+                return self._json(400, {'error': 'bad request'})
+            photo = os.path.join(QUEUE, jid + '-src.jpg')
+            with open(photo, 'wb') as f:
+                f.write(base64.b64decode(data.split(',', 1)[1]))
+            if path.endswith('cost'):
+                rc, out = hf('generate', 'cost', *ppl_args(body, photo))
+                m = re.search(r'"credits(?:_exact)?"\s*:\s*([0-9.]+)', out)
+                return self._json(200, {'credits': float(m.group(1))} if not rc and m else {'error': out[-300:] or 'Higgsfield gave no price.'})
+            rc, out = hf('generate', 'create', *ppl_args(body, photo), timeout=300)
+            m = re.search(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', out)
+            if rc or not m:
+                return self._json(200, {'error': (out or 'no job id came back')[-300:]})
+            hf('generate', 'wait', m.group(0), '--timeout', '8m', '--interval', '3s', '--quiet', timeout=520)
+            rc, out = hf('generate', 'get', m.group(0))
+            u, ext = hf_result(out, 'png|jpg|jpeg|webp')
+            if rc or not u:
+                return self._json(200, {'error': (out or 'no picture came back')[-300:]})
+            name = jid + '-people.' + ext
+            with urllib.request.urlopen(u, timeout=120) as r, open(os.path.join(QUEUE, name), 'wb') as f:
+                shutil.copyfileobj(r, f)
+            return self._json(200, {'file': name})
         if path == '/api/voice/make':
             text = str(body.get('text') or '').strip()[:5000]
             if not text:
