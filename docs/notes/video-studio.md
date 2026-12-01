@@ -1623,3 +1623,17 @@ The mock's three open questions were taken as answered by that yes: the strip le
 - **Checked on 8796** with real clicks at 1440 × 900 dark and 1280 × 800 light: Open on Generate, key 3, choosing Dolly in and Arc right, ticking both, Generate → Higgsfield's real quotes (35 + 35) in one dialog "Spend 70 credits on 2 takes?" → **Cancel**: no credits spent, both jobs gone from the queue. No sideways overflow; top bar fits.
 - **Not built from the mock:** photos still only in Media (not on the timeline) as rows; "Make another" on a done row; before / after on a done row (the middle plays the finished clip instead). **Not run:** a real paid batch.
 - The 8796 helper stopped by itself once during the test (the next start emptied the test video); unexplained, test data only.
+
+## Polish against DESIGN.md (2026-12-01, /impeccable polish, by request: "Polish the UI design")
+
+A pass over Edit and the Generate page measured against DESIGN.md's named rules. Several breaks came from this chat's own earlier passes (the editor polish and the Generate page) and are corrected here:
+- **No Uppercase Rule:** the rail's section heads (`.vs-rail.r .vs-h b`) are the Section style again (600, 13 px, ink, sentence case), not tracked caps; so are the Text tab's component group labels (`.vs-cg > s`, 500 12 px dim) and the Generate page's "On the Video track".
+- **Ring-Not-Shadow Rule:** the canvas and the Generate preview carry a 1 px hair ring (`--vs-cvsh`), not a drop shadow; media tiles hover with the line ring instead of lifting with a shadow; shot rows hover with the line ring.
+- **Labelled actions are pills:** the rail's action pairs (Detach audio, Cut at scene changes …) are ghost pills again, still two across.
+- **The Rest Is Not Action Rule:** the chosen page in the bar, the Generate filters and the move groups sit on the resting tint (`--ps-accent`), not solid ink; page chips are pills with round key discs.
+- **Status as marks:** the shot tags are neutral fill pills with a coloured dot (link = ready, warn = generating, good = done, bad = failed or no move); "waiting" tags use ink-2.
+- **One Loud Thing:** the page's batch Generate is the one navy action; the rail's **Generate this one** is a ghost.
+- Rows use the system's 16 px radius and a little more padding.
+- **Fix:** opening CASV straight onto the Generate page showed "No shot chosen" (the page was set before the video loaded); `gpRender` now picks the first photo when nothing is selected.
+- Checked on 8796: 1440 × 900 dark (Generate, Edit), light (Generate), 375 phone (stays on Edit, no sideways scroll); computed: heads `none 600`, tag ink on fill, chosen page `#243352` (dark) / `#DADDE1` with navy (light), preview ring only. No console errors.
+- Left alone: the floating Assistant keeps its shadow (the Assistant chat's surface); the rail's underline tabs (approved in the editor polish mock).

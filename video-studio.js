@@ -4155,8 +4155,8 @@
     const j = c.job && JOBS.find(x => x.id === c.job.id), pic = m.poster || (m.kind === 'image' ? m.url : '') || '';
     let stH = '';
     if (s === 'run') { const pr = j ? jobProg(j) : { pct: 0, txt: '0:00' }; stH = '<span class="vs-gp-tag" data-k="run">Generating · <time data-gpt="' + c.job.id + '">' + pr.txt.split(' ')[0] + '</time></span><span class="vs-gp-bar"><i data-gpp="' + c.job.id + '" style="transform:scaleX(' + (pr.pct / 100).toFixed(3) + ')"></i></span>'; }
-    else if (s === 'ask') stH = '<span class="vs-gp-tag">Waiting for your yes</span>';
-    else if (s === 'wait') stH = '<span class="vs-gp-tag">' + (c.descJob ? 'Claude is writing' : 'Waiting for Claude') + '</span>';
+    else if (s === 'ask') stH = '<span class="vs-gp-tag" data-k="wait">Waiting for your yes</span>';
+    else if (s === 'wait') stH = '<span class="vs-gp-tag" data-k="wait">' + (c.descJob ? 'Claude is writing' : 'Waiting for Claude') + '</span>';
     else if (s === 'fail') stH = '<span class="vs-gp-tag" data-k="bad">Failed</span><span class="vs-gp-sub">Tick to try again</span>';
     else if (s === 'none') stH = '<span class="vs-gp-tag" data-k="bad">Choose a move</span>';
     else if (s === 'set') stH = '<span class="vs-gp-tag" data-k="set">About ' + genCredits(c) + ' credits</span><span class="vs-gp-sub">Ready</span>';
@@ -4172,6 +4172,7 @@
   }
   function gpRender() {
     const box = $('#gp'); if (!box || !gpOn()) return;
+    if (!sel) { const c0 = P.clips.find(gpPhoto); if (c0) { sel = { kind: 'clip', id: c0.id }; renderInspector(); } }   // opened straight onto this page: the first photo is the shot
     const st = clipStarts(), rows = P.clips.map((c, i) => [c, i]).filter(([c]) => gpPhoto(c) || c.genDone);
     const cnt = { all: rows.length, todo: 0, run: 0, wait: 0, done: 0 };
     rows.forEach(([c]) => { const s = gpState(c); if (s === 'run') cnt.run++; else if (s === 'ask' || s === 'wait') cnt.wait++; else if (s === 'done') cnt.done++; else cnt.todo++; });
@@ -4237,7 +4238,7 @@
       row('Model', '<div class="vs-seg vs-gp-mdl">' + GEN_MODELS.map(x => '<button data-gm="' + x[0] + '"' + (genModel(it)[0] === x[0] ? ' data-on="1"' : '') + (busy ? ' disabled' : '') + '>' + x[1] + '</button>').join('') + '</div>') +
       rng('i', 'genDur', 'Length', d, lim[0], lim[1], ' s') + row('Quality', q));
     h += animHtml(it, sec, f, row);
-    h += '<div class="vs-sec"><div class="vs-acts"><button class="p-btn" data-gpone="1"' + (it.move && !busy && !it.descJob ? '' : ' disabled') + '>Generate this one · about ' + genCredits(it) + ' credits</button></div></div>';
+    h += '<div class="vs-sec"><div class="vs-acts"><button class="p-ghost" data-gpone="1"' + (it.move && !busy && !it.descJob ? '' : ' disabled') + '>Generate this one · about ' + genCredits(it) + ' credits</button></div></div>';
     const a = document.activeElement, keep = a && (a.id === 'genPrompt' || a.id === 'gpFind') && el.contains(a) && [a.id, a.selectionStart, a.selectionEnd, a.scrollTop], top = el.parentNode.scrollTop;
     el.innerHTML = h; labelFields(el);
     if (keep) { const b = document.getElementById(keep[0]); if (b && !b.disabled) { b.focus({ preventScroll: true }); try { b.setSelectionRange(keep[1], keep[2]); } catch (e) {} b.scrollTop = keep[3]; } }
