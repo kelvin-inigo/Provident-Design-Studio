@@ -150,6 +150,26 @@ a.p-wm{text-decoration:none;border-radius:6px}
 .vs-dss{margin-top:-4px;overflow-wrap:anywhere}
 .vs-dsh .vs-mini[data-busy]{pointer-events:none;opacity:.7}
 .vs-dsl{border-radius:var(--ps-r-sm);box-shadow:inset 0 0 0 1px var(--ps-hair);padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+/* the Google Drive panel (2026-12-01): status line, overall bar, files with their own bars */
+.vs-dsp{display:flex;flex-direction:column;gap:6px}
+.vs-dsp p{margin:0;display:flex;align-items:flex-start;gap:6px;font:400 12px/1.4 var(--ps-font);color:var(--ps-ink-2)}
+.vs-dsp p .vs-i{flex:none;color:var(--ps-good)}.vs-dsp p .vs-i svg{width:16px;height:16px}
+.vs-dsp p[data-k=done]{color:var(--ps-ink)}
+.vs-dsp p[data-k=bad]{color:var(--ps-bad)}
+.vs-dsbar{height:6px;border-radius:var(--ps-pill);background:var(--ps-fill);overflow:hidden}
+.vs-dsbar.sm{height:3px;flex-basis:100%}
+.vs-dsbar i{display:block;height:100%;width:100%;transform-origin:left;background:var(--ps-accent);transform:scaleX(0);transition:transform .2s linear}
+.vs-ds[data-st=run] .vs-dsh > .vs-i{color:var(--ps-accent)}
+.vs-ds[data-st=done] .vs-dsh > .vs-i{color:var(--ps-good)}
+.vs-dsl summary{cursor:pointer;font:500 12px/1.3 var(--ps-font);color:var(--ps-ink-2)}
+.vs-ds .vs-dsl li{flex-wrap:wrap;row-gap:2px}
+.vs-ds .vs-dsl li b{flex:1 1 100%}
+.vs-ds .vs-dsl li s{flex:1 1 100%}
+.vs-dsl li em{font-style:normal}
+.vs-dsl li[data-st=up] s,.vs-dsl li[data-st=down] s{color:var(--ps-ink)}
+.vs-dsl li[data-st=sent] s{color:var(--ps-good)}
+.vs-dsl li[data-st=fail] s{color:var(--ps-bad)}
+.vs-dsl li[data-st=skip]{opacity:.7}
 .vs-dst{display:flex;align-items:flex-start;gap:8px}
 .vs-dst s{flex:1}
 .vs-dsx{flex:none;width:22px;height:22px;display:grid;place-items:center;border:0;border-radius:var(--ps-pill);background:transparent;color:var(--ps-ink-2);cursor:pointer;padding:0}

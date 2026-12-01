@@ -47,9 +47,12 @@ press for anything it cannot do itself.
 
 - Each tab has **Your media** / **Your audio** / **Your mographs**: search, filters, stars, folders,
   names, grid or list. Click a file to add it at the playhead.
-- **Google Drive › Link and sync** (or **Sync** once linked): links this video to an ad set's
-  Video/Assets folder on Drive. A window opens beside CASV and keeps the two the same: what you
-  import goes up, what teammates put there comes in. A green dot on a tile means it is on Drive.
+- **Google Drive › Link and sync** (or **Sync now** once linked; the cloud button in the top bar
+  opens the same panel): links this video to an ad set's Video/Assets folder on Drive and keeps the
+  two the same, every 20 seconds: what you import goes up, what teammates put there comes in. A small
+  window opens for a moment to sign in to Google, then closes; after an hour the panel says **Sign in**.
+  The panel shows an overall bar, a bar per file and **Completed** with the time it last checked. A
+  green dot on a tile means it is on Drive.
 
 ## The Video track (clips)
 

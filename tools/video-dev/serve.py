@@ -584,6 +584,12 @@ def music_args(body):
     return a + (['--force_instrumental', 'true'] if model.startswith('eleven') else [])
 
 
+# THE DRIVE PASS (2026-12-01): CASV runs the Drive link itself now. The site's brief sign-in window
+# (casv-save.html#auth) hands over a one-hour Google access token; it lives here in memory only, so a
+# reload of CASV keeps it, and it is gone when this helper stops. Never written to disk or logged.
+DRIVE_PASS = None
+
+
 class H(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=ROOT, **k)
@@ -593,7 +599,8 @@ class H(SimpleHTTPRequestHandler):
         o = self.headers.get('Origin')
         # CAS (the website or a local copy) reads the outbox, and since 2026-11-17 also generates its
         # video backgrounds through the animate queue and hands CASV a photo (/api/inbox/photo)
-        if self.path.startswith(('/api/outbox/', '/api/animate/', '/api/inbox/photo', '/api/work/')) and site_ok(o):
+        if (self.path.startswith(('/api/outbox/', '/api/animate/', '/api/inbox/photo', '/api/work/'))
+                or (self.command in ('POST', 'OPTIONS') and self.path.startswith('/api/drive/token'))) and site_ok(o):   # the site hands the pass over; only CASV reads it back
             self.send_header('Access-Control-Allow-Origin', o)
             self.send_header('Vary', 'Origin')
         super().end_headers()
@@ -785,6 +792,13 @@ class H(SimpleHTTPRequestHandler):
             body = json.loads(self.rfile.read(n) or b'{}')
         except Exception:
             return self._json(400, {'error': 'bad json'})
+        if path == '/api/drive/token':            # the brief sign-in window's one-hour Google pass (memory only)
+            global DRIVE_PASS
+            at, exp = str(body.get('at') or ''), body.get('exp')
+            if not at or not isinstance(exp, (int, float)):
+                return self._json(400, {'error': 'bad request'})
+            DRIVE_PASS = {'at': at, 'exp': exp, 'base': str(body.get('base') or 'https://www.googleapis.com')}
+            return self._json(200, {'ok': True})
         if path == '/api/mograph':                # the voice cut into Downloads and the prompt for Claude
             name = re.sub(r'[^\w .,()–-]+', '', str(body.get('name') or 'Voice'))[:80].strip() or 'Voice'
             if not body.get('wav'):
@@ -992,6 +1006,9 @@ class H(SimpleHTTPRequestHandler):
         # into Downloads. The page asks for video files that landed there since it opened the film
         # (/api/cm/wait?since=<epoch s>) and then fetches the one it picked (/api/cm/file?name=).
         # Only video files directly in ~/Downloads, by plain name. macOS asks once to allow Downloads.
+        if self.path.split('?')[0] == '/api/drive/token':      # CASV after a reload, within the hour (same origin only)
+            ok = DRIVE_PASS and DRIVE_PASS['exp'] > time.time() * 1000 + 60000
+            return self._json(200, DRIVE_PASS if ok else {})
         if self.path.split('?')[0] == '/api/assist/status':    # which assistants this Mac can run
             return self._json(200, {'claude': bool(claude_bin()), 'grok': bool(grok_key())})
         if self.path.split('?')[0] in ('/api/cm/wait', '/api/cm/file'):

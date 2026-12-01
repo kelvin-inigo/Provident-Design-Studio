@@ -3107,7 +3107,8 @@
     if (d.what === 'ready') { await WS.flush(); await DB.idle(); try { e.source.postMessage({ casv: 1, what: 'go' }, site); } catch (x) {} }
     else if (d.what === 'saved') driveSaved(d);
     else if (d.what === 'linked') driveLinked(d);
-    else if (d.what === 'sync') { syncS = d.state === 'off' ? null : Object.assign({}, d, { seen: Date.now() }); syncPaint(); dsPaint(); if (d.state === 'ok') syncPull(); }
+    else if (d.what === 'sync') { syncS = d.state === 'off' ? null : Object.assign({}, d, { seen: Date.now() }); syncPaint(); if (d.state === 'ok') syncPull(); }
+    else if (d.what === 'token') dlTake(d);
     else if (d.what === 'opened') casInbox();
   });
   function driveSaved(d) {
@@ -3131,79 +3132,227 @@
   // goes up, what is in the folder comes down into the working folder. This side links the video,
   // opens the window, shows its state on the cloud button and on each library file, and takes in
   // files the window downloaded (syncPull). A video's link is P.drive.set, the same as Save's.
-  let syncS = null, syncTold = 0, syncWin = null;
+  // THE DRIVE LINK RUNS IN CASV (2026-12-01, by request: "redesign this and dont make it as a pop
+  // window, make it still a pop but part of the main window, and have progress bar and indicator of
+  // completed"). Google refuses a sign-in on localhost, so the site's brief window
+  // (casv-save.html#auth) signs in, links the ad set the first time, hands over a one-hour access
+  // token and closes. CASV then talks to Google Drive itself (Drive allows it from any page with a
+  // token) and keeps the library and <ad set>/Video/Assets the same, the way the old #sync window did:
+  // what is imported goes up, named by its role; what is in the folder comes down; nothing is
+  // deleted. The pass lives in this page and in the helper's memory (a reload keeps it), never on disk.
+  // The library's Google Drive section shows it all: an overall bar, a bar per file, and Completed.
+  let syncS = null, syncWin = null;      // syncS: an older #sync window's heartbeat, still honoured
+  const DL = { pass: null, assets: '', assetsOf: '', phase: 'idle', msg: '', files: [], total: 0, done: 0, bytes: 0, bytesDone: 0, at: 0, busy: false, ups: 0, downs: 0 };
+  const dlOk = () => !!(DL.pass && DL.pass.exp > Date.now() + 60000);
+  const syncOn = () => dlOk() || !!(syncS && Date.now() - syncS.seen < 15000);
   function driveLinked(d) {
     if (!d || !d.set || !/^[\w-]{10,}$/.test(d.set.folder || '')) return;
     if (P.drive && P.drive.set && P.drive.set.folder === d.set.folder) return;
     P.drive = Object.assign({}, P.drive, { set: { name: String(d.set.name || 'Ad set').slice(0, 120), folder: d.set.folder } });
     save(); drivePaint(); syncPaint(); renderLib(); toast('Linked to ' + P.drive.set.name + ' › Video › Assets on Google Drive');
+    dlRun();                            // signed in already: bring the folder in straight away
   }
-  const syncOn = () => !!(syncS && Date.now() - syncS.seen < 15000);
-  function syncGo() {
+  function syncGo() {                   // the brief sign-in window (a click opens it, so it is not blocked)
     if (!WS.ok) { toast('Restart the Video Studio on this computer, then try again: it is running an older helper.'); return; }
     clearTimeout(saveT); WS.setItem(PKEY, JSON.stringify(P));
-    const w = window.open(CAS_SITE().replace(/\/?$/, '/') + 'casv-save.html#sync.' + (location.port || '80'), 'casv-sync', 'width=460,height=560');
+    const w = window.open(CAS_SITE().replace(/\/?$/, '/') + 'casv-save.html#auth.' + (location.port || '80'), 'casv-auth', 'width=440,height=560');
     syncWin = w || null;
-    if (!w) toast('Allow pop-ups for this page, then press the cloud button again.');
+    if (!w) { toast('Allow pop-ups for this page, then press Sign in again.'); return; }
+    DL.phase = 'signin'; DL.msg = ''; dlPaint();
+  }
+  function dlTake(d) {
+    if (!d || !d.at || !(+d.exp > Date.now())) return;
+    DL.pass = { at: String(d.at), exp: +d.exp, base: /^https?:\/\/[^/]+$/.test(d.base || '') ? d.base : 'https://www.googleapis.com' };
+    DL.msg = ''; if (DL.phase === 'signin') DL.phase = 'idle'; dlRun();
+  }
+  async function dlRestore() { try { dlTake(await (await fetch('/api/drive/token', { cache: 'no-store' })).json()); } catch (e) {} }
+  // ── Google Drive, straight from this page ──
+  const GFOLDER = 'application/vnd.google-apps.folder', GF = 'id,name,mimeType,size,parents,modifiedTime', GALL = '&supportsAllDrives=true';
+  const gq1 = v => "'" + String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+  async function gd(path, opt) {
+    const o = Object.assign({}, opt); o.headers = Object.assign({ Authorization: 'Bearer ' + DL.pass.at }, (opt && opt.headers) || {});
+    const r = await fetch(DL.pass.base + path, o);
+    if (r.status === 401) { DL.pass = null; throw new Error('signin'); }
+    if (!r.ok) throw new Error('Google Drive answered ' + r.status + '.');
+    return r;
+  }
+  async function gq(qs) {
+    const out = []; let tok = '';
+    do { const d = await (await gd('/drive/v3/files?q=' + encodeURIComponent(qs) + '&fields=nextPageToken,files(' + GF + ')&pageSize=1000&includeItemsFromAllDrives=true&corpora=allDrives' + GALL + (tok ? '&pageToken=' + tok : ''))).json();
+      out.push(...(d.files || [])); tok = d.nextPageToken || ''; } while (tok);
+    return out;
+  }
+  async function gfolder(parent, name) {
+    const f = (await gq(gq1(parent) + ' in parents and trashed=false')).find(x => x.mimeType === GFOLDER && x.name === name); if (f) return f.id;
+    return (await (await gd('/drive/v3/files?fields=id' + GALL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, mimeType: GFOLDER, parents: [parent] }) })).json()).id;
+  }
+  async function gput(parent, name, blob, onp) {        // made empty first, then filled, with its progress
+    const f = await (await gd('/drive/v3/files?fields=id' + GALL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, parents: [parent], mimeType: blob.type || undefined }) })).json();
+    return new Promise((res, rej) => {
+      const x = new XMLHttpRequest(); x.open('PATCH', DL.pass.base + '/upload/drive/v3/files/' + f.id + '?uploadType=media' + GALL);
+      x.setRequestHeader('Authorization', 'Bearer ' + DL.pass.at); x.setRequestHeader('Content-Type', blob.type || 'application/octet-stream');
+      x.upload.onprogress = e => { if (e.lengthComputable) onp(e.loaded); };
+      x.onload = () => { if (x.status === 401) { DL.pass = null; rej(new Error('signin')); } else if (x.status < 300) res(f.id); else rej(new Error('Google Drive answered ' + x.status + '.')); };
+      x.onerror = () => rej(new Error('The upload was cut off.'));
+      x.send(blob);
+    });
+  }
+  async function gget(id, onp) {                         // the bytes, counted as they arrive
+    const r = await gd('/drive/v3/files/' + id + '?alt=media' + GALL);
+    if (!r.body) return r.blob();
+    const rd = r.body.getReader(), parts = []; let n = 0;
+    for (;;) { const c = await rd.read(); if (c.done) break; parts.push(c.value); n += c.value.length; onp(n); }
+    return new Blob(parts, { type: r.headers.get('Content-Type') || '' });
+  }
+  // what a file is called in Assets: its role on the timeline, then a number (as the save window names it)
+  const DEXT = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'image/gif': 'gif',
+    'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/wave': 'wav', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/ogg': 'ogg', 'audio/webm': 'webm' };
+  const DTYPE = { mp4: 'video/mp4', mov: 'video/quicktime', m4v: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', aac: 'audio/aac', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml' };
+  const dExt = md => { const t = String(md.type || '').split(';')[0].trim().toLowerCase(), n = /\.([a-z0-9]{2,5})$/i.exec(md.name || ''); return DEXT[t] || (n ? n[1].toLowerCase() : md.kind === 'video' ? 'mp4' : md.kind === 'audio' ? 'mp3' : 'jpg'); };
+  const dType = f => { const mt = String(f.mimeType || ''); return /^(video|audio|image)\//.test(mt) ? mt : DTYPE[String(f.name || '').split('.').pop().toLowerCase()] || mt; };
+  const dKind = t => /^video\//.test(t) ? 'video' : /^audio\//.test(t) ? 'audio' : /^image\//.test(t) ? 'image' : '';
+  function dRole(md) {
+    const has = l => (l || []).some(x => x && x.mid === md.id);
+    if (has(P.clips)) return md.kind === 'image' ? 'photo' : 'video';
+    const a = (P.audio || []).find(x => x && x.mid === md.id);
+    if (a) return a.track === 'music' ? 'music' : /voice/i.test(md.name || '') ? 'voiceover' : 'sound';
+    if (has(P.logos)) return 'graphic';
+    return md.kind === 'audio' ? 'sound' : md.kind === 'video' ? 'video' : md.kind === 'logo' ? 'graphic' : 'photo';
+  }
+  function dNames(used) {
+    const names = {}, taken = {}, old = (P.drive && P.drive.names) || {}, order = {};
+    [P.clips, P.audio, P.logos].forEach(l => (l || []).forEach(x => { if (x && x.mid && order[x.mid] == null) order[x.mid] = Object.keys(order).length; }));
+    used.sort((a, b) => (order[a.id] == null ? 1e6 : order[a.id]) - (order[b.id] == null ? 1e6 : order[b.id]));
+    used.forEach(md => { const o = old[md.id], want = dRole(md) + '-'; if (o && o.indexOf(want) === 0 && o.split('.').pop() === dExt(md) && !taken[o]) { names[md.id] = o; taken[o] = 1; } });
+    used.forEach(md => {
+      if (names[md.id]) return;
+      const role = dRole(md), ext = dExt(md), busy = stem => Object.keys(taken).some(k => k.split('.')[0] === stem); let n = 1, nm;
+      do { nm = role + '-' + (n < 10 ? '0' : '') + n; n++; } while (busy(nm));
+      names[md.id] = nm + '.' + ext; taken[names[md.id]] = 1;
+    });
+    return names;
+  }
+  const dMeta = (md, add) => { const o = Object.assign({}, md, add); delete o.size; delete o.mtime; return fetch('/api/work/meta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: md.id, meta: o }) }); };
+  // one round: look, plan every file that has to move (so the bar is true from the start), move them
+  async function dlRun() {
+    if (DL.busy || !WS.ok || !(P.drive && P.drive.set)) return;
+    if (!dlOk()) { if (DL.phase !== 'signin') { DL.phase = 'signin'; dlPaint(); syncPaint(); } return; }
+    DL.busy = true; DL.phase = DL.phase === 'done' ? 'done' : 'check'; DL.msg = ''; dlPaint();
+    const set = P.drive.set, pid = P.id;
+    try {
+      if (DL.assetsOf !== set.folder) { DL.assets = await gfolder(await gfolder(set.folder, 'Video'), 'Assets'); DL.assetsOf = set.folder; }
+      const lib = ((await (await fetch('/api/work/list')).json()).media || []).filter(m => !m.pid || m.pid === pid);
+      const there = (await gq(gq1(DL.assets) + ' in parents and trashed=false')).filter(f => f.mimeType !== GFOLDER);
+      const byId = {}, byName = {}, owned = {}, plan = [];
+      there.forEach(f => { byId[f.id] = f; byName[f.name] = f; });
+      const names = dNames(lib.slice());
+      lib.forEach(md => { if (md.gid && byId[md.gid]) owned[md.gid] = 1; });
+      for (const md of lib) {
+        if (md.gid && byId[md.gid]) continue;
+        let nm = md.gname || names[md.id]; const same = byName[nm];
+        if (same && !owned[same.id] && (!same.size || +same.size === md.size)) { await dMeta(md, { gid: same.id, gname: same.name }); owned[same.id] = 1; continue; }   // a Save already wrote it
+        if (same) { let n = 2; const stem = nm.replace(/\.[^.]+$/, ''), ext = nm.split('.').pop(); while (byName[stem + '-' + n + '.' + ext]) n++; nm = stem + '-' + n + '.' + ext; }
+        byName[nm] = { id: '', name: nm };
+        plan.push({ up: 1, md, row: { id: '', n: nm, s: md.size || 0, st: 'wait', up: 1, got: 0 } });
+      }
+      const rows = there.map(f => {
+        const type = dType(f), kind = dKind(type), r = { id: f.id, n: f.name, s: +f.size || 0, type, kind, got: 0,
+          st: !kind || /\.casv$/i.test(f.name) ? 'skip' : owned[f.id] ? 'ok' : 'wait' };
+        if (r.st === 'wait') plan.push({ row: r });
+        return r;
+      });
+      DL.files = rows.concat(plan.filter(x => x.up).map(x => x.row));
+      DL.total = plan.length; DL.done = 0; DL.bytes = plan.reduce((t, x) => t + (x.row.s || 0), 0); DL.bytesDone = 0;
+      if (plan.length) DL.phase = 'run';
+      dlPaint();
+      for (const x of plan) {
+        const r = x.row, base = DL.bytesDone; r.st = x.up ? 'up' : 'down'; dlPaint();
+        const onp = n => { r.got = n; DL.bytesDone = base + Math.min(n, r.s || n); dlTick(); };
+        try {
+          if (x.up) {
+            const b = await (await fetch('/api/work/media?id=' + x.md.id)).blob();
+            const gid = await gput(DL.assets, r.n, new Blob([b], { type: String(x.md.type || b.type || '').split(';')[0] || 'application/octet-stream' }), onp);
+            await dMeta(x.md, { gid, gname: r.n }); r.id = gid; r.st = 'sent'; DL.ups++;
+          } else {
+            const blob = await gget(r.id, onp), id = Math.random().toString(36).slice(2, 12);
+            if (!r.s) r.s = blob.size;
+            await fetch('/api/work/media?id=' + id, { method: 'PUT', body: blob });
+            await fetch('/api/work/meta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, meta: { id, kind: r.kind, name: r.n.replace(/\.[^.]+$/, ''), pid, at: Date.now(), type: r.type, gid: r.id, gname: r.n } }) });
+            r.st = 'new'; DL.downs++; syncPull();
+          }
+          r.got = r.s;
+        } catch (e) { if (e.message === 'signin') throw e; r.st = 'fail'; r.why = (e && e.message) || String(e); }
+        DL.done++; DL.bytesDone = base + (r.s || 0); dlPaint();
+      }
+      DL.phase = DL.files.some(f => f.st === 'fail') ? 'partial' : 'done'; DL.at = Date.now();
+    } catch (e) {
+      if (e.message === 'signin') DL.phase = 'signin'; else { DL.phase = 'error'; DL.msg = (e && e.message) || String(e); }
+    } finally { DL.busy = false; dlPaint(); syncPaint(); }
   }
   function syncPaint() {
     const b = $('#syncBtn'); if (!b) return;
-    const linked = !!(P.drive && P.drive.set), on = syncOn(), bad = on && syncS.state === 'error';
-    const st = !linked ? 'off' : bad ? 'bad' : on ? 'on' : 'idle';
-    if (b.dataset.s !== st) { b.dataset.s = st; b.innerHTML = ico(st === 'on' ? 'cloud_done' : st === 'off' ? 'cloud_upload' : 'cloud_off'); }
+    const linked = !!(P.drive && P.drive.set), bad = DL.phase === 'error' || DL.phase === 'partial', run = DL.phase === 'run' || DL.phase === 'check';
+    const st = !linked ? 'off' : bad ? 'bad' : run ? 'run' : syncOn() ? 'on' : 'idle';
+    if (b.dataset.s !== st) { b.dataset.s = st; b.innerHTML = ico(st === 'on' || st === 'run' ? 'cloud_done' : st === 'off' ? 'cloud_upload' : 'cloud_off'); }
     const t = !linked ? 'Link this video to an ad set: what you import goes to its Video › Assets folder on Google Drive, and what is there comes into the library'
-      : bad ? 'Google Drive: ' + (syncS.msg || 'the Drive link stopped') + ' Open the Drive link window.'
-      : on ? 'Google Drive: in step with ' + P.drive.set.name + ' › Video › Assets'
-      : 'Google Drive link is closed: new files stay on this computer until you open it. Click to open it.';
+      : bad ? 'Google Drive: ' + (DL.msg || 'some files did not move') + ' Open the Google Drive panel.'
+      : run ? 'Google Drive: syncing ' + DL.done + ' of ' + DL.total
+      : syncOn() ? 'Google Drive: in step with ' + P.drive.set.name + ' › Video › Assets'
+      : 'Google Drive: sign in to keep this video in step with ' + P.drive.set.name + ' › Video › Assets';
     b.title = t; b.setAttribute('aria-label', t);
   }
-  // SYNC IN THE LIBRARY (2026-11-30, by request: "make the CASV library have a sync button that
-  // shows what media are already on the google drive Asset folder, so after sync all media can be
-  // seen in library"). The Drive link window does the work; Sync opens it (or asks it for a round
-  // now) and lists what its heartbeat says is in <ad set>/Video/Assets. Every video of the ad set
-  // shares that folder (the user's pick), so a teammate's or another video's files come in too.
-  let dsOpen = false, dsAt = 0, dsSig = '';
+  // THE GOOGLE DRIVE PANEL (the library's section): Sync now / Sign in, an overall bar, a bar per
+  // file while it moves, and Completed with the time it last checked.
+  let dsOpen = false, dsSig = '';
   function dsSync() {
-    dsOpen = true; dsAt = Date.now(); dsSig = '';
-    // the window already open (here or from another tab) is asked for a round now, not opened again
-    if (!(P.drive && P.drive.set) || !syncOn()) syncGo();
-    else { try { if (syncWin && !syncWin.closed) syncWin.postMessage({ casv: 1, what: 'syncnow' }, new URL(CAS_SITE()).origin); } catch (e) {} syncPull(); }
+    dsOpen = true; dsSig = '';
+    if (!(P.drive && P.drive.set) || !dlOk()) syncGo(); else dlRun();
     renderLib();
   }
-  function dsRows() {
-    const have = {}; Object.values(media).forEach(m => { if (m.gid) have[m.gid] = m; });
-    return ((syncS && syncS.files) || []).map(f => {
-      const m = have[f.id], st = f.st === 'skip' ? ['skip', 'Not used here']
-        : m ? (m.at && m.at >= dsAt ? ['new', 'Added'] : ['ok', 'In the library'])
-        : f.st === 'fail' ? ['bad', 'Could not download'] : ['wait', 'Coming in…'];
-      return { f, st };
-    });
-  }
-  function dsPaint() {
-    if (!dsOpen || !['media', 'audio', 'logos'].includes(tab)) return;
-    const sig = (syncOn() ? syncS.state + (syncS.at > dsAt ? '1' : '0') : 'x') + '|' + (P.drive && P.drive.set ? P.drive.set.folder : '') + '|' + dsRows().map(r => r.f.id + r.st[0]).join(',');
-    if (sig !== dsSig) { dsSig = sig; renderLib(); }
+  const mb = n => n >= 1048576 ? (Math.round(n / 104857.6) / 10) + ' MB' : Math.max(1, Math.round((n || 0) / 1024)) + ' KB';
+  const midName = (n, w) => { n = String(n || ''); if (n.length <= w) return n; const tail = Math.min(14, Math.floor(w / 2.5)); return n.slice(0, w - tail - 1) + '…' + n.slice(-tail); };
+  const DST = { wait: 'Waiting', up: 'Uploading', down: 'Downloading', ok: 'In the library', new: 'Added', sent: 'Sent to Drive', fail: 'Did not move', skip: 'Not used here' };
+  function dlStatus() {
+    const linked = !!(P.drive && P.drive.set), n = DL.files.filter(f => f.st !== 'skip').length, inn = DL.files.filter(f => f.st === 'ok' || f.st === 'new' || f.st === 'sent').length;
+    const when = DL.at ? new Date(DL.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+    if (!linked) return ['idle', 'Link this video to its ad set: what you import goes to Video › Assets, and what is there comes in.'];
+    if (DL.phase === 'signin' || !dlOk()) return ['signin', 'Sign in to Google to sync. A small window opens for a moment and closes by itself.'];
+    if (DL.phase === 'error') return ['bad', DL.msg || 'Google Drive did not answer.'];
+    if (DL.phase === 'run') { const cur = DL.files.find(f => f.st === 'up' || f.st === 'down');
+      return ['run', (cur ? (cur.st === 'up' ? 'Uploading ' : 'Downloading ') : 'Moving ') + Math.min(DL.done + 1, DL.total) + ' of ' + DL.total + ' · ' + mb(DL.bytesDone) + ' of ' + mb(DL.bytes)]; }
+    if (DL.phase === 'check' && !DL.at) return ['run', 'Checking Video › Assets…'];
+    if (DL.phase === 'partial') return ['bad', 'Completed with ' + DL.files.filter(f => f.st === 'fail').length + ' problem(s) · checked ' + when + '. Press Sync now to try them again.'];
+    if (DL.at) return ['done', 'Completed · ' + (n ? inn + ' of ' + n + (n === 1 ? ' file' : ' files') + ' in step' : 'the folder is empty') + ' · checked ' + when];
+    return ['idle', 'Press Sync now to bring in what is in Video › Assets.'];
   }
   function driveSec() {
-    const linked = !!(P.drive && P.drive.set), on = syncOn(), bad = on && syncS.state === 'error', fresh = on && syncS.at > dsAt;
-    const busy = dsOpen && !fresh && !bad && Date.now() - dsAt < 60000;
-    let h = '<div class="vs-sec vs-ds"><div class="vs-dsh">' + ico(on && !bad ? 'cloud_done' : linked ? 'cloud_off' : 'cloud_upload') +
-      '<span><b>Google Drive</b></span>' +
-      '<button class="vs-mini" data-dsync="1" title="' + (linked ? 'Bring in every file in Video › Assets on Google Drive, and send up what is only on this computer' : 'Choose the ad set this video belongs to, then bring in what its Video › Assets folder holds') + '"' + (busy ? ' data-busy="1"' : '') + '>' + (busy ? 'Syncing…' : linked ? 'Sync' : 'Link and sync') + '</button></div>' +
-      '<s class="vs-dss">' + (linked ? esc(P.drive.set.name) + ' › Video › Assets' : 'Not linked to an ad set yet') + '</s>';
-    if (!dsOpen) return h + '</div>';
-    h += '<div class="vs-dsl"><div class="vs-dst"><s>';
-    if (bad) h += 'Google Drive: ' + esc(syncS.msg || 'the Drive link stopped') + ' Open the Drive link window to carry on.';
-    else if (!fresh) h += 'The Drive link window is opening. Sign in there if Google asks, and keep it open while you work.';
-    else if (!Array.isArray(syncS.files)) h += 'Files from Drive still come in, but this Drive link window is an older one and sends no list. Close it and press Sync again.';
-    else {
-      const rows = dsRows(), n = syncS.total || rows.length, inn = rows.filter(r => r.st[0] === 'ok' || r.st[0] === 'new').length;
-      h += n ? n + (n === 1 ? ' file' : ' files') + ' on Drive · ' + inn + ' in the library' + (syncS.up ? ' · ' + syncS.up + ' sent up from this computer' : '') : 'The Assets folder is empty. What you import goes there.';
+    const linked = !!(P.drive && P.drive.set), s = dlStatus(), pct = DL.bytes ? DL.bytesDone / DL.bytes : DL.total ? DL.done / DL.total : 0;
+    const btn = !linked ? 'Link and sync' : s[0] === 'signin' ? 'Sign in' : s[0] === 'run' ? 'Syncing…' : 'Sync now';
+    let h = '<div class="vs-sec vs-ds" id="dsSec" data-st="' + s[0] + '"><div class="vs-dsh">' + ico(s[0] === 'done' ? 'cloud_done' : linked ? (s[0] === 'signin' ? 'cloud_off' : 'cloud_done') : 'cloud_upload') +
+      '<span><b>Google Drive</b></span><button class="vs-mini" data-dsync="1"' + (s[0] === 'run' ? ' data-busy="1"' : '') +
+      ' title="' + (linked ? 'Bring in every file in Video › Assets on Google Drive, and send up what is only on this computer' : 'Choose the ad set this video belongs to, then bring in what its Video › Assets folder holds') + '">' + btn + '</button></div>' +
+      '<s class="vs-dss">' + (linked ? esc(P.drive.set.name) + ' › Video › Assets' : 'Not linked to an ad set yet') + '</s>' +
+      '<div class="vs-dsp" role="status" aria-live="polite"><p data-k="' + s[0] + '">' + (s[0] === 'done' ? ico('cloud_done') : '') + '<span id="dsMsg">' + esc(s[1]) + '</span></p>' +
+      (s[0] === 'run' ? '<div class="vs-dsbar" role="progressbar" aria-label="Google Drive sync" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct * 100) + '"><i id="dsAll" style="transform:scaleX(' + pct.toFixed(3) + ')"></i></div>' : '') + '</div>';
+    const rows = DL.files.filter(f => f.st !== 'skip' || dsOpen);
+    if (rows.length) {
+      h += '<details class="vs-dsl"' + (dsOpen || s[0] === 'run' ? ' open' : '') + ' data-dsl="1"><summary>Files in Video › Assets (' + DL.files.length + ')</summary><ul>' +
+        DL.files.map((f, i) => '<li data-st="' + f.st + '"' + (f.why ? ' title="' + esc(f.why) + '"' : ' title="' + esc(f.n) + '"') + '><b>' + esc(midName(f.n, 34)) + '</b><s>' + (f.s ? mb(f.s) + ' · ' : '') + '<em data-dsr="' + i + '">' + DST[f.st] + '</em></s>' +
+          (f.st === 'up' || f.st === 'down' ? '<div class="vs-dsbar sm"><i data-dsb="' + i + '" style="transform:scaleX(' + (f.s ? Math.min(1, f.got / f.s) : 0).toFixed(3) + ')"></i></div>' : '') + '</li>').join('') + '</ul></details>';
     }
-    h += '</s><button class="vs-dsx" data-dsx="1" title="Close the list" aria-label="Close the list">' + ico('close') + '</button></div>';
-    if (fresh && !bad && Array.isArray(syncS.files)) h += '<ul>' + dsRows().map(r => '<li data-st="' + r.st[0] + '"' + (r.f.why ? ' title="' + esc(r.f.why) + '"' : '') + '><b>' + esc(r.f.n) + '</b><s>' + r.st[1] + '</s></li>').join('') + '</ul>' +
-      (syncS.total > (syncS.files || []).length ? '<p class="vs-dsn">Showing the first ' + syncS.files.length + '.</p>' : '');
-    return h + '</div></div>';
+    return h + '</div>';
+  }
+  function dlPaint() {
+    syncPaint();
+    const el = $('#dsSec'); if (!el || !['media', 'audio', 'logos'].includes(tab)) return;
+    const sig = DL.phase + '|' + DL.done + '|' + DL.at + '|' + dlOk() + '|' + dsOpen + '|' + DL.files.map(f => f.st).join(',');
+    if (sig === dsSig) return; dsSig = sig;
+    const t = document.createElement('div'); t.innerHTML = driveSec(); el.replaceWith(t.firstChild);
+  }
+  function dlTick() {                    // the bars only, many times a second, without redrawing
+    const pct = DL.bytes ? DL.bytesDone / DL.bytes : 0, a = $('#dsAll'); if (a) { a.style.transform = 'scaleX(' + pct.toFixed(3) + ')'; a.parentNode.setAttribute('aria-valuenow', Math.round(pct * 100)); }
+    const m = $('#dsMsg'), s = dlStatus(); if (m && s[0] === 'run') m.textContent = s[1];
+    DL.files.forEach((f, i) => { const b = document.querySelector('[data-dsb="' + i + '"]'); if (b && f.s) b.style.transform = 'scaleX(' + Math.min(1, f.got / f.s).toFixed(3) + ')'; });
   }
   // files the Drive link downloaded, and the Drive ids it wrote, come into the library
   let syncBusy = false;
@@ -3219,21 +3368,24 @@
           const b = await (await fetch('/api/work/media?id=' + m.id)).blob();
           const rec = Object.assign({}, m, { blob: new Blob([b], { type: m.type || b.type }) }); delete rec.size; delete rec.mtime;
           await probe(rec); delete rec._newPoster; media[rec.id] = rec; DB.put(dbRec(rec)); changed = true;
-          toast(rec.name + ' came in from Google Drive.');
+          if (!DL.busy) toast(rec.name + ' came in from Google Drive.');
         } catch (e) {}
       }
       if (changed) renderLib();
     } catch (e) {} finally { syncBusy = false; }
   }
-  // the window also leaves its state in the working folder: read when no message came (another tab, a reload)
+  // every 20 s while signed in and linked; an older #sync window, if one is open, is still honoured
   setInterval(async () => {
-    if (!(P.drive && P.drive.set) && WS.ok) await driveAsk();   // linked from the Drive link window, which may not be this page's own
-    if (P.drive && P.drive.set && (!syncOn() || Date.now() - syncS.seen > 4000) && WS.ok) {   // every round, so Sync's list keeps up
+    if (!(P.drive && P.drive.set) && WS.ok) await driveAsk();   // linked from the sign-in window
+    if (P.drive && P.drive.set && WS.ok && !dlOk()) {
       try { const v = ((await (await fetch('/api/work/state')).json()).state || {}).sync, d = v && JSON.parse(v);
-        if (d && d.at && Date.now() - d.at < 15000 && (!syncS || d.at >= (syncS.at || 0))) syncS = Object.assign({}, d, { seen: d.at }); } catch (e) {}
+        if (d && d.at && Date.now() - d.at < 15000) { syncS = Object.assign({}, d, { seen: d.at }); syncPull(); } } catch (e) {}
     }
-    syncPaint(); dsPaint(); if (P.drive && P.drive.set && syncOn()) syncPull();
+    syncPaint();
   }, 5000);
+  setInterval(() => { if (dlOk() && P.drive && P.drive.set && document.visibilityState === 'visible') dlRun(); }, 20000);
+  $('#lib').addEventListener('toggle', e => { if (e.target.dataset && e.target.dataset.dsl) { dsOpen = e.target.open; dsSig = ''; } }, true);
+  dlRestore();
   window.addEventListener('focus', driveAsk);
   const recordOnce = () => new Promise(res => exportVideo(res));
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -4438,7 +4590,7 @@
   }
   $('#newBtn').addEventListener('click', () => startNew());
   $('#saveBtn').innerHTML = ico('upload') + '<span class="vs-l2">Save</span>'; $('#saveBtn').addEventListener('click', () => driveGo('save'));
-  $('#syncBtn').addEventListener('click', syncGo);
+  $('#syncBtn').addEventListener('click', () => { if (!['media', 'audio', 'logos'].includes(tab)) tab = 'media'; dsSync(); });
   $('#openDriveBtn').innerHTML = sico('folder') + 'Open from an ad set<s>Google Drive</s>'; $('#openDriveBtn').addEventListener('click', () => { $('#filePop').hidePopover(); driveGo('open'); });
   $('#setBtn').innerHTML = ico('upload') + 'Save to another ad set'; $('#setBtn').addEventListener('click', () => { $('#filePop').hidePopover(); driveGo('pick'); });
   $('#openBtn').innerHTML = sico('folder') + 'Open a project file<s>.casv</s>'; $('#prevBtn2').innerHTML = ico('undo') + 'Reopen the last video'; $('#prevBtn2').addEventListener('click', () => $('#prevBtn').click()); $('#openBtn').addEventListener('click', () => projIn.click()); $('#emptyOpen').addEventListener('click', () => projIn.click());
