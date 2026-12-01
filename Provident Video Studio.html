@@ -1177,6 +1177,59 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 .vs-rail.r .vs-pr{border-color:var(--ps-hair)}
 .vs-rail.r .vs-pr > summary{padding:8px 10px}
 
+/* ── ICONS AND ONE SIZE SCALE (2026-12-01, by request: "use more icons rather than text button,
+   hide unnecessary explanation … even the size of buttons, padding, radius"). Explanations live in
+   tooltips (title). Three control heights: 32 in the bars, 28 in the panels, 24 for chips; labelled
+   actions are pills, icon buttons are 8 px squares, cards and drop zones are 12 px, fields 8 px. ── */
+:root{--vs-hb:32px;--vs-hp:28px;--vs-hc:24px;--vs-rc:12px}
+/* the top bar: Preview, Drive, Save and Send to CAS as icons; Export keeps its word */
+.p-top .p-ghost,.p-top .p-btn,.p-top .vs-tq{height:var(--vs-hb)}
+.p-top #previewBtn2 .vs-l,.p-top #saveBtn .vs-l2,.p-top #sendBtn .vs-l2{display:none}
+.p-top #previewBtn2,.p-top #saveBtn,.p-top #sendBtn,.p-top #syncBtn{width:var(--vs-hb);padding:0;justify-content:center;border-radius:var(--ps-r-sm)}
+.p-top #outBtn{padding:0 14px}
+.p-top .p-tgrp{height:var(--vs-hb)}
+.p-top .p-seg{height:var(--vs-hb);box-sizing:border-box}
+.p-top .p-seg button{height:calc(var(--vs-hb) - 6px);padding:0 12px}
+.p-top .vs-file{height:var(--vs-hb)}
+/* the viewer and timeline bars: Safe zones, Lengths and Markers as icon toggles */
+#safeBtn span,#lenBtn span,#mkBtn span{display:none}
+#safeBtn,#lenBtn,#mkBtn{width:var(--vs-hb);height:var(--vs-hb);padding:0;justify-content:center;border-radius:var(--ps-r-sm)}
+.vs-bar .p-tgrp{height:var(--vs-hb);border:0}
+.vs-bar .p-tgrp > .p-ghost{width:var(--vs-hb)}
+.vs-bar .vs-ib,.vs-tp .vs-ib:not(.p){width:var(--vs-hb);height:var(--vs-hb);border-radius:var(--ps-r-sm)}
+/* the library: sources as small icon chips; tabs, fields and filters on the scale */
+.vs-srcs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.vs-src{display:inline-flex;align-items:center;gap:6px;height:var(--vs-hc);padding:0 10px 0 8px;border:0;border-radius:var(--ps-pill);background:var(--ps-fill);color:var(--ps-ink-2);font:500 11.5px/1 var(--ps-font);cursor:pointer;
+  transition:background-color var(--ps-motion) var(--ps-ease),color var(--ps-motion) var(--ps-ease)}
+.vs-src:hover{background:var(--ps-fill-h);color:var(--ps-ink)}
+.vs-src .vs-i{width:14px;height:14px}
+.vs-rail.l .vs-drop{border-radius:var(--vs-rc);min-height:44px;padding:8px 12px}
+.vs-rail.l .vs-ds{border-radius:var(--vs-rc)}
+.vs-rail.l .vs-dsp p[data-k=idle]{display:none}
+.vs-rail .vs-q .p-in,.vs-rail .vs-lt select.p-in{height:var(--vs-hp);border-radius:var(--ps-r-field)}
+.vs-rail .vs-sq,.vs-rail .vs-vw button{width:var(--vs-hp);height:var(--vs-hp)}
+.vs-vw{padding:0;background:transparent;gap:2px}
+.vs-vw button{border-radius:var(--ps-r-sm)}
+.vs-fc{height:var(--vs-hc)}
+/* icon buttons inside panels */
+.vs-icb{width:var(--vs-hp);height:var(--vs-hp);padding:0!important;justify-content:center;flex:none!important}
+.vs-mini.vs-icb{width:var(--vs-hc);height:var(--vs-hc);border-radius:var(--ps-r-sm);display:inline-flex;align-items:center}
+.vs-mini.vs-icb .vs-i{width:15px;height:15px}
+/* the settings rail: one height for every control, pills for words, icons beside them */
+.vs-rail.r .vs-seg{padding:2px}
+.vs-rail.r .vs-seg button{height:calc(var(--vs-hp) - 4px);font-size:12px}
+.vs-rail.r .p-in:not(textarea){height:var(--vs-hp);border-radius:var(--ps-r-field);font-size:12.5px}
+.vs-rail.r select.p-in{padding-top:0;padding-bottom:0}
+.vs-rail.r .vs-acts > .p-ghost,.vs-rail.r .vs-acts > .p-btn,.vs-rail.r .p-sm{height:var(--vs-hp);padding:0 12px;font-size:12px;gap:6px}
+.vs-rail.r .p-sm .vs-i,.vs-rail.r .vs-acts .vs-i{width:15px;height:15px}
+.vs-rail.r .vs-pr{border-radius:var(--ps-r-sm)}
+.vs-rail.r .vs-none{border-radius:var(--vs-rc)}
+.vs-rail.r .vs-t > i{border-radius:var(--ps-r-sm)}
+.vs-gpr{border-radius:var(--vs-rc)}
+.vs-gp-ft .p-btn,.vs-gp-ft .p-ghost{height:var(--vs-hb)}
+.vs-pg button{height:28px}
+@media (max-width:860px){.p-top #previewBtn2,.p-top #saveBtn,.p-top #sendBtn{width:36px}}
+
 /* ── narrower windows ── */
 /* THE SETTINGS PANEL RUNS TO THE FOOT OF THE WINDOW (2026-11-26, by request: "more important than
    the timeline"). On a desktop the main grid's children join the page grid, so the right panel
@@ -1292,7 +1345,7 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
   </div>
   <button class="p-ghost p-ico-t vs-tq" id="previewBtn2" title="See the video inside Facebook and Instagram" aria-label="Preview"></button>
   <button class="p-ghost p-ico" id="syncBtn" aria-label="Google Drive link"></button>
-  <button class="p-ghost p-ico-t" id="saveBtn" aria-label="Save to Google Drive"></button>
+  <button class="p-ghost p-ico-t" id="saveBtn" aria-label="Save to Google Drive" title="Save to Google Drive"></button>
   <button class="p-ghost p-ico-t" id="sendBtn" aria-label="Send to CAS" title="Record both sizes and hand them to CAS for the ad set"></button>
   <button class="p-btn p-ico-t" id="outBtn" popovertarget="outPop" aria-expanded="false" title="Save the video or a single frame to Downloads"></button>
 </header>

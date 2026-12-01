@@ -2032,7 +2032,7 @@
   }
   function voHint() {
     const w = voCap(VO.text).split(/\s+/).filter(Boolean).length, nat = w / PACE, tg = parseFloat(VO.target);
-    if (!w) return 'About 2.5 words fit in a second of natural speech.';
+    if (!w) return '';
     let h = w + ' words, about ' + nat.toFixed(1) + ' s at a natural pace.';
     if (tg > 0) {
       const r = nat / tg;
@@ -2081,11 +2081,11 @@
       '</select></div>' + voDelivery() + voSayHtml() +
       (VO.busy ? waitRow(VO)
         : VO.quote != null ? '<span class="vs-note"><b>This will spend ' + VO.quote + ' credits</b> from your Higgsfield balance.</span><div class="vs-acts"><button class="p-ghost p-sm" id="voCancel">Cancel</button><button class="p-btn p-sm" id="voGo">Make it</button></div>'
-        : '<div class="vs-acts"><button class="p-ghost p-sm" id="voHear">' + (VO.playing ? 'Stop' : 'Hear this voice') + '</button><button class="p-btn p-sm" id="voBtn">Make voiceover</button></div>') +
-      '<span class="vs-note">' + (L.note === 'off' ? 'The local server is not running, so voiceovers cannot be made here.' : 'It lands on the Sound track at the playhead with captions already on. Mac voices are free; Higgsfield voices show their cost first.') + '</span>');
+        : '<div class="vs-acts"><button class="p-ghost p-sm vs-icb" id="voHear" aria-label="' + (VO.playing ? 'Stop' : 'Hear this voice') + '" title="' + (VO.playing ? 'Stop' : 'Hear this voice') + '">' + ico(VO.playing ? 'pause' : 'play_arrow') + '</button><button class="p-btn p-sm" id="voBtn">Make voiceover</button></div>') +
+      (L.note === 'off' ? '<span class="vs-note">The local server is not running, so voiceovers cannot be made here.</span>' : ''));
   }
   function voDelivery() {
-    if (!/^hf:/.test(VO.voice)) return '<span class="vs-note">A Mac voice takes the words and pauses only. Tone and delivery need a Higgsfield voice on ElevenLabs v4.</span>';
+    if (!/^hf:/.test(VO.voice)) return '';
     const v4 = VO.eng !== 'v2', dis = VO.busy ? ' disabled' : '';
     const sl = (k, lab, lo, hi, v) => '<div class="vs-f vs-vosl"><label>' + lab + '</label><div class="vs-vor"><s>' + lo + '</s><input type="range" min="0" max="1" step="0.05" data-vos="' + k + '" value="' + v + '" aria-label="' + lab + '"' + dis + '><s>' + hi + '</s></div></div>';
     return '<div class="vs-f"><label>Engine <s>ElevenLabs</s></label><div class="vs-seg vs-voeng" role="group" aria-label="Engine">' + VO_ENG.map(o => '<button data-voe="' + o[0] + '" title="' + o[2] + '" aria-pressed="' + (VO.eng === o[0]) + '"' + (VO.eng === o[0] ? ' data-on="1"' : '') + dis + '>' + o[1] + '</button>').join('') + '</div></div>' +
@@ -2097,7 +2097,7 @@
     const L = P.sayAs || [], dis = VO.busy ? ' disabled' : '';
     return '<details class="vs-pr" data-acc="sayas"' + (ACC.sayas ? ' open' : '') + '><summary><b>Say it as</b><s>' + (L.length ? L.length + (L.length === 1 ? ' word' : ' words') : 'names the voice gets wrong') + '</s>' + CHEV + '</summary><div class="vs-pr-b">' +
       L.map((r, i) => '<div class="vs-sayr"><input class="p-in" data-sa="' + i + ':a" value="' + esc(r.a) + '" placeholder="DAMAC" aria-label="Word"' + dis + '><span aria-hidden="true">→</span><input class="p-in" data-sa="' + i + ':b" value="' + esc(r.b) + '" placeholder="Dah-mack" aria-label="Say it as"' + dis + '><button class="vs-x" data-sax="' + i + '" title="Remove" aria-label="Remove">' + ico('close') + '</button></div>').join('') +
-      '<button class="vs-link" data-saadd="1"' + dis + '>Add a word</button><span class="vs-note">The voice says it your way; captions keep the real spelling. Kept with this video.</span></div></details>';
+      '<button class="vs-link" data-saadd="1"' + dis + ' title="The voice says it your way; captions keep the real spelling. Kept with this video.">Add a word</button></div></details>';
   }
   // a short sample of the chosen voice: Higgsfield's own preview clip (free), or a Mac voice
   // reading one line (free). Nothing is added to the project.
@@ -2350,7 +2350,7 @@
     const none = (t, body) => '<div class="vs-none"><b>' + t + '</b>' + body + '</div>';
     if (tab === 'media' || tab === 'audio' || tab === 'logos') h += driveSec();
     if (tab === 'media' || tab === 'audio') {
-      h += '<div class="vs-sec">' + (tab === 'media' ? drop('media', 'Drop video or photos', 'MP4, MOV, WebM, JPG or PNG') + '<button class="vs-link" data-hf="1" title="Browse the videos you made on Higgsfield and import them">Or import from Higgsfield</button>' + '<button class="vs-link" data-pdf="1" title="Take the photos out of a brochure PDF, keep the ones you pick on Drive, and expand them with Firefly">Or take photos from a PDF</button>' : drop('audio', 'Drop music or sound', 'MP3, WAV or M4A') + '<button class="vs-link" data-mk="vo" title="Voiceover and music are made in the Generate tab on the right">Or generate a voiceover or music</button>') + '</div>';
+      h += '<div class="vs-sec">' + (tab === 'media' ? drop('media', 'Drop video or photos', 'MP4, MOV, WebM, JPG or PNG') + '<div class="vs-srcs"><button class="vs-src" data-hf="1" title="Browse the videos you made on Higgsfield and import them">' + ico('movie') + 'Higgsfield</button><button class="vs-src" data-pdf="1" title="Take the photos out of a brochure PDF, keep the ones you pick on Drive, and expand them with Firefly">' + ico('image') + 'From a PDF</button></div>' : drop('audio', 'Drop music or sound', 'MP3, WAV or M4A') + '<div class="vs-srcs"><button class="vs-src" data-mk="vo" title="Make a voiceover or music in Voice & music, on the right">' + ico('graphic_eq') + 'Make voice or music</button></div>') + '</div>';
       h += libSec(tab, M) + (tab === 'media' && P.casBg ? '<div class="vs-sec"><button class="vs-mini" data-liball="1">' + (P.casBg.all ? 'Show only this video\'s media' : 'Show everything in the library') + '</button></div>' : '');
     } else if (tab === 'text') {
       // each tile is a specimen of what it adds, in the chrome's ink; the full description is its tooltip
@@ -2499,7 +2499,7 @@
   // Layout column). Picking something turns to Selected, dropping it turns back to Whole video,
   // and the switch lets either be opened by hand.
   let rtab = 'doc', selKey = '', aiHold = false;     // aiHold: the Assistant is working, its steps select things; the rail stays on it
-  const cutBtn = (kind, n, label, one) => '<button class="p-ghost p-sm" data-mkcut="' + kind + '"' + (one ? ' data-one="1"' : '') + (n ? '' : ' disabled') + '>' + label + (n ? ' · ' + n : '') + '</button>';
+  const cutBtn = (kind, n, label, one) => '<button class="p-ghost p-sm" data-mkcut="' + kind + '"' + (one ? ' data-one="1"' : '') + (n ? '' : ' disabled') + ' title="Cut at every ' + (kind === 'clip' ? 'scene change' : 'pause') + (n ? ' (' + n + ')' : ': none found') + '">' + ico('content_cut') + label + (n ? ' · ' + n : '') + '</button>';
   function mkPaint() {
     const pop = $('#mkPop'); if (!pop) return;
     const seg = (k, opts, cls) => '<div class="vs-seg' + (cls ? ' ' + cls : '') + '">' + opts.map(o => '<button data-mk="' + k + '" data-v="' + o[0] + '"' + (String(MK[k]) === String(o[0]) ? ' data-on="1"' : '') + '>' + o[1] + '</button>').join('') + '</div>';
@@ -2596,10 +2596,10 @@
       h = cap(vid ? 'Video clip' : 'Photo clip', esc(m.name));
       if (vid) h += '<div class="vs-sec">' + row('Length', '<s>' + fmt(clipLen(it)) + ' of ' + fmt(m.dur) + '</s>') +
         row('Sound', seg('mute', [[false, 'On'], [true, 'Muted']], 's')) + (it.mute ? '' : rng('i', 'vol', 'Volume', Math.round(it.vol * 100), 0, 150, '%')) +
-        '<div class="vs-acts"><button class="p-ghost p-sm" id="detachBtn" title="Put this clip\'s sound on the Music track as its own piece, and mute the clip">Detach audio</button>' + cutBtn('clip', sceneCuts(it).length, 'Cut at scene changes', 1) + '</div></div>' + sec('Speed', '', speedSec(it, clipLen(it), VRATE));
+        '<div class="vs-acts"><button class="p-ghost p-sm" id="detachBtn" title="Detach audio: put this clip\'s sound on the Music track as its own piece, and mute the clip">' + ico('music_note') + 'Detach audio</button>' + cutBtn('clip', sceneCuts(it).length, 'Scene cuts', 1) + '</div></div>' + sec('Speed', '', speedSec(it, clipLen(it), VRATE));
       else h += '<div class="vs-sec">' + row('Lasts', '<span class="vs-numw"><input class="p-in vs-num" type="number" data-n="out" min="0.2" step="0.1" value="' + it.out.toFixed(2) + '" aria-label="Lasts, seconds"><i>s</i></span>') +
         (window.ProvidentGenfill ? '<div class="vs-acts"><button class="p-ghost p-sm" id="extBtn" title="Fill the frame around this photo with Firefly or Nano Banana. The photo itself is kept.">Extend photo</button></div>' : '') + '</div>';
-      if (P.clips.indexOf(it) > 0) h += sec('Transition in', 'from the clip before', row('Style', '<select class="p-in" data-s="tr">' + TRANS.map(o => '<option value="' + o[0] + '"' + ((it.tr || 'cut') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>') + (it.tr && it.tr !== 'cut' ? rng('i', 'trD', 'Lasts', it.trD || .5, .2, 1.5, 's', .1) : ''));
+      if (P.clips.indexOf(it) > 0) h += sec('Transition in', '', row('Style', '<select class="p-in" data-s="tr">' + TRANS.map(o => '<option value="' + o[0] + '"' + ((it.tr || 'cut') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>') + (it.tr && it.tr !== 'cut' ? rng('i', 'trD', 'Lasts', it.trD || .5, .2, 1.5, 's', .1) : ''));
       h += sec('Framing', '', seg('fit', [['fill', 'Fill the frame'], ['fit', 'Fit inside']]) +
         rng('i', 'z', 'Zoom', it.z, 100, 300, '%') + rng('i', 'fx', 'Left to right', it.fx, 0, 100, '') + rng('i', 'fy', 'Top to bottom', it.fy, 0, 100, ''));
       if (!vid) {                          // the take lives on the Generate page (2026-12-01); here, where it stands
@@ -3434,8 +3434,8 @@
     const linked = !!(P.drive && P.drive.set), s = dlStatus(), pct = DL.bytes ? DL.bytesDone / DL.bytes : DL.total ? DL.done / DL.total : 0;
     const btn = !linked ? 'Link and sync' : s[0] === 'signin' ? 'Sign in' : s[0] === 'run' ? 'Syncing…' : 'Sync now';
     let h = '<div class="vs-sec vs-ds" id="dsSec" data-st="' + s[0] + '"><div class="vs-dsh">' + ico(s[0] === 'done' ? 'cloud_done' : linked ? (s[0] === 'signin' ? 'cloud_off' : 'cloud_done') : 'cloud_upload') +
-      '<span><b>Google Drive</b></span><button class="vs-mini" data-dsync="1"' + (s[0] === 'run' ? ' data-busy="1"' : '') +
-      ' title="' + (linked ? 'Bring in every file in Video › Assets on Google Drive, and send up what is only on this computer' : 'Choose the ad set this video belongs to, then bring in what its Video › Assets folder holds') + '">' + btn + '</button></div>' +
+      '<span><b>Google Drive</b></span><button class="vs-mini' + (s[0] === 'signin' || s[0] === 'run' ? '' : ' vs-icb') + '" data-dsync="1" aria-label="' + btn + '"' + (s[0] === 'run' ? ' data-busy="1"' : '') +
+      ' title="' + (linked ? 'Bring in every file in Video › Assets on Google Drive, and send up what is only on this computer' : 'Link and sync: choose the ad set this video belongs to; what you import goes to its Video › Assets folder, and what is there comes in') + '">' + (s[0] === 'signin' || s[0] === 'run' ? btn : ico('cloud_upload')) + '</button></div>' +
       '<s class="vs-dss">' + (linked ? esc(P.drive.set.name) + ' › Video › Assets' : 'Not linked to an ad set yet') + '</s>' +
       '<div class="vs-dsp" role="status" aria-live="polite"><p data-k="' + s[0] + '">' + (s[0] === 'done' ? ico('cloud_done') : '') + '<span id="dsMsg">' + esc(s[1]) + '</span></p>' +
       (s[0] === 'run' ? '<div class="vs-dsbar" role="progressbar" aria-label="Google Drive sync" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct * 100) + '"><i id="dsAll" style="transform:scaleX(' + pct.toFixed(3) + ')"></i></div>' : '') + '</div>';
@@ -3728,7 +3728,7 @@
       f('Extra direction <s>optional</s>', '<input class="p-in" data-s="moveNote" value="' + esc(it.moveNote || '') + '" placeholder="Golden hour light">') +
       row('<span title="In the scene: people already in the photo carry on with what they are doing, each on their own timing; nobody walks in. Walk in: people enter from the side. No: nobody appears.">People</span>', '<div class="vs-seg">' + [['no', 'No'], ['scene', 'In the scene'], ['walk', 'Walk in']].map(q => '<button data-gp="' + q[0] + '"' + (pplMode(it) === q[0] ? ' data-on="1"' : '') + '>' + q[1] + '</button>').join('') + '</div>') +
       (pplMode(it) === 'scene' ? '<div class="vs-pplx">' + (PPLX.busy === it.id ? '<span class="vs-note" role="status">' + esc(PPLX.msg) + ' <time data-el="' + PPLX.t0 + '">' + mmss((Date.now() - PPLX.t0) / 1000) + '</time></span>'
-        : '<span class="vs-note">The video starts on this exact photo, so the people have to be in it. No one in it yet? Paint them in first; you see the photo before any video is paid for.</span><button class="p-ghost p-sm" data-gpadd="1">Add people to this photo</button>') + '</div>' : '') +
+        : '<button class="p-ghost p-sm" data-gpadd="1" title="The video starts on this exact photo, so the people have to be in it. Paint them in first (about 2 credits); you see the photo before any video is paid for.">' + ico('add') + 'Add people to this photo</button>') + '</div>' : '') +
         '<button class="vs-link" id="animBtn" title="Costs nothing until you run /animate-photos in Claude, which works through the queue"' + (it.move ? '' : ' disabled') + '>Add it to the queue for Claude instead</button>');
   }
   // THE PROMPT (2026-11-19, by request: "bake this skill in CASV"). The prompt is the
@@ -5125,7 +5125,7 @@
   $('#shotBtn').addEventListener('click', () => $('#frameBtn').click());
   { const TI = { media: 'movie', audio: 'music_note', text: 'title', logos: 'image' };     // the library's tabs carry the track icons
     $('#tabs').querySelectorAll('[data-tab]').forEach(b => b.insertAdjacentHTML('afterbegin', ico(TI[b.dataset.tab]))); }
-  $('#safeBtn').innerHTML = ico('smartphone') + 'Safe zones';
+  $('#safeBtn').innerHTML = ico('smartphone') + '<span>Safe zones</span>'; $('#safeBtn').setAttribute('aria-label', 'Safe zones');
   $('#newBtn').innerHTML = sico('add_box') + 'Start a new video'; $('#scriptBtn').innerHTML = sico('script') + 'Start from a video script'; $('#keysBtn').innerHTML = sico('keyboard'); $('#emptyUp').innerHTML = ico('upload') + 'Upload video or photos';
   $('#emptyUp').addEventListener('click', () => pickFiles('media'));
   // one small dialog for the questions the studio asks (the kit's card; Esc cancels). With `value`

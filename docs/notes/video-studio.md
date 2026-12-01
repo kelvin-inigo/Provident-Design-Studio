@@ -1647,3 +1647,10 @@ A `/impeccable redesign` was started first (a direction page: The Drawing Set, T
 - Drop zone: the formats line stays on one line (ellipsis).
 - Settings rail: slider values are plain tabular numbers (no filled chip); actions are 30 px pills sized to their words on one line, wrapping as a row ("Cut at scene changes" no longer breaks onto two lines); folded rows keep a hairline.
 - Checked on 8796 at 1440 × 900 dark and light, Edit and Generate: top bar fits, Drive title not clipped, every action 30 px tall.
+
+## Icons, fewer words, one size scale (2026-12-01, by request: "use more icons rather than text button, hide unnecessary explanation" and "even the size of buttons, padding, radius")
+
+- **Icons** (the words move to `title` / `aria-label`): top bar Preview, Drive, Save, Send to CAS (Export keeps its word); Safe zones, Lengths, Markers; Drive's Link and sync (`.vs-mini.vs-icb`, words kept while signing in or syncing); Hear this voice (play / pause). Icon plus a short word: the library's sources as chips (`.vs-srcs` / `.vs-src`: Higgsfield, From a PDF, Make voice or music), Detach audio, Scene cuts · N, Add people to this photo.
+- **Explanations hidden** (kept as tooltips where useful): Drive's idle "Press Sync now…" line, Voice & music's four notes (words per second, Mac voices, Say it as, where it lands), the People note, "from the clip before". Error and server-off notes stay.
+- **One scale** (`--vs-hb` 32 bars, `--vs-hp` 28 panels, `--vs-hc` 24 chips, `--vs-rc` 12 cards): labelled actions pills, icon buttons 8 px squares, fields 8 px, cards / drop zones / shot rows 12 px. Measured at 1440 × 900: button heights 24 / 28 / 32 apart from the switch segments (26 inside a 32 track), the tab strip (40), the library tabs and tiles.
+- Checked on 8796 dark and light; top bar fits at 1440.

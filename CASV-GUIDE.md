@@ -7,6 +7,7 @@ press for anything it cannot do itself.
 
 ## The screen
 
+- Buttons that show only an icon say what they do when you point at them.
 - **Top bar**, left to right: the video's name (click it for the **File** menu), the size switch
   **9:16 | 1:1**, **Undo** (⌘Z) and **Redo** (⇧⌘Z), **Preview** (see the video inside Facebook and
   Instagram), the Google Drive cloud (the Drive link), **Save to Google Drive**, **Send to CAS**,
@@ -50,13 +51,13 @@ press for anything it cannot do itself.
 
 - Each tab has **Your media** / **Your audio** / **Your mographs**: search, filters, stars, folders,
   names, grid or list. Click a file to add it at the playhead.
-- **Google Drive › Link and sync** (or **Sync now** once linked; the cloud button in the top bar
+- **Google Drive** › the cloud button (Link and sync, or Sync now once linked; the cloud button in the top bar
   opens the same panel): links this video to an ad set's Video/Assets folder on Drive and keeps the
   two the same, every 20 seconds: what you import goes up, what teammates put there comes in. A small
   window opens for a moment to sign in to Google, then closes; after an hour the panel says **Sign in**.
   The panel shows an overall bar, a bar per file and **Completed** with the time it last checked. A
   green dot on a tile means it is on Drive.
-- **Or take photos from a PDF** (Media tab): choose a brochure or fact sheet; its photos are listed at
+- **From a PDF** (Media tab, under the drop zone): choose a brochure or fact sheet; its photos are listed at
   full size (graphics under 300 px and repeats are left out). Tick the ones you want and press
   **Keep N on Drive**: they go into the library and the ad set's Video/Assets (link the video first).
   Then pick **Reel 9:16** and/or **Square 1:1** and press **Run Firefly on N**: Firefly's Generative
@@ -121,7 +122,7 @@ press for anything it cannot do itself.
 
 ## Audio
 
-- **Audio**: drop MP3, WAV or M4A, or **Or generate a voiceover or music** (opens **Voice & music**).
+- **Audio**: drop MP3, WAV or M4A, or **Make voice or music** (opens **Voice & music**).
   **Voice & music › Voiceover**: the script (with **Pause** / **Long pause** where the cursor is), an
   optional length (about 2.5 words a second), a voice (Mac voices are free; Higgsfield voices cost
   credits and show the price first). With a Higgsfield voice: **Engine** (v4, v4 Turbo or Standard);
