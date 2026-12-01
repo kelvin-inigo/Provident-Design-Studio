@@ -3743,7 +3743,7 @@
           '') +
       (err ? '<span class="vs-note vs-bad">Claude could not write it: ' + err + '</span>' : '') + '</div>' +
       '<details class="vs-pr" data-acc="prompt"' + (promptOpen ? ' open' : '') + '><summary><b>Prompt</b><s>' + who + '</s>' + CHEV + '</summary><div class="vs-pr-b">' +
-      '<textarea class="p-in" id="genPrompt" rows="10" spellcheck="false" aria-label="Prompt"' + (wait ? ' disabled' : '') + '>' + esc(p) + '</textarea>' +
+      '<textarea class="p-in" id="genPrompt" rows="10" spellcheck="false" aria-label="Prompt" maxlength="' + PMAX + '"' + (wait ? ' disabled' : '') + '>' + esc(p) + '</textarea>' +
       '<span class="vs-note" id="genPromptN"' + (p.length > PMAX ? ' data-over="1"' : '') + '>' + pCount(p) + '</span>' +
       (stale ? '<span class="vs-note vs-bad">Written for ' + esc([fm ? fm[1] : '', fw[1] ? fw[1] + ' s' : '', fw[3] === '1' ? 'people' : ''].filter(Boolean).join(' · ')) + '. The settings have changed since: write it again, or it is used as it is.</span>' : '') +
       (by && !wait ? '<button class="vs-link" id="promptReset">Back to the studio\'s template</button>' : '') +

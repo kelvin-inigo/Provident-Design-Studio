@@ -1586,3 +1586,11 @@ Mock shown first (artifact https://claude.ai/artifact/E9L9m3P8ztwo8hyHt9dhts), t
 - **Add people to this photo** (shown under In the scene): the original photo goes to `/api/people/cost` for a quote, then a yes in the ask dialog, then `/api/people/make`. Nano Banana 2.1 at 2K with aspect auto paints people in (`PPL_PROMPT`: mid-activity, each in their own pose and doing something different, never lined up or mirroring, real scale and contact shadows, kept in the midground or background, everything else unchanged). The Extra direction says who and what. The result is a new photo, "<name> with people", on the clip (like Extend photo); the original stays and Undo works. A written prompt is dropped, because it described the old photo. Quote: 2 credits at 2K, 1.5 at 1K.
 - Prompt cap: across all 43 moves × 3 modes × three directions at 15 s, the longest is 2,495.
 - Checked on 8796: three-way People control; In the scene shows the button; the quote came back (2 credits) and the ask dialog read "Spend 2 credits"; cancelled, nothing spent. Not yet run for real.
+
+## Claude's prompt is 2,500 at most (2026-12-01)
+
+By request: "limit claude prompt to only 2500 characters". The helper already refused a written prompt over 2,500, but it measured before the studio added the DIRECTION section (`withNote`, when Claude paraphrased the Extra direction), so a 2,4xx prompt could reach Generate over the cap.
+- `serve.py` `with_note()` mirrors `withNote()` and adds DIRECTION on the helper before measuring, so the length checked is the length sent. CASV_RULES says the cap includes DIRECTION.
+- Over 2,500: up to two shortening passes (no photo, quick), each kept only if it is shorter and still has SCENE CONTEXT…POSITIVE LOCKS. Still over: the clip fails with "even after shortening it twice … or shorten the Extra direction".
+- The Prompt box has `maxlength` = `PMAX`, so a hand edit stops at 2,500. Generate's check stays.
+- Tested with a stand-in `claude` (2,700 → 2,600 → 2,300 + DIRECTION = 2,394 kept; stuck at 2,600 fails after three calls). Not yet run with the real Claude.

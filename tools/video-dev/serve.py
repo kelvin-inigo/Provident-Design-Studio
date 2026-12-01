@@ -95,7 +95,7 @@ CASV_RULES = """These CASV rules override the framework:
 - {frame}
 - AUDIO is always: "Natural sound of the environment in each scene, every interaction with the environment, accurate sound details." followed by the ambience you would pick.
 - POSITIVE LOCKS always ends: "{locks_end}"
-- 2,500 characters is Higgsfield's hard cap: aim for about 2,200 for the whole prompt, all 14 headings in order. Keep each section to one or two tight sentences."""
+- 2,500 characters is Higgsfield's hard cap and the studio refuses a longer prompt: the whole prompt, DIRECTION included, is 2,500 characters or fewer. Aim for about 2,200, all 14 headings in order, each section one or two tight sentences."""
 # People: Yes ADDS people (2026-11-30, by request: "if i turn on yes, it still didnt add people in the video")
 # Enjoying the place (2026-11-30, by request: "people enjoying and interacting with the environment, make it natural, no weird
 # movement, correct physics and perspective scale, make them blend in the background").
@@ -338,6 +338,17 @@ def assist_grok(q):
         raise LookupError('Grok gave no steps back.')
 
 
+def with_note(text, note):
+    """The DIRECTION section, as the studio's withNote() adds it: right after SCENE CONTEXT, when the prompt does not
+    already carry the user's words. Done here so the length Claude is held to is the length that is sent."""
+    n = str(note or '').strip()
+    if not n or not text or n.lower() in text.lower():
+        return text
+    sec = 'DIRECTION\n' + n[0].upper() + re.sub(r'\.?\Z', '.', n[1:], count=1) + " (The user's direction: it overrides the rest.)"
+    i = text.find('\n\n')
+    return text[:i] + '\n\n' + sec + text[i:] if i > 0 else sec + '\n\n' + text
+
+
 def desc_run(jp):
     """Write one prompt from its photo. Runs in its own thread; the job file carries the state."""
     def save(**k):
@@ -369,22 +380,27 @@ def desc_run(jp):
                 raise LookupError('Claude gave no prompt back. ' + out.strip()[-240:])
         try:
             w = run(ask, ['--allowedTools', 'Read', '--add-dir', QUEUE])
-            text = str(w.get('prompt') or '').strip()
-            # over the cap: one more pass that only tightens the words (no photo, so it is quick)
-            if len(text) > 2500:
+            text = with_note(str(w.get('prompt') or '').strip(), job.get('note'))
+            # CLAUDE'S PROMPT IS 2,500 AT MOST (2026-12-01, by request: "limit claude prompt to only 2500 characters").
+            # The length is measured AFTER the DIRECTION section is in (the studio adds it when Claude paraphrased the
+            # note, which used to push a 2,4xx prompt over the cap at send time). Over the cap: up to two passes that
+            # only tighten the words (no photo, so they are quick), each keeping the shortest result.
+            for _ in range(2):
+                if len(text) <= 2500:
+                    break
                 save(step='shortening')
-                w2 = run('This Higgsfield prompt is %d characters; the cap is 2,500. Rewrite it to about 2,200 characters: keep all 14 headings '
-                         'in the same order, every fact, the CAMERA line\'s first sentence word for word, the AUDIO sentence and the last POSITIVE LOCKS '
+                w2 = run('This Higgsfield prompt is %d characters; the cap is 2,500, a hard limit. Rewrite it to about 2,200 characters: keep all 14 headings '
+                         '(and DIRECTION if it is there) in the same order, every fact, the DIRECTION words, the CAMERA line\'s first sentence word for word, the AUDIO sentence and the last POSITIVE LOCKS '
                          'sentence word for word; cut repetition and filler. Answer with the JSON only: "prompt" the shortened prompt, "sheet" and "words" '
                          'copied from below.\n\nsheet: %s\nwords: %s\n\n--- THE PROMPT ---\n%s' % (len(text), w.get('sheet') or '', w.get('words') or '', text),
                          [])
-                if len(str(w2.get('prompt') or '').strip()) <= 2500:
-                    w = w2
-                text = str(w.get('prompt') or '').strip()
+                t2 = with_note(str(w2.get('prompt') or '').strip(), job.get('note'))
+                if 'SCENE CONTEXT' in t2 and 'POSITIVE LOCKS' in t2 and len(t2) < len(text):
+                    w, text = w2, t2
         except LookupError as e:
             return save(status='failed', error=str(e))
         if len(text) > 2500:
-            return save(status='failed', error='Claude wrote %d characters; Higgsfield takes 2,500. Press the button again.' % len(text))
+            return save(status='failed', error='Claude wrote %d characters even after shortening it twice; Higgsfield takes 2,500. Press the button again, or shorten the Extra direction.' % len(text))
         if 'SCENE CONTEXT' not in text or 'POSITIVE LOCKS' not in text:
             return save(status='failed', error='Claude left out some of the 14 sections. Press the button again.')
         save(status='described', prompt=text, prompt_by='claude', read=False, sheet=w.get('sheet') or '', words=w.get('words') or '', step=None)
