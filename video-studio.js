@@ -71,17 +71,53 @@
   // Camera moves for turning a photo into video (Higgsfield). The move is the CAMERA line of the
   // prompt. The prompt itself is the photo-to-video-prompt framework's 14 sections (2026-11-19):
   // promptFor() fills them from what the studio knows; Claude can rewrite them from the photo.
+  // THE CAMERA MOVES (2026-12-01, by request: the moves catalogued on aicameramovements.com, 43 of its 46:
+  // all but follow, chase and the body-mounted camera). [id, name, CAMERA wording, group, tip]. The first
+  // ten ids predate this (old takes keep them); "Hold" is the site's Static, "Orbit" its Arc right.
   const MOVES = [
-    ['push_in', 'Push in', 'Slow dolly in at 1 km/h toward the centre of the frame, steady'],
-    ['pull_back', 'Pull back', 'Slow dolly out at 1 km/h, revealing more of the space, steady'],
-    ['pan_left', 'Pan left', 'Slow pan to camera-left on a fluid head, steady'],
-    ['pan_right', 'Pan right', 'Slow pan to camera-right on a fluid head, steady'],
-    ['tilt_up', 'Tilt up', 'Slow tilt up, steady'],
-    ['tilt_down', 'Tilt down', 'Slow tilt down, steady'],
-    ['crane_up', 'Crane up', 'Slow crane up, rising straight up, steady, no shake'],
-    ['orbit', 'Orbit', 'Slow orbit to camera-right around the subject, about 15 degrees in total, smooth'],
-    ['slide', 'Slide', 'Slow lateral slide to camera-right at 1 km/h, parallel to the subject, gimbal-smooth, parallax on foreground objects'],
-    ['hold', 'Hold', 'Locked-off camera, no camera movement']
+    ["hold", "Static", "Locked-off static shot, no camera movement", "Pan/Tilt", "The camera stays still; only what already moves in the photo moves."],
+    ["pan_left", "Pan left", "Slow pan to camera-left on a fluid head, steady", "Pan/Tilt", "Turns left from where it stands."],
+    ["pan_right", "Pan right", "Slow pan to camera-right on a fluid head, steady", "Pan/Tilt", "Turns right from where it stands."],
+    ["whip_pan_left", "Whip pan left", "Whip pan left: a fast snap rotation to camera-left with natural motion blur, settling sharply on the new view", "Pan/Tilt", "A fast snap to the left with motion blur. The model has to invent what is off the left edge."],
+    ["whip_pan_right", "Whip pan right", "Whip pan right: a fast snap rotation to camera-right with natural motion blur, settling sharply on the new view", "Pan/Tilt", "A fast snap to the right with motion blur. The model has to invent what is off the right edge."],
+    ["tilt_up", "Tilt up", "Slow tilt up, steady", "Pan/Tilt", "Looks up from where it stands."],
+    ["tilt_down", "Tilt down", "Slow tilt down, steady", "Pan/Tilt", "Looks down from where it stands."],
+    ["zoom_in", "Slow zoom in", "Slow zoom in: the lens tightens gradually on the centre of the frame, the camera stays put", "Zoom/Lens", "The lens tightens; the camera does not move, so nothing shifts in depth."],
+    ["zoom_out", "Slow zoom out", "Slow zoom out: the lens widens gradually, revealing more, the camera stays put", "Zoom/Lens", "The lens widens; the model adds what is around the photo."],
+    ["zoom_in_fast", "Fast zoom in", "Fast zoom in: a quick, decisive focal-length push toward the centre of the frame, then it holds", "Zoom/Lens", "A quick zoom in that lands and holds."],
+    ["zoom_out_fast", "Fast zoom out", "Fast zoom out: a quick, decisive focal-length pull back from the centre of the frame, then it holds", "Zoom/Lens", "A quick zoom out that lands and holds."],
+    ["crash_zoom_in", "Crash zoom in", "Crash zoom in: a very fast, punchy snap zoom into the centre of the frame, then a dead stop", "Zoom/Lens", "A punchy snap zoom in, for an energetic cut."],
+    ["crash_zoom_out", "Crash zoom out", "Crash zoom out: a very fast, punchy snap zoom out from the centre of the frame, then a dead stop", "Zoom/Lens", "A punchy snap zoom out, for an energetic reveal."],
+    ["push_in", "Dolly in", "Slow dolly in at 1 km/h toward the centre of the frame, steady", "Dolly/Track", "The camera travels forward into the space."],
+    ["pull_back", "Dolly out", "Slow dolly out at 1 km/h, revealing more of the space, steady", "Dolly/Track", "The camera travels backward, revealing more."],
+    ["tracking", "Tracking shot", "Tracking shot moving smoothly through the space at walking pace, gimbal-steady, foreground passing with parallax", "Dolly/Track", "Moves through the space at walking pace."],
+    ["reverse_tracking", "Reverse tracking", "Reverse tracking shot: the camera backs away ahead of anyone walking toward it, or slowly through the space, gimbal-steady", "Dolly/Track", "Backs away ahead of someone walking toward the camera. Works best with People on."],
+    ["side_tracking", "Side tracking", "Side tracking shot moving parallel to the facade or room at walking pace, gimbal-steady, parallax on foreground objects", "Dolly/Track", "Runs alongside a facade, terrace or room."],
+    ["low_tracking", "Low tracking", "Low tracking shot just above the ground, moving forward at walking pace, gimbal-steady, the floor or ground rushing gently beneath", "Dolly/Track", "Close to the floor or ground, gliding forward."],
+    ["vehicle_tracking", "Vehicle tracking", "Vehicle tracking shot from a car moving alongside at a steady 20 km/h, smooth road-mounted motion, the scene sliding past", "Dolly/Track", "Shot from a moving car alongside. Suits exteriors and streets; the model may add a road or a car."],
+    ["truck_left", "Truck left", "Truck left: the camera moves straight to camera-left on a level horizontal path, lens direction unchanged, steady", "Physical moves", "Slides left with the lens facing forward."],
+    ["truck_right", "Truck right", "Truck right: the camera moves straight to camera-right on a level horizontal path, lens direction unchanged, steady", "Physical moves", "Slides right with the lens facing forward."],
+    ["pedestal_up", "Pedestal up", "Pedestal up: the whole camera rises straight up, lens kept level, steady", "Physical moves", "Rises straight up with the lens level."],
+    ["pedestal_down", "Pedestal down", "Pedestal down: the whole camera lowers straight down, lens kept level, steady", "Physical moves", "Lowers straight down with the lens level."],
+    ["slider_left", "Slider left", "Slow lateral slide to camera-left at 1 km/h on a short slider, gimbal-smooth, parallax on foreground objects", "Physical moves", "A short, slow slide left; layers separate."],
+    ["slide", "Slider right", "Slow lateral slide to camera-right at 1 km/h, parallel to the subject, gimbal-smooth, parallax on foreground objects", "Physical moves", "A short, slow slide right; layers separate."],
+    ["push_past", "Push past", "Push past: the camera glides forward past a foreground edge, doorframe, plant or column into the space beyond, steady", "Physical moves", "Glides past something in the foreground into the room."],
+    ["arc_left", "Arc left", "Slow arc to camera-left around the subject, about 15 degrees in total, smooth", "Physical moves", "A shallow curve around the subject to the left."],
+    ["orbit", "Arc right", "Slow orbit to camera-right around the subject, about 15 degrees in total, smooth", "Physical moves", "A shallow curve around the subject to the right."],
+    ["orbit_cw", "Orbit clockwise", "Clockwise orbit around the subject at a constant radius, about 45 degrees in total, smooth and level", "Physical moves", "Circles the subject clockwise. The model invents the sides it reveals."],
+    ["orbit_ccw", "Orbit counterclockwise", "Counterclockwise orbit around the subject at a constant radius, about 45 degrees in total, smooth and level", "Physical moves", "Circles the subject counterclockwise. The model invents the sides it reveals."],
+    ["handheld", "Handheld", "Handheld shot at eye height with natural sway and small micro-adjustments, moving slowly forward, no jolts", "Human camera", "A walkthrough feel with natural sway."],
+    ["crane_up", "Crane up", "Slow crane up, rising straight up, steady, no shake", "Drone/Crane", "Rises smoothly through open space."],
+    ["crane_down", "Crane down", "Slow crane down, descending straight down, steady, no shake", "Drone/Crane", "Descends smoothly through open space."],
+    ["drone_push_in", "Drone push in", "Drone push in: a smooth aerial glide forward toward the building, slowly descending, stable", "Drone/Crane", "An aerial glide toward the building. Suits exterior and aerial photos."],
+    ["drone_pull_back", "Drone pull back", "Drone pull back: a smooth aerial retreat backward and upward from the building, revealing its surroundings, stable", "Drone/Crane", "An aerial retreat that reveals the surroundings. The model invents what lies around."],
+    ["helicopter", "Helicopter shot", "Helicopter-style aerial shot: a high, broad, gradual flight path circling slowly past the building, stable", "Drone/Crane", "A high, sweeping aerial path. Suits aerial photos."],
+    ["fpv", "First-person view", "First-person view moving slowly forward at eye height through the space, gentle natural walking bob, as if the viewer is walking in", "Specials", "As if the viewer walks in. Natural bob, no hands added."],
+    ["tilt_shift", "Tilt-shift", "Tilt-shift miniature view: a narrow sharp band across the middle, soft blur above and below, a very slow drift", "Specials", "The miniature look: a thin sharp band, blur above and below."],
+    ["infinite_zoom", "Infinite zoom", "Infinite zoom: a continuous, steady zoom inward toward the centre of the frame that never stops", "Specials", "Zooms in without stopping. The model invents detail as it goes."],
+    ["earth_zoom_out", "Earth zoom out", "Earth zoom out: a rapid pull up and away from the building to a wide aerial view of the city", "Specials", "Pulls far up and away. The model invents the city around."],
+    ["time_lapse", "Time-lapse", "Locked-camera time-lapse: the camera stays still while light, shadows, clouds and passers-by move fast", "Specials", "The camera stays still while hours pass: light, shadows and sky move."],
+    ["pass_through", "Pass-through", "Pass-through movement: the camera moves forward through a window, doorway or opening into the space beyond, steady", "Specials", "Moves through a window or opening into the space beyond."]
   ];
   const SOUND = 'Natural sound of the environment in each scene, every interaction with the environment, accurate sound details.';   // the sound line: user, 2026-11-13
   const PMAX = 2500;                // Kling's prompt cap; every model gets the same prompt
@@ -89,7 +125,7 @@
   // the 14 sections, filled without seeing the photo (Claude's version, written from it, replaces this)
   function promptFor(c) {
     const mv = MOVES.find(x => x[0] === c.move); if (!mv) return '';
-    const d = genDurOf(c), t = beatT(d), ppl = !!c.people, hold = c.move === 'hold', note = String(c.moveNote || '').trim();
+    const d = genDurOf(c), t = beatT(d), ppl = !!c.people, hold = c.move === 'hold' || c.move === 'time_lapse', note = String(c.moveNote || '').trim();
     return [
       // People: Yes ADDS people (2026-11-30, by request: "if i turn on yes, it still didnt add people in the video").
       // Anyone already in the photo stays as they are; an empty photo gets one or two residents who walk in.
@@ -100,7 +136,8 @@
       ['LOCATION MAP', 'Camera at the photograph\'s own height and position. Foreground, midground and background stay exactly where they are in @Image 1.'],
       ['FIRST FRAME / BLOCKING', 'Opens on the exact framing of @Image 1' + (ppl ? '; anyone there keeps their pose; newcomers walk in from the edge, never popping in' : '') + '.'],
       ['FORMAT MODE', 'One continuous shot, the camera does not cut on its own.'],
-      ['OPTICS', 'The photograph\'s own lens and depth of field; no zoom, no lens change.'],
+      ['OPTICS', /zoom/.test(c.move) ? 'The photograph\'s own lens to start; the focal length changes only as CAMERA says.'
+        : c.move === 'tilt_shift' ? 'Tilt-shift lens: a narrow sharp band across the middle, soft blur above and below.' : 'The photograph\'s own lens and depth of field; no zoom, no lens change.'],
       ['CAMERA', mv[2] + '. Soft highlight roll-off, true-to-life colour.'],
       ['ACTION', t[0] + 's to ' + t[1] + 's: ' + (hold ? 'the frame holds on the exact framing of @Image 1' : 'the camera begins its move from the exact framing of @Image 1') + '.\n' +
         t[1] + 's to ' + t[2] + 's: ' + (hold ? 'the frame stays still' : 'the move continues evenly') + '; gentle natural motion where it already exists: light, leaves, water, curtains' + (ppl ? '; the residents pause and use the space: sit, lean on a rail, take in the view' : '') + '.\n' +
@@ -3560,7 +3597,7 @@
     }
     let h = '';
     if (it) {
-      const pv = '<span class="vs-dk-pv' + (mv ? '' : ' is-still') + '" aria-hidden="true"><u' + (mv ? ' data-m="' + mv[0] + '"' : '') + ' style="background-image:url(\'' + photo + '\');background-position:' + (it.fx == null ? 50 : it.fx) + '% ' + (it.fy == null ? 50 : it.fy) + '%"></u></span>';
+      const pv = '<span class="vs-dk-pv' + (mv ? '' : ' is-still') + '" aria-hidden="true"><u class="vs-mvx"' + (mv ? ' data-m="' + mv[0] + '"' : '') + ' style="background-image:url(\'' + photo + '\');background-position:' + (it.fx == null ? 50 : it.fx) + '% ' + (it.fy == null ? 50 : it.fy) + '%"></u></span>';
       const head = (sub, cls) => '<div class="vs-dk-id"><b title="' + esc(m.name) + '">' + esc(m.name) + '</b><span' + (cls ? ' class="' + cls + '"' : '') + '>' + sub + '</span></div>';
       h += '<div class="vs-dk-take" data-st="' + (st === 'working' ? 'run' : st === 'confirm' ? 'ask' : st === 'queued' || st === 'describe' ? 'wait' : 'set') + '">' + pv;
       if (st === 'working') {
@@ -3580,11 +3617,9 @@
         const pill = (k, lab, inner) => '<label class="vs-dk-pill" data-k="' + k + '"><span>' + lab + '</span>' + inner + '</label>';
         const sel2 = (k, lab, opts) => pill(k, lab, '<select data-gbs="' + k + '" aria-label="' + lab + '">' + opts + '</select>' + CHEV);
         h += head(st === 'failed' ? 'That take did not work: ' + esc(j.error || 'no reason was given') + '. Change anything and try again.' : mv ? esc(what) : 'Choose a camera move to see it play here', st === 'failed' ? 'is-bad' : '') +
-          '<div class="vs-dk-set">' +
-          sel2('move', 'Move', (it.move ? '' : '<option value="" selected disabled>Choose</option>') + MOVES.map(x => opt(x[0], x[1], it.move === x[0])).join('')) +
-          sel2('model', 'Model', GEN_MODELS.map(x => opt(x[0], x[1], genModel(it)[0] === x[0])).join('')) +
-          pill('dur', 'Length', '<input type="range" data-gbs="dur" min="' + lim[0] + '" max="' + lim[1] + '" step="1" value="' + d + '" aria-label="Length in seconds"><b data-gbo="1">' + d + ' s</b>') +
-          sel2('q', 'Quality', genMagi(it) ? opt('1080p', '1080p', true) : genSeed(it) ? GEN_RES.map(x => opt(x[0], x[1], genRes(it)[0] === x[0])).join('') : opt('std', 'Standard', (it.genMode || 'std') === 'std') + opt('pro', 'Pro', it.genMode === 'pro')) +
+          // SET UP THE TAKE (2026-12-01, by request: "leave the horizontal strip as queuing window, for setting up
+          // generation for video maybe have a pop up to show more of the preview"): the settings live in the pop-up
+          '<div class="vs-dk-setup"><button class="p-ghost" data-gba="setup">' + (mv ? 'Change the take' : 'Set up the take') + '</button>' +
           '</div><div class="vs-dk-acts"><button class="p-btn vs-gb-go" data-gba="now"' + (it.move && !it.descJob ? '' : ' disabled') + '>' + (st === 'failed' ? 'Try again' : 'Generate') + (it.move ? ' · ' + genCredits(it) + ' credits' : '') + '</button></div>';
       }
       h += '</div>';
@@ -3599,6 +3634,65 @@
       }).join('') + '</div>' + (stale ? '<button class="vs-dk-q" data-gba="clear">Clear ' + stale + ' stalled</button>' : '') + '</div>';
     }
     return '<div class="vs-dk-body">' + h + '</div>' + fold;
+  }
+  function genSet(it, k, v) {
+    if (k === 'move') it.move = v;
+    else if (k === 'model') { it.genModel = v; it.genDur = genDurOf(it); }
+    else if (k === 'q') { if (genMagi(it)) ; else if (genSeed(it)) { it.genRes = v; it.genMode = /1080p|4k/.test(v) ? 'pro' : 'std'; } else { it.genMode = v; delete it.genRes; delete it.genBit; } }
+  }
+  // THE SET UP THE TAKE POP-UP (2026-12-01): every move in the site's groups, each tile playing that
+  // move on this photo (hover or focus plays it); the big preview plays the move under the pointer,
+  // else the chosen one; then model, length, quality and Generate, which asks for the credits in
+  // the strip as before. The strip under the picture stays the queue.
+  const TK = { id: null, hover: null };
+  const MV_GROUPS = ['Pan/Tilt', 'Zoom/Lens', 'Dolly/Track', 'Physical moves', 'Human camera', 'Drone/Crane', 'Specials'];
+  const tkIt = () => TK.id && P.clips.find(x => x.id === TK.id);
+  function tkOpen(it) { TK.id = it.id; TK.hover = null; $('#tkOv').dataset.on = '1'; if (playing) pause(); tkRender(); const t = $('#tkG [aria-pressed=true]') || $('#tkG [data-tkm]'); if (t) t.focus(); }
+  function tkClose() { TK.id = null; delete $('#tkOv').dataset.on; $('#tkG').innerHTML = ''; $('#tkP').innerHTML = ''; }
+  const tkU = (it, id, big) => { const m = media[it.mid] || {}, ph = m.url || m.poster || '';
+    return '<u class="vs-mvx"' + (id ? ' data-m="' + id + '"' : '') + ' style="background-image:url(\'' + ph + '\');background-position:' + (it.fx == null ? 50 : it.fx) + '% ' + (it.fy == null ? 50 : it.fy) + '%"></u>'; };
+  function tkBig(it) {
+    const id = TK.hover || it.move, mv = MOVES.find(x => x[0] === id);
+    $('#tkBig').className = 'vs-tk-big' + (id === 'tilt_shift' ? ' vs-tk-ts' : ''); $('#tkBig').innerHTML = tkU(it, id, 1);
+    $('#tkMv').innerHTML = mv ? '<b>' + mv[1] + (TK.hover && TK.hover !== it.move ? ' <s>(preview)</s>' : '') + '</b><p>' + mv[4] + '</p>'
+      : '<b>Choose a camera move</b><p>Point at a move to see it play on this photo. Click to choose it.</p>';
+  }
+  function tkRender() {
+    const it = tkIt(); if (!it) return tkClose();
+    const m = media[it.mid] || {}, opt = (v, l, on) => '<option value="' + v + '"' + (on ? ' selected' : '') + '>' + l + '</option>', lim = genLim(it), d = genDurOf(it);
+    $('#tkOv .vs-tk').toggleAttribute('data-sq', P.size === '1x1');
+    $('#tkS').textContent = m.name || '';
+    $('#tkG').innerHTML = MV_GROUPS.map(g => '<section><h3 class="vs-tk-gh">' + g + '</h3><div class="vs-tk-gg">' + MOVES.filter(x => x[3] === g).map(x =>
+      '<button class="vs-tk-t" data-tkm="' + x[0] + '" aria-pressed="' + (it.move === x[0]) + '" title="' + esc(x[4]) + '"><span' + (x[0] === 'tilt_shift' ? ' class="vs-tk-ts"' : '') + '>' + tkU(it, x[0]) + '</span><b>' + x[1] + '</b></button>').join('') + '</div></section>').join('');
+    $('#tkP').innerHTML = '<div id="tkBig"></div><div class="vs-tk-mv" id="tkMv"></div>' +
+      '<a class="vs-link" href="https://aicameramovements.com/" target="_blank" rel="noopener">See every move filmed on aicameramovements.com</a>' +
+      '<div class="vs-tk-set">' +
+      '<label class="vs-row">Model<select class="p-in" data-tks="model">' + GEN_MODELS.map(x => opt(x[0], x[1], genModel(it)[0] === x[0])).join('') + '</select></label>' +
+      '<label class="vs-row">Length<input type="range" data-tks="dur" min="' + lim[0] + '" max="' + lim[1] + '" step="1" value="' + d + '"><b data-tko="1">' + d + ' s</b></label>' +
+      '<label class="vs-row">Quality<select class="p-in" data-tks="q">' + (genMagi(it) ? opt('1080p', '1080p', true) : genSeed(it) ? GEN_RES.map(x => opt(x[0], x[1], genRes(it)[0] === x[0])).join('') : opt('std', 'Standard', (it.genMode || 'std') === 'std') + opt('pro', 'Pro', it.genMode === 'pro')) + '</select></label></div>';
+    tkBig(it); tkFoot(it);
+  }
+  function tkFoot(it) {
+    $('#tkN').textContent = it.move ? genWhat(it) : 'No move chosen yet';
+    const g = $('#tkGo'); g.disabled = !it.move || !!it.descJob; g.textContent = 'Generate' + (it.move ? ' · ' + genCredits(it) + ' credits' : '');
+  }
+  { const o = $('#tkOv');
+    $('#tkX').innerHTML = ico('close');
+    $('#tkX').addEventListener('click', tkClose); $('#tkDone').addEventListener('click', tkClose);
+    o.addEventListener('pointerdown', e => { if (e.target === o) tkClose(); });
+    $('#tkGo').addEventListener('click', () => { const it = tkIt(); if (!it || !it.move) return; tkClose(); animSend(it, true); });
+    const hov = e => { const t = e.target.closest && e.target.closest('[data-tkm]'), it = tkIt(); if (!it) return; const v = t ? t.dataset.tkm : null; if (v !== TK.hover) { TK.hover = v; tkBig(it); } };
+    $('#tkG').addEventListener('pointerover', hov); $('#tkG').addEventListener('focusin', hov);
+    $('#tkG').addEventListener('pointerleave', () => { const it = tkIt(); if (it && TK.hover) { TK.hover = null; tkBig(it); } });
+    $('#tkG').addEventListener('click', e => { const t = e.target.closest('[data-tkm]'), it = tkIt(); if (!t || !it) return;
+      mark(); genSet(it, 'move', t.dataset.tkm); TK.hover = null;
+      $('#tkG').querySelectorAll('[data-tkm]').forEach(b => b.setAttribute('aria-pressed', b === t)); tkBig(it); tkFoot(it); renderAll(); });
+    $('#tkP').addEventListener('change', e => { const k = e.target.dataset.tks, it = tkIt(); if (!k || !it) return;
+      if (k === 'dur') { it.genDur = +e.target.value; } else { mark(); genSet(it, k, e.target.value); }
+      tkRender(); renderAll(); });
+    $('#tkP').addEventListener('pointerdown', e => { if (e.target.dataset.tks === 'dur') mark(); });
+    $('#tkP').addEventListener('input', e => { if (e.target.dataset.tks !== 'dur') return; const it = tkIt(); if (!it) return;
+      it.genDur = +e.target.value; const b = $('#tkP [data-tko]'); if (b) b.textContent = it.genDur + ' s'; tkFoot(it); dirty = true; save(); });
   }
   let barShown = null;
   function renderBar() {
@@ -3618,11 +3712,7 @@
   { const b = $('#genBar');
     b.addEventListener('change', e => {
       const it = barSel(), k = e.target.dataset.gbs; if (!it || !k || k === 'dur') return;
-      mark(); const v = e.target.value;
-      if (k === 'move') it.move = v;
-      else if (k === 'model') { it.genModel = v; it.genDur = genDurOf(it); }
-      else if (k === 'q') { if (genMagi(it)) ; else if (genSeed(it)) { it.genRes = v; it.genMode = /1080p|4k/.test(v) ? 'pro' : 'std'; } else { it.genMode = v; delete it.genRes; delete it.genBit; } }
-      renderAll();
+      mark(); genSet(it, k, e.target.value); renderAll();
     });
     b.addEventListener('pointerdown', e => { if (e.target.matches('input[type=range]')) mark(); });
     b.addEventListener('input', e => {
@@ -3641,6 +3731,7 @@
       if (k === 'fold') { deckFold = !deckFold; try { localStorage.setItem('provident-video-deck', deckFold ? 'fold' : 'open'); } catch (x) {} b._h = ''; renderBar(); fitCanvas(); const f = b.querySelector('[data-gba=fold]'); if (f) f.focus(); return; }
       if (k === 'clear') { const ids = JOBS.filter(j => jobClip(j) && jobStale(j)).map(j => j.id); Promise.all(ids.map(id => api('/api/animate/cancel', { id }).catch(() => {}))).then(() => { JOBS = JOBS.filter(j => ids.indexOf(j.id) < 0); P.clips.forEach(x => { if (x.job && ids.indexOf(x.job.id) >= 0) delete x.job; }); renderAll(); }); return; }
       if (!it) return;
+      if (k === 'setup') return tkOpen(it);
       if (k === 'now') return animSend(it, true);
       if (k === 'go') return animRun(it);
       if (k === 'cancel') return animCancel(it);
@@ -4474,7 +4565,8 @@
   document.addEventListener('keydown', e => {
     if (exporting || $('#ask').open) return;
     if (document.querySelector('.gf-ov')) return;                 // Extend photo's editor is a modal with its own keys
-    if (HFL.open) { if (e.key === 'Escape') hfClose(); return; }   // the library is a modal: no timeline shortcut reaches under it
+    if (HFL.open) { if (e.key === 'Escape') hfClose(); return; }
+    if (TK.id) { if (e.key === 'Escape') tkClose(); return; }   // the take pop-up is a modal too   // the library is a modal: no timeline shortcut reaches under it
     const tg = e.target, typing = tg.matches && tg.matches('input:not([type=range]),textarea,select');
     const mod = e.metaKey || e.ctrlKey;
     if (mod && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); e.shiftKey ? restore(redo, undo) : restore(undo, redo); return; }

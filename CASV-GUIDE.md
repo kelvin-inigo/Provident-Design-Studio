@@ -63,10 +63,15 @@ press for anything it cannot do itself.
   **Captions** (**Show On / Off**, from a voiceover's script).
 - **Extend photo** (a photo): CAS's Generative fill (Firefly or Nano Banana) widens the photo to
   9:16 or 1:1; the result is a new photo in Your media and the clip uses it.
-- **Animate this photo** (a photo): pick a **Camera move** (each button plays it on your photo),
+- **Set up the take** (the strip under the picture, a photo selected): a pop-up with all 43 camera
+  moves in seven groups (Pan/Tilt, Zoom/Lens, Dolly/Track, Physical moves, Human camera, Drone/Crane,
+  Specials). Each tile plays its move on your photo; point at one to see it large, click to choose it.
+  Model, Length and Quality are there too, and **Generate** asks for the credits in the strip. The
+  strip itself is the queue.
+- **Animate this photo** (a photo): the **Camera move** chosen in Set up the take,
   **Model** (Seedance 2.5, MAGI-2, Kling 3.0, Cinema Studio), **Duration**, **Quality**, **Bitrate**,
   **Extend to 9:16** (Yes adds more of the scene above and below a wide photo instead of cropping, 2
-  credits), **People in it** (keeps faces and clothes), **Prompt** (exactly what Higgsfield gets;
+  credits), **People** (Yes adds residents enjoying the place; anyone in the photo stays as they are), **Prompt** (exactly what Higgsfield gets;
   **Have Claude write it from the photo** writes it from the picture, free, about a minute).
   **Generate · N credits** shows Higgsfield's exact price and waits for your yes; **Or add it to the
   queue for Claude** waits for **/animate-photos** in Claude. The finished clip takes the photo's
