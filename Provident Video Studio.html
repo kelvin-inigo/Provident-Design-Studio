@@ -1073,6 +1073,85 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 .vs-aiw,.vs-aipill{bottom:calc(16px + var(--vs-pgh))}
 @media (max-width:860px){.vs-pg{display:none}:root{--vs-pgh:0px}}
 
+/* THE GENERATE PAGE (2026-12-01): shots | the move playing | the take (the right rail, 400 px) */
+.vs-gp{display:none}
+:root[data-page="gen"]{--vs-rw:400px}
+:root[data-page="gen"] .vs-rail.l,:root[data-page="gen"] .vs-stage,:root[data-page="gen"] .vs-rzx,:root[data-page="gen"] .vs-bar,:root[data-page="gen"] .vs-tl,:root[data-page="gen"] .vs-rail.r .vs-rh{display:none}
+:root[data-page="gen"] .vs-gp{display:grid;grid-row:2 / 5;grid-column:1 / 3;grid-template-columns:minmax(420px,600px) minmax(0,1fr);min-height:0}
+:root[data-page="gen"] .vs-rail.r .vs-cap{top:0}
+:root[data-page="edit"] #genBar{display:none}
+#askN{white-space:pre-line}
+.vs-gp-l{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--ps-hair);background:var(--ps-sb)}
+.vs-gp-hd{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--ps-hair)}
+.vs-gp-hd b{font:400 15px/1.3 var(--ps-font)}
+.vs-gp-hd > s{flex:1;min-width:0;text-decoration:none;font:400 12px/1.3 var(--ps-font);color:var(--ps-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-gp-flt{display:flex;gap:4px}
+.vs-gp-flt button{height:26px;padding:0 10px;border:0;border-radius:var(--ps-pill);background:var(--ps-fill);color:var(--ps-ink-2);font:500 11.5px/1 var(--ps-font);cursor:pointer}
+.vs-gp-flt button:hover{color:var(--ps-ink)}
+.vs-gp-flt button[aria-pressed=true]{background:var(--ps-ink);color:var(--ps-app)}
+.vs-gp-list{flex:1;min-height:0;overflow:auto;padding:6px 10px 12px;display:flex;flex-direction:column;gap:6px;scrollbar-color:var(--ps-line) transparent}
+.vs-gp-gh{display:flex;align-items:center;justify-content:space-between;padding:8px 6px 2px;font:500 10.5px/1.3 var(--ps-font);letter-spacing:.08em;text-transform:uppercase;color:var(--ps-dim)}
+.vs-gp-gh .vs-link{margin:0;letter-spacing:0;text-transform:none}
+.vs-gpr{display:grid;grid-template-columns:20px 40px minmax(0,1fr) 128px 118px;align-items:center;gap:12px;padding:8px 12px 8px 10px;border-radius:10px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-hair);cursor:pointer;
+  transition:background-color var(--ps-motion) var(--ps-ease),box-shadow var(--ps-motion) var(--ps-ease)}
+.vs-gpr:hover{background:var(--ps-card-h)}
+.vs-gpr[aria-current]{background:var(--ps-card-h);box-shadow:inset 0 0 0 1.5px var(--ps-ink)}
+.vs-gpr:focus-visible{outline:2px solid var(--ps-focus);outline-offset:2px}
+.vs-gpr[data-st=video]{opacity:.7}
+.vs-gpck{width:18px;height:18px;padding:0;border:0;border-radius:5px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--ps-ink-2);cursor:pointer;display:grid;place-items:center}
+.vs-gpck[aria-pressed=true]{background:var(--ps-ink);box-shadow:none}
+.vs-gpck[aria-pressed=true]::after{content:"";width:8px;height:4px;margin-top:-2px;border-left:2px solid var(--ps-app);border-bottom:2px solid var(--ps-app);transform:rotate(-45deg)}
+.vs-gpck:disabled{opacity:.3;cursor:default}
+.vs-gpth{width:40px;height:56px;border-radius:5px;background:var(--ps-fill-h) center/cover no-repeat;box-shadow:0 0 0 1px var(--ps-line)}
+:root:has(#sizeSeg [data-size="1x1"][data-on]) .vs-gpth{height:40px}
+.vs-gpw{min-width:0;display:flex;flex-direction:column;gap:3px}
+.vs-gpw b{font:400 13px/1.25 var(--ps-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-gpw s{text-decoration:none;font:400 11.5px/1.3 var(--ps-font);color:var(--ps-dim);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-gpk{display:flex;align-items:center;gap:8px;min-width:0;color:var(--ps-dim)}
+.vs-gpk svg{width:34px;height:auto;flex:none;overflow:visible}
+.vs-gpk span{min-width:0;display:flex;flex-direction:column;gap:2px}
+.vs-gpk b{font:400 12px/1.25 var(--ps-font);color:var(--ps-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-gpk s{text-decoration:none;font:400 11px/1.25 var(--ps-font);color:var(--ps-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-gpk svg .f,.vs-gpk svg .g,.vs-gpk svg .a,.vs-gpk svg .h,.vs-gpm svg .f,.vs-gpm svg .g,.vs-gpm svg .a,.vs-gpm svg .h{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.vs-gpk svg .g.d,.vs-gpm svg .g.d{stroke-dasharray:2 3}
+.vs-gpk svg .s,.vs-gpm svg .s{fill:currentColor;stroke:none;opacity:.55}
+.vs-gpk svg .a,.vs-gpk svg .h,.vs-gpm svg .a,.vs-gpm svg .h{stroke:var(--ps-ink)}
+.vs-gpm svg .a.b,.vs-gpm svg .h.b{stroke-width:2.25}
+.vs-gps{justify-self:end;display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0}
+.vs-gp-tag{font:500 11px/1 var(--ps-font);padding:4px 8px;border-radius:var(--ps-pill);background:var(--ps-fill);color:var(--ps-ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.vs-gp-tag[data-k=set]{background:var(--ps-accent);color:var(--ps-accent-i)}
+.vs-gp-tag[data-k=ok]{background:var(--ps-good-q);color:var(--ps-ink)}
+.vs-gp-tag[data-k=bad]{background:var(--ps-bad-q);color:var(--ps-ink)}
+.vs-gp-tag[data-k=run]{background:var(--ps-warn-q);color:var(--ps-ink)}
+.vs-gp-sub{font:400 11px/1.2 var(--ps-font);color:var(--ps-dim);white-space:nowrap}
+.vs-gp-bar{width:96px;height:3px;border-radius:2px;background:var(--ps-fill-h);overflow:hidden}
+.vs-gp-bar i{display:block;height:100%;background:var(--ps-warn);transform-origin:0 50%}
+.vs-gp-none,.vs-gp-pe{margin:24px auto;text-align:center;font:400 12.5px/1.5 var(--ps-font);color:var(--ps-dim)}
+.vs-gp-ft{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--ps-hair);background:var(--ps-sb)}
+.vs-gp-sum{flex:1;min-width:0;font:400 12px/1.35 var(--ps-font);color:var(--ps-dim)}
+.vs-gp-sum b{font-weight:500;color:var(--ps-ink)}
+.vs-gp-ft .p-btn{height:38px;padding:0 18px;white-space:nowrap}
+.vs-gp-ft .p-ghost{white-space:nowrap}
+.vs-gp-c{background:var(--ps-stage);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;min-height:0;min-width:0}
+.vs-gp-v{flex:none}
+.vs-gp-big{position:relative;height:min(64vh,620px);max-width:100%;aspect-ratio:9 / 16;border-radius:3px;overflow:hidden;background:#0a0b0d;box-shadow:var(--vs-cvsh);perspective:420px}
+.vs-gp-big.is-sq{aspect-ratio:1;height:min(56vh,520px)}
+.vs-gp-big.vs-gp-site{height:auto;width:min(100%,720px);aspect-ratio:16 / 9}
+.vs-gp-big video{display:block;width:100%;height:100%;object-fit:contain;background:#0a0b0d}
+.vs-gp-cap{max-width:52ch;margin:0;text-align:center;font:400 12.5px/1.5 var(--ps-font);color:var(--ps-ink-2)}
+.vs-gp-cap b{display:block;font:400 14px/1.4 var(--ps-font);color:var(--ps-ink)}
+.vs-gp-cap em{font-style:normal;font:500 10.5px/1 var(--ps-font);padding:3px 6px;margin-left:6px;border-radius:var(--ps-pill);background:var(--ps-fill);color:var(--ps-ink-2);vertical-align:2px}
+.vs-gpm #gpFind{height:32px;font-size:13px}
+.vs-gp-grp{display:flex;flex-wrap:wrap;gap:4px}
+.vs-gp-grp button{height:24px;padding:0 9px;border:0;border-radius:var(--ps-pill);background:var(--ps-fill);color:var(--ps-ink-2);font:500 11.5px/1 var(--ps-font);cursor:pointer;white-space:nowrap}
+.vs-gp-grp button:hover{color:var(--ps-ink)}
+.vs-gp-grp button[aria-pressed=true]{background:var(--ps-ink);color:var(--ps-app)}
+.vs-gp-mvs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.vs-gp-mvs .vs-tk-t{font-size:11.5px}
+.vs-gp-mvs .vs-tk-t:disabled{opacity:.5;cursor:default}
+.vs-gp-mdl{flex-wrap:wrap;border-radius:12px}
+.vs-gp-mdl button{flex:1 1 40%}
+
 /* ── narrower windows ── */
 /* THE SETTINGS PANEL RUNS TO THE FOOT OF THE WINDOW (2026-11-26, by request: "more important than
    the timeline"). On a desktop the main grid's children join the page grid, so the right panel
@@ -1233,10 +1312,15 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
     </div>
   </section>
 
+  <!-- the Generate page (2026-12-01): the shots and the move playing; the take is the right rail -->
+  <section class="vs-gp" id="gp" aria-label="Generate">
+    <div class="vs-gp-l" id="gpL"></div>
+    <div class="vs-gp-c" id="gpV"></div>
+  </section>
   <i class="vs-rzx" id="libRz" role="separator" aria-orientation="vertical" aria-label="Library width" tabindex="0" title="Drag to make the library wider or narrower. Double-click to put it back."></i>
   <aside class="vs-rail r" aria-label="Settings">
     <div class="vs-rh"><div class="vs-seg" id="rtabs" role="tablist" aria-label="What to edit">
-      <button data-rtab="sel" role="tab">Selected</button><button data-rtab="doc" role="tab">Brand</button><button data-rtab="gen" role="tab">Generate</button>
+      <button data-rtab="sel" role="tab">Selected</button><button data-rtab="doc" role="tab">Brand</button><button data-rtab="gen" role="tab">Voice &amp; music</button>
     </div></div>
     <div id="insp"></div>
     <div id="gen" hidden></div>
@@ -1278,7 +1362,7 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 <nav class="vs-pg" id="pgBar" aria-label="Workflow pages">
   <button data-page="script" title="Script, text and voice. Shown to you before it is built." disabled><kbd>1</kbd>Script</button>
   <button data-page="media" title="Media, PDF and extend. Shown to you before it is built." disabled><kbd>2</kbd>Media</button>
-  <button data-page="gen" title="Image to video. Shown to you before it is built." disabled><kbd>3</kbd>Generate</button>
+  <button data-page="gen" title="Image to video: every photo's take (3)"><kbd>3</kbd>Generate</button>
   <button data-page="edit" title="Cut and refine (4)"><kbd>4</kbd>Edit</button>
 </nav>
 

@@ -25,12 +25,12 @@ press for anything it cannot do itself.
   playhead** (S), **Duplicate** (⌘D), **Delete** (⌫), the lengths switch, **Markers**, the zoom
   (⌘ scroll), **Shortcuts** and the height handle.
 - **Right rail**: **Selected** (settings for what you clicked), **Brand** (the wordmark, the
-  collaboration logo and the QR code, once for the whole video), **Generate** (voiceover, music, and
-  the queue of photos being animated).
+  collaboration logo and the QR code, once for the whole video), **Voice & music** (voiceover and
+  music; photos are animated on the Generate page).
 - **Assistant**: the floating window at the bottom right; minimised it is the **Assistant** pill.
 - **Page bar** at the foot: **Script** (1), **Media** (2), **Generate** (3), **Edit** (4), one page per
-  stage of the work over the same video. Only **Edit** (the screen described here) opens so far; the
-  other three are greyed until they are built.
+  stage of the work over the same video. **Generate** and **Edit** (the screen described here) open
+  so far; Script and Media are greyed until they are built.
 
 ## Start a video
 
@@ -43,7 +43,7 @@ press for anything it cannot do itself.
   scene's time, frames it from the script's crop words, turns the on-screen lines into texts and the
   last scene into the end card. **Brand › From the script** lists what is still needed (a missing
   developer logo, lines that still say [NEED: …], pages with no photo); **Voiceover** and **Music**
-  open Generate with the script's lines filled in; **Queue N camera moves** queues each photo's move.
+  open Voice & music with the script's lines filled in; **Queue N camera moves** queues each photo's move.
   **Export** and **Send to CAS** ask first while a text still says [NEED: …].
 
 ## The library
@@ -78,20 +78,26 @@ press for anything it cannot do itself.
   **Captions** (**Show On / Off**, from a voiceover's script).
 - **Extend photo** (a photo): CAS's Generative fill (Firefly or Nano Banana) widens the photo to
   9:16 or 1:1; the result is a new photo in Your media and the clip uses it.
-- **Set up the take** (the strip under the picture, a photo selected): all 43 camera moves, each drawn
-  as what the camera does, with **Suggested for property** first and seven groups after it. **Find a
-  move** filters them; the group list jumps. Point at a move to see it play on your photo (or **Their
-  example**, the site's own clip); click or press Enter to choose; arrow keys move between moves. Model,
-  Length, Quality and **Generate · N credits** sit on the right; Generate asks for the credits in the
-  strip. ⌘Enter generates, Esc closes. The strip itself is the queue.
-- **Animate this photo** (a photo): the **Camera move** chosen in Set up the take,
-  **Model** (Seedance 2.5, MAGI-2, Kling 3.0, Cinema Studio), **Duration**, **Quality**, **Bitrate**,
-  **Extend to 9:16** (Yes adds more of the scene above and below a wide photo instead of cropping, 2
-  credits), **People** (**In the scene**: the people in the photo carry on with what they're doing, each on their own timing, and nobody walks in; **Add people to this photo** paints them in first for about 2 credits, shown before any video is paid for. **Walk in**: people enter from the side. **No**: nobody appears), **Prompt** (exactly what Higgsfield gets;
-  **Have Claude write it from the photo** writes it from the picture, free, about a minute).
-  **Generate · N credits** shows Higgsfield's exact price and waits for your yes; **Or add it to the
-  queue for Claude** waits for **/animate-photos** in Claude. The finished clip takes the photo's
-  place and is added to Your media.
+- **Animate this photo** (a photo's Selected panel on Edit) says where its take stands; **Open on
+  Generate** goes to the Generate page (key 3).
+- **The Generate page** (page bar, 3): every photo on the Video track is a row (**Shots**), with its
+  move, model, length and status (**Choose a move**, **About N credits** · Ready, **Waiting for your
+  yes**, **Generating** with its clock, **Failed**, **Done**); filters **All**, **To do**,
+  **Generating**, **Done**. Click a row to choose it: the middle plays its move **On your photo** (or
+  **Their example**, the site's own clip); the right holds its whole take:
+  - **Camera move**: **Find a move**, **Suggested** and the seven groups, 43 moves drawn as what the
+    camera does; point at one to see it play, click to choose.
+  - **Take**: **Model** (Seedance 2.5, MAGI-2, Kling 3.0, Cinema Studio), **Length**, **Quality**.
+  - **Animate this photo**: **Extend to 9:16** (a wide photo; 2 credits), **Prompt** (**Have Claude
+    write it from the photo**, free, about a minute), **Extra direction**, **People** (**No**, **In
+    the scene**: the people in the photo carry on, each on their own timing, nobody walks in; **Add
+    people to this photo** paints them in first for about 2 credits; **Walk in**), **Or add it to
+    the queue for Claude** (waits for **/animate-photos** in Claude).
+  - **Generate this one · about N credits**.
+  Tick several shots (or **Tick all N ready**), **Copy settings to ticked** gives them the chosen
+  shot's model, length and quality, and **Generate N** asks Higgsfield to quote each take, then one
+  question lists every quote and the total (**Spend N credits**). Nothing is spent before that yes;
+  **Cancel** takes them all off. The finished clip takes the photo's place and is added to Your media.
 - **Markers** (timeline bar): scene changes, voice pauses, music beats, shot markers; **Cut at
   markers** cuts every clip at its scene changes or every Sound piece at its pauses.
 
@@ -115,8 +121,8 @@ press for anything it cannot do itself.
 
 ## Audio
 
-- **Audio**: drop MP3, WAV or M4A, or **Or generate a voiceover or music** (opens **Generate**).
-  **Generate › Voiceover**: the script (with **Pause** / **Long pause** where the cursor is), an
+- **Audio**: drop MP3, WAV or M4A, or **Or generate a voiceover or music** (opens **Voice & music**).
+  **Voice & music › Voiceover**: the script (with **Pause** / **Long pause** where the cursor is), an
   optional length (about 2.5 words a second), a voice (Mac voices are free; Higgsfield voices cost
   credits and show the price first). With a Higgsfield voice: **Engine** (v4, v4 Turbo or Standard);
   on v4, **Delivery** (Expressive ↔ Steady), **Likeness** (Freer ↔ Closer to the voice) and **Tone**
