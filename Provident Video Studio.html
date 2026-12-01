@@ -746,41 +746,74 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 .vs-tk-ts::before{top:0;-webkit-mask:linear-gradient(#000,transparent);mask:linear-gradient(#000,transparent)}
 .vs-tk-ts::after{bottom:0;-webkit-mask:linear-gradient(transparent,#000);mask:linear-gradient(transparent,#000)}
 @media (prefers-reduced-motion:reduce){.vs-mvx{animation-play-state:paused}}
-.vs-dlg.vs-tk{width:min(1120px,100%);height:min(760px,100%)}
-.vs-hf-h > s{text-decoration:none;font:400 13px/1.3 var(--ps-font);color:var(--ps-ink-2);margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vs-tk .vs-hf-h b{margin-right:0}
-.vs-tk-b{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px}
-.vs-tk-g{overflow:auto;padding:2px 6px 8px 2px;display:flex;flex-direction:column;gap:16px;scrollbar-color:var(--ps-line) transparent}
-.vs-tk-p{scrollbar-color:var(--ps-line) transparent}
-.vs-tk-gh{font:500 11px/1 var(--ps-font);letter-spacing:.08em;text-transform:uppercase;color:var(--ps-ink-2);margin:0 0 8px}
-.vs-tk-gg{display:grid;grid-template-columns:repeat(auto-fill,92px);gap:12px 10px}
-.vs-tk-t{display:flex;flex-direction:column;gap:6px;padding:0;border:0;background:transparent;color:var(--ps-ink);cursor:pointer;text-align:left;font:400 12px/1.25 var(--ps-font)}
-.vs-tk-t > span{position:relative;display:block;aspect-ratio:9 / 16;border-radius:10px;overflow:hidden;background:var(--ps-fill);box-shadow:inset 0 0 0 1px var(--ps-hair);perspective:160px}
-.vs-tk[data-sq] .vs-tk-t > span,.vs-tk[data-sq] .vs-tk-big{aspect-ratio:1}
-.vs-tk-t:hover > span{box-shadow:inset 0 0 0 1px var(--ps-line)}
-.vs-tk-t[aria-pressed=true] > span{box-shadow:0 0 0 2px var(--ps-accent)}
+/* SET UP THE TAKE, REDESIGNED (2026-12-01): groups and search | motion diagrams | preview and the take */
+.vs-dlg.vs-tk{width:min(1180px,100%);height:min(780px,100%);padding:0;gap:0;overflow:hidden}
+.vs-tk-h{display:flex;align-items:center;gap:14px;padding:16px 16px 14px 24px;border-bottom:1px solid var(--ps-hair)}
+.vs-tk-h > b{font:500 18px/1.3 var(--ps-font);letter-spacing:-.005em;white-space:nowrap}
+.vs-tk-ph{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font:400 13px/1.3 var(--ps-font);color:var(--ps-ink-2)}
+.vs-tk-ph i{flex:none;width:18px;height:24px;border-radius:4px;background:var(--ps-fill) center/cover no-repeat;box-shadow:inset 0 0 0 1px var(--ps-hair)}
+.vs-tk[data-sq] .vs-tk-ph i{height:18px}
+.vs-tk-ph span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46ch}
+.vs-tk-b{flex:1;min-height:0;display:grid;grid-template-columns:184px minmax(0,1fr) 332px}
+.vs-tk-nav{display:flex;flex-direction:column;gap:12px;padding:16px 12px 16px 16px;border-right:1px solid var(--ps-hair);min-height:0;overflow:auto}
+.vs-tk-find .p-in{width:100%;box-sizing:border-box;height:34px;font-size:13px}
+.vs-tk-nav nav{display:flex;flex-direction:column;gap:2px}
+.vs-tk-nav nav button{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:0;border-radius:var(--ps-r-sm);background:transparent;color:var(--ps-ink-2);font:400 13px/1 var(--ps-font);text-align:left;cursor:pointer}
+.vs-tk-nav nav button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vs-tk-nav nav button s{text-decoration:none;font-size:12px;color:var(--ps-dim);font-variant-numeric:tabular-nums}
+.vs-tk-nav nav button:hover:not(:disabled){background:var(--ps-fill);color:var(--ps-ink)}
+.vs-tk-nav nav button[data-on]{background:var(--ps-fill);color:var(--ps-ink);font-weight:500}
+.vs-tk-nav nav button:disabled{opacity:.4;cursor:default}
+.vs-tk-g{position:relative;overflow:auto;padding:8px 20px 24px;display:flex;flex-direction:column;gap:22px;scrollbar-color:var(--ps-line) transparent}
+.vs-tk-gh{margin:14px 0 10px;font:600 14px/1.3 var(--ps-font);color:var(--ps-ink)}
+.vs-tk-gg{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.vs-tk-t{display:flex;flex-direction:column;gap:7px;padding:0;border:0;background:transparent;color:var(--ps-ink-2);cursor:pointer;text-align:left;font:400 12.5px/1.25 var(--ps-font);min-width:0}
+.vs-tk-gl{position:relative;display:grid;place-items:center;aspect-ratio:16 / 10;border-radius:10px;background:var(--ps-fill);box-shadow:inset 0 0 0 1px var(--ps-hair);color:var(--ps-dim);transition:background-color var(--ps-motion) var(--ps-ease),box-shadow var(--ps-motion) var(--ps-ease),color var(--ps-motion) var(--ps-ease)}
+.vs-tk-gl svg{width:72%;height:auto;overflow:visible}
+.vs-tk svg .f,.vs-tk svg .g,.vs-tk svg .a,.vs-tk svg .h{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.vs-tk svg .g.d{stroke-dasharray:2 3}
+.vs-tk svg .s{fill:currentColor;stroke:none;opacity:.55}
+.vs-tk svg .a,.vs-tk svg .h{stroke:var(--ps-ink)}
+.vs-tk svg .a.b,.vs-tk svg .h.b{stroke-width:2.25}
+.vs-tk-t b{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vs-tk-t:hover .vs-tk-gl{background:var(--ps-fill-h);color:var(--ps-ink-2);box-shadow:inset 0 0 0 1px var(--ps-line)}
+.vs-tk-t:hover b{color:var(--ps-ink)}
+.vs-tk-t:hover .a,.vs-tk-t:focus-visible .a{animation:vs-tk-draw .9s cubic-bezier(.22,1,.36,1) both}
+.vs-tk-t:hover .h,.vs-tk-t:focus-visible .h{animation:vs-tk-head .9s cubic-bezier(.22,1,.36,1) both}
+@keyframes vs-tk-draw{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}
+@keyframes vs-tk-head{0%,55%{opacity:0}100%{opacity:1}}
+.vs-tk-t[aria-pressed=true] .vs-tk-gl{background:var(--ps-accent);color:rgba(255,255,255,.62);box-shadow:none}
+.vs-tk-t[aria-pressed=true] .vs-tk-gl svg .a,.vs-tk-t[aria-pressed=true] .vs-tk-gl svg .h{stroke:#fff}
 .vs-tk-t[aria-pressed=true] b{color:var(--ps-ink);font-weight:500}
-.vs-tk-t b{font-weight:400;color:var(--ps-ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vs-tk-t:focus-visible{outline:none}.vs-tk-t:focus-visible > span{box-shadow:0 0 0 2px var(--ps-accent)}
-.vs-tk-t > span .vs-mvx{animation-play-state:paused}
-.vs-tk-t:hover > span .vs-mvx,.vs-tk-t:focus-visible > span .vs-mvx,.vs-tk-t[aria-pressed=true] > span .vs-mvx{animation-play-state:running}
-.vs-tk-p{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px}
-.vs-tk-big{position:relative;flex:none;width:100%;max-height:46vh;aspect-ratio:9 / 16;margin:0 auto;border-radius:14px;overflow:hidden;background:var(--ps-fill);box-shadow:inset 0 0 0 1px var(--ps-hair);perspective:420px}
-.vs-tk-big{width:auto;height:46vh;max-width:100%}
-.vs-tk-big.vs-tk-site{width:100%;height:auto;aspect-ratio:16 / 9;background:#0a0b0d}
+.vs-tk-t:focus-visible{outline:none}.vs-tk-t:focus-visible .vs-tk-gl{box-shadow:0 0 0 2px var(--ps-app),0 0 0 4px var(--ps-link,#879CC5)}
+.vs-tk-none{margin:40px auto;max-width:36ch;text-align:center;font:400 13px/1.5 var(--ps-font);color:var(--ps-ink-2)}
+.vs-tk-none b{display:block;font:500 15px/1.4 var(--ps-font);color:var(--ps-ink);margin-bottom:4px}
+.vs-tk-p{min-height:0;overflow:auto;display:flex;flex-direction:column;border-left:1px solid var(--ps-hair);background:var(--ps-card);scrollbar-color:var(--ps-line) transparent}
+.vs-tk-stage{position:relative;padding:16px 16px 0;display:flex;flex-direction:column;align-items:center;gap:10px}
+.vs-tk-big{position:relative;flex:none;height:min(34vh,300px);aspect-ratio:9 / 16;border-radius:12px;overflow:hidden;background:#0a0b0d;box-shadow:inset 0 0 0 1px var(--ps-hair);perspective:420px}
+.vs-tk[data-sq] .vs-tk-big{aspect-ratio:1;height:min(34vh,280px)}
+.vs-tk-big.vs-tk-site{height:auto;width:100%;aspect-ratio:16 / 9}
 .vs-tk-big video{display:block;width:100%;height:100%;object-fit:contain;background:#0a0b0d}
-.vs-tk-t > span img{display:block;width:100%;height:100%;object-fit:cover}
+.vs-tk-pe{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:16px;text-align:center;font:400 12.5px/1.4 var(--ps-font);color:var(--ps-dim)}
 .vs-tk-cr{position:absolute;left:8px;bottom:8px;padding:3px 8px;border-radius:var(--ps-pill);background:rgba(10,11,13,.72);color:#fff;text-decoration:none;font:400 11px/1.2 var(--ps-font)}
 .vs-tk-v{align-self:stretch;display:flex}.vs-tk-v button{flex:1}
-.vs-tk-mv b{display:block;font:500 15px/1.3 var(--ps-font);color:var(--ps-ink)}
-.vs-tk-mv b s{text-decoration:none;font-weight:400;font-size:12.5px;color:var(--ps-ink-2)}
-.vs-tk-mv p{margin:4px 0 0;font:400 12.5px/1.45 var(--ps-font);color:var(--ps-ink-2)}
-.vs-tk-mv a{font:400 12px/1.4 var(--ps-font);color:var(--ps-ink-2)}
-.vs-tk-set{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--ps-hair)}
-.vs-tk-set .vs-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font:400 13px/1.3 var(--ps-font);color:var(--ps-ink-2)}
-.vs-tk-set select.p-in{flex:0 1 170px;min-width:0;height:32px;font-size:13px}
-.vs-tk-set input[type=range]{flex:1;min-width:0}
-.vs-tk-set .vs-row b{font:500 13px/1 var(--ps-font);color:var(--ps-ink);font-variant-numeric:tabular-nums;min-width:34px;text-align:right}
+.vs-tk-card{display:flex;flex-direction:column;gap:12px;padding:16px}
+.vs-tk-mvh{display:flex;align-items:center;gap:10px}
+.vs-tk-mvh svg{flex:none;width:40px;height:auto;color:var(--ps-dim)}
+.vs-tk-mvh b{flex:1;min-width:0;font:500 16px/1.3 var(--ps-font);color:var(--ps-ink)}
+.vs-tk-mvh em{flex:none;font:500 11px/1 var(--ps-font);font-style:normal;padding:4px 8px;border-radius:var(--ps-pill);background:var(--ps-fill);color:var(--ps-ink-2)}
+.vs-tk-mvh em[data-on]{background:var(--ps-accent);color:#fff}
+.vs-tk-mv p{margin:6px 0 0;font:400 13px/1.45 var(--ps-font);color:var(--ps-ink-2);text-wrap:pretty}
+#tkAcm{align-self:flex-start;font:400 12.5px/1.4 var(--ps-font)}
+.vs-tk-set{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid var(--ps-hair)}
+.vs-tk-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:36px;font:400 13px/1.3 var(--ps-font);color:var(--ps-ink-2)}
+.vs-tk-row select.p-in{grid-column:2 / 4;min-width:0;height:34px;font-size:13px}
+.vs-tk-row input[type=range]{min-width:0}
+.vs-tk-row b{font:500 13px/1 var(--ps-font);color:var(--ps-ink);font-variant-numeric:tabular-nums;min-width:34px;text-align:right}
+.vs-tk-foot{position:sticky;bottom:0;margin-top:auto;display:flex;flex-direction:column;gap:8px;padding:12px 16px 16px;background:var(--ps-card);border-top:1px solid var(--ps-hair)}
+.vs-tk-go{width:100%;height:44px;justify-content:center;gap:8px}
+.vs-tk-go s{text-decoration:none;font-weight:400;opacity:.8}
+.vs-tk-note{font:400 12px/1.45 var(--ps-font);color:var(--ps-dim);text-wrap:pretty}
 .vs-dk-setup{display:flex;align-items:center;gap:8px}
 .vs-hf-h{display:flex;align-items:center;gap:12px}
 .vs-hf-h b{font:500 18px/1.3 var(--ps-font);margin-right:auto}
@@ -1251,9 +1284,8 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
   <div class="vs-dlg-a"><s id="hfN"></s><button class="p-ghost" id="hfAdd">Import</button><button class="p-btn" id="hfAddT">Import and add to timeline</button></div>
 </div></div>
 <div class="vs-ov" id="tkOv"><div class="vs-dlg vs-hf vs-tk" role="dialog" aria-modal="true" aria-labelledby="tkT">
-  <div class="vs-hf-h"><b id="tkT">Set up the take</b><s id="tkS"></s><button class="p-ghost p-ico-t" id="tkX" aria-label="Close" title="Close (Esc)"></button></div>
-  <div class="vs-tk-b"><div class="vs-tk-g" id="tkG"></div><div class="vs-tk-p" id="tkP"></div></div>
-  <div class="vs-dlg-a"><s id="tkN"></s><button class="p-ghost" id="tkDone">Done</button><button class="p-btn" id="tkGo">Generate</button></div>
+  <div class="vs-tk-h"><b id="tkT">Set up the take</b><span class="vs-tk-ph" id="tkS"></span><button class="p-ghost p-ico-t" id="tkX" aria-label="Close" title="Close (Esc)"></button></div>
+  <div class="vs-tk-b"><aside class="vs-tk-nav" id="tkNav"></aside><div class="vs-tk-g" id="tkG"></div><div class="vs-tk-p" id="tkP"></div></div>
 </div></div>
 <dialog class="vs-dlg" id="ask" aria-labelledby="askT">
   <b id="askT"></b>
