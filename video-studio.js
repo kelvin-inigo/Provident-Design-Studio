@@ -4315,7 +4315,7 @@
     b.style.display = PX.step === 'pick' && PX.items.length ? '' : 'none'; b.textContent = PX.items.length && PX.items.every(x => x.pick) ? 'Clear' : 'Select all';
     if (PX.step === 'pick' || PX.step === 'scan') { a.textContent = n ? 'Keep ' + n + ' on Drive' : 'Keep on Drive'; a.disabled = !n || PX.step === 'scan'; }
     else if (PX.step === 'keep') { a.textContent = 'Saving…'; a.disabled = true; }
-    else if (PX.step === 'fire') { a.textContent = r && sz ? 'Run Firefly on ' + r + ' · about ' + r * sz + ' Adobe credits' : 'Run Firefly'; a.disabled = !r || !sz || PX.ff === false; }
+    else if (PX.step === 'fire') { a.textContent = r && sz ? 'Run Firefly on ' + r + ' · about ' + r * sz + (r * sz === 1 ? ' Adobe credit' : ' Adobe credits') : 'Run Firefly'; a.disabled = !r || !sz || PX.ff === false; }
     else if (PX.step === 'run') { a.textContent = 'Firefly is working…'; a.disabled = true; }
     else { a.textContent = 'Close'; a.disabled = false; }
     $('#pxN').textContent = PX.msg || (PX.step === 'pick' && PX.items.length ? (n ? n + ' chosen' : 'Tick the pictures to keep.') : '');
