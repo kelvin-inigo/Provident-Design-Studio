@@ -2795,7 +2795,7 @@
     const s = bot.summary();
     s.library = Object.values(media).filter(ownV).map(m => ({ id: m.id, kind: m.kind, name: m.name, seconds: m.dur ? +m.dur.toFixed(2) : undefined, width: m.w, height: m.h, mograph: m.gfx ? true : undefined }));
     s.playhead = +T.toFixed(2);
-    { const s0 = aiSel(); if (s0 && AI.skip !== s0.key) s.selected = { kind: s0.kind === 'logo' ? 'mograph' : s0.kind, ids: s0.ids, what: s0.what }; if (s0.kind === 'mixed') s.selected.parts = s0.parts; }
+    { const s0 = aiSel(); if (s0 && AI.skip !== s0.key) { s.selected = { kind: s0.kind === 'logo' ? 'mograph' : s0.kind, ids: s0.ids, what: s0.what }; if (s0.kind === 'mixed') s.selected.parts = s0.parts; } }   // nothing selected: no `selected` (2026-12-01: this line used to throw then, shown as "did not answer")
     s.lists = { anims: ANIMS.map(a => a[0]), presets: ['headline', 'full', 'caption', 'centre', 'number'], sizes: ['Small', 'Medium', 'Large', 'Jumbo'] };
     return s;
   }
@@ -2871,16 +2871,17 @@
     aiHold = true;
     paintAi();
     const tick = setInterval(() => { if (AI.wait) paintAi(); }, 1000);
-    let errors = [], any = false;
+    let errors = [], any = false, stage = 'page';   // page: before asking; ask: the request; read: its answer
     try {
       if (P.audio.some(a => a.track === 'sfx' && media[a.mid] && media[a.mid].words === undefined && !media[a.mid]._heard)) { AI.ear = true; paintAi(); await listenVoices(); AI.ear = false; }
       for (let round = 0; round < 2; round++) {
         AI.wait = true; paintAi();
-        const res = await fetch('/api/assist', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ engine: AI.engine, instruction: text, project: aiProject(), errors }) });
+        stage = 'page'; const body = JSON.stringify({ engine: AI.engine, instruction: text, project: aiProject(), errors });
+        stage = 'ask'; const res = await fetch('/api/assist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+        stage = 'read';
         // a helper started before the Assistant existed has no /api/assist
-        const r = res.status === 404 ? { error: 'CASV\u2019s helper on this Mac is older than the Assistant. Restart it (quit and open Applications \u203a Provident Video Studio), then try again.' } : await res.json();
-        AI.wait = false;
+        const r = res.status === 404 ? { error: 'CASV\u2019s helper on this Mac is older than the Assistant. Restart it (quit and open Applications \u203a Provident Video Studio), then try again.' } : await res.json().catch(() => ({ error: 'CASV\u2019s helper answered (' + res.status + ') but not with steps it could read. Try again; if it repeats, restart the helper.' }));
+        AI.wait = false; stage = 'page';
         if (r.error) { AI.err = r.error; break; }
         if (r.said) AI.said = r.said;
         errors = [];
@@ -2892,7 +2893,13 @@
         }
         if (!errors.length || !(r.ops || []).length) break;
       }
-    } catch (e) { AI.err = 'CASV’s helper did not answer. Is it still running?'; }
+    } catch (e) {                      // say what really failed (2026-12-01: a page error used to read "did not answer")
+      const why = String((e && e.message) || e).slice(0, 160);
+      AI.err = stage === 'ask' ? 'CASV’s helper did not answer (' + why + '). Is it still running? Reload this page, then try again.'
+        : stage === 'read' ? 'The answer from CASV’s helper was cut off (' + why + '). Try again.'
+        : 'Something went wrong in CASV before or after asking (' + why + '). Nothing was sent if no steps show. Reload the page and try again.';
+      console.error('Assistant:', stage, e);
+    }
     clearInterval(tick);
     AI.busy = false; AI.wait = false; aiHold = false; sel = null;
     if (keepSel && find(keepSel.sel)) { sel = keepSel.sel; multi.clear(); keepSel.multi.forEach(id => multi.add(id)); pick.clear(); keepSel.pick.forEach(k => pick.add(k)); }   // what was highlighted stays highlighted
