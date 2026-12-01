@@ -75,11 +75,12 @@ press for anything it cannot do itself.
   **Captions** (**Show On / Off**, from a voiceover's script).
 - **Extend photo** (a photo): CAS's Generative fill (Firefly or Nano Banana) widens the photo to
   9:16 or 1:1; the result is a new photo in Your media and the clip uses it.
-- **Set up the take** (the strip under the picture, a photo selected): a pop-up with all 43 camera
-  moves in seven groups (Pan/Tilt, Zoom/Lens, Dolly/Track, Physical moves, Human camera, Drone/Crane,
-  Specials). Each tile plays its move on your photo; point at one to see it large, click to choose it.
-  Model, Length and Quality are there too, and **Generate** asks for the credits in the strip. The
-  strip itself is the queue.
+- **Set up the take** (the strip under the picture, a photo selected): all 43 camera moves, each drawn
+  as what the camera does, with **Suggested for property** first and seven groups after it. **Find a
+  move** filters them; the group list jumps. Point at a move to see it play on your photo (or **Their
+  example**, the site's own clip); click or press Enter to choose; arrow keys move between moves. Model,
+  Length, Quality and **Generate · N credits** sit on the right; Generate asks for the credits in the
+  strip. ⌘Enter generates, Esc closes. The strip itself is the queue.
 - **Animate this photo** (a photo): the **Camera move** chosen in Set up the take,
   **Model** (Seedance 2.5, MAGI-2, Kling 3.0, Cinema Studio), **Duration**, **Quality**, **Bitrate**,
   **Extend to 9:16** (Yes adds more of the scene above and below a wide photo instead of cropping, 2
