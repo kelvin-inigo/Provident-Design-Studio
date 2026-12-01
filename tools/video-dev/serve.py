@@ -875,6 +875,18 @@ class H(SimpleHTTPRequestHandler):
                     st[key] = body['value']
                 work_write('state.json', st)
             return self._json(200, {'ok': True})
+        if path == '/api/work/aside':             # out of the library, kept: moved to _work/<port>-removed (2026-12-01)
+            wid = str(body.get('id') or '')
+            if not re.match(r'^[a-z0-9]{4,16}$', wid):
+                return self._json(400, {'error': 'bad id'})
+            gone = WORK + '-removed'
+            os.makedirs(gone, exist_ok=True)
+            for ext in ('.bin', '.json'):
+                try:
+                    os.replace(os.path.join(WORK, wid + ext), os.path.join(gone, wid + ext))
+                except OSError:
+                    pass
+            return self._json(200, {'ok': True})
         if path in ('/api/work/meta', '/api/work/del'):
             wid = str(body.get('id') or '')
             if not re.match(r'^[a-z0-9]{4,16}$', wid):

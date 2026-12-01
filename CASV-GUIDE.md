@@ -53,6 +53,15 @@ press for anything it cannot do itself.
   window opens for a moment to sign in to Google, then closes; after an hour the panel says **Sign in**.
   The panel shows an overall bar, a bar per file and **Completed** with the time it last checked. A
   green dot on a tile means it is on Drive.
+- **Or take photos from a PDF** (Media tab): choose a brochure or fact sheet; its photos are listed at
+  full size (graphics under 300 px and repeats are left out). Tick the ones you want and press
+  **Keep N on Drive**: they go into the library and the ad set's Video/Assets (link the video first).
+  Then pick **Reel 9:16** and/or **Square 1:1** and press **Run Firefly on N**: Firefly's Generative
+  Expand fills each photo out to the frame (the photo itself is not changed) and the results go to
+  Video/Assets and the library, named `<pdf>-p03-1-9x16.jpg`. Untick a photo to leave it out of the run:
+  when the run ends it moves to Video/Assets/Removed on Drive and leaves the library (nothing is
+  deleted). Each photo and size is one Firefly generation on the Adobe account connected to Claude on
+  this Mac; it needs CAS's Generative fill helper running on this Mac.
 
 ## The Video track (clips)
 

@@ -801,6 +801,23 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 .vs-hft .ck[aria-pressed="true"]{background:#fff}
 .vs-hft .ck[aria-pressed="true"]::after{content:"";position:absolute;left:9px;top:5px;width:6px;height:11px;border:solid #0a0b0d;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .vs-hft .ck::before{content:"";position:absolute;inset:-8px}
+.vs-px-g{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.vs-px-g > .vs-drop,.vs-px-g > .vs-px-m{grid-column:1 / -1}
+.vs-px-m{margin:0;font:400 12.5px/1.5 var(--ps-font);color:var(--ps-ink-2)}
+.vs-pxt{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#0a0b0d}
+.vs-pxt img{width:100%;height:100%;object-fit:contain;display:block}
+.vs-pxt[data-st="aside"] img{opacity:.35}
+.vs-pxt s{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 7px;text-decoration:none;font:500 11.5px/1.2 var(--ps-font);color:#fff;background:linear-gradient(transparent,rgba(10,11,13,.82))}
+.vs-pxt s em{display:block;font-style:normal;font-weight:400;opacity:.86;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vs-pxt .ck{position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:8px;border:0;cursor:pointer;background:rgba(10,11,13,.6);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85)}
+.vs-pxt .ck[aria-pressed="true"]{background:#fff}
+.vs-pxt .ck[aria-pressed="true"]::after{content:"";position:absolute;left:9px;top:5px;width:6px;height:11px;border:solid #0a0b0d;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.vs-pxt .ck:disabled{cursor:default;opacity:.7}
+.vs-px-sz{display:flex;gap:8px}
+.vs-px-sz button{flex:1;height:34px;border-radius:9px;border:1px solid var(--ps-line);background:transparent;color:var(--ps-ink);font:400 13px/1 var(--ps-font);cursor:pointer}
+.vs-px-sz button[aria-pressed="true"]{background:var(--ps-accent);color:var(--ps-accent-i);border-color:var(--ps-accent)}
+.vs-px-sz button:disabled{cursor:default;opacity:.6}
+.vs-px .vs-hf-h #pxNew{flex:0 0 auto}
 .vs-hf-p{min-height:0;display:flex;flex-direction:column;gap:10px;overflow:auto}
 .vs-hf-p video{width:100%;max-height:62%;border-radius:10px;background:#0a0b0d;display:block}
 .vs-hf-p b{font:500 14px/1.3 var(--ps-font)}
@@ -1249,6 +1266,12 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
   <div class="vs-hf-h"><b id="hfT">Your Higgsfield videos</b><div class="vs-seg" id="hfF" role="group" aria-label="Show sizes"></div><button class="p-ghost p-ico-t" id="hfX" aria-label="Close" title="Close (Esc)"></button></div>
   <div class="vs-hf-b"><div class="vs-hf-g" id="hfG"></div><div class="vs-hf-p" id="hfP"></div></div>
   <div class="vs-dlg-a"><s id="hfN"></s><button class="p-ghost" id="hfAdd">Import</button><button class="p-btn" id="hfAddT">Import and add to timeline</button></div>
+</div></div>
+<div class="vs-ov" id="pxOv"><div class="vs-dlg vs-hf vs-px" role="dialog" aria-modal="true" aria-labelledby="pxT">
+  <div class="vs-hf-h"><b id="pxT">Photos from a PDF</b><s id="pxS"></s><button class="p-ghost p-sm" id="pxNew">Another PDF</button><button class="p-ghost p-ico-t" id="pxX" aria-label="Close" title="Close (Esc)"></button></div>
+  <div class="vs-hf-b"><div class="vs-hf-g vs-px-g" id="pxG"></div><div class="vs-hf-p" id="pxP"></div></div>
+  <div class="vs-dlg-a"><s id="pxN"></s><button class="p-ghost" id="pxAll" hidden>Select all</button><button class="p-btn" id="pxGo" disabled>Keep on Drive</button></div>
+  <input type="file" id="pxF" accept="application/pdf,.pdf" hidden>
 </div></div>
 <div class="vs-ov" id="tkOv"><div class="vs-dlg vs-hf vs-tk" role="dialog" aria-modal="true" aria-labelledby="tkT">
   <div class="vs-hf-h"><b id="tkT">Set up the take</b><s id="tkS"></s><button class="p-ghost p-ico-t" id="tkX" aria-label="Close" title="Close (Esc)"></button></div>

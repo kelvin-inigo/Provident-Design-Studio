@@ -277,6 +277,7 @@
     },
     put(rec) { return this.putStrict(rec).catch(() => {}); },
     del(id) { delete this._up[id]; const p = (this._q[id] || Promise.resolve()).catch(() => {}).then(() => fetch('/api/work/del', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })).catch(() => {}); this._q[id] = p; return p; },
+    aside(id) { delete this._up[id]; return (this._q[id] || Promise.resolve()).catch(() => {}).then(() => fetch('/api/work/aside', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })).catch(() => {}); },
     async all() {
       let list = []; try { list = (await (await fetch('/api/work/list')).json()).media || []; } catch (e) { return []; }
       const out = []; let i = 0;
@@ -639,13 +640,13 @@
       renderAll();
     }
   }
-  function removeMedia(id) {
+  function removeMedia(id, aside) {           // aside: moved to _work/<port>-removed, not deleted
     if (hear && hear.id === id) hearStop();
     if (LIB.meta[id]) { delete LIB.meta[id]; libSave(); }
     mark();
     P.clips = P.clips.filter(c => c.mid !== id); P.audio = P.audio.filter(c => c.mid !== id); P.logos = P.logos.filter(c => c.mid !== id);
     if (media[id]) URL.revokeObjectURL(media[id].url);
-    delete media[id]; DB.del(id);
+    delete media[id]; if (aside && DB.aside) DB.aside(id); else DB.del(id);
     if (sel && !find(sel)) sel = null;
     renderAll();
   }
@@ -2297,7 +2298,7 @@
     const none = (t, body) => '<div class="vs-none"><b>' + t + '</b>' + body + '</div>';
     if (tab === 'media' || tab === 'audio' || tab === 'logos') h += driveSec();
     if (tab === 'media' || tab === 'audio') {
-      h += '<div class="vs-sec">' + (tab === 'media' ? drop('media', 'Drop video or photos', 'MP4, MOV, WebM, JPG or PNG') + '<button class="vs-link" data-hf="1" title="Browse the videos you made on Higgsfield and import them">Or import from Higgsfield</button>' : drop('audio', 'Drop music or sound', 'MP3, WAV or M4A') + '<button class="vs-link" data-mk="vo" title="Voiceover and music are made in the Generate tab on the right">Or generate a voiceover or music</button>') + '</div>';
+      h += '<div class="vs-sec">' + (tab === 'media' ? drop('media', 'Drop video or photos', 'MP4, MOV, WebM, JPG or PNG') + '<button class="vs-link" data-hf="1" title="Browse the videos you made on Higgsfield and import them">Or import from Higgsfield</button>' + '<button class="vs-link" data-pdf="1" title="Take the photos out of a brochure PDF, keep the ones you pick on Drive, and expand them with Firefly">Or take photos from a PDF</button>' : drop('audio', 'Drop music or sound', 'MP3, WAV or M4A') + '<button class="vs-link" data-mk="vo" title="Voiceover and music are made in the Generate tab on the right">Or generate a voiceover or music</button>') + '</div>';
       h += libSec(tab, M) + (tab === 'media' && P.casBg ? '<div class="vs-sec"><button class="vs-mini" data-liball="1">' + (P.casBg.all ? 'Show only this video\'s media' : 'Show everything in the library') + '</button></div>' : '');
     } else if (tab === 'text') {
       // each tile is a specimen of what it adds, in the chrome's ink; the full description is its tooltip
@@ -4119,6 +4120,210 @@
     else if (b.id === 'hfAdd') hfImport(false);
     else if (b.id === 'hfAddT') hfImport(true);
   });
+  // FROM A PDF (2026-12-01, by request: "upload a PDF, it scans all the image assets, lets me select
+  // which one i want … holds those images in the same google drive folder of the CASV project …
+  // firefly will batch process them in 1 click … auto downloads them in the same drive folder, then
+  // removes the rest that was not processed by firefly"). The pictures come out of the PDF at their
+  // own pixels (pdf.js, no service). Kept ones go to the library and straight into Video › Assets.
+  // Firefly's Generative Expand (CAS's helper on 7315, headless Claude + the Adobe connector) fills
+  // each one out to 9:16 and/or 1:1; the results go to Assets and the library. Kept extracts the run
+  // left out move to Assets › Removed on Drive and to _work/<port>-removed here: never deleted.
+  const FF = (() => { try { return localStorage.getItem('provident-casv-ff') || 'http://127.0.0.1:7315'; } catch (e) { return 'http://127.0.0.1:7315'; } })();   // a test copy points this at a stand-in
+  const PX = { open: false, step: 'pick', name: '', items: [], msg: '', busy: false, sizes: { '9:16': true, '1:1': false }, ff: null };
+  const pxBase = () => String(PX.name || 'brochure').replace(/\.pdf$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'brochure';
+  function pxOpen() { PX.open = true; $('#pxOv').dataset.on = '1'; if (playing) pause(); pxRender(); $('#pxX').focus(); }
+  function pxClose() { if (PX.busy) return; PX.open = false; delete $('#pxOv').dataset.on; }
+  function pxReset() { PX.items.forEach(x => { if (x.url) URL.revokeObjectURL(x.url); }); PX.items = []; PX.step = 'pick'; PX.name = ''; PX.msg = ''; }
+  async function pxImage(page, name) {            // one image object at its own pixels, as a JPEG
+    const im = await new Promise(res => { try { page.objs.get(name, res); } catch (e) { try { page.commonObjs.get(name, res); } catch (e2) { res(null); } } });
+    if (!im || !im.width || !im.height) return null;
+    const k = document.createElement('canvas'); k.width = im.width; k.height = im.height; const x = k.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, k.width, k.height);
+    if (im.bitmap) x.drawImage(im.bitmap, 0, 0);
+    else if (im.data) {
+      const n = im.width * im.height, d = new ImageData(im.width, im.height), s = im.data;
+      if (im.kind === 3) d.data.set(s.subarray(0, n * 4));                                 // RGBA
+      else if (im.kind === 2) for (let i = 0, j = 0; i < n; i++, j += 3) { d.data[i * 4] = s[j]; d.data[i * 4 + 1] = s[j + 1]; d.data[i * 4 + 2] = s[j + 2]; d.data[i * 4 + 3] = 255; }
+      else return null;                                                                      // 1-bit masks are not photos
+      const t = document.createElement('canvas'); t.width = im.width; t.height = im.height; t.getContext('2d').putImageData(d, 0, 0); x.drawImage(t, 0, 0);
+    } else return null;
+    return { w: im.width, h: im.height, blob: await new Promise(r => k.toBlob(r, 'image/jpeg', .92)) };
+  }
+  async function pxScan(f) {
+    pxReset(); PX.name = f.name; PX.step = 'scan'; PX.msg = 'Opening ' + f.name + '…'; pxRender();
+    try {
+      const lib = await pdfjs(), doc = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise, OPS = lib.OPS, seen = {};
+      let small = 0;
+      for (let n = 1; n <= doc.numPages; n++) {
+        if (!PX.open) return;
+        PX.msg = 'Looking for pictures · page ' + n + ' of ' + doc.numPages + ' · ' + PX.items.length + ' found'; pxFoot();
+        const page = await doc.getPage(n), ops = await page.getOperatorList();
+        for (let i = 0; i < ops.fnArray.length; i++) {
+          if (ops.fnArray[i] !== OPS.paintImageXObject) continue;
+          const a = ops.argsArray[i], nm = a[0], w = +a[1] || 0, h = +a[2] || 0, key = nm + ':' + w + 'x' + h;
+          if (seen[key] || (n > 1 && Object.keys(seen).some(k => k.split(':').pop() === w + 'x' + h && seen[k].page !== n && seen[k].w === w))) continue;
+          if (Math.min(w, h) < 300) { small++; seen[key] = { page: n, w }; continue; }        // icons, logos, rules
+          const got = await pxImage(page, nm); seen[key] = { page: n, w };
+          if (!got || !got.blob) continue;
+          const k = PX.items.filter(x => x.page === n).length + 1;
+          PX.items.push({ id: uid(), page: n, w: got.w, h: got.h, blob: got.blob, url: URL.createObjectURL(got.blob), pick: false, file: pxBase() + '-p' + String(n).padStart(2, '0') + '-' + k + '.jpg', st: '' });
+          pxGrid();
+        }
+        page.cleanup();
+      }
+      PX.step = 'pick'; PX.msg = PX.items.length ? '' : 'No photos in this PDF' + (small ? ' (only ' + small + (small === 1 ? ' small graphic' : ' small graphics') + ', under 300 px)' : '') + '.';
+      if (small && PX.items.length) PX.msg = small + (small === 1 ? ' small graphic' : ' small graphics') + ' under 300 px ' + (small === 1 ? 'was' : 'were') + ' left out.';
+    } catch (e) { PX.step = 'pick'; PX.msg = 'This PDF could not be read: ' + ((e && e.message) || e); }
+    pxRender();
+  }
+  const pxKept = () => PX.items.filter(x => x.mid);
+  const pxRun = () => pxKept().filter(x => x.run);
+  const pxSizes = () => Object.keys(PX.sizes).filter(k => PX.sizes[k]);
+  function pxRender() {
+    const H = { pick: 'Pick the pictures to keep', scan: 'Reading the PDF', keep: 'Saving to Google Drive', fire: 'Firefly batch', run: 'Firefly batch', done: 'Done' }[PX.step];
+    $('#pxT').textContent = PX.items.length || PX.step !== 'pick' ? H : 'Photos from a PDF';
+    $('#pxS').textContent = PX.name ? PX.name + (PX.items.length ? ' · ' + PX.items.length + (PX.items.length === 1 ? ' picture' : ' pictures') : '') : '';
+    const linked = !!(P.drive && P.drive.set); $('#pxNew').style.display = PX.items.length && !PX.busy ? '' : 'none';
+    $('#pxP').innerHTML = PX.step === 'pick' || PX.step === 'scan' || PX.step === 'keep'
+      ? '<b>1 · Keep</b><p>Tick the pictures you want. They go into the library and into ' + (linked ? esc(P.drive.set.name) + ' › ' : '') + 'Video › Assets on Google Drive.</p>' +
+        (linked ? '' : '<p class="q">This video is not linked to an ad set yet. Keep asks you to link it first.</p>') +
+        '<b>2 · Firefly</b><p>One click fills each kept picture out to the video’s frame with Generative Expand. The pictures you leave out of the run move to Video › Assets › Removed.</p>'
+      : '<b>Generative Expand</b><p>Firefly fills each picture out to the frame. The photo itself is kept pixel for pixel; only the new edges are generated.</p>' +
+        '<div class="vs-px-sz" role="group" aria-label="Expand to">' + ['9:16', '1:1'].map(s => '<button data-pxsz="' + s + '" aria-pressed="' + !!PX.sizes[s] + '"' + (PX.step !== 'fire' ? ' disabled' : '') + '>' + (s === '9:16' ? 'Reel 9:16' : 'Square 1:1') + '</button>').join('') + '</div>' +
+        '<p class="q">Each picture and size is one Firefly generation, billed to the Adobe account connected to Claude on this Mac (about 1 generative credit each; Adobe’s own counter is final).</p>' +
+        '<p class="q">Untick a picture to leave it out. It moves to Video › Assets › Removed when the run ends.</p>';
+    pxGrid();
+  }
+  function pxGrid() {
+    const g = $('#pxG'); if (!g) return;
+    const none = (t, b) => '<div class="vs-none"><b>' + t + '</b>' + b + '</div>';
+    const list = PX.step === 'pick' || PX.step === 'scan' || PX.step === 'keep' ? PX.items : pxKept();
+    if (!list.length) g.innerHTML = PX.step === 'scan' ? none('Reading the PDF…', 'Pictures appear here as they are found.')
+      : '<button class="vs-drop vs-px-in" data-pxin="1">' + ico('upload') + '<span>Choose a PDF</span><s>A brochure or fact sheet · its photos come out at full size</s></button>' + (PX.msg ? '<p class="vs-px-m">' + esc(PX.msg) + '</p>' : '');
+    else {
+      const fire = PX.step === 'fire' || PX.step === 'run' || PX.step === 'done';
+      g.innerHTML = list.map(x => { const on = fire ? !!x.run : !!x.pick, lock = PX.busy || x.mid && !fire || PX.step === 'done';
+        const st = { wait: 'Waiting', up: 'Saving…', kept: 'On Drive', go: 'Firefly…', ok: 'Expanded', fail: 'Did not work', aside: 'Moved to Removed' }[x.st] || '';
+        return '<div class="vs-pxt"' + (x.st ? ' data-st="' + x.st + '"' : '') + '><img alt="" src="' + x.url + '">' +
+          '<button class="ck" data-pxck="' + x.id + '" aria-pressed="' + on + '"' + (lock ? ' disabled' : '') + ' aria-label="' + (fire ? 'Include in the Firefly run' : 'Keep this picture') + '"></button>' +
+          '<s>p' + x.page + ' · ' + x.w + ' × ' + x.h + '<em>' + esc(x.why && x.st === 'fail' ? x.why : st) + '</em></s></div>'; }).join('');
+    }
+    pxFoot();
+  }
+  function pxFoot() {
+    const n = PX.items.filter(x => x.pick && !x.mid).length, r = pxRun().length, sz = pxSizes().length, a = $('#pxGo'), b = $('#pxAll');
+    b.style.display = PX.step === 'pick' && PX.items.length ? '' : 'none'; b.textContent = PX.items.length && PX.items.every(x => x.pick) ? 'Clear' : 'Select all';
+    if (PX.step === 'pick' || PX.step === 'scan') { a.textContent = n ? 'Keep ' + n + ' on Drive' : 'Keep on Drive'; a.disabled = !n || PX.step === 'scan'; }
+    else if (PX.step === 'keep') { a.textContent = 'Saving…'; a.disabled = true; }
+    else if (PX.step === 'fire') { a.textContent = r && sz ? 'Run Firefly on ' + r + ' · about ' + r * sz + ' Adobe credits' : 'Run Firefly'; a.disabled = !r || !sz || PX.ff === false; }
+    else if (PX.step === 'run') { a.textContent = 'Firefly is working…'; a.disabled = true; }
+    else { a.textContent = 'Close'; a.disabled = false; }
+    $('#pxN').textContent = PX.msg || (PX.step === 'pick' && PX.items.length ? (n ? n + ' chosen' : 'Tick the pictures to keep.') : '');
+  }
+  function pxMeta(rec) { const m = {}; Object.keys(rec).forEach(k => { if (k !== 'blob' && k !== 'url' && typeof rec[k] !== 'function') m[k] = rec[k]; }); m.type = rec.blob.type || ''; return m; }
+  async function pxAdd(blob, name, file) {        // into the library, then into Video › Assets under its own name
+    const rec = { id: uid(), at: Date.now(), kind: 'image', name, blob: new File([blob], file, { type: blob.type || 'image/jpeg' }) };
+    await probe(rec); media[rec.id] = rec; await DB.putStrict(rec);
+    if (P.casBg) (P.casBg.media = P.casBg.media || []).push(rec.id);
+    if (DL.assetsOf !== P.drive.set.folder) { DL.assets = await gfolder(await gfolder(P.drive.set.folder, 'Video'), 'Assets'); DL.assetsOf = P.drive.set.folder; }
+    const gid = await gput(DL.assets, file, rec.blob, () => {});
+    await dMeta(pxMeta(rec), { gid, gname: file });
+    return rec.id;
+  }
+  async function pxKeep() {
+    if (!(P.drive && P.drive.set) || !dlOk()) { toast('Link this video to its ad set and sign in to Google first; then press Keep again.'); dsSync(); return; }
+    const go = PX.items.filter(x => x.pick && !x.mid); if (!go.length) return;
+    PX.busy = true; PX.step = 'keep'; go.forEach(x => { x.st = 'wait'; }); pxRender();
+    let i = 0;
+    for (const x of go) {
+      i++; x.st = 'up'; PX.msg = 'Saving ' + i + ' of ' + go.length + ' to Video › Assets…'; pxGrid();
+      try { x.mid = await pxAdd(x.blob, pxBase() + ' · p' + x.page, x.file); x.st = 'kept'; x.run = true; }
+      catch (e) { if (e.message === 'signin') { DL.phase = 'signin'; PX.msg = 'The Google sign-in ran out. Sign in again, then press Keep.'; break; } x.st = 'fail'; x.why = (e && e.message) || String(e); }
+    }
+    PX.busy = false; renderLib();
+    if (pxKept().length && !PX.msg.startsWith('The Google')) { PX.step = 'fire'; PX.msg = ''; pxFf(); }
+    else PX.step = 'pick';
+    pxRender();
+  }
+  async function pxFf() {                         // is CAS's Firefly helper on this Mac?
+    try { const h = await (await fetch(FF + '/health', { cache: 'no-store' })).json(); PX.ff = !!(h.ok && h.claude); if (!h.claude) PX.msg = 'Firefly runs through Claude Code on this Mac, and it was not found.'; }
+    catch (e) { PX.ff = false; PX.msg = 'Firefly’s helper is not running on this Mac (it is CAS’s Generative fill helper, on port 7315).'; }
+    pxFoot();
+  }
+  function pxPad(w, h, size) {                    // how far Generative Expand reaches on each side
+    if (size === '1:1') { const s = Math.max(w, h); return { left: Math.floor((s - w) / 2), right: Math.ceil((s - w) / 2), top: Math.floor((s - h) / 2), bottom: Math.ceil((s - h) / 2) }; }
+    if (w / h > 9 / 16) { const H = Math.round(w * 16 / 9) - h; return { left: 0, right: 0, top: Math.floor(H / 2), bottom: Math.ceil(H / 2) }; }
+    const W = Math.round(h * 9 / 16) - w; return { left: Math.floor(W / 2), right: Math.ceil(W / 2), top: 0, bottom: 0 };
+  }
+  async function pxSmall(blob) {                  // at most 2048 on the long side, as a JPEG data URL
+    const b = await createImageBitmap(blob), s = Math.min(1, 2048 / Math.max(b.width, b.height)), k = document.createElement('canvas');
+    k.width = Math.round(b.width * s); k.height = Math.round(b.height * s); k.getContext('2d').drawImage(b, 0, 0, k.width, k.height);
+    return { w: k.width, h: k.height, url: k.toDataURL('image/jpeg', .92) };
+  }
+  async function pxOne(x, size) {
+    const sm = await pxSmall(x.blob), pad = pxPad(sm.w, sm.h, size);
+    let blob;
+    if (!pad.left && !pad.right && !pad.top && !pad.bottom) blob = x.blob;         // already that shape
+    else {
+      const r = await fetch(FF + '/expand', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: sm.url, expand: pad, w: sm.w, h: sm.h, variations: 1 }) });
+      const j = await r.json(); if (!r.ok || !j.job) throw new Error(j.error || 'Firefly’s helper said no.');
+      for (;;) {
+        await new Promise(res => setTimeout(res, 2500));
+        const s = await (await fetch(FF + '/job/' + j.job, { cache: 'no-store' })).json();
+        if (s.state === 'failed') throw new Error(s.error || 'Firefly did not return a picture.');
+        if (s.state === 'done' && s.results && s.results[0]) { blob = await (await fetch(s.results[0])).blob(); break; }
+      }
+      const bm = await createImageBitmap(blob), k = document.createElement('canvas'); k.width = bm.width; k.height = bm.height;
+      k.getContext('2d').drawImage(bm, 0, 0); blob = await new Promise(res => k.toBlob(res, 'image/jpeg', .92));
+    }
+    const tag = size === '1:1' ? '1x1' : '9x16';
+    return pxAdd(blob, pxBase() + ' · p' + x.page + ' · ' + size, x.file.replace(/\.jpg$/, '-' + tag + '.jpg'));
+  }
+  async function pxFire() {
+    const run = pxRun(), sizes = pxSizes(); if (!run.length || !sizes.length || PX.busy) return;
+    if (!dlOk()) { toast('Sign in to Google again first: the results go to Video › Assets.'); dsSync(); return; }
+    PX.busy = true; PX.step = 'run'; run.forEach(x => { x.st = 'wait'; }); pxRender();
+    const jobs = []; run.forEach(x => sizes.forEach(s => jobs.push({ x, s })));
+    let done = 0, bad = 0; const t0 = Date.now();
+    const tick = () => { PX.msg = 'Firefly · ' + done + ' of ' + jobs.length + ' done · ' + Math.round((Date.now() - t0) / 1000) + ' s'; pxFoot(); };
+    const clock = setInterval(tick, 1000);
+    let q = 0;
+    const lane = async () => { while (q < jobs.length) { const jb = jobs[q++]; jb.x.st = 'go'; pxGrid();
+      try { await pxOne(jb.x, jb.s); jb.x.ok = (jb.x.ok || 0) + 1; } catch (e) { bad++; jb.x.why = (e && e.message) || String(e); jb.x.bad = 1; }
+      done++; if (jobs.filter(o => o.x === jb.x).every(o => jobs.indexOf(o) < q)) jb.x.st = jb.x.bad ? 'fail' : 'go'; tick(); } };
+    await Promise.all([lane(), lane()]);
+    clearInterval(clock);
+    run.forEach(x => { x.st = x.bad ? 'fail' : 'ok'; });
+    // the rest: kept extracts left out of the run move aside, on Drive and here
+    let moved = 0;
+    for (const x of pxKept().filter(x => !x.run)) {
+      try { await pxAside(x.mid); x.st = 'aside'; moved++; } catch (e) { x.st = 'fail'; x.why = 'Could not move: ' + ((e && e.message) || e); }
+    }
+    PX.busy = false; PX.step = 'done'; renderLib();
+    PX.msg = (jobs.length - bad) + ' of ' + jobs.length + ' expanded in ' + Math.round((Date.now() - t0) / 1000) + ' s' + (moved ? ' · ' + moved + ' moved to Removed' : '') + (bad ? ' · ' + bad + ' did not work' : '');
+    pxRender();
+  }
+  async function pxAside(id) {
+    const md = (((await (await fetch('/api/work/list')).json()).media) || []).find(m => m.id === id);
+    if (md && md.gid) {
+      const rm = await gfolder(DL.assets, 'Removed');
+      await gd('/drive/v3/files/' + md.gid + '?addParents=' + rm + '&removeParents=' + DL.assets + '&fields=id' + GALL, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    }
+    removeMedia(id, true);
+  }
+  $('#pxX').innerHTML = ico('close');
+  $('#pxX').addEventListener('click', pxClose);
+  $('#pxOv').addEventListener('pointerdown', e => { if (e.target === e.currentTarget) pxClose(); });
+  $('#pxF').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) pxScan(f); });
+  $('#pxOv').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.pxin) $('#pxF').click();
+    else if (b.dataset.pxck) { const x = PX.items.find(o => o.id === b.dataset.pxck); if (!x) return; if (PX.step === 'fire') x.run = !x.run; else x.pick = !x.pick; pxGrid(); }
+    else if (b.dataset.pxsz) { PX.sizes[b.dataset.pxsz] = !PX.sizes[b.dataset.pxsz]; pxRender(); }
+    else if (b.id === 'pxAll') { const all = !PX.items.every(x => x.pick); PX.items.forEach(x => { if (!x.mid) x.pick = all; }); pxGrid(); }
+    else if (b.id === 'pxNew') { if (!PX.busy) { pxReset(); pxRender(); $('#pxF').click(); } }
+    else if (b.id === 'pxGo') { if (PX.step === 'pick') pxKeep(); else if (PX.step === 'fire') pxFire(); else if (PX.step === 'done') { pxClose(); pxReset(); } }
+  });
   async function jobToMedia(j) {
     const blob = await (await fetch('/_animate/' + j.video)).blob();
     const rec = { id: uid(), kind: 'video', name: (j.name || 'Photo') + ' · ' + (j.move || 'animated'), blob: new File([blob], j.video, { type: 'video/mp4' }) };
@@ -4696,6 +4901,7 @@
     let el;
     if ((el = e.target.closest('[data-ltab]'))) { const b = document.querySelector('[data-tab="' + el.dataset.ltab + '"]'); if (b) b.click(); }
     else if (e.target.closest('[data-hf]')) hfOpen();
+    else if (e.target.closest('[data-pdf]')) pxOpen();
     else if (e.target.closest('[data-cm]')) cmStart();
     else if (e.target.closest('[data-cmx]')) { cmStop(); renderLib(); }
     else if (e.target.closest('[data-cmopen]')) { const m = media[e.target.closest('[data-cmopen]').dataset.cmopen]; if (m && m.cm) window.open(m.cm, '_blank', 'noopener'); }
@@ -4795,6 +5001,7 @@
     if (exporting || $('#ask').open) return;
     if (document.querySelector('.gf-ov')) return;                 // Extend photo's editor is a modal with its own keys
     if (HFL.open) { if (e.key === 'Escape') hfClose(); return; }
+    if (PX.open) { if (e.key === 'Escape') pxClose(); return; }
     if (TK.id) { if (e.key === 'Escape') tkClose(); return; }   // the take pop-up is a modal too   // the library is a modal: no timeline shortcut reaches under it
     const tg = e.target, typing = tg.matches && tg.matches('input:not([type=range]),textarea,select');
     const mod = e.metaKey || e.ctrlKey;
