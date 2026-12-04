@@ -244,8 +244,23 @@
   // VIDEO CLIPS TOO (2026-11-18, by request): the same Shift- or Cmd-click on the Video track.
   // Clips sit end to end, so an end of any member scales every member's length by one factor
   // (the right end moves each clip's end, the left end its start); a body moves them as a block.
-  const GK = { text: 1, clip: 1 };
+  // EVERY TRACK, AND DRAG A BOX (2026-12-04, by request: "give user ability to click and drag within the timeline to
+  // select multiple clips in each layer"). Sounds and mographs group too. Pressing on empty track space and dragging
+  // draws a box: everything it touches is highlighted, on every track (Shift or Cmd adds to what was highlighted). The
+  // top track it touches becomes `sel` + `multi`, the rest goes in `pick`, so the Assistant reads it all. A plain click
+  // on empty space still moves the playhead and clears; the ruler and the playhead still scrub. Delete removes
+  // everything highlighted; dragging any highlighted text, sound or mograph moves all of those together (Video clips
+  // sit end to end, so they move as their own block); an end scales a group only when every member is a text.
+  const GK = { text: 1, clip: 1, audio: 1, logo: 1 };
   const group = () => sel && GK[sel.kind] && multi.size > 1 && multi.has(sel.id) ? listOf(sel.kind).filter(t => multi.has(t.id)) : null;
+  function hiKeys() { const s = new Set(pick); if (sel && find(sel)) (group() || [find(sel)]).forEach(t => s.add(sel.kind + ':' + t.id)); return s; }
+  function setHi(keys, prim) {
+    multi.clear(); pick.clear();
+    if (!prim || !keys.size) { sel = null; return; }
+    const kind = prim.slice(0, prim.indexOf(':')); sel = { kind, id: prim.slice(kind.length + 1) };
+    keys.forEach(k => { const i = k.indexOf(':'); if (k.slice(0, i) === kind) multi.add(k.slice(i + 1)); else pick.add(k); });
+    if (multi.size < 2) multi.clear();
+  }
   let T = 0, playing = false, exporting = false, dirty = true;
   let pps = 60, tab = 'media';
   const undo = [], redo = [];
@@ -842,8 +857,8 @@
   }
   function del() {
     const it = find(sel); if (!it) return;
-    const g = group();
-    mark(); if (g && sel.kind === 'clip') P.clips = P.clips.filter(t => !multi.has(t.id)); else if (g) P.texts = P.texts.filter(t => !multi.has(t.id)); else { const L = listOf(sel.kind); L.splice(L.indexOf(it), 1); } sel = null;
+    mark(); hiKeys().forEach(k => { const i = k.indexOf(':'), L = listOf(k.slice(0, i)), x = L.findIndex(q => q.id === k.slice(i + 1)); if (x >= 0) L.splice(x, 1); });
+    multi.clear(); pick.clear(); sel = null;
     T = Math.min(T, total()); renderAll();
   }
   function dup() {
@@ -1757,7 +1772,8 @@
     if (e.target.closest('.vs-ph')) { drag = { mode: 'seek' }; if (playing) pause(); }
     else if (itEl) {
       const kind = itEl.dataset.kind, id = itEl.dataset.id, h = e.target.closest('.vs-hd');
-      const mod = e.shiftKey || e.metaKey, pk = kind + ':' + id;
+      const mod = e.shiftKey || e.metaKey, pk = kind + ':' + id, hi0 = hiKeys(), inHi = !mod && hi0.size > 1 && hi0.has(pk);
+      if (inHi) setHi(hi0, pk);                                 // pressing one of a highlighted set keeps the set
       if (mod && pick.has(pk)) { pick.delete(pk); renderAll(); e.preventDefault(); return; }   // Shift-click again takes it back out
       if (mod && sel && find(sel) && (sel.kind !== kind || !GK[kind]) && sel.id !== id) { (group() || [find(sel)]).forEach(t => pick.add(sel.kind + ':' + t.id)); if (sel.kind !== kind) multi.clear(); }
       if (!mod && !pick.has(pk) && !(sel && sel.kind === kind && (sel.id === id || multi.has(id)))) pick.clear();
@@ -1769,13 +1785,18 @@
         }
         multi.add(id);
       } else if (!(sel && sel.kind === kind && multi.has(id))) multi.clear();
-      sel = { kind, id }; const it = find(sel), g = group();
-      drag = { mode: h ? 'trim' + h.dataset.h : 'move', kind, id, st: !!(h && e.altKey && (kind === 'audio' || ((kind === 'clip' || kind === 'logo') && (media[it.mid] || {}).kind === 'video'))), x0: e.clientX, o: Object.assign({}, it), moved: false, snap: JSON.stringify(P), t: xToT(e), add,
-        g: g && g.map(t => ({ id: t.id, at: t.at, dur: t.dur, in: t.in, out: t.out })) };
+      sel = { kind, id }; const it = find(sel), g0 = group();
+      let g = kind === 'clip' ? g0 : [...hiKeys()].filter(k => k.indexOf('clip:')).map(k => { const i = k.indexOf(':'); return Object.assign({}, find({ kind: k.slice(0, i), id: k.slice(i + 1) }), { kind: k.slice(0, i) }); }).filter(t => t.id);
+      if (g && (g.length < 2 || (h && g.some(t => t.kind !== 'text')))) g = null;   // an end scales a group of texts only
+      drag = { mode: h ? 'trim' + h.dataset.h : 'move', hi: inHi, kind, id, st: !!(h && e.altKey && (kind === 'audio' || ((kind === 'clip' || kind === 'logo') && (media[it.mid] || {}).kind === 'video'))), x0: e.clientX, o: Object.assign({}, it), moved: false, snap: JSON.stringify(P), t: xToT(e), add,
+        g: g && g.map(t => ({ kind: t.kind || kind, id: t.id, at: t.at, dur: t.dur, in: t.in, out: t.out })) };
       renderAll();
+    } else if (!e.target.closest('.vs-ruler')) {                 // empty space: a box on drag, the playhead on a click
+      if (playing) pause();
+      const r = tlin.getBoundingClientRect();
+      drag = { mode: 'box', x0: e.clientX - r.left, y0: e.clientY - r.top, base: e.shiftKey || e.metaKey ? hiKeys() : new Set(), trk: !!e.target.closest('.vs-trk'), t: xToT(e), moved: false };
     } else {
       drag = { mode: 'seek' };
-      if (e.target.closest('.vs-trk') && sel) { sel = null; renderAll(); }
       if (playing) pause();
       seek(magnet(xToT(e))); landOn();
     }
@@ -1783,6 +1804,23 @@
   });
   tl.addEventListener('pointermove', e => {
     if (!drag) return;
+    if (drag.mode === 'box') {
+      const r = tlin.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      if (!drag.moved) { if (Math.hypot(x - drag.x0, y - drag.y0) < 4) return; drag.moved = true; drag.el = document.createElement('div'); drag.el.className = 'vs-box'; tlin.appendChild(drag.el); }
+      const bl = Math.min(x, drag.x0), bt = Math.min(y, drag.y0), bw = Math.abs(x - drag.x0), bh = Math.abs(y - drag.y0);
+      Object.assign(drag.el.style, { left: bl + 'px', top: bt + 'px', width: bw + 'px', height: bh + 'px' });
+      const keys = new Set(drag.base); let prim = null;
+      tlin.querySelectorAll('.vs-it').forEach(el => {
+        const b = el.getBoundingClientRect(), ix = b.left - r.left, iy = b.top - r.top, k = el.dataset.kind + ':' + el.dataset.id;
+        if (ix < bl + bw && ix + b.width > bl && iy < bt + bh && iy + b.height > bt) { keys.add(k); if (!prim) prim = k; }
+        if (keys.has(k)) el.dataset.on = '1'; else delete el.dataset.on;
+      });
+      drag.keys = keys; drag.prim = prim || [...keys][0] || null;
+      const tr = tl.getBoundingClientRect();     // a box past an edge scrolls the timeline
+      if (e.clientX > tr.right - 30) tl.scrollLeft += 14; else if (e.clientX < tr.left + LBL + 20) tl.scrollLeft -= 14;
+      if (e.clientY > tr.bottom - 16) tl.scrollTop += 10; else if (e.clientY < tr.top + 16) tl.scrollTop -= 10;
+      return;
+    }
     if (drag.mode === 'seek') {
       seek(magnet(xToT(e))); landOn();
       const r = tl.getBoundingClientRect();     // scrubbing past an edge scrolls the timeline
@@ -1831,7 +1869,7 @@
       }
     } else if (drag.g) {                      // the group: one span, scaled about its far end
       const g = drag.g, ids = new Set(g.map(x => x.id)), a0 = Math.min(...g.map(x => x.at)), e0 = Math.max(...g.map(x => x.at + x.dur));
-      const L = e0 - a0, least = L * .2 / Math.min(...g.map(x => x.dur)), put = (x, at, dur) => { const t = P.texts.find(q => q.id === x.id); if (t) { t.at = Math.max(0, at); t.dur = dur; } };
+      const L = e0 - a0, least = L * .2 / Math.min(...g.map(x => x.dur)), put = (x, at, dur) => { const t = listOf(x.kind).find(q => q.id === x.id); if (t) { t.at = Math.max(0, at); t.dur = dur; } };
       if (drag.mode === 'move') {
         let dd = Math.max(-a0, d); const s1 = snapT(a0 + dd, ids), s2 = snapT(e0 + dd, ids);
         if (s1 !== a0 + dd) dd = s1 - a0; else if (s2 !== e0 + dd) dd = Math.max(-a0, s2 - e0);
@@ -1889,6 +1927,12 @@
   }
   const endDrag = () => {
     snapFree = false; tl.removeAttribute('data-snapped');
+    if (drag && drag.mode === 'box') {
+      const d = drag; drag = null; if (d.el) d.el.remove();
+      if (d.moved) { setHi(d.keys || d.base, d.prim); renderAll(); return; }
+      if (d.trk && sel && !d.base.size) { sel = null; multi.clear(); pick.clear(); renderAll(); }
+      seek(magnet(d.t)); landOn(); return;
+    }
     if (drag && drag.x && drag.moved) {    // released over the other track: undo the slide, then move it across
       const x = drag.x, kind = drag.kind, id = drag.id; dropPaint(null); drag = null;
       P = JSON.parse(undo[undo.length - 1]);
@@ -1913,7 +1957,7 @@
     if (drag) drag.done = true;            // the length tag of a resize goes with the release
     if (drag && drag.moved) renderAll();
     else if (drag && drag.kind) {
-      if (drag.g && !drag.add) { multi.clear(); renderAll(); }   // a plain click on one of the group goes back to that one             // a plain click on an item also brings the playhead to it
+      if ((drag.g || drag.hi) && !drag.add) { multi.clear(); pick.clear(); renderAll(); }   // a plain click on one of the group goes back to that one             // a plain click on an item also brings the playhead to it
       const it = find(drag), sp = it && span(drag.kind, it);
       if (sp && (drag.kind === 'clip' || T < sp[0] || T >= sp[1])) { if (playing) pause(); seek(clamp(magnet(drag.t), sp[0], Math.max(sp[0], sp[1] - 1 / 30))); }
     }
@@ -2567,9 +2611,9 @@
         '<div class="vs-sec"><div class="vs-none"><b>They change as one</b>Drag an end to resize them together, or drag one to move them all.</div></div>';
       return;
     } if (g) {
-      const a0 = Math.min(...g.map(t => t.at)), e0 = Math.max(...g.map(t => t.at + t.dur));
-      el.innerHTML = '<div class="vs-cap"><b>' + g.length + ' texts selected</b><s>' + fmt(a0) + ' to ' + fmt(e0) + '</s></div>' +
-        '<div class="vs-sec"><div class="vs-none"><b>They move as one</b>Drag an end to resize them together, or drag one to move them all.</div></div>';
+      const a0 = Math.min(...g.map(t => t.at)), e0 = Math.max(...g.map(t => t.at + t.dur)), nm = { text: 'texts', audio: 'sounds', logo: 'mographs' }[sel.kind];
+      el.innerHTML = '<div class="vs-cap"><b>' + g.length + ' ' + nm + ' selected</b><s>' + fmt(a0) + ' to ' + fmt(e0) + (pick.size ? ', and ' + pick.size + ' on other tracks' : '') + '</s></div>' +
+        '<div class="vs-sec"><div class="vs-none"><b>They move as one</b>' + (sel.kind === 'text' ? 'Drag an end to resize them together, or drag one to move them all.' : 'Drag one to move them all. Delete removes them all.') + '</div></div>';
       return;
     } }
     const segv = (k, cur, opts, cls) => '<div class="vs-seg' + (cls ? ' ' + cls : '') + '">' + opts.map(o => '<button data-k="' + k + '" data-v="' + o[0] + '"' + (String(cur) === String(o[0]) ? ' data-on="1"' : '') + '>' + o[1] + '</button>').join('') + '</div>';

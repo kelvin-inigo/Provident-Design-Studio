@@ -1654,3 +1654,15 @@ A `/impeccable redesign` was started first (a direction page: The Drawing Set, T
 - **Explanations hidden** (kept as tooltips where useful): Drive's idle "Press Sync now…" line, Voice & music's four notes (words per second, Mac voices, Say it as, where it lands), the People note, "from the clip before". Error and server-off notes stay.
 - **One scale** (`--vs-hb` 32 bars, `--vs-hp` 28 panels, `--vs-hc` 24 chips, `--vs-rc` 12 cards): labelled actions pills, icon buttons 8 px squares, fields 8 px, cards / drop zones / shot rows 12 px. Measured at 1440 × 900: button heights 24 / 28 / 32 apart from the switch segments (26 inside a 32 track), the tab strip (40), the library tabs and tiles.
 - Checked on 8796 dark and light; top bar fits at 1440.
+
+## Select with a box on the timeline (2026-12-04)
+
+By request, from the Inbox: "on CASV give user ability to click and drag within the timeline to select multiple clips in each layer".
+- Press on empty space anywhere in the timeline except the ruler and drag: `drag.mode 'box'` draws `.vs-box` (a `--ps-focus` ring and wash, 6.5:1 on the dark timeline) and lights every `.vs-it` it touches, measured from client rects; past an edge it scrolls. Shift / ⌘ at the press adds to `hiKeys()`. On release `setHi(keys, prim)`: the topmost, leftmost hit becomes `sel`, the rest of its track `multi`, other tracks `pick`.
+- A click without a drag on empty space does what it did: deselects (on a track) and moves the playhead, now on release. The ruler and the playhead still scrub. Empty track space no longer scrubs on drag; that is the box now.
+- `GK` now covers sound and mograph too (Shift / ⌘-click groups on every track).
+- Pressing one of a highlighted set keeps the set (`setHi(hiKeys(), it)`); releasing without moving collapses to that one.
+- A drag on any highlighted text, sound or mograph moves every highlighted one of those three kinds by the same time (`drag.g` carries `kind`; `put` writes through `listOf`). Video clips move as their own block. An end scales the group only when every member is a text; otherwise it trims the one item.
+- `del()` removes everything highlighted (`hiKeys()`), across tracks. ⌘Z brings it all back in one step.
+- Inspector for a sound / mograph group: "N sounds selected … and M on other tracks".
+- Proved on 8796 with a real pointer (box across text, video and music; drag a text moved both texts and the highlighted sound by 1.65 s, clips and the other sound still; Delete removed six, ⌘Z restored them; click on empty space cleared and moved the playhead; ruler scrub; click a member collapsed to one). Shift-drag added to the selection with dispatched events (the pane's drag does not carry Shift). The saved project carries no stray `kind` field. No console errors.

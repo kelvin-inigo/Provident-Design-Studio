@@ -71,6 +71,10 @@ press for anything it cannot do itself.
 
 - Clips play one after another; the track is magnetic. Trim an edge, drag to reorder, **S** cuts at
   the playhead. Shift- or ⌘-click to pick several and change them together.
+- **Select with a box**: press on empty timeline space and drag. Everything the box touches is
+  highlighted, on every track; hold Shift or ⌘ to add to what is already highlighted. Delete removes
+  them all; dragging any highlighted text, sound or mograph moves those together (Video clips move as
+  their own block). A click on empty space still moves the playhead; the ruler still scrubs.
 - **Selected** for a clip: **Timing** (how long; a photo's **Lasts**), **Framing** (**Fill the
   frame** or **Fit inside**, zoom, across and down), **Transition in** from the clip before (**Cut**,
   **Fade**, **Wipe**, **Slats**, **Dip to navy**), **Speed** for video (**Plays at** 25–400%, **Fit
@@ -170,8 +174,9 @@ Type what you want in the floating window, pick **Claude** or **Grok**, press **
 - What you highlight on the timeline (one item or a Shift/⌘ group) is what "this" or "these" means;
   the chip under the box shows it, and its × leaves it out. A Shift/⌘ selection can span tracks:
   pick three clips, then Shift-click the voiceover, and "line these up with the voice over" uses
-  those clips and that voice. Moving, Delete and **Selected** still act on the last track you
-  clicked; a plain click clears the mix. Shift-click a highlighted item again to take it out.
+  those clips and that voice. Delete removes everything highlighted; dragging moves the highlighted
+  texts, sounds and mographs together; **Selected** shows the last track you clicked; a plain click
+  clears the mix. Shift-click a highlighted item again to take it out.
 - It cannot press buttons for you: animating a photo, Extend photo, generating a voiceover or music,
   transitions, washes, components, the collaboration logo, the QR code, Export, Save, Send to CAS. Ask
   it how and it says where to press.
