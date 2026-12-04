@@ -80,7 +80,7 @@
         { t: 'It starts **Local**, both audiences, English only. Press **AR** on an audience to add Arabic, and **Markets & audiences** for International. **Reach** is Broad until phase 3.', f: 'new-cas', s: 'aud' },
         { t: 'Press **File as ticket**. Pick which designer picks it up. It waits for them under **New** on Status.' }
       ],
-      more: ['A designer can press **Start designing** instead: it files the same ticket and opens the first audience in CAS.', 'Every audience delivers **Static**, **Animated** and the **MVP video**, in English and Arabic.'] },
+      more: ['A designer can press **Start designing** instead: it files the same ticket and opens the first audience in CAS.', 'Every design delivers **Static** and **Animated**, in English and in Arabic where it has Arabic. The campaign delivers one **MVP video**, in English.'] },
 
     { id: 'home-post', area: 'home', group: 'Starting work', who: ['posts', 'design-ops'], min: 2,
       title: 'Start an organic post',

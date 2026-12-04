@@ -3704,18 +3704,28 @@
   // (it.design / it.copy); the others are kept as it.task = { k, by, at }, read through taskOf
   const TASK_L = { design: 'Design', copy: 'Copy check', arabic: 'Arabic', animated: 'Animated', video: 'MVP video', done: 'Done' };
   const taskOf = it => it && it.task && TASK_L[it.task.k] && it.task.k !== 'design' && it.task.k !== 'copy' ? it.task.k : '';
-  // THE MINIMUM DELIVERABLES of an audience: static, animated, the MVP video — each in English and
-  // Arabic. Static is read off the projects; the other four are ticked by hand (rs.dl[audience key])
-  const DL_L = { 'static': 'Static', anim: 'Animated', video: 'MVP video' }, DL_IDS = ['anim-ENG', 'anim-ARB', 'video-ENG', 'video-ARB'];
-  function dlRows(rs, a) {
+  // THE MINIMUM DELIVERABLES of a design: the Static and the Animated version, in English and in
+  // Arabic where the audience has Arabic. Static is read off the projects.
+  // COUNTED, NOT TICKED (2026-12-04, by request: "shouldnt it be included here? then it auto updates
+  // what deliverables are ready on this adset?"). Animated is read off the design's Animated badge
+  // (`an`: sid → true, from each project's sum.anim); a hand mark (rs.dl[audience key]['anim-ENG'])
+  // is kept only for a design animated outside PDS, set from the tile's ⋯ menu. The MVP video is NOT
+  // a design's deliverable any more: there is one per campaign, in English only (the rule of
+  // 2026-11-21), done once a video is in the ad set's MVP video section (dlVid). Old video ticks
+  // in rs.dl are left where they are and read by nothing.
+  const DL_L = { 'static': 'Static', anim: 'Animated' }, DL_IDS = ['anim-ENG', 'anim-ARB'];
+  function dlRows(rs, a, an) {
     const tick = ((rs && rs.dl) || {})[a.key] || {}, sent = it => !!it && (!!it.design || taskOf(it) === 'done');
-    return ['static', 'anim', 'video'].map(k => ({ k, label: DL_L[k], cells: ['ENG', 'ARB'].map(l => {
+    const anOf = l => !!an && (a.items || []).some(it => an[it.sid] && (l === 'ARB' ? it.lang === 'ARB' : it.lang !== 'ARB'));
+    return ['static', 'anim'].map(k => ({ k, label: DL_L[k], cells: ['ENG', 'ARB'].map(l => {
       if (l === 'ARB' && a.engOnly) return { na: true };
       if (k === 'static') return { auto: true, on: sent(l === 'ARB' ? a.arb : a.eng) };
-      const t = tick[k + '-' + l];
-      return { id: k + '-' + l, on: !!t, by: t && t.by };
+      const t = tick[k + '-' + l], au = anOf(l);
+      return { id: k + '-' + l, on: au || !!t, auto: au, hand: !!t, by: t && t.by };
     }) }));
   }
+  // the campaign's one MVP video (English only): done once the MVP video section holds a video
+  const dlVid = rs => vidList(rs).length > 0;
   // the audience's checklist: what is delivered and what is still missing (it blocks nothing)
   function dlCardHtml(rs, a, can) {
     const rows = dlRows(rs, a), c = dlCount(rows);
@@ -4702,10 +4712,12 @@
       const ddT = !!(rs.tok && rs.tok.dd);
       const dlc = (() => {
         if (!mine) return '';
-        const cs = dlRows(rs, mine).flatMap(r => r.cells.map((x, i) => x.na ? null : Object.assign({ label: r.label + (i ? ' AR' : ' EN'), st: r.k === 'static' }, x))).filter(Boolean);
+        // this project's own Animated badge counts at once; the audience's other projects by their hand mark
+        const anMe = {}; if ((this.rvSum() || {}).anim) anMe[it.sid] = true;
+        const cs = dlRows(rs, mine, anMe).flatMap(r => r.cells.map((x, i) => x.na ? null : Object.assign({ label: r.label + (i ? ' AR' : ' EN'), st: r.k === 'static' || x.auto }, x))).filter(Boolean);
         if (!cs.length) return '';
         return '<div class="adt-dl" role="group" aria-label="What this audience delivers"><span class="rvd-dlk">To deliver <b>' + cs.filter(x => x.on).length + ' of ' + cs.length + '</b></span><div class="rvd-dl">' + cs.map(x => x.st || !ddT
-          ? '<span class="rvd-dlc"' + (x.on ? ' data-on="1"' : '') + ' title="' + (x.on ? 'Ready' : x.st ? 'Pending: ready once it is sent for its check' : 'Pending') + '">' + (x.on ? PICO.tick : '<i></i>') + esc(x.label) + '</span>'
+          ? '<span class="rvd-dlc"' + (x.on ? ' data-on="1"' : '') + ' title="' + (x.on ? (x.auto ? 'Ready: it has its Animated badge' : 'Ready') : x.st ? 'Pending: ready once it is sent for its check' : 'Pending') + '">' + (x.on ? PICO.tick : '<i></i>') + esc(x.label) + '</span>'
           : '<button type="button" class="rvd-dlc" data-dl="' + x.id + '" data-dlk="' + esc(mine.key) + '" aria-pressed="' + x.on + '"' + (busy ? ' disabled' : '') + ' title="' + esc(x.on ? 'Ready, ticked by ' + (x.by || 'someone') + '. Click to untick.' : 'Pending. Click when it is delivered.') + '">' + (x.on ? PICO.tick : '<i></i>') + esc(x.label) + '</button>').join('') + '</div></div>';
       })();
       top = '<section class="adt"><div class="adt-h"><div class="adt-ht">' +
@@ -5884,24 +5896,21 @@
       // every audience when it was added for All audiences. A manual tick still counts. Each cell
       // counts designs (an audience's "· Design 2", "· Unbranded" are designs of it); the row also
       // says how many audiences that is (dsg: designs, auds: audiences).
-      const vids = open ? [] : vidList(rs), lblRoot = s => String(s || '').replace(/ · Unbranded$/, '').replace(/ · Design \d+$/, '');
-      const hasVid = a => vids.some(v => !v.aud || lblRoot(v.aud) === lblRoot(a.label));
+      // ONE MVP VIDEO PER CAMPAIGN, ENGLISH ONLY (2026-12-04, by request): it is counted once for the
+      // ad set (done once its MVP video section holds a video), not once per design
       const dl = open ? null : {};
       if (dl) {
         const add = (k, l, c) => { if (c.na) return; const z = dl[k] = dl[k] || { e: [0, 0], a: [0, 0] }; z[l][1]++; if (c.on) z[l][0]++; };
         // A DESIGN MARKED ANIMATED COUNTS AS ANIMATED (2026-11-21, by request): a project of the
         // design with a video behind it (its Animated badge, x.anim by sid) ticks Animated in its
         // language; a manual tick still counts
-        const an = x.anim || {}, anOn = (a, l) => a.items.some(it => an[it.sid] && (l === 'a' ? it.lang === 'ARB' : it.lang !== 'ARB'));
         auds.forEach(a => {
-          const vd = hasVid(a);
           // ENGLISH ONLY (2026-11-21, by request): the MVP video and the copy are counted in English
           // only; the Arabic words come from the Google Translate rail
-          dlRows(rs, a).forEach(rw => rw.cells.forEach((c, i) => { const l = i ? 'a' : 'e';
-            if (rw.k === 'video' && l === 'a') return;
-            add(rw.k, l, !c.na && ((rw.k === 'video' && vd) || (rw.k === 'anim' && anOn(a, l))) ? { on: true } : c); }));
+          dlRows(rs, a, x.anim || {}).forEach(rw => rw.cells.forEach((c, i) => add(rw.k, i ? 'a' : 'e', c)));
           add('copy', 'e', { on: !!(a.eng && a.eng.copy) });
         });
+        if (auds.length) add('video', 'e', { on: dlVid(rs) });
       }
       return {
         dlv: dl, brand: rs.brand || '', dsg: auds.length, auds: new Set(auds.map(a => a.phase + '|' + a.market + '|' + audRoot(a.aud))).size,
@@ -7738,12 +7747,26 @@
     // row each; the links, details, brief and Drive location sit in a narrow column beside them.
     // Translation counts only the audiences that have an Arabic version (2026-11-03): an English-only
     // campaign read "Translation 1/1" with nothing ever translated
+    // THE DESIGNS' ANIMATED BADGES (sid → true): the read's own map, and any project summary that has one
+    const anM = Object.assign({}, d.anim || {}); Object.keys(proj).forEach(s => { if ((proj[s].sum || {}).anim) anM[s] = true; });
+    // ALSO DELIVERS, COUNTED BY ITSELF (2026-12-04, by request: "shouldnt it be included here? then it
+    // auto updates what deliverables are ready on this adset?"): under the four steps, Animated —
+    // every started design's Animated version, English and Arabic where Arabic applies, off its
+    // Animated badge or a hand mark for one animated outside PDS — and the campaign's one MVP video,
+    // English only, done once the MVP video section holds a video. These replace the tick boxes
+    // under each design ("Also to deliver", 27 Nov).
+    const anC = auds.reduce((z, a) => { dlRows(rs, a, anM).filter(r => r.k === 'anim').forEach(r => r.cells.forEach(c => { if (!c.na) { z.n++; if (c.on) z.on++; } })); return z; }, { on: 0, n: 0 });
+    const vOn = dlVid(rs) ? 1 : 0;
+    const dlLi = (l, on, n, tip) => '<li data-i="3"' + (n && on === n ? ' data-done="1"' : '') + ' title="' + esc(tip) + '"><span><i></i>' + esc(l) + '</span><b>' + on + '<s>/' + n + '</s></b><em><s style="width:' + (n ? Math.round(on / n * 100) : 0) + '%"></s></em></li>';
+    const alsoDl = auds.length ? '<div class="rvd-also"><span class="rvd-alk">Also delivers</span><ol class="rvd-steps">' +
+      (anC.n ? dlLi('Animated', anC.on, anC.n, 'Each started design’s Animated version, in English and in Arabic where it has Arabic. Counted from its Animated badge; one animated outside PDS is marked from its ⋯ menu.') : '') +
+      dlLi('MVP video · English', vOn, 1, 'One for the whole campaign, in English only. Counted once a video is in the MVP video section below.') + '</ol></div>' : '';
     const need = i => i === 2 ? auds.filter(a => !a.engOnly) : auds;
     const cnt = i => need(i).filter(a => a.steps[i].s === 'done').length;
     const cur = all.ready ? 4 : STEP_LABELS.findIndex((l, i) => cnt(i) < need(i).length);
     const steps = '<ol class="rvd-steps">' + STEP_LABELS.map((l, i) => { const n = need(i).length;
       return '<li data-i="' + i + '"' + (i === cur ? ' data-cur="1"' : '') + (n && cnt(i) === n ? ' data-done="1"' : '') + '>' +
-      '<span><i></i>' + esc(l) + '</span><b>' + (auds.length && !n ? '<s>Not needed</s>' : cnt(i) + '<s>/' + n + '</s>') + '</b><em><s style="width:' + (n ? Math.round(cnt(i) / n * 100) : 0) + '%"></s></em></li>'; }).join('') + '</ol>';
+      '<span><i></i>' + esc(l) + '</span><b>' + (auds.length && !n ? '<s>Not needed</s>' : cnt(i) + '<s>/' + n + '</s>') + '</b><em><s style="width:' + (n ? Math.round(cnt(i) / n * 100) : 0) + '%"></s></em></li>'; }).join('') + '</ol>' + alsoDl;
     const lr = accRole(), pmV = lr === 'pm' || lr === 'ct';
     // the tab already names the phase: a chip says only market · audience (· design · look)
     const audName = a => [a.market, a.aud].filter(Boolean).join(' · ') || 'Project';
@@ -7796,6 +7819,13 @@
     const ph = (market, aud, lang) => ro ? roSlot(lang === 'ARB' ? 'Arabic' : 'English') : '<div class="rvd-phw"><button type="button" class="rvd-ph" data-a="startcell" data-cell="' + esc(market + '|' + aud + '|' + lang + '|' + tab) + '" title="Opens a new window on the Ad set tab, where you paste the copy">' +
       '<span class="rvd-phi">' + ico('add') + '</span><span class="rva-lt-t"><b>Start the ' + (lang === 'ARB' ? 'Arabic' : 'English') + '</b><s>' + (rs.brand === 'mixed' && lang !== 'ARB' ? (isUb(aud) ? 'Unbranded' : 'Branded') + ' · ' : '') + 'New window · paste the copy</s></span>' + ico('ext') + '</button>' +
       '<button type="button" class="rvd-up" data-a="extadd" data-cell="' + esc(market + '|' + aud + '|' + lang + '|' + tab) + '" title="Upload a design made outside CAS: its finished images, one per shape" aria-label="' + esc('Upload a design made outside CAS for ' + [market, aud, lang === 'ARB' ? 'Arabic' : 'English'].join(' · ')) + '">' + EXT_UP + '<span>Upload</span></button></div>';
+    // A DESIGN ANIMATED OUTSIDE PDS (2026-12-04): its hand mark (rs.dl[audience]['anim-ENG'/'anim-ARB'])
+    // shows the same Animated badge, and the ⋯ menu sets or clears it; a design with a video behind
+    // it in CAS has the badge already and no such item
+    const anHand = (a, it) => { const t = (((rs.dl || {})[a.key]) || {})['anim-' + (it.lang === 'ARB' ? 'ARB' : 'ENG')]; return t || null; };
+    const anBadge = (a, it, pj) => (pj.sum || {}).anim ? '<em class="rvd-anim" title="' + (it.ext ? 'It has an animated MP4 for the 1:1 and 9:16' : 'This design plays a video behind it on the 1:1 and 9:16') + '">' + PLAY_I + 'Animated</em>'
+      : anHand(a, it) ? '<em class="rvd-anim" title="' + esc('Animated outside PDS · marked by ' + (anHand(a, it).by || 'someone')) + '">' + PLAY_I + 'Animated</em>' : '';
+    const anMark = (a, it, pj) => !canDl || (pj.sum || {}).anim ? '' : '<button type="button" data-a="dltick" data-dl="anim-' + (it.lang === 'ARB' ? 'ARB' : 'ENG') + '" data-dlk="' + esc(a.key) + '" aria-pressed="' + !!anHand(a, it) + '" title="' + (anHand(a, it) ? 'Takes away the Animated mark' : 'For an Animated version made outside PDS: counts it as delivered') + '">' + (anHand(a, it) ? 'Not animated' : 'Mark as animated') + '</button>';
     const tile = (a, it, lang) => {
       const cl = !it && cells.find(c => c.market === a.market && c.aud === a.aud);
       // START THE ARABIC once the English exists (2026-11-05, by request): the English project opens
@@ -7810,14 +7840,14 @@
       if (ro) return '<div class="rva-lt"' + (it.copy ? ' data-ok="1"' : '') + '><span class="rva-pj rva-pj-ro">' +
         '<span class="rva-lt-th">' + (pj.thumb ? '<img src="' + esc(pj.thumb) + '" alt="">' : '') + '</span>' +
         '<span class="rva-lt-t"><b>' + lang + '</b><s>' + esc((pj.sum || {}).campaign || (d.part ? '' : 'Untitled')) + '</s><u><i></i>' + itState(it) + '</u>' + itNote(it) +
-        (it.ext ? EXT_TAG : '') + ((pj.sum || {}).anim ? '<em class="rvd-anim" title="' + (it.ext ? 'It has an animated MP4 for the 1:1 and 9:16' : 'This design plays a video behind it on the 1:1 and 9:16') + '">' + PLAY_I + 'Animated</em>' : '') + '</span></span></div>';
+        (it.ext ? EXT_TAG : '') + anBadge(a, it, pj) + '</span></span></div>';
       return '<div class="rva-lt"' + (it.copy ? ' data-ok="1"' : '') + (this.edit === it.sid ? ' data-ed="1"' : '') + '><button type="button" class="rva-pj" data-a="' + (it.ext ? 'extopen' : 'proj') + '" data-sid="' + esc(it.sid) + '"' + (dead ? ' disabled title="This project has expired; the record is kept"' : it.ext ? ' title="See or replace the files of this design made outside CAS"' : ' title="Open in the studio"') + '>' +
         '<span class="rva-lt-th">' + (pj.thumb ? '<img src="' + esc(pj.thumb) + '" alt="">' : '') + '</span>' +
         '<span class="rva-lt-t"><b>' + lang + '</b><s>' + esc((pj.sum || {}).campaign || (d.part ? '' : 'Untitled')) + '</s><u><i></i>' + itState(it) + '</u>' + itNote(it) +
-        (it.ext ? EXT_TAG : '') + ((pj.sum || {}).anim ? '<em class="rvd-anim" title="' + (it.ext ? 'It has an animated MP4 for the 1:1 and 9:16' : 'This design plays a video behind it on the 1:1 and 9:16') + '">' + PLAY_I + 'Animated</em>' : '') + '</span>' + (it.ext ? '' : ico('ext')) + '</button>' +
+        (it.ext ? EXT_TAG : '') + anBadge(a, it, pj) + '</span>' + (it.ext ? '' : ico('ext')) + '</button>' +
         (this.edit === it.sid ? this.relabHtml(it, rs)
           : '<details class="rvd-mn" name="rvd-mn"><summary title="Change its audience, mark it approved, or remove it" aria-label="' + esc('Actions for ' + itemLabel(it)) + '">' + MORE + '</summary><span class="rvd-mnl"><button type="button" data-a="relab" data-sid="' + esc(it.sid) + '">' + (it.market && it.aud ? 'Change audience' : 'Set its audience') + '</button>' +
-            (it.copy ? '' : '<button type="button" data-a="approve" data-sid="' + esc(it.sid) + '" data-lab="' + esc(itemLabel(it)) + '" title="For an ad already signed off outside the review: marks it approved without the content team">Already approved</button>') +
+            (it.copy ? '' : '<button type="button" data-a="approve" data-sid="' + esc(it.sid) + '" data-lab="' + esc(itemLabel(it)) + '" title="For an ad already signed off outside the review: marks it approved without the content team">Already approved</button>') + anMark(a, it, pj) +
             '<span class="rvd-mnd" role="separator"></span><button type="button" class="rva-dng" data-a="rmproj" data-sid="' + esc(it.sid) + '" data-lab="' + esc(itemLabel(it)) + '">Remove</button></span></details>') +
         // SEND TO… IN VIEW (2026-11-21, second critique): the step that moves the work on is a button on
         // the tile, not the first line of its ⋯ menu beside Remove
@@ -7844,20 +7874,10 @@
     const stage0 = sub => ({ i: 0, step: 'Not started', sub, seg: segHtml(STEP_LABELS.map(l => ({ label: l, s: 'pend' }))) });
     const noArb = c => '<div class="rva-lt" data-empty="1"><span class="rva-lt-th"></span><span class="rva-lt-t"><b>Arabic</b><s>' + (c.arb ? 'Not needed in ' + esc(phN(tab)) : 'Not needed for this audience') + '</s></span></div>';
     // a: this look's projects in this phase · c: its planned cell · base: the branded part of the same design
-    // WHAT A DESIGN MUST DELIVER, IN ONE PLACE (2026-11-27, branch home/streamline, by request: "go
-    // through the flow and simplify it, you know all the deliverables designers are required to
-    // produce"). The two tiles are the Static in English and Arabic; under them the rest of the
-    // minimum (dlRows: Animated and the MVP video, per language) as chips a designer ticks when
-    // delivered, the same Ready / Pending words as All work. Before this the ticks lived only in
-    // the editor's Ad set tab, so this page never said what was still owed.
+    // THE TICK BOXES UNDER EACH DESIGN ("Also to deliver", 2026-11-27) WENT ON 2026-12-04: Animated is
+    // counted off each design's badge and the MVP video once for the campaign, in the phase strip's
+    // Also delivers row. A design animated outside PDS is marked from its tile's ⋯ menu (anMark).
     const canDl = !!(rs.tok && rs.tok.dd) && !ro && !pmV;
-    const dlChips = a => {
-      const cs = dlRows(rs, a).filter(r => r.k !== 'static').flatMap(r => r.cells.map((x, i) => x.na ? null : Object.assign({ label: r.label + (i ? ' AR' : ' EN') }, x))).filter(Boolean);
-      if (!cs.length) return '';
-      return '<div class="rvd-dl" role="group" aria-label="Also to deliver"><span class="rvd-dlk">Also to deliver' + (canDl ? '<s> · tick when delivered</s>' : '') + '</span>' + cs.map(x => canDl
-        ? '<button type="button" class="rvd-dlc" data-a="dltick" data-dl="' + x.id + '" data-dlk="' + esc(a.key) + '" aria-pressed="' + x.on + '" title="' + esc(x.on ? 'Ready, ticked by ' + (x.by || 'someone') + '. Click to untick.' : 'Pending. Click when it is delivered.') + '">' + (x.on ? PICO.tick : '<i></i>') + esc(x.label) + '</button>'
-        : '<span class="rvd-dlc"' + (x.on ? ' data-on="1"' : '') + ' title="' + (x.on ? 'Ready' : 'Pending') + '">' + (x.on ? PICO.tick : '<i></i>') + esc(x.label) + '</span>').join('') + '</div>';
-    };
     const lookRow = (market, aud, a, c, base, lab) => {
       let st, tiles;
       if (a) { const extra = a.items.filter(it => it !== a.eng && it !== a.arb);
@@ -7867,7 +7887,7 @@
       else { st = stage0('After the branded English'); tiles = ubTile({ market, aud: ubBase(aud), eng: null }); }
       const head = '<div class="rvd-lkh" data-i="' + st.i + '"><span class="rvd-lkl">' + (lab ? '<b class="rvd-lkn">' + lab + '</b>' : '<b class="rvd-lkn"><i></i>' + esc(st.step) + '</b>') + '</span>' +
         '<span class="rvd-lkm" title="' + (lab ? esc(st.step) + ' — ' : '') + st.sub + '">' + (lab ? '<i></i><b>' + esc(st.step) + '</b> · ' : '') + st.sub + '</span></div>';
-      return '<div class="rvd-lk"' + (a ? ' data-k="' + esc(a.key) + '"' : '') + '>' + head + '<div class="rvd-lkc">' + tiles + (a ? dlChips(a) : '') + '</div></div>';
+      return '<div class="rvd-lk"' + (a ? ' data-k="' + esc(a.key) + '"' : '') + '>' + head + '<div class="rvd-lkc">' + tiles + '</div></div>';
     };
     const groups = [];
     const grp = (market, aud, key) => { const k = market ? market + '|' + audRoot(aud) : 'p:' + key; let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, market, root: market ? audRoot(aud) : '', ds: [], solo: null }); return g; };
@@ -7881,9 +7901,10 @@
     const audRows = groups.map(g => {
       const parts = partsOf(g), dn = parts.filter(a => a.done).length;
       // k of n ready: every deliverable of every design in this audience; a planned design nobody
-      // has started still owes its whole minimum (3 in English only, 6 with Arabic)
-      const cnt = parts.reduce((z, a) => { const c = dlCount(dlRows(rs, a)); return { on: z.on + c.on, n: z.n + c.n }; }, { on: 0, n: 0 });
-      g.ds.forEach(x => { if (x.b && !x.b.a && x.b.c) cnt.n += arbIn(x.b.c, tab) ? 6 : 3; });
+      // has started still owes its whole minimum (Static and Animated: 2 in English only, 4 with
+      // Arabic). The campaign's one MVP video is counted once, in the section's total, not here.
+      const cnt = parts.reduce((z, a) => { const c = dlCount(dlRows(rs, a, anM)); return { on: z.on + c.on, n: z.n + c.n }; }, { on: 0, n: 0 });
+      g.ds.forEach(x => { if (x.b && !x.b.a && x.b.c) cnt.n += arbIn(x.b.c, tab) ? 4 : 2; });
       tot.on += cnt.on; tot.n += cnt.n;
       const rdy = cnt.n ? '<b>' + cnt.on + ' of ' + cnt.n + '</b> ready' : '';
       const sum = !parts.length ? 'Not started' : dn === parts.length ? 'Done' : parts.length > 1 ? dn + ' of ' + parts.length + ' done' : '';
@@ -7915,8 +7936,9 @@
         '<span class="rvd-aur">' + dup + '<span class="rvd-ausm">' + (g.ds.length > 1 ? g.ds.length + ' designs' + (rdy || sum ? ' · ' : '') : '') + (rdy || sum) + '</span></span></div>' + this.simRow(sim, rs, proj, tab, g) + body + add + '</li>';
     }).join('');
     const nNew = groups.filter(g => !partsOf(g).length).length;
+    if (tot.n) { tot.n++; tot.on += vOn; }
     const audiences = '<section class="rvd-sec"><h3>' + (phs.length > 1 ? esc(phN(tab)) + ' audiences' : 'Audiences') + ' <s>' + groups.length + (tot.n ? ' · ' + tot.on + ' of ' + tot.n + ' deliverables ready' : nNew ? ' · ' + nNew + ' not started' : '') + '</s>' + (ro ? '' : '<button type="button" class="p-ghost rvd-add" data-a="addopen">' + ico('add') + 'Add a project</button>') + '</h3>' +
-      (groups.length ? '<p class="rvd-need">Each design delivers a Static in English' + (cells.some(c => arbIn(c, tab)) || auds.some(a => !a.engOnly) ? ' and Arabic' : '') + ', an Animated version and the MVP video. Tick the last two when they are delivered.</p>' : '') + '<ul class="rvd-auds">' + (audRows || '<li class="shl-empty">' + (ro ? 'No projects yet.' : 'No projects yet. Add the first one.') + '</li>') + '</ul></section>';
+      (groups.length ? '<p class="rvd-need">Each design delivers a Static in English' + (cells.some(c => arbIn(c, tab)) || auds.some(a => !a.engOnly) ? ' and Arabic' : '') + ', and an Animated version. The campaign delivers one MVP video, in English. The counts above update by themselves.</p>' : '') + '<ul class="rvd-auds">' + (audRows || '<li class="shl-empty">' + (ro ? 'No projects yet.' : 'No projects yet. Add the first one.') + '</li>') + '</ul></section>';
     // ACTIVITY, COMPRESSED (2026-11-16, by request): a row per entry under its day, a filter by kind
     // (Progress · Projects · Edits · Video and downloads, each only when it has entries), and the
     // latest six until Show all. A project's own edits are one line, their words behind Show changes.
@@ -9927,6 +9949,8 @@ html[data-rv-role="ct"] .as-nav-a[data-st="prog"] s{color:var(--ps-ink)}
 .rvd-steps [data-cur] span{color:var(--ps-ink);font-weight:500}
 .rvd-steps em{display:block;height:4px;border-radius:9999px;background:var(--ps-fill);overflow:hidden}
 .rvd-steps em s{display:block;height:100%;border-radius:inherit;text-decoration:none}
+.rvd-also{display:grid;gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid var(--ps-line)}
+.rvd-alk{font:500 11.5px/1 var(--ps-font);letter-spacing:.08em;text-transform:uppercase;color:var(--ps-ink-2)}
 .rvd-steps [data-i="0"] i,.rvd-steps [data-i="0"] em s,.rvd-wc[data-i="0"] i,.rvd-lkh[data-i="0"] :is(.rvd-lkn,.rvd-lkm)>i{background:var(--ps-dim)}
 .rvd-steps [data-i="1"] i,.rvd-steps [data-i="1"] em s,.rvd-wc[data-i="1"] i,.rvd-lkh[data-i="1"] :is(.rvd-lkn,.rvd-lkm)>i{background:var(--ps-warn)}
 .rvd-steps [data-i="2"] i,.rvd-steps [data-i="2"] em s,.rvd-wc[data-i="2"] i,.rvd-lkh[data-i="2"] :is(.rvd-lkn,.rvd-lkm)>i{background:var(--ps-link)}

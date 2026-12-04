@@ -636,14 +636,15 @@ leave the new market empty and make its designs yourself.
 
 #### The minimum deliverables
 
-Every audience has three deliverables, each in English and Arabic: **Static**, **Animated** (the
-same CAS design with a video as its background instead of the photo, 1:1 and 9:16, made in CAS) and
-the **MVP video** (the short key-facts video, made only in the Video Studio, CASV, and added in the
-ad set's **MVP video** section). The **Ad set** tab shows them at the top, under the steps, as
-**To deliver**: one chip each (Static EN, Animated EN, MVP video EN, and the Arabic ones when the
-audience has Arabic). **Static** turns green by itself when the project is sent on. Click
-**Animated** or **MVP video** when it is delivered; it turns green and the Activity says who ticked
-it. The chips only show what is still owed: they never stop a project being sent to **Done**.
+Every design has two deliverables, in English and in Arabic when the audience has Arabic:
+**Static**, and **Animated** (the same CAS design with a video as its background instead of the
+photo, 1:1 and 9:16, made in CAS). The campaign also has one **MVP video**, in English only (the
+short key-facts video, made only in the Video Studio, CASV, and added in the ad set's **MVP video**
+section). The **Ad set** tab shows the design's own at the top, under the steps, as **To deliver**:
+one chip each (Static EN, Animated EN, and the Arabic ones when the audience has Arabic). **Static**
+turns green by itself when the project is sent on, and **Animated** when the design has a video
+behind it. For an animated version made outside PDS, click **Animated** to mark it. The chips only
+show what is still owed: they never stop a project being sent to **Done**.
 The tab is now: the status and steps, the **Brief**, **Copy**, **Audiences** (with **Ad set
 settings**), **Video**, and **Activity** folded at the foot. An audience with no Arabic has three
 steps, with no Translation step.
@@ -768,9 +769,12 @@ steps: **Design › ENG copy check › Translation › Done**.
    translation check** on an Arabic project). One sheet opens with the person already chosen,
    anything missing listed, and the note box; press **Send to** and their name. For any other
    task press **Something else** in that sheet (or **Send to…** where the button says that).
-   The ad set page lists what each design must deliver: the **Static** in English and Arabic
-   (the two tiles), and under them **Also to deliver**: **Animated** and **MVP video**, per
-   language, each a tick box (**tick when delivered**). Tick one when it is delivered; it turns green. Each audience says **k of n ready**.
+   The ad set page counts what is delivered by itself; there is nothing to tick. Under the four
+   steps, **Also delivers** shows **Animated** (designs with their **Animated** badge, in English
+   and in Arabic where it applies) and **MVP video · English** (one for the whole campaign, done
+   once a video is in the **MVP video** section). Each audience says **k of n ready**. For an
+   animated version made outside PDS, open the design's **⋯** and press **Mark as animated**
+   (**Not animated** takes it back).
    **A design made outside CAS:** beside every **Start the English** / **Start the Arabic** slot is
    **Upload**. It opens **Upload a design**: a **Name**, then one slot per shape (**Feed 1:1**,
    **Portrait 3:4**, **Story 9:16**, **Horizontal 1.91:1**). Drop a PNG or JPG into each shape the ad

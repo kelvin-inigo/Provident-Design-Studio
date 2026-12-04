@@ -43,7 +43,7 @@ Everything that waits on someone — tickets, hand-offs, copy checks, packages, 
 |---|---|
 | what to do next | home › **Home** › **Next up** (‹ › flips through it); **Also waiting on you** under it |
 | every campaign and post | home › **Tracker** › **Kanban** (Status is no longer its own page; an old Status link opens here): **New**, **Design**, **Copy check**, **Signed off** (a campaign reads **Ready to run** only when nothing is missing); **Show closed** adds **Closed**. **Progress** lists what waits on you first, then overdue, in progress, signed off |
-| every campaign's deliverables, EN and AR | home › **Tracker** › **Progress** (the default view; the kind chips, search, **Filter**, **Only what waits on me** and **Show closed** above it narrow Progress and Kanban alike): **Static**, **Animated**, **MVP video**, **Copy** — **Done**, **n of m** designs, **Missing**, **Not needed** (**MVP video** and **Copy** are English only, one cell across EN and AR; the row says how many audiences and designs; a video in the ad set's **Video** section counts as **MVP video** for its audience, or for all of them, and a design with the **Animated** badge counts as **Animated**); organic posts show their four steps |
+| every campaign's deliverables, EN and AR | home › **Tracker** › **Progress** (the default view; the kind chips, search, **Filter**, **Only what waits on me** and **Show closed** above it narrow Progress and Kanban alike): **Static**, **Animated**, **MVP video**, **Copy** — **Done**, **n of m** designs, **Missing**, **Not needed** (**MVP video** and **Copy** are English only, one cell across EN and AR; the row says how many audiences and designs; the campaign has one **MVP video**, done once a video is in the ad set's **MVP video** section, and a design with the **Animated** badge counts as **Animated**); organic posts show their four steps |
 | overdue work on the Kanban | **Overdue** button (red dot, count): **In its own lane** (default, an **Overdue** lane folded at the end), **In its stage**, or **Hidden** |
 | narrow the Kanban | kind chips; **Filter** › **Stage**, **Due** (Overdue, Due this week, Due later, No date), **From**; **Only what waits on me**; **Find by name**. They combine; each shows as a chip to remove, or **Clear all** |
 | change how the Kanban looks | **Board \| List**; **View** › **Sort by** (Due date, Name, Last updated, Stage), **Group by** (Stage, From, Kind), **Density** (Comfortable, Compact); the arrow on a column folds it |
@@ -178,12 +178,15 @@ theme are in More), and a studio opens in Ad set (CAS) or Guided (OPS) with the 
 - **Ad set settings** has two tabs: **Campaign** (name, product, brand, deadline, brief, video,
   QR) and **Plan** (phases, markets, audiences, Arabic). Closing with unsaved changes asks
   **Discard your changes?**.
-- **Deliverables** (a card in the **Ad set** tab): every audience needs **Static**, **Animated**
-  (the same CAS design with a video as its background instead of the photo, 1:1 and 9:16 — made
-  in CAS) and the **MVP video** (the short key-facts video — made only in the Video Studio, CASV,
-  and added in the ad set's **MVP video** section), each in English and Arabic. Static ticks itself once the
-  project is sent on; press **Missing** beside the other two when they are delivered. It shows
-  what is missing and never blocks **Done**. The animated version is made in CAS: **Background image** › **Background** › **Video**, upload
+- **Deliverables**: every design needs **Static** and **Animated** (the same CAS design with a
+  video as its background instead of the photo, 1:1 and 9:16 — made in CAS), in English and in
+  Arabic where the audience has Arabic. The campaign needs one **MVP video**, in English only (the
+  short key-facts video — made only in the Video Studio, CASV, and added in the ad set's **MVP
+  video** section). They count themselves: Static once the project is sent on, Animated once the
+  design has a video behind it (its **Animated** badge), the MVP video once a video is in that
+  section. The ad set page shows them under the four steps as **Also delivers**. An animated
+  version made outside PDS is marked from the design's **⋯** › **Mark as animated**. Nothing here
+  blocks **Done**. The animated version is made in CAS: **Background image** › **Background** › **Video**, upload
   the clip made from the photo (Higgsfield), and it plays behind the design on the 1:1 and 9:16
   (on the 1:1 or the 9:16, double-click the picture and drag to reframe that size's video on its own; scroll zooms; Esc finishes);
   **Share** › **Export animated** records them as MP4. Under **Video** there are three ways to

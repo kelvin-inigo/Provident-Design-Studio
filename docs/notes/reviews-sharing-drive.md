@@ -3332,3 +3332,38 @@ Unconfirmed (chrome://blob-internals can't be opened from the tools).
   and the 97 MB `.casv`, byte-exact on the stand-in, about 1 s; a read that drops once recovers; a
   read that keeps dropping and a dropped Drive upload each name their step; Your files with the
   same two MP4s. Not tried: the live site with real Drive. serve.py (video-studio) unchanged.
+
+## Deliverables are counted, not ticked: Also delivers in the phase strip (2026-12-04, by request)
+The user did not see why the "Also to deliver" tick boxes (099d288 / b158b43) sat under each design:
+"i still dont understand whats the purpose of these tick boxes below", "but why are they on single
+design set?", "i remember an instruction i gave, that MVP doesnt need to have arabic at least for
+now", then, on the phase strip, "shouldnt it be included here? then it auto updates what
+deliverables are ready on this adset?". Three faults: MVP video AR was drawn against the
+English-only rule of 2026-11-21; Animated EN stayed unticked beside a design's Animated badge; and
+the MVP video repeated on every design though there is one per campaign. Mocked on the live page
+first (the user's "Yes, build it").
+- **`dlRows(rs, a, an)`** now has two rows, Static and Animated. Animated is on when a project of
+  that language has its badge (`an`: sid → true, from `sum.anim`) or a hand mark in
+  `rs.dl[key]['anim-ENG'|'anim-ARB']` (cell `auto` / `hand`). The video row is gone; old
+  `video-*` ticks stay in rs.dl and nothing reads them.
+- **`dlVid(rs)`**: the campaign's one MVP video, done once `vidList(rs)` holds one.
+- **Ad set page** (`AV.detHtml`): `anM` merges `d.anim` and each `proj[sid].sum.anim`. Under the four
+  steps, `.rvd-also` "Also delivers": Animated on/n over every started design's cells and
+  "MVP video · English" 0/1 or 1/1 (`data-i="3"`, green). Per audience "k of n ready" counts
+  Static + Animated (a planned design owes 2, or 4 with Arabic); the section's total adds the
+  video once. `dlChips` and its row are gone; `.rvd-need` reads "…and an Animated version. The
+  campaign delivers one MVP video, in English. The counts above update by themselves."
+- **Outside PDS**: the tile's ⋯ menu has **Mark as animated** / **Not animated** (`anMark`, the same
+  `dltick` → rsset dl write) only for a design with no badge of its own; the hand mark shows the
+  same Animated badge (`anBadge`), its title naming who marked it.
+- **All work** (`dlv` from the inbox rows): `video` is `{ e: [0|1, 1] }` once per ad set (it was
+  one per design); `anim` follows the badge or hand mark. index.html already treats video as
+  English only (TK_EN), so it needed no change.
+- **CAS's Ad set tab** chips (`.adt-dl`): Static and Animated only; the open project's own badge
+  (`rvSum().anim`) counts at once; a badge-ticked chip is not a button.
+- Verified on :8797 (seed, admin): Samana — Animated 0/2, MVP video 0/1, 0 of 7; a real click on
+  ⋯ › Mark as animated → 1/2, 1 of 7, the badge with "marked by"; Palm Springs Showcase — MVP video
+  1/1 with its video, a project given `sum.anim` in the Drive stand-in → Animated 1/2, no Mark item
+  on it; All work's dlv video `[1,1]`; light and dark. Not checked: CAS's Ad set tab chips (the
+  editor opened onto Projects on the test server), Safari, the live site.
+
