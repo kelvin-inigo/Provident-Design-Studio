@@ -1259,7 +1259,25 @@
     const lift = b.on && b.vpos === 'bottom' ? ART.logoPx * (b.scale / 100) * 2.4 : 0;
     return { S, x: pos === 'bl' ? g.l : g.w - g.r - S - (pos === 'br' && P.size === '9x16' ? QR.rail : 0), y: pos === 'tr' ? g.t : g.h - g.b - S - lift };
   }
+  // ADM & CN IN PLACE OF THE QR (2026-12-04, from the Inbox: "add an area on CASV where user can upload ADM and CN
+  // number, same as we have in CAS"). As CAS (CampaignStudio.admEls, 2026-11-18): the QR code block prints QR code |
+  // ADM & CN. ADM is the permit, typed per video (digits, 24 at most); CN is the company's licence, fixed. Chosen, no
+  // code is drawn and the code's corner carries "ADM: …" over "CN: …" as tracked caps at the eyebrow size, Light 300,
+  // in the wordmark's ink, hugging the corner's outer edge inside the QR's own box (so the corner's rules, the Reels
+  // rail and a bottom wordmark's lift hold as they do for the code). A blank ADM prints CN alone.
+  const CN_NO = '6323926';
+  const admOn = () => P.brand.qrMode === 'adm';
+  const admDigits = v => String(v == null ? '' : v).replace(/\D/g, '').slice(0, 24);
+  function drawAdm() {
+    const b = P.brand, g = G(), k = qrBox(), px = Math.max(24, ART.eyebrow * (g.k < 1 ? .85 : 1)), lh = px * 1.25, tr = .1;
+    const a = admDigits(b.adm), lines = (a ? ['ADM: ' + a] : []).concat('CN: ' + CN_NO);
+    const pos = b.qrPos === 'tr' && !qrTopOk() ? 'bl' : b.qrPos || 'bl', y0 = pos === 'tr' ? k.y : k.y + k.S - lines.length * lh;
+    cx.save(); setFont(px, 300, tr); cx.fillStyle = b.ink === 'navy' ? ART.navy : ART.ink; cx.textAlign = 'left'; cx.textBaseline = 'alphabetic';
+    lines.forEach((t, i) => { const w = cx.measureText(t).width - px * tr; cx.fillText(t, pos === 'bl' ? k.x : k.x + k.S - w, y0 + i * lh + lh / 2 + px * .35); });
+    cx.restore(); try { cx.letterSpacing = '0px'; } catch (e) {}
+  }
   function drawQr() {
+    if (admOn()) { drawAdm(); return; }
     const q = P.brand.qr; if (!q) return;
     if (!qImg || qImg._u !== q.u) { const im = new Image(); im._u = q.u; im.onload = () => { dirty = true; }; qImg = im; im.src = q.u; }
     if (!qImg.complete || !qImg.naturalWidth) return;
@@ -2424,6 +2442,10 @@
   }
   // THE RIGHT RAIL'S "WHOLE VIDEO": what is set once (CAS's Layout column). Comments from CAS
   // first when the video has been sent, then the wordmark, the collaboration logo, the logo colour.
+  function qrPosHtml(b) {
+    return '<div class="vs-f"><label>Position</label><div class="vs-seg">' + [['bl', 'Bottom left'], ['br', 'Bottom right'], ['tr', 'Top right']].map(o => { const off = o[0] === 'tr' && !qrTopOk(), cur = b.qrPos === 'tr' && !qrTopOk() ? 'bl' : b.qrPos || 'bl';
+      return '<button data-bk="qrPos" data-bv="' + o[0] + '"' + (cur === o[0] ? ' data-on="1"' : '') + (off ? ' disabled title="Top right shares the wordmark\'s row: show the wordmark at the top left first"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div></div>';
+  }
   function docHtml() {
     const b = P.brand, lib = devLib(), g = G();
     const seg = (k, opts, cls) => '<div class="vs-seg' + (cls ? ' ' + cls : '') + '">' + opts.map(o => '<button data-bk="' + k + '" data-bv="' + o[0] + '"' + (String(b[k]) === String(o[0]) ? ' data-on="1"' : '') + '>' + o[1] + '</button>').join('') + '</div>';
@@ -2439,9 +2461,11 @@
         '<button class="vs-t" data-up="partner" title="Add a developer logo from this computer"><i>' + ico('add') + '</i><b>Add a logo</b></button></div>' +
         (b.partner ? rng('b', 'pScale', 'Size', b.pScale, 60, 160, '%') : '') +
         '</div>' +
-      '<div class="vs-sec">' + H('QR code', b.qr ? esc(b.qr.name) : 'None') +
-        (b.qr ? '<div class="vs-f"><label>Position</label><div class="vs-seg">' + [['bl', 'Bottom left'], ['br', 'Bottom right'], ['tr', 'Top right']].map(o => { const off = o[0] === 'tr' && !qrTopOk(), cur = b.qrPos === 'tr' && !qrTopOk() ? 'bl' : b.qrPos || 'bl';
-            return '<button data-bk="qrPos" data-bv="' + o[0] + '"' + (cur === o[0] ? ' data-on="1"' : '') + (off ? ' disabled title="Top right shares the wordmark\'s row: show the wordmark at the top left first"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="vs-sec">' + H('QR code', admOn() ? 'ADM & CN' : b.qr ? esc(b.qr.name) : 'None') +
+        row('Print', '<div class="vs-seg">' + [['qr', 'QR code', 'The project\'s QR code'], ['adm', 'ADM &amp; CN', 'The ADM permit and CN number, in place of the QR code']].map(o => '<button data-bk="qrMode" data-bv="' + o[0] + '" title="' + o[2] + '"' + ((b.qrMode || 'qr') === o[0] ? ' data-on="1"' : '') + '>' + o[1] + '</button>').join('') + '</div>') +
+        (admOn() ? '<div class="vs-f"><label for="admIn">ADM<s>Permit number</s></label><input class="p-in" id="admIn" data-adm="1" inputmode="numeric" placeholder="Permit number" value="' + esc(b.adm || '') + '" spellcheck="false" autocomplete="off" aria-label="ADM permit number"></div>' +
+            row('CN', '<span class="vs-cn" title="The company licence, the same on every video">' + CN_NO + '</span>') + qrPosHtml(b) :
+        b.qr ? qrPosHtml(b) +
             rng('b', 'qrScale', 'Size', b.qrScale || 100, 60, 160, '%') +
             '<div class="vs-acts"><button class="p-ghost p-sm" data-qrrm="1">Remove</button><button class="p-ghost p-sm" data-up="qr">Replace</button></div>'
           : '<div class="vs-acts"><button class="p-btn p-sm" data-up="qr">Upload a QR code</button></div>') +
@@ -3030,6 +3054,11 @@
   insp.addEventListener('focusin', e => { if (e.target.matches('input:not([type=range]),textarea,select')) mark(); });
   insp.addEventListener('input', e => {
     const it = find(sel), d = e.target.dataset;
+    if (d.adm) {                              // the ADM permit: digits only, as CAS keeps it
+      const v = admDigits(e.target.value); if (e.target.value !== v) e.target.value = v;
+      if (!e.target.dataset.marked) { mark(); e.target.dataset.marked = '1'; }
+      P.brand.adm = v; dirty = true; save(); return;
+    }
     if (d.br) {                               // a Whole video slider: the wordmark's or the partner's
       P.brand[d.br] = +e.target.value; pTint = null;
       const o = insp.querySelector('[data-out="' + d.br + '"]'); if (o) o.textContent = e.target.value + (d.unit || '');

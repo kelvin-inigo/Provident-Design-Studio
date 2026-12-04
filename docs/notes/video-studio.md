@@ -1666,3 +1666,12 @@ By request, from the Inbox: "on CASV give user ability to click and drag within 
 - `del()` removes everything highlighted (`hiKeys()`), across tracks. ⌘Z brings it all back in one step.
 - Inspector for a sound / mograph group: "N sounds selected … and M on other tracks".
 - Proved on 8796 with a real pointer (box across text, video and music; drag a text moved both texts and the highlighted sound by 1.65 s, clips and the other sound still; Delete removed six, ⌘Z restored them; click on empty space cleared and moved the playhead; ruler scrub; click a member collapsed to one). Shift-drag added to the selection with dispatched events (the pane's drag does not carry Shift). The saved project carries no stray `kind` field. No console errors.
+
+## ADM & CN in place of the QR (2026-12-04)
+
+By request, from the Inbox: "add an area on CASV where user can upload ADM and CN number, same as we have in CAS". Mirrors CAS (`CampaignStudio.admEls`, 2026-11-18).
+- Brand › QR code: **Print** QR code | ADM & CN (`P.brand.qrMode`, unset = QR). ADM & CN shows the **ADM** field (`P.brand.adm`, `admDigits`: digits only, 24 at most, one undo step per focus) and the fixed **CN** (`CN_NO` 6323926, the same as CAS's). Position (`qrPosHtml`) serves both; Size only the code.
+- `drawAdm()` (called from `drawQr()` when `admOn()`): "ADM: …" over "CN: …", tracked caps (.1) at the eyebrow size (28.8, ×.85 on 1:1, floor 24), Light 300, the wordmark's ink, lead 1.25, hugging the corner's outer edge inside `qrBox()` — so the safe area, the Reels rail (bottom right) and a bottom wordmark's lift hold as for the code. A blank ADM prints CN alone. No scrim, as in CAS.
+- The canvas is the export, so preview and export are one draw. With `qrMode` unset nothing paints differently.
+- Proved on 8796: typed "12a3456" with a real keyboard → field and project hold 123456; crops of the frame at bottom left (on the safe corner), top right (in the wordmark's row) and bottom right (right edge at the 170 rail). Back to QR code shows the upload again. No console errors.
+- Not done: the ad set hand-off (`#new=…&qr=`) does not bring CAS's ADM across.

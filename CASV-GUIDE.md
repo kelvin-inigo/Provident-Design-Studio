@@ -143,7 +143,7 @@ press for anything it cannot do itself.
 - **Provident wordmark**: **Shown / Hidden**, **Align** Left or Centre, **Position** Top or Bottom,
   **Colour** White or Navy, **Size**, **Wash behind it**. Never on the right.
 - **Collaboration logo**: None, Nakheel, Emaar, Meeras, Imtiaz, Beyond, or **Add a logo**;
-  **Logo colour** Match wordmark or Original. **QR code**: **Upload a QR code**.
+  **Logo colour** Match wordmark or Original. **QR code**: **Print** QR code or **ADM & CN**. QR code: **Upload a QR code**. ADM & CN (as in CAS): type the **ADM** permit number (digits only); the **CN** licence is fixed. They print in the code's corner instead of a code, ADM over CN; a blank ADM prints CN alone. **Position** works for both.
 
 ## Check, export and hand over
 
