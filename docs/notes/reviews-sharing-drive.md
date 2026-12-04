@@ -3305,3 +3305,30 @@ audience's Drive folder, the package carries them.
   warning, replace (add Horizontal, remove Portrait — trashed on Drive), PM window tiles, the zip
   (Static/ three images, Animated/ the MP4, byte sizes match), the content team's view, Send to
   copy check, light and dark. Not tried: Safari, a real Finder drop, a real MP4 playing, the live site.
+
+## Add video: "Failed to fetch" on a big Reel from CASV (2026-12-04, reported)
+
+The user, via the Inbox: "fix this" (Add video from CASV, The Grounds by Aldar, a red "Failed to
+fetch"). The helper's log (`~/Library/Logs/Provident/casv.log`) showed `GET /api/outbox/file?…
+&part=9x16` answered 200 and then `BrokenPipeError` while streaming: the page dropped the 57 MB read
+part-way, every time about 4 s after the dialog opened; the Square was never asked for. Successful
+adds the same morning read both sizes in the same second. Not reproduced afterwards from the same
+Chrome (the whole file in 35–114 ms, on the live Tracker page too). The likely cause: the read was
+`r.blob()` into one 57 MB Blob (and the Square's, the 97 MB `.casv`'s, then a copy of each for the
+upload), and Chrome keeps Blobs in one store for the whole browser, shared with CASV's own tab and
+its video media. The disk was 97% full (7 GB free), so that store has little room to spill to.
+Unconfirmed (chrome://blob-internals can't be opened from the tools).
+- `casvRead(id, part, label, onBytes)`: reads the outbox file with a stream reader into page memory,
+  joined once into a Uint8Array (no Blob), shows "n of m MB · from the Video Studio", checks the
+  length, retries once; a 404 says to send it again.
+- `dsPutBig(parent, name, body, type)`: create empty, then a media upload (as `dsClipPut`), overwrite
+  by name; takes a File, Blob or Uint8Array. Add video uses it for both sizes and the `.casv`.
+- One file at a time: read, upload, let go, then the next (it used to read both before uploading).
+- Every failure names its step: "Taking the Reel 9:16 from the Video Studio failed: the connection
+  dropped …", "Uploading the Reel 9:16 to Drive failed: …", "Opening the ad set's Video folder on
+  Drive failed: …", "Saving the video to the ad set failed: …" (`vdaWhy` turns a bare "Failed to
+  fetch" into "the connection dropped"). A failed row turns red (`data-s=bad`).
+- Verified on share-dev :8797 with the real outbox (read only): From CASV with the 57 + 56 MB sizes
+  and the 97 MB `.casv`, byte-exact on the stand-in, about 1 s; a read that drops once recovers; a
+  read that keeps dropping and a dropped Drive upload each name their step; Your files with the
+  same two MP4s. Not tried: the live site with real Drive. serve.py (video-studio) unchanged.

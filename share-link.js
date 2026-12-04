@@ -1271,6 +1271,14 @@
     if (!f) f = await (await dsFetch('/drive/v3/files?supportsAllDrives=true&fields=' + DS_F, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, parents: [parent], mimeType: blob.type || 'video/mp4' }) })).json();
     return dsPut(f.id, blob);
   }
+  // A BIG FILE TO DRIVE, BY NAME (2026-12-04): created empty, then its bytes as a media upload, as
+  // dsClipPut does (a multipart body that size is not something to rely on); an existing file of the
+  // same name is overwritten. `body`: a File, Blob or Uint8Array.
+  async function dsPutBig(parent, name, body, type) {
+    let f = (await dsList(parent, name)).find(x => x.mimeType !== DS_FOLDER);
+    if (!f) f = await (await dsFetch('/drive/v3/files?supportsAllDrives=true&fields=' + DS_F, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, parents: [parent], mimeType: type }) })).json();
+    return (await dsFetch('/upload/drive/v3/files/' + f.id + '?uploadType=media&supportsAllDrives=true&fields=' + DS_F, { method: 'PATCH', headers: { 'Content-Type': type }, body })).json();
+  }
   const DS_CLIPS = {};
   function dsClipGet(fid) {
     return DS_CLIPS[fid] || (DS_CLIPS[fid] = dsFetch('/drive/v3/files/' + fid + '?alt=media&supportsAllDrives=true')
@@ -6949,6 +6957,8 @@
 .vda-rows s{text-decoration:none;font:400 12px/1.3 var(--ps-font);color:var(--ps-ink-2);font-variant-numeric:tabular-nums;text-align:right}
 .vda-dot{width:20px;height:20px;border-radius:50%;box-sizing:border-box;display:grid;place-items:center;color:transparent;box-shadow:inset 0 0 0 1.5px var(--ps-line)}
 .vda-rows li[data-s=done] .vda-dot{background:var(--ps-good,#22B457);color:var(--ps-card);box-shadow:none}
+.vda-rows li[data-s=bad] .vda-dot{background:var(--ps-bad);color:transparent;box-shadow:none}
+.vda-rows li[data-s=bad] s{color:var(--ps-bad)}
 .vda-rows li[data-s=run] .vda-dot{box-shadow:none;border:2px solid var(--ps-line);border-top-color:var(--ps-ink);animation:vda-sp 1s linear infinite}
 .vda-rows li[data-s=wait] b,.vda-rows li[data-s=skip] b{color:var(--ps-ink-2)}
 .vda-bar{display:none;grid-column:2/4;height:4px;border-radius:2px;background:var(--ps-fill);overflow:hidden}
@@ -7100,6 +7110,39 @@
   };
   const vdaI = (k, s) => '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true"><path fill="currentColor" d="' + VDA_I[k] + '"/></svg>';
   const vdaMB = b => Math.max(1, Math.round((b || 0) / 1048576)) + ' MB';
+  // a failure in words: the browser's bare "Failed to fetch" means the connection dropped
+  const vdaWhy = e => { const m = String((e && e.message) || e || 'unknown error'); return /^(Failed to fetch|NetworkError|Load failed|network error)/i.test(m) ? 'the connection dropped' : m.replace(/\.$/, ''); };
+  // A FILE FROM CASV, IN PIECES (2026-12-04): the helper's outbox file read chunk by chunk into the
+  // page's memory and joined once, never as one big Blob (Chrome keeps large Blobs in a store the
+  // whole browser shares, and CASV's own tab holds hundreds of MB of video there). A short or
+  // dropped read is tried once more; a missing file says to send it again.
+  async function casvRead(id, part, label, onBytes) {
+    let last = null;
+    for (let t = 0; t < 2; t++) {
+      let got = 0, total = 0;
+      try {
+        const r = await fetch(CASV_AT() + '/api/outbox/file?id=' + encodeURIComponent(id) + '&part=' + part, { cache: 'no-store' });
+        if (r.status === 404) throw Object.assign(new Error('The Video Studio no longer has the ' + label + '. Send it to CAS again.'), { step: 1 });
+        if (!r.ok) throw new Error('the Video Studio answered ' + r.status);
+        total = +r.headers.get('Content-Length') || 0;
+        const rd = r.body.getReader(), parts = [];
+        let shown = 0;
+        for (;;) {
+          const x = await rd.read(); if (x.done) break;
+          parts.push(x.value); got += x.value.length;
+          if (onBytes && got - shown > 4194304) { shown = got; onBytes(got, total); }
+        }
+        if (total && got !== total) throw new Error('it stopped at ' + vdaMB(got) + ' of ' + vdaMB(total));
+        const out = new Uint8Array(got); let at = 0;
+        for (const p of parts) { out.set(p, at); at += p.length; }
+        return out;
+      } catch (e) {
+        if (e && e.step) throw e;
+        last = e; if (got && total) last = new Error(vdaWhy(e) + ' after ' + vdaMB(got) + ' of ' + vdaMB(total));
+      }
+    }
+    throw Object.assign(new Error('Taking the ' + label + ' from the Video Studio failed: ' + vdaWhy(last) + '. Check CASV is still open on this computer and try again.'), { step: 1 });
+  }
   function vidAdd(id, rs, by, after, rep, want) {
     vidCss();
     const auds = [...new Set(rsAuds(rs).map(a => a.label))];
@@ -7270,39 +7313,52 @@
         .concat(o && o.project ? [{ k: 'proj', t: 'Video Studio project' }] : []));
       st('Keep this tab open until it’s done.', false);
       try {
-        const blobs = {}, bytes = {}; let th = { thumb: '', dur: 0 }, casv = '', pget = null, proj = '', projBytes = 0;
+        // ONE FILE AT A TIME, EACH STEP NAMED (2026-12-04, reported: "Failed to fetch" on Add video
+        // from CASV; the helper's log showed the page dropping the Reel's read part-way, 57 MB). A
+        // CASV file is read in pieces into the page's memory (casvRead: no 57 MB Blob, one retry),
+        // uploaded the way a video background is (dsPutBig), and let go before the next one starts.
+        // A failure says which step and which file, and how far it got.
+        const bytes = {}, f = {}; let th = { thumb: '', dur: 0 }, casv = '', proj = '', projBytes = 0;
+        const step = async (what, fn) => { try { return await fn(); } catch (e) { if (e && e.step) throw e; throw Object.assign(new Error(what + ' failed: ' + vdaWhy(e) + '.'), { step: 1 }); } };
         if (own) {
-          for (const k of ['9x16', '1x1']) blobs[k] = files[k];
           th = info['9x16'] && info['9x16'].thumb ? info['9x16'] : await vidThumb(files['9x16'], true);
           if (th.w && th.h && th.w >= th.h) throw new Error('The file chosen as the Reel 9:16 is not a tall video. Check the two files are the right way round.');
         } else {
-          const get = async part => { const r = await fetch(CASV_AT() + '/api/outbox/file?id=' + o.id + '&part=' + part); if (!r.ok) throw new Error('The Video Studio no longer has that file. Send it to CAS again.'); return r.blob(); };
-          for (const k of ['9x16', '1x1']) { row(k, 'run', 'taking it from the Video Studio'); blobs[k] = new Blob([await get(k)], { type: 'video/mp4' }); row(k, 'wait', vdaMB(blobs[k].size)); }
-          try { th = await vidThumb(await get('poster'), false); } catch (er) { th = await vidThumb(blobs['9x16'], true); }
-          th.dur = o.dur || th.dur; casv = o.id; if (o.project) pget = () => get('project');
+          try { th = await vidThumb(new Blob([await casvRead(o.id, 'poster', 'poster')], { type: 'image/jpeg' }), false); } catch (er) { th = { thumb: '', dur: 0 }; }
+          th.dur = o.dur || th.dur; casv = o.id;
         }
         st('Opening the ad set’s Video folder…', false);
-        const folder = await dsFolder(rs.folder, 'Video'), f = {}, base = dsSafe(title);
+        const folder = await step('Opening the ad set’s Video folder on Drive', () => dsFolder(rs.folder, 'Video')), base = dsSafe(title);
         st('Keep this tab open until it’s done.', false);
         for (const k of ['9x16', '1x1']) {
-          row(k, 'run', vdaMB(blobs[k].size) + ' · uploading');
-          f[k] = (await dsUpsert(folder, base + '_' + k + '.mp4', new Blob([blobs[k]], { type: 'video/mp4' }))).id; bytes[k] = blobs[k].size;
+          let data = files[k];
+          if (!own) {
+            row(k, 'run', 'taking it from the Video Studio');
+            data = await casvRead(o.id, k, VID_SIZE[k], (n, t) => row(k, 'run', (t ? vdaMB(n) + ' of ' + vdaMB(t) : vdaMB(n)) + ' · from the Video Studio'));
+            if (k === '9x16' && !th.thumb) { try { th = Object.assign(await vidThumb(new Blob([data], { type: 'video/mp4' }), true), { dur: o.dur }); } catch (er) {} }
+          }
+          const n = data.size != null ? data.size : data.byteLength;
+          row(k, 'run', vdaMB(n) + ' · uploading to Drive');
+          try { f[k] = (await dsPutBig(folder, base + '_' + k + '.mp4', data, 'video/mp4')).id; }
+          catch (e) { row(k, 'bad', 'not uploaded'); throw Object.assign(new Error('Uploading the ' + VID_SIZE[k] + ' to Drive failed: ' + vdaWhy(e) + '. Try again; the file is still in the Video Studio.'), { step: 1 }); }
+          bytes[k] = n; data = null;
           delete VID_BLOBS[f[k]];
-          row(k, 'done', vdaMB(blobs[k].size) + ' · uploaded');
+          row(k, 'done', vdaMB(n) + ' · uploaded');
         }
         // THE PROJECT GOES WITH IT (2026-11-16): CASV's one-file project (.casv: the project and its
         // media) is saved beside the two videos. If it cannot be saved the video is still added.
-        if (pget) {
+        if (o && o.project) {
           try {
             row('proj', 'run', 'taking it from the Video Studio');
-            const pb = await pget();
-            row('proj', 'run', vdaMB(pb.size) + ' · uploading');
-            proj = (await dsUpsert(folder, base + '.casv', new Blob([pb], { type: 'application/octet-stream' }))).id; projBytes = pb.size;
-            row('proj', 'done', vdaMB(pb.size) + ' · saved');
-          } catch (er) { proj = ''; row('proj', 'skip', 'not saved; the video is still added'); }
+            let pb = await casvRead(o.id, 'project', 'Video Studio project', (n, t) => row('proj', 'run', (t ? vdaMB(n) + ' of ' + vdaMB(t) : vdaMB(n)) + ' · from the Video Studio'));
+            projBytes = pb.byteLength;
+            row('proj', 'run', vdaMB(projBytes) + ' · uploading to Drive');
+            proj = (await dsPutBig(folder, base + '.casv', pb, 'application/octet-stream')).id; pb = null;
+            row('proj', 'done', vdaMB(projBytes) + ' · saved');
+          } catch (er) { proj = ''; projBytes = 0; row('proj', 'skip', 'not saved (' + vdaWhy(er) + '); the video is still added'); }
         }
         st('Saving…', false);
-        const r = await api('rsvideo', { id }, { by, act: 'add', v: { id: rep ? rep.id : '', title, aud: au.value, dur: th.dur, f, bytes, casv: casv || (rep && rep.casv) || '', thumb: th.thumb, proj, projBytes } });
+        const r = await step('Saving the video to the ad set', () => api('rsvideo', { id }, { by, act: 'add', v: { id: rep ? rep.id : '', title, aud: au.value, dur: th.dur, f, bytes, casv: casv || (rep && rep.casv) || '', thumb: th.thumb, proj, projBytes } }));
         busy = false; close(); if (after) after(r.rs);
       } catch (er) {
         busy = false; ctl.forEach(x => { x.disabled = false; }); go.textContent = rep ? 'Replace video' : 'Add video';
