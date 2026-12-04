@@ -19696,7 +19696,7 @@ class Component extends DCLogic {
     const show = () => { if (!pend) { pend = true; setTimeout(() => { pend = false; if (seq === this._asSeq) this.forceUpdate(); }, 120); } };
     // a lazy tile waits while the window shows the words (the content team): nobody sees it,
     // and its render would only compete with the live preview they are typing into
-    const shown = async () => { while (seq === this._asSeq && this._asMode === 'text' && !this._asAll) await new Promise(r => setTimeout(r, 500)); };
+    const shown = async () => { while (seq === this._asSeq && this._asMode === 'text' && !this._asAll && !this.asXOnly()) await new Promise(r => setTimeout(r, 500)); };
     const queue = () => {
       const left = list.slice();
       return () => { const i = left.findIndex(t => this._asAll || t.aud === this._asSel); return left.splice(i < 0 ? 0 : i, 1)[0]; };
@@ -19905,6 +19905,9 @@ class Component extends DCLogic {
   static aeSize(job) { return job === 'landscape_1.91x1' ? 'ls' : Component.AE_JOB[job]; }
   static async aeWrite(h, data) { const w = await h.createWritable(); await w.write(data); await w.close(); }
   asSelAud() { const a = this._as || {}; for (const m of a.mains || []) for (const au of m.auds) if (au.key === this._asSel) return au; return null; }
+  // the audience on screen holds only designs made outside CAS (share-link.js op rsext): finished
+  // images with no words to edit, so the window shows them as images even in the words view
+  asXOnly() { const au = this.asSelAud(); return !!(au && (au.projs || []).length && au.projs.every(p => p.state && p.state.outside)); }
   asSetMode(mode) {
     if (mode === (this._asMode || 'images')) return;
     this._asMode = mode;
@@ -20169,6 +20172,9 @@ class Component extends DCLogic {
         : (!ae.photos ? 'This project file carries no photos, so its images are not re-exported — only the words are saved. Save it from the studio once to include them.'
         : 'This project is also open in the studio. Its open copy does not see these edits — reopen it from the folder (Open session) to continue there.'),
     });
+    // A DESIGN MADE OUTSIDE CAS (2026-12-04, share-link.js op rsext): uploaded as finished images,
+    // its words are in the pictures, so there is nothing to edit — say so instead of empty fields
+    if (ae.st && ae.st.outside) return Object.assign(base, { aeNoteOn: true, aeNote: 'This design was made outside CAS and uploaded as finished images. Its words are in the images.' });
     if (!ae.st) return base;
     const st = ae.st, carousel = C.isCarousel(st);
     const w = (vi, id, fn) => { C.writeMod(st, vi, id, fn); this.aeTouched(); };
@@ -20552,7 +20558,7 @@ class Component extends DCLogic {
     const big = this._asBig, list = this._asList || [], bi = big ? list.indexOf(big) : -1;
     // ONE audience on screen at a time, picked from the list on the left
     const all = !!this._asAll && open && !head;
-    const mode = this._asMode === 'text' && !all ? 'text' : 'images';
+    const mode = this._asMode === 'text' && !all && !this.asXOnly() ? 'text' : 'images';
     // FINISHED GROUPS FOLD AWAY (2026-11-10, by request): on the content team's and performance
     // marketing's link, a group (phase · market) whose every audience is done from their side —
     // approved, or ready to run — moves to the foot of the list and stays hidden until Show

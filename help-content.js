@@ -204,6 +204,17 @@
       ],
       more: ['Reach is set per phase: press **Broad** on a phase for one Broad audience.', 'Drive follows Status: moving, renaming and removing change the Drive folder too.'] },
 
+    { id: 'cas-outside', area: 'cas', group: 'From ticket to package', who: ['design-cas'], min: 2,
+      title: 'Add a design made outside CAS',
+      sum: 'Upload finished images into an audience slot; they follow the same steps.',
+      steps: [
+        { t: 'On the ad set page, press **Upload** beside **Start the English** or **Start the Arabic**.', f: 'item-cas', s: 'aud' },
+        { t: 'Name it, then drop a PNG or JPG into each shape the ad runs in: **Feed 1:1**, **Portrait 3:4**, **Story 9:16**, **Horizontal 1.91:1**. The Feed and Story also take **Add the animated MP4**.' },
+        { t: 'A file that is not the slot\u2019s shape says **Meta may crop it**; it still uploads. Press **Upload design**.' },
+        { t: 'The tile says **Made outside CAS**. Send it to copy check as usual; click it to replace its files.' }
+      ],
+      more: ['The content team checks its words in the images. Performance marketing\u2019s package carries its images and MP4s like any design.'] },
+
     { id: 'cas-unbranded', area: 'cas', group: 'Design an ad', who: ['design-cas'], min: 2,
       title: 'Make an unbranded ad',
       sum: 'No wordmark, no QR, its own colours and fonts.',

@@ -771,6 +771,15 @@ steps: **Design › ENG copy check › Translation › Done**.
    The ad set page lists what each design must deliver: the **Static** in English and Arabic
    (the two tiles), and under them **Also to deliver**: **Animated** and **MVP video**, per
    language, each a tick box (**tick when delivered**). Tick one when it is delivered; it turns green. Each audience says **k of n ready**.
+   **A design made outside CAS:** beside every **Start the English** / **Start the Arabic** slot is
+   **Upload**. It opens **Upload a design**: a **Name**, then one slot per shape (**Feed 1:1**,
+   **Portrait 3:4**, **Story 9:16**, **Horizontal 1.91:1**). Drop a PNG or JPG into each shape the ad
+   runs in; the Feed and Story also take **Add the animated MP4**. A file that is not the slot's
+   shape is flagged (**Meta may crop it**) but still uploads. Press **Upload design**. It becomes a
+   tile tagged **Made outside CAS** and goes through the same steps as a CAS design: **Send to copy
+   check**, approval, the package. The content team reads its words in the images. Click the tile
+   to see its files or **Save the files** after changing them; its **⋯** holds **Change audience**,
+   **Already approved** and **Remove** as usual. Its files sit in the audience's Drive folder.
    On the ad set page the **Brief** is at the top. Designs and unbranded versions nobody has
    started are folded under **n not started yet** at the foot of their audience; open it to
    start one. **Drive location** is under **Drive location, remove or delete** at the side.

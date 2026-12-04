@@ -3267,3 +3267,41 @@ Three reports from the user via the Inbox (on the live site, current main):
   them back", Rev 1.96): `steps` sits between the tabs and Waiting on again, drawn only when the
   phase has audiences (an empty phase keeps the single line).
 - The "Open in the studio" box over a tile is the browser's own tooltip (a `title`), not ours.
+
+## A design made outside CAS (2026-12-04, by request)
+
+"on CAS, give option to upload on an adset a design created from outisde CAS". Plan agreed with
+the user first ("Yes, build it"): same steps as a CAS design, one slot per Meta shape, files in the
+audience's Drive folder, the package carries them.
+- **It is an ad set item**, not a side list like Video: same cell (phase, market, audience,
+  language), same `design` / `copy` / `task` / `to` fields, so Send to…, copy check, approval,
+  Undo, Change audience, Remove, rsAuds and dlRows all work unchanged. The item carries `ext: 1`.
+- **Its file is a stand-in project**: `<name>.outside.json` in the cell's own folder
+  (`<Market>/<Audience>/<Language>`), app `provident-outside-design`, `state: { campaign, outside: 1 }`,
+  `ext: { name, files: { sq|pt|st|ls: { f, name, w, h, bytes, type, mp4?, mp4Bytes? } } }` and a
+  normal review block (rid, sum with `ext: 1`, thumb, log). Every read of a project file (rsget,
+  rsinfo, dsResolve, Remove's dsTrashProject, Change audience's dsMove) works on it as is.
+- **The images are named like CAS exports** beside it (`<name>_Variant A_feed.jpg`, `…_Portrait_3x4`,
+  `…_Story`, `…_Landscape_1.91x1`, animated `…_Story_animated.mp4`), so a synced folder reads as
+  exports too. `.outside.json`, not `.adstudio.json`, so nothing opens it as a project.
+- **op `rsext`** (designer only): a new one takes `cell`, a replace takes `sid`; uploads with
+  dsUpsert (overwrite by name), trashes what a replace drops (a removed shape, a .png replaced by a
+  .jpg, a removed MP4), renames the stand-in when the name changes, logs on both files. The
+  thumbnail is drawn in the page (320 px tall JPEG of the first shape).
+- **The window** (`extAdd`, Tracker's ad set page only): **Upload** beside each Start slot (`.rvd-phw`),
+  the tile (`data-a="extopen"`, tagged **Made outside CAS**, no ext icon) reopens it as **Replace
+  the files**, read from Drive first. Built on Add video's `.vda-*` chrome plus `.xda-*`. A shape
+  off its ratio by more than 3% is flagged "Meta may crop it", never refused. Animated MP4 only on
+  the Feed and Story (where CAS animates).
+- **RV.build** gives it a stand-in json and a `Variant A` folder of its Drive files (lazy, sized from
+  the stored w × h), so the Ad sets window and RV.download read it like any design; `extMp4` maps
+  an image to its MP4 for the package's `Animated/`. RV.projOf returns null (no studio to open).
+- **Not done to it**: rsdup (Copy designs to another market) skips it; AV.heal never redraws its
+  preview (the heal drew a blank CAS state over it and marked it stale for having `sum.anim`);
+  opening its sid link in the studio says it has no project.
+- **CAS**: `asXOnly()` — an audience holding only outside designs shows its images even in the
+  words view (the content team's default), and the words editor says the words are in the images.
+- Verified on share-dev :8797 with the Drive stand-in: upload 3 shapes + a Story MP4, wrong-ratio
+  warning, replace (add Horizontal, remove Portrait — trashed on Drive), PM window tiles, the zip
+  (Static/ three images, Animated/ the MP4, byte sizes match), the content team's view, Send to
+  copy check, light and dark. Not tried: Safari, a real Finder drop, a real MP4 playing, the live site.

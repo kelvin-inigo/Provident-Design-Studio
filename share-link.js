@@ -192,6 +192,12 @@
   const DS_SET = 'Ad set review', DS_FILE = 'Ad set.json', DS_ASSETS = 'Assets', DS_TAIL = '_Adset.json';
   const dsSetName = name => dsSafe(name || 'Ad set') + DS_TAIL;
   const DS_LANG = { ENG: 'English', ARB: 'Arabic' }, DS_FOLDER = 'application/vnd.google-apps.folder';
+  // A DESIGN MADE OUTSIDE CAS (op rsext): its four Meta shapes, named as CAS exports name them
+  // (CampaignStudio.EXPORT_NAME), so the Ad sets window's scan files them as Feed, Portrait, Story, Horizontal
+  const EXT_APP = 'provident-outside-design', EXT_SK = ['sq', 'pt', 'st', 'ls'];
+  const EXT_NAME = { sq: 'feed', pt: 'Portrait_3x4', st: 'Story', ls: 'Landscape_1.91x1' };
+  const EXT_LABEL = { sq: 'Feed 1:1', pt: 'Portrait 3:4', st: 'Story 9:16', ls: 'Horizontal 1.91:1' };
+  const EXT_RATIO = { sq: 1, pt: 3 / 4, st: 9 / 16, ls: 1.91 };
   // THE UNBRANDED VERSION OF AN AUDIENCE (2026-11-05). In a Mixed ad set every audience can also
   // run unbranded, with its own words: that version is an audience of its own, "Family ·
   // Unbranded", so it has its own steps, Arabic, copy check and Drive folder with no new keys
@@ -474,7 +480,7 @@
   // what a step can put back (it.undo.was), how long Undo stays offered, and a note's length
   const UNDO_MS = 30 * 60 * 1000, NOTE_MAX = 300;
   const undoWas = it => ({ design: it.design || null, copy: it.copy || null, task: it.task || null, to: it.to || null, note: it.note || null });
-  const DS_WRITES = { save: 1, rsstep: 1, rsset: 1, rsdel: 1, thumb: 1, relink: 1, rslaunch: 1, rsposted: 1, rsdl: 1, rsvideo: 1, rsreq: 1, rsgrant: 1, rsdup: 1 };
+  const DS_WRITES = { save: 1, rsstep: 1, rsset: 1, rsdel: 1, thumb: 1, relink: 1, rslaunch: 1, rsposted: 1, rsdl: 1, rsvideo: 1, rsreq: 1, rsgrant: 1, rsdup: 1, rsext: 1 };
   function dsApi(op, q, body) {
     if (!DS_WRITES[op]) return dsApi1(op, q, body);
     const run = dsQueue.then(() => dsApi1(op, q, body));
@@ -843,6 +849,95 @@
     }
     // A DOWNLOAD, IN THE LOG (2026-11-09, by request): performance marketing zipped the package or
     // one audience (the bar's Download, or the Ad sets window's); the ad set's Activity says so
+    // A DESIGN MADE OUTSIDE CAS (2026-12-04, by request: "on CAS, give option to upload on an adset a
+    // design created from outisde CAS"). It is an ad set ITEM like a CAS project — same cell
+    // (phase, market, audience, language), same steps, copy check and approval — whose file is a
+    // stand-in: `<name>.outside.json` in the cell's own folder (<Market>/<Audience>/<Language>, as
+    // a project's), holding `ext: { name, files: { sq|pt|st|ls: { f, name, w, h, bytes, type, mp4?,
+    // mp4Bytes? } } }` and a review block (rid, sum, thumb, log) so every read of a project file works
+    // on it. The images sit beside it, named the way CAS exports are (<name>_Variant A_feed.jpg …), so
+    // the Ad sets window, performance marketing's package and a synced folder all read them as
+    // exports. The item carries `ext: 1`. A replace (body.sid) overwrites by name and keeps the steps.
+    // body: { by, name, cell: { market, aud, lang, phase } | sid, files: { sk: { img: Blob, w, h,
+    // mp4?: Blob } }, drop: [sk…], thumb, onProg(text, 0..1) }
+    if (op === 'rsext') {
+      if (!R.rs) throw dsFail(404, 'This project is not in an ad set review.');
+      if (R.role !== 'dd') throw dsFail(403, 'Only the designer adds designs to the ad set.');
+      const rs = R.rs, by = dsWho(body.by), now = dsNow(), prog = typeof body.onProg === 'function' ? body.onProg : () => {};
+      const name = String(body.name || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Outside design', base = dsSafe(name);
+      const got = body.files && typeof body.files === 'object' ? body.files : {}, sks = EXT_SK.filter(k => got[k] && got[k].img);
+      let it = null, folder = '', d = null, fid = '';
+      if (body.sid) {
+        it = (rs.items || []).find(x => x.sid === body.sid);
+        if (!it || !it.ext) throw dsFail(404, 'That design is no longer in this ad set.');
+        fid = it.sid.slice(1); d = await dsRead(fid, true);
+        folder = ((await dsMeta(fid)).parents || [])[0];
+        if (!folder) throw dsFail(404, 'Its Drive folder is gone.');
+      } else {
+        const c = body.cell || {};
+        it = { market: String(c.market || ''), aud: String(c.aud || ''), lang: c.lang === 'ARB' ? 'ARB' : 'ENG', phase: phList(rs).indexOf(c.phase) >= 0 ? c.phase : phBase(rs) };
+        if (!it.market || !it.aud) throw dsFail(400, 'Pick the audience first.');
+        if ((rs.items || []).some(x => phOf(rs, x) === it.phase && x.market === it.market && x.aud === it.aud && (x.lang || 'ENG') === it.lang)) throw dsFail(409, dsItemLabel(it, rs) + ' already has a design.');
+        if (!sks.length) throw dsFail(400, 'Add at least one image.');
+        prog('Opening the audience’s Drive folder…', .02);
+        folder = await dsPath(rs.folder, it, rs);
+      }
+      const was = (d && d.ext && d.ext.files) || {}, files = Object.assign({}, was), all = sks.length + sks.filter(k => got[k].mp4).length;
+      let n = 0;
+      (Array.isArray(body.drop) ? body.drop : []).forEach(k => { delete files[k]; });
+      for (const k of sks) {
+        const g = got[k], ext = /png/.test(g.img.type || '') ? 'png' : 'jpg', fn = base + '_Variant A_' + EXT_NAME[k];
+        prog(EXT_LABEL[k] + ' · uploading', n / Math.max(1, all));
+        const f = await dsUpsert(folder, fn + '.' + ext, g.img);
+        const o = { f: f.id, name: fn + '.' + ext, w: +g.w || 0, h: +g.h || 0, bytes: g.img.size || 0, type: g.img.type || 'image/jpeg' };
+        // the other format's file a replace leaves behind (a .png for a new .jpg) goes to the trash
+        if (was[k] && was[k].f && was[k].f !== f.id) await dsTrash(was[k].f);
+        n++;
+        if (g.mp4) {
+          prog(EXT_LABEL[k] + ' animated · uploading', n / Math.max(1, all));
+          o.mp4 = (await dsUpsert(folder, fn + '_animated.mp4', new Blob([g.mp4], { type: 'video/mp4' }))).id; o.mp4Bytes = g.mp4.size || 0; n++;
+        } else if (was[k] && was[k].mp4 && !g.dropMp4) { o.mp4 = was[k].mp4; o.mp4Bytes = was[k].mp4Bytes || 0; }
+        else if (was[k] && was[k].mp4) await dsTrash(was[k].mp4);
+        files[k] = o;
+      }
+      // an animated file added on its own, to a shape already on Drive
+      for (const k of EXT_SK) if (!got[k] || !got[k].img) {
+        const g = got[k]; if (!g || !files[k]) continue;
+        if (g.mp4) { prog(EXT_LABEL[k] + ' animated · uploading', n / Math.max(1, all)); files[k] = Object.assign({}, files[k], { mp4: (await dsUpsert(folder, base + '_Variant A_' + EXT_NAME[k] + '_animated.mp4', new Blob([g.mp4], { type: 'video/mp4' }))).id, mp4Bytes: g.mp4.size || 0 }); }
+        else if (g.dropMp4 && files[k].mp4) { await dsTrash(files[k].mp4); files[k] = Object.assign({}, files[k]); delete files[k].mp4; delete files[k].mp4Bytes; }
+      }
+      (Array.isArray(body.drop) ? body.drop : []).forEach(k => { const w = was[k]; if (w && !got[k]) { dsTrash(w.f); if (w.mp4) dsTrash(w.mp4); } });
+      if (!Object.keys(files).length) throw dsFail(400, 'Keep at least one image.');
+      prog('Saving…', .96);
+      const thumb = typeof body.thumb === 'string' && body.thumb.indexOf('data:image/') === 0 && body.thumb.length < 120000 ? body.thumb : '';
+      const sum = { campaign: name, ext: 1, anim: EXT_SK.some(k => files[k] && files[k].mp4), sizes: EXT_SK.filter(k => files[k]), updated: now };
+      const line = d ? 'Replaced the files of the outside design “' + name + '”' : 'Uploaded “' + name + '”, a design made outside CAS';
+      if (d) {
+        d.ext = { name, files }; d.state = Object.assign({}, d.state || {}, { campaign: name });
+        const rv = d.review = d.review || {};
+        rv.rev = (rv.rev || 0) + 1; rv.sum = sum; if (thumb) { rv.thumb = thumb; rv.thumbAt = now; }
+        rv.log = (rv.log || []).concat({ by, at: now, burst: '', changes: [{ kind: 'note', text: line }], rev: rv.rev }).slice(-500);
+        if (rv.meta) rv.meta.name = name;
+        await dsWrite(fid, d);
+        // a new name moves the stand-in file with it
+        try { const m = await dsMeta(fid), want = base + '.outside.json'; if (m.name !== want) await dsFetch('/drive/v3/files/' + fid + '?supportsAllDrives=true&fields=' + DS_F, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: want }) }); } catch (e) { if (e.gdAuth) throw e; }
+      } else {
+        const doc = { app: EXT_APP, state: { campaign: name, outside: 1 }, images: {}, ext: { name, files },
+          review: { meta: { app: EXT_APP, name, by, created: now }, rev: 1, imgs: {}, rid: R.rid, sum, thumb, thumbAt: thumb ? now : 0,
+            log: [{ by, at: now, burst: '', changes: [{ kind: 'note', text: line }], rev: 1 }] } };
+        const f = await dsCreate(folder, base + '.outside.json', dsJson(doc));
+        DSC[f.id] = { v: f.version, d: doc, at: now, meta: f };
+        const item = Object.assign({ sid: 'D' + f.id, added: now, by, design: null, copy: null, ext: 1 }, it);
+        if (!(rs.items || []).length && rs.ticket && !rs.picked) { rs.picked = { by, at: now }; dsLog(rs, by, [{ kind: 'step', text: 'Picked up the ticket' }]); }
+        rs.items = (rs.items || []).concat(item);
+        rs.hist = (rs.hist || []).concat({ act: 'add', by, at: now, sid: item.sid }).slice(-400);
+        it = item;
+      }
+      dsLog(rs, by, [{ kind: 'step', page: dsItemLabel(it, rs), text: line }]);
+      if (thumb && !rs.thumb) rs.thumb = thumb;
+      await dsWrite(R.rid, rs);
+      return { rs: pub(), sid: it.sid };
+    }
     // VIDEO (2026-11-13, CASV): an ad set can carry videos made in the Video Studio, which runs on
     // the designer's own computer. They are NOT items: nothing in rsAuds, the steps or the image
     // scan knows them. `rs.video = { on, list: [{ id, title, aud, dur, by, at, f: { '9x16', '1x1' }
@@ -1002,6 +1097,7 @@
       const from = op === 'get' ? Math.max(0, n - 200) : Math.min(n, Math.max(0, Number(q.from) || 0));
       const out = { state: d.state, rev: rv.rev || 0, imgs: rv.imgs || {}, log: log.slice(from), from, n, role: R.role, rs: pub() };
       if (op === 'get') out.meta = rv.meta || { app: d.app, name: '' };
+      if (d.ext) out.ext = d.ext;
       return out;
     }
     // performance marketing changes the words too (2026-11-06, by request): Edit text saves here
@@ -1074,7 +1170,8 @@
             (e.pmod = e.pmod || {})[it.sid] = pm;
             // a preview older than the project's last change is redrawn by Review links itself
             // (AV.heal) — the designer's tab may never have sent one
-            if (!rv.thumb || (rv.thumbAt || 0) < pm - 2000 || (rv.sum && rv.sum.anim && (rv.thumbV || 0) < THUMB_V)) (e.stale = e.stale || []).push({ sid: it.sid, rev: rv.rev || 0, mod: pm });
+            // (never a design made outside CAS: its preview is its own uploaded image, there is nothing to draw)
+            if (!d.ext && (!rv.thumb || (rv.thumbAt || 0) < pm - 2000 || (rv.sum && rv.sum.anim && (rv.thumbV || 0) < THUMB_V))) (e.stale = e.stale || []).push({ sid: it.sid, rev: rv.rev || 0, mod: pm });
             if (pm >= (e.leadMod || 0)) { e.leadMod = pm; e.lead = it.sid; }
             if (full) (rv.log || []).slice(-100).forEach(x => plog.push(Object.assign({}, x, { page: dsItemLabel(it, R.rs) })));
           } catch (er) { if (er.gdAuth) throw er; e.live[it.sid] = false; }
@@ -1821,6 +1918,7 @@
       dlg.close(); AdSets.join(this.host, id, d); return;
     }
     const T = StudioBase.SESSIONS, spec = T[meta.app];
+    if (meta.app === EXT_APP || d.ext) { dlg.fail('This is a design made outside CAS: it has no project to open here. Open its ad set on Tracker to see or replace its files.', 'Close'); return; }
     if (!spec || !d.state) { dlg.fail('This link does not hold a studio project.', 'Close'); return; }
     const role = d.role || 'edit', rs = d.rs || null;
     const nPics = Object.keys(d.imgs || {}).length;
@@ -3019,7 +3117,7 @@
   // answer copied their Arabic); the audience's cell only when the design has none of its own.
   function dupJobs(rs, ph, from, to, root) {
     const items = (rs && rs.items) || [], cells = rsCellsIn(rs, ph), jobs = [];
-    const src = items.filter(x => phOf(rs, x) === ph && x.market === from && (!root || audRoot(x.aud) === root));
+    const src = items.filter(x => !x.ext && phOf(rs, x) === ph && x.market === from && (!root || audRoot(x.aud) === root));
     to.forEach(m => src.forEach(it => {
       const c = cells.find(y => y.market === m && y.aud === it.aud) || cells.find(y => y.market === m && y.aud === audRoot(it.aud));
       if (!c) return;
@@ -3738,9 +3836,9 @@
       title: arb ? 'Translation approved' : 'English copy approved', sub: 'Approved by ' + it.copy.by + ' · ' + dayS(it.copy.at) + '. Reopen it to change the words again.' };
     if (it.design) return { k: 'todo', dot: 'prog', word: 'To check', when: '',
       title: arb ? 'Check the Arabic translation' : 'Check the English copy',
-      sub: 'Sent by ' + it.design.by + (it.to ? ' to ' + (toMine(it) ? 'you' : toName(it)) : '') + ' · ' + dayS(it.design.at) + '. Change the words below — the previews follow as you type — then approve.' };
+      sub: 'Sent by ' + it.design.by + (it.to ? ' to ' + (toMine(it) ? 'you' : toName(it)) : '') + ' · ' + dayS(it.design.at) + (it.ext ? '. Made outside CAS: read the words in the images below, then approve or send it back.' : '. Change the words below — the previews follow as you type — then approve.') };
     return { k: 'wait', dot: 'wait', word: 'With the designer', when: '', title: 'With the designer',
-      sub: arb ? 'The Arabic is still being laid out. You can edit the words now, and approve once it is sent to you.' : 'The design is still in progress. You can edit the words now, and approve once it is sent to you.' };
+      sub: it.ext ? 'Made outside CAS. You can approve once the designer sends it to you.' : arb ? 'The Arabic is still being laid out. You can edit the words now, and approve once it is sent to you.' : 'The design is still in progress. You can edit the words now, and approve once it is sent to you.' };
   }
   // A signed-in content team member checks one language (access.js: cten / ctar); a link opened
   // with no sign-in, or the older 'ct' role, approves either.
@@ -5010,7 +5108,7 @@
   // the project a folder of the overview holds: its own designer link, or this one
   RV.projOf = function (key) {
     const it = (this.rs.items || []).find(x => { const pa = this.pathOf(x); return pa[0] + '\u0001' + pa[1] === key; });
-    if (!it) return null;
+    if (!it || it.ext) return null;
     return { sid: it.sid, label: itemLabel(it), here: !!(this.embed && this.eng._sh && this.eng._sh.id === it.sid), href: this.eng.shLink(it.sid) };
   };
 
@@ -5025,7 +5123,7 @@
         // the first load follows rsget, which has just read every project file from Drive
         const d = await api('get', Object.assign({ id: this.tok, p: it.sid }, warm ? { warm: '1' } : {}));
         const st = this.eng.shNorm(d.state);
-        this.proj[it.sid] = { st, base: st, rb: st, rev: d.rev, n: d.n, from: d.from, log: d.log || [], imgs: d.imgs || {}, cache: {}, photos: null, assets: null, pend: false };
+        this.proj[it.sid] = { st, base: st, rb: st, rev: d.rev, n: d.n, from: d.from, log: d.log || [], imgs: d.imgs || {}, cache: {}, photos: null, assets: null, pend: false, ext: d.ext || null };
       } catch (e) { this.proj[it.sid] = { gone: e.message || String(e), st: null, cache: {}, log: [] }; }
     });
     Object.keys(this.proj).forEach(sid => { if (!(this.rs.items || []).some(it => it.sid === sid)) delete this.proj[sid]; });
@@ -5084,9 +5182,24 @@
       async *entries() { for (const k of kids) yield [k.name, k]; },
       async getDirectoryHandle(x) { const f = kids.find(k => k.kind === 'directory' && k.name === x); if (f) return f; const e = new Error('Not found'); e.name = 'NotFoundError'; throw e; } });
     const tree = {};
+    this.extMp4 = {};
     (this.rs.items || []).forEach(it => {
       const p = this.proj[it.sid]; if (!p || !p.st) return;
       const [m, a] = this.pathOf(it), sid = it.sid, st = p.st;
+      // A DESIGN MADE OUTSIDE CAS (op rsext): a stand-in project file and its uploaded images, read
+      // from Drive as they are — named as CAS's exports, so the window files them by shape — and
+      // its animated MP4s noted for the package (RV.download)
+      if (p.ext) {
+        const xf = p.ext.files || {}, nm = String(p.ext.name || 'Outside design').replace(/[^\w\-. ]/g, '').trim() || 'Outside design';
+        const imgs = EXT_SK.filter(k => xf[k] && xf[k].f).map(k => {
+          const o = xf[k], fn = nm + '_Variant A_' + EXT_NAME[k] + (/png/.test(o.type || '') ? '.png' : '.jpg');
+          if (o.mp4) this.extMp4[fn] = o.mp4;
+          return file(fn, o.type || 'image/jpeg', () => dsClipGet(o.f), { lazy: true, dim: o.w && o.h ? o.w + ' × ' + o.h : '', thumb: () => dsClipGet(o.f) });
+        });
+        const stub = file(itemLabel(it) + '.adstudio.json', 'application/json', async () => JSON.stringify({ app: EXT_APP, state: { campaign: p.ext.name || 'Outside design', outside: 1 } }));
+        if (imgs.length) (tree[m] || (tree[m] = [])).push(dirH(a, [stub, dirH('Variant A', imgs)]));
+        return;
+      }
       const nm = (st.campaign || 'Campaign').replace(/[^\w\-. ]/g, '').trim() || 'Campaign';
       const pub = () => { p.rb = p.st; return { app: 'provident-ad-studio', state: p.st }; };
       const json = file(itemLabel(it) + '.adstudio.json', 'application/json', async () => JSON.stringify(pub()), {
@@ -5316,7 +5429,7 @@
     const audRow = a => '<li class="rs-a' + (cur && a.items.indexOf(cur) >= 0 ? ' rs-on' : '') + '"><div class="rs-ah" title="' + esc(a.done ? 'Ready to run' : a.now ? a.now.sub : '') + '"><b>' + esc(a.label) + '</b>' +
       '<span class="rs-st" data-s="' + (a.done ? 'done' : 'prog') + '">' + esc(a.done ? 'Done' : a.now ? a.now.label : '') + '</span></div>' + segHtml(a.steps) +
       (role !== 'pm' ? '<div class="rs-its">' + a.items.map(it => '<div class="rs-it"><span>' + esc(it.lang || 'ENG') + '</span>' + itemActs(it, role, busy) +
-        (role === 'dd' ? '<a class="p-ghost" href="' + esc(rsLink(it.sid)) + '" target="_blank" rel="noopener">Open</a>' : '') + '</div>').join('') +
+        (role === 'dd' && !it.ext ? '<a class="p-ghost" href="' + esc(rsLink(it.sid)) + '" target="_blank" rel="noopener">Open</a>' : '') + '</div>').join('') +
         (role === 'dd' && !a.arb ? '<label class="rs-eo"><input type="checkbox" data-eo="' + esc(a.market + '|' + a.aud) + '"' + (a.engOnly ? ' checked' : '') + '> No Arabic for this audience</label>' : '') + '</div>' : '') + '</li>';
     const curNote = cur && cur.lang === 'ARB' && !cur.design ? 'The designer is still laying out the Arabic. You can edit it; approve it once it is marked laid out.' : '';
     const html = nowHtml(all.steps, all.ready, lead + (auds.length > 1 ? ' ' + all.done + ' of ' + all.n + ' audiences done.' : '')) +
@@ -5626,6 +5739,9 @@
       for (const it of items) {
         put('Static/', it.name, it.pre, new Uint8Array(await it.file.arrayBuffer()));
         if (it.mp4) put('Animated/', it.mp4.name, it.pre, it.mp4.data);
+        // a design made outside CAS brings its animated MP4 as uploaded (RV.build's extMp4)
+        const xm = this.extMp4 && this.extMp4[it.name], xn = String(it.name).replace(/\.\w+$/, '') + '_animated.mp4';
+        if (xm) { try { put('Animated/', xn, it.pre, new Uint8Array(await (await dsClipGet(xm)).arrayBuffer())); } catch (e) { missing.push(xn); } }
       }
       // THE MVP VIDEO GOES IN THE PACKAGE (2026-11-23, by request): the whole-package zip carries
       // every video of the ad set's Video section, both sizes, beside the images; an audience's own
@@ -6409,6 +6525,13 @@
         else if (window.confirm(VID_RM_Q(v))) { try { await api('rsvideo', { id: this.sel }, { by, vid: v.id, act: 'rm' }); again(); } catch (er) { window.alert(er.message || String(er)); } } }
       return;
     }
+    if (a === 'extadd' || a === 'extopen') {
+      const rs = this.det && this.det.rs; if (!rs || viewOnly()) return;
+      const dd = (this.det && this.det.dd) || this.sel;
+      if (a === 'extadd') { const [market, aud, lang, phase] = (t.dataset.cell || '').split('|'); extAdd(dd, rs, by, () => { this.at = 0; again(); }, { market, aud, lang, phase: phase || undefined }); }
+      else { const it = (rs.items || []).find(x => x.sid === t.dataset.sid); if (it) extAdd(dd, rs, by, () => { this.at = 0; again(); }, null, it); }
+      return;
+    }
     if (a === 'dupmkt') {
       const rs = this.det && this.det.rs; if (!rs || viewOnly()) return;
       t.disabled = true;
@@ -7189,6 +7312,208 @@
     setSrc('casv'); drawOut(); drawSlot('9x16'); drawSlot('1x1');
     setTimeout(() => ti.focus(), 0);
   }
+  // UPLOAD A DESIGN MADE OUTSIDE CAS (2026-12-04, by request). One window, built like Add video:
+  // a name, then one drop slot per Meta shape (Feed 1:1, Portrait 3:4, Story 9:16, Horizontal
+  // 1.91:1) taking a PNG or JPG, each with its animated MP4 where Meta plays one (1:1 and 9:16).
+  // A shape that is not the slot's ratio is said, not refused. Then a checklist while it saves
+  // (op rsext). `cell`: where a new one goes { market, aud, lang, phase }; `it`: the outside
+  // design whose files are replaced (they are read first, and shown as they are on Drive).
+  const EXT_AN = { sq: 1, st: 1 };
+  const EXT_TAG = '<em class="rvd-xt" title="Uploaded as finished images; there is no CAS project behind it">Made outside CAS</em>';
+  const EXT_UP = '<svg class="rva-i" viewBox="0 0 24 24" aria-hidden="true"><path d="' + 'M10 16h4c.55 0 1-.45 1-1v-5h1.59c.89 0 1.34-1.08.71-1.71L12.71 3.7a.996.996 0 0 0-1.41 0L6.71 8.29c-.63.63-.19 1.71.7 1.71H9v5c0 .55.45 1 1 1zm-4 2h12c.55 0 1 .45 1 1s-.45 1-1 1H6c-.55 0-1-.45-1-1s.45-1 1-1z' + '"/></svg>';
+  let extCssDone = false;
+  function extCss() {
+    vidCss(); if (extCssDone) return; extCssDone = true;
+    const s = document.createElement('style'); s.id = 'xda-css';
+    s.textContent = `
+.xda-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.xda-g .vda-sl{min-height:176px;cursor:default}
+.xda-g .vda-sl:hover{background:none}
+.xda-g .vda-sl.over,.xda-g .vda-sl:has(.xda-pk:hover){background:var(--ps-fill)}
+.xda-pk{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px 12px;text-align:center;cursor:pointer}
+.xda-pk>b{font:400 14px/1.2 var(--ps-font);color:var(--ps-ink)}
+.xda-pk>s{text-decoration:none;font:400 12px/1.4 var(--ps-font);color:var(--ps-ink-2)}
+.xda-pk u{color:var(--ps-ink);text-underline-offset:2px}
+.xda-g .vda-sv{padding:0}
+.xda-g .vda-sl.on .vda-sv{padding:12px}
+.xda-sh{display:block;border:1.5px solid var(--ps-dim);border-radius:4px;box-sizing:border-box}
+.xda-sh-sq{width:44px;height:44px}.xda-sh-pt{width:39px;height:52px}.xda-sh-st{width:30px;height:53px}.xda-sh-ls{width:62px;height:32px}
+.xda-g .vda-th{min-height:72px;max-height:96px}
+.xda-g .vda-th img{object-fit:contain}
+.xda-mt{display:block;font:400 12px/1.35 var(--ps-font);color:var(--ps-ink-2);font-variant-numeric:tabular-nums}
+.xda-wn{display:block;font:400 12px/1.35 var(--ps-font);color:var(--ps-warn-ink,var(--ps-ink))}
+.xda-wn::before{content:'';display:inline-block;width:6px;height:6px;margin:0 6px 1px 0;border-radius:50%;background:var(--ps-warn,#F3793C);vertical-align:middle}
+.xda-ac{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.xda-ln{padding:0;border:none;background:none;font:400 12px/1.4 var(--ps-font);color:var(--ps-ink);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.xda-ln:hover{color:var(--ps-link,var(--ps-ink))}
+.xda-an{display:flex;align-items:center;gap:6px;min-width:0;padding-top:8px;border-top:1px solid var(--ps-hair);font:400 12px/1.35 var(--ps-font);color:var(--ps-ink-2)}
+.xda-an svg{flex:none;fill:currentColor}
+.xda-an b{font-weight:400;color:var(--ps-ink)}
+.xda-ok-w{background:var(--ps-warn,#F3793C)!important}
+.xda-ex{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:var(--ps-fill);color:var(--ps-ink-2);font:500 11px/1.2 var(--ps-font);letter-spacing:.02em}
+@media (max-width:520px){.xda-g{grid-template-columns:minmax(0,1fr)}}
+`;
+    document.head.appendChild(s);
+  }
+  // a small picture of the design for its tile on Tracker (the first shape there is)
+  async function extThumb(blob) {
+    const bmp = await createImageBitmap(blob), k = Math.min(1, 320 / bmp.height);
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(bmp, 0, 0, c.width, c.height); bmp.close && bmp.close();
+    return c.toDataURL('image/jpeg', .8);
+  }
+  const extOff = (k, w, h) => !!(w && h && Math.abs(w / h - EXT_RATIO[k]) / EXT_RATIO[k] > .03);
+  const extKB = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((b || 0) / 1024)) + ' KB';
+  async function extAdd(id, rs, by, after, cell, it) {
+    extCss();
+    const c0 = it || cell, where = [phMulti(rs) ? phN(it ? phOf(rs, it) : cell.phase) : '', c0.market, c0.aud, DS_LANG[c0.lang] || 'English'].filter(Boolean).join(' · ');
+    const cur = {}, files = {}, mp4s = {}, drop = new Set(), dropMp4 = new Set(), urls = [];
+    let busy = false, name = '';
+    const slot = k => '<div class="vda-sl" data-slot="' + k + '">' +
+      '<input type="file" class="vda-fi" id="xda-f-' + k + '" accept="image/png,image/jpeg,.png,.jpg,.jpeg" data-file="' + k + '" aria-label="' + esc(EXT_LABEL[k]) + ' image">' +
+      (EXT_AN[k] ? '<input type="file" class="vda-fi" id="xda-m-' + k + '" accept="video/mp4,.mp4" data-mp4="' + k + '" aria-label="' + esc(EXT_LABEL[k]) + ' animated MP4">' : '') +
+      '<div class="vda-sv"></div></div>';
+    const el = document.createElement('div'); el.className = 'shl-dlg';
+    el.innerHTML = '<div class="shl-dlg-c vda" role="dialog" aria-modal="true" aria-labelledby="vda-t">' +
+      '<div class="vda-h"><span class="vda-ic">' + vdaI('up', 22) + '</span><div class="vda-tt"><h2 id="vda-t">' + (it ? 'Replace the files' : 'Upload a design') + '</h2>' +
+      '<span>' + esc(where + ' · made outside CAS') + '</span></div>' +
+      '<button type="button" class="vda-x" data-x="1" aria-label="Close">' + ico('x') + '</button></div>' +
+      '<div class="vda-b">' +
+      '<div class="vda-flds" data-edit style="grid-template-columns:minmax(0,1fr)"><label class="vda-f"><span>Name</span><input class="p-in" data-f="name" maxlength="80" autocomplete="off" placeholder="Name the design"></label></div>' +
+      '<div class="xda-g" data-edit>' + EXT_SK.map(slot).join('') + '</div>' +
+      '<div class="vda-prog" data-prog hidden></div>' +
+      '</div>' +
+      '<div class="vda-ft"><p class="shl-st vda-st" aria-live="polite"></p><button type="button" class="p-ghost" data-x="1">Cancel</button>' +
+      '<button type="button" class="p-btn" data-go="1">' + (it ? 'Save the files' : 'Upload design') + '</button></div></div>';
+    document.body.appendChild(el);
+    const $ = q => el.querySelector(q), nm = $('[data-f="name"]'), go = $('[data-go]');
+    const close = () => { if (busy) return; urls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} }); el.remove(); document.removeEventListener('keydown', onKey, true); };
+    const onKey = e => { if (e.key === 'Escape' && el.isConnected) { e.stopPropagation(); close(); } };
+    document.addEventListener('keydown', onKey, true);
+    const has = k => !!(files[k] || (cur[k] && !drop.has(k)));
+    let msg = '', bad = false;
+    const hint = () => {
+      const n = EXT_SK.filter(has).length;
+      return !n ? 'Add the shapes this ad runs in. Each is a PNG or JPG.' : n + (n === 1 ? ' shape' : ' shapes') + ' · saved in the audience’s Drive folder';
+    };
+    const changed = () => !it || Object.keys(files).length || Object.keys(mp4s).length || drop.size || dropMp4.size || nm.value.replace(/\s+/g, ' ').trim() !== name;
+    const foot = () => {
+      const p = $('.shl-st'); p.textContent = msg || hint(); p.classList.toggle('bad', !!msg && bad);
+      if (!busy) go.disabled = !EXT_SK.some(has) || !changed();
+    };
+    const st = (t, b) => { msg = t || ''; bad = !!t && b !== false; foot(); };
+    const draw = k => {
+      const box = $('[data-slot="' + k + '"]'), f = files[k], c = !f && !drop.has(k) ? cur[k] : null, on = !!(f || c);
+      box.classList.toggle('on', on);
+      if (!on) {
+        box.querySelector('.vda-sv').innerHTML = '<label class="xda-pk" for="xda-f-' + k + '"><span class="xda-sh xda-sh-' + k + '"></span><b>' + esc(EXT_LABEL[k]) + '</b><s>Drop a PNG or JPG<br>or <u>choose a file</u></s></label>';
+        return;
+      }
+      const w = f ? f.w : c.w, h = f ? f.h : c.h, off = extOff(k, w, h), m = mp4s[k] ? { size: mp4s[k].size } : c && c.mp4 && !dropMp4.has(k) ? { size: c.mp4Bytes, was: 1 } : f && cur[k] && cur[k].mp4 && !dropMp4.has(k) ? { size: cur[k].mp4Bytes, was: 1 } : null;
+      box.querySelector('.vda-sv').innerHTML = '<span class="vda-top"><b>' + esc(EXT_LABEL[k]) + '</b><span class="vda-ok' + (off ? ' xda-ok-w' : '') + '" title="' + (off ? 'Not the shape Meta expects here' : 'Ready') + '">' + (off ? '' : vdaI('ok', 14)) + '</span></span>' +
+        '<span class="vda-th">' + ((f || c).url ? '<img src="' + esc((f || c).url) + '" alt="">' : '') + '</span>' +
+        '<span class="vda-fn"><span>' + esc(f ? f.file.name : c.name) + '</span>' +
+        '<span class="xda-mt">' + esc([w && h ? w + ' × ' + h : '', extKB(f ? f.file.size : c.bytes), f ? '' : 'on Drive'].filter(Boolean).join(' · ')) + '</span>' +
+        (off ? '<span class="xda-wn">Not ' + esc(EXT_LABEL[k].split(' ').pop()) + '. Meta may crop it</span>' : '') +
+        '<span class="xda-ac"><label class="xda-ln" for="xda-f-' + k + '">Change</label><button type="button" class="xda-ln" data-rm="' + k + '">Remove</button></span></span>' +
+        (EXT_AN[k] ? '<span class="xda-an">' + vdaI('cam', 16) + (m ? '<b>Animated</b> · ' + esc(extKB(m.size)) + ' · <button type="button" class="xda-ln" data-rmmp4="' + k + '">Remove</button>'
+          : '<label class="xda-ln" for="xda-m-' + k + '">Add the animated MP4</label>') + '</span>' : '');
+    };
+    const drawAll = () => { EXT_SK.forEach(draw); foot(); };
+    const takeImg = async (k, f) => {
+      if (!f) return;
+      if (!/^image\/(png|jpeg)$/.test(f.type) && !/\.(png|jpe?g)$/i.test(f.name)) return st('Choose a PNG or JPG for the ' + EXT_LABEL[k] + '.');
+      let w = 0, h = 0; try { const b = await createImageBitmap(f); w = b.width; h = b.height; b.close && b.close(); } catch (e) { return st('That file could not be read as an image.'); }
+      const u = URL.createObjectURL(f); urls.push(u);
+      files[k] = { file: f, w, h, url: u }; drop.delete(k); st(''); draw(k); foot();
+      if (extOff(k, w, h)) st('The ' + EXT_LABEL[k] + ' is ' + w + ' × ' + h + ', not ' + EXT_LABEL[k].split(' ').pop() + '. It can still be uploaded.', false);
+    };
+    const takeMp4 = (k, f) => {
+      if (!f) return;
+      if (!EXT_AN[k]) return st('Meta plays animated ads in the Feed 1:1 and Story 9:16 only.');
+      if (!/\.mp4$/i.test(f.name) && f.type !== 'video/mp4') return st('Choose an MP4 for the animated ' + EXT_LABEL[k] + '.');
+      if (!has(k)) return st('Add the ' + EXT_LABEL[k] + ' image first; the animated MP4 goes with it.');
+      mp4s[k] = f; dropMp4.delete(k); st(''); draw(k); foot();
+    };
+    el.addEventListener('change', e => {
+      const i = e.target.closest('input[type=file]'); if (!i) return;
+      const f = i.files[0]; i.value = '';
+      if (i.dataset.file) takeImg(i.dataset.file, f); else if (i.dataset.mp4) takeMp4(i.dataset.mp4, f);
+    });
+    nm.addEventListener('input', () => foot());
+    el.querySelectorAll('[data-slot]').forEach(box => {
+      box.addEventListener('dragover', e => { if (busy) return; e.preventDefault(); box.classList.add('over'); });
+      box.addEventListener('dragleave', () => box.classList.remove('over'));
+      box.addEventListener('drop', e => {
+        e.preventDefault(); box.classList.remove('over'); if (busy) return;
+        const f = e.dataTransfer.files[0]; if (!f) return;
+        if (/\.mp4$/i.test(f.name) || f.type === 'video/mp4') takeMp4(box.dataset.slot, f); else takeImg(box.dataset.slot, f);
+      });
+    });
+    const prog = rows => {
+      el.querySelectorAll('[data-edit]').forEach(x => { x.hidden = true; });
+      const box = $('[data-prog]'); box.hidden = false;
+      const k0 = EXT_SK.find(has), th = k0 ? (files[k0] || cur[k0]).url : '';
+      box.innerHTML = '<div class="vda-sum"><span class="vda-po" style="width:52px;height:52px">' + (th ? '<img src="' + esc(th) + '" alt="">' : '') + '</span><span class="vda-tx"><b>' + esc(nm.value.trim()) + '</b>' +
+        '<s>' + esc(where) + '</s></span></div>' +
+        '<ul class="vda-rows" aria-live="polite">' + rows.map(r => '<li data-row="' + r.k + '" data-s="wait"><span class="vda-dot">' + vdaI('ok', 14) + '</span><b>' + esc(r.t) + '</b><s>' + esc(r.s || '') + '</s><span class="vda-bar"><i></i></span></li>').join('') + '</ul>';
+      $('#vda-t').textContent = it ? 'Saving the files' : 'Uploading the design';
+    };
+    const row = (k, s, t) => { const li = $('[data-row="' + k + '"]'); if (!li) return; li.dataset.s = s; if (t != null) li.querySelector('s').textContent = t; };
+    const unprog = () => { el.querySelectorAll('[data-edit]').forEach(x => { x.hidden = false; }); $('[data-prog]').hidden = true; $('#vda-t').textContent = it ? 'Replace the files' : 'Upload a design'; };
+    el.addEventListener('click', async e => {
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
+      if (b.dataset.x) return close();
+      if (b.dataset.rm) { const k = b.dataset.rm; delete files[k]; delete mp4s[k]; if (cur[k]) drop.add(k); st(''); draw(k); foot(); return; }
+      if (b.dataset.rmmp4) { const k = b.dataset.rmmp4; delete mp4s[k]; if (cur[k] && cur[k].mp4) dropMp4.add(k); st(''); draw(k); foot(); return; }
+      if (!b.dataset.go) return;
+      const title = nm.value.replace(/\s+/g, ' ').trim();
+      if (!title) { st('Name the design.'); nm.focus(); return; }
+      if (!EXT_SK.some(has)) return st('Add at least one shape.');
+      const rows = [];
+      EXT_SK.forEach(k => { if (files[k]) rows.push({ k, t: EXT_LABEL[k], s: extKB(files[k].file.size) }); if (mp4s[k]) rows.push({ k: k + 'm', t: EXT_LABEL[k] + ' animated', s: extKB(mp4s[k].size) }); });
+      rows.push({ k: 'save', t: 'The ad set', s: '' });
+      const ctl = el.querySelectorAll('button,input'); ctl.forEach(x => { x.disabled = true; });
+      busy = true; go.textContent = it ? 'Saving…' : 'Uploading…';
+      prog(rows); st('Keep this tab open until it’s done.', false);
+      let run = '';
+      const onProg = t => {
+        const k = EXT_SK.find(x => t.indexOf(EXT_LABEL[x]) === 0), key = /^Saving/.test(t) ? 'save' : k ? k + (/ animated /.test(t) ? 'm' : '') : '';
+        if (!key || key === run) return;
+        if (run) row(run, 'done', null);
+        run = key; row(key, 'run', null);
+      };
+      try {
+        const k0 = EXT_SK.find(has), tb = files[k0] ? files[k0].file : await dsClipGet(cur[k0].f);
+        let thumb = ''; try { thumb = await extThumb(tb); } catch (er) {}
+        const body = {};
+        EXT_SK.forEach(k => {
+          if (files[k]) body[k] = { img: files[k].file, w: files[k].w, h: files[k].h };
+          if (mp4s[k]) (body[k] = body[k] || {}).mp4 = mp4s[k];
+          else if (dropMp4.has(k)) (body[k] = body[k] || {}).dropMp4 = 1;
+        });
+        const r = await api('rsext', { id }, Object.assign({ by, name: title, files: body, drop: [...drop], thumb, onProg }, it ? { sid: it.sid } : { cell }));
+        if (run) row(run, 'done', null);
+        row('save', 'done', 'saved');
+        busy = false; close(); if (after) after(r.rs, r.sid);
+      } catch (er) {
+        busy = false; ctl.forEach(x => { x.disabled = false; }); go.textContent = it ? 'Save the files' : 'Upload design';
+        unprog(); st(er.message || String(er));
+      }
+    });
+    if (it) {
+      // what is on Drive now, read first
+      nm.value = name = ''; go.disabled = true; st('Reading the files on Drive…', false);
+      try {
+        const d = await api('get', { id, p: it.sid }), xf = (d.ext && d.ext.files) || {};
+        nm.value = name = (d.ext && d.ext.name) || '';
+        EXT_SK.forEach(k => { if (xf[k] && xf[k].f) cur[k] = Object.assign({}, xf[k]); });
+        st(''); drawAll();
+        await Promise.all(EXT_SK.filter(k => cur[k]).map(async k => { try { const u = URL.createObjectURL(await dsClipGet(cur[k].f)); urls.push(u); cur[k].url = u; draw(k); } catch (er) {} }));
+      } catch (er) { st(er.message || String(er)); }
+    } else drawAll();
+    setTimeout(() => nm.focus(), 0);
+  }
   // PLAY, COMMENT, DOWNLOAD. Anyone on the ad set comments; the designer replaces or removes.
   // `role`: the review link's own role (the PM / content team window, where no account role is
   // known); without it the signed-in account's role decides.
@@ -7410,8 +7735,11 @@
     const cells = rsCellsIn(rs, tab);
     // (a view-only role sees a slot nothing fills yet as a plain "Not made yet", never a way to start it)
     const roSlot = (lab, why) => '<div class="rva-lt" data-empty="1"><span class="rva-lt-th"></span><span class="rva-lt-t"><b>' + lab + '</b><s>' + (why || 'Not made yet') + '</s></span></div>';
-    const ph = (market, aud, lang) => ro ? roSlot(lang === 'ARB' ? 'Arabic' : 'English') : '<button type="button" class="rvd-ph" data-a="startcell" data-cell="' + esc(market + '|' + aud + '|' + lang + '|' + tab) + '" title="Opens a new window on the Ad set tab, where you paste the copy">' +
-      '<span class="rvd-phi">' + ico('add') + '</span><span class="rva-lt-t"><b>Start the ' + (lang === 'ARB' ? 'Arabic' : 'English') + '</b><s>' + (rs.brand === 'mixed' && lang !== 'ARB' ? (isUb(aud) ? 'Unbranded' : 'Branded') + ' · ' : '') + 'New window · paste the copy</s></span>' + ico('ext') + '</button>';
+    // UPLOAD A DESIGN MADE OUTSIDE CAS (2026-12-04, by request): beside every Start, the other way to
+    // fill the slot — the finished images, uploaded (extAdd)
+    const ph = (market, aud, lang) => ro ? roSlot(lang === 'ARB' ? 'Arabic' : 'English') : '<div class="rvd-phw"><button type="button" class="rvd-ph" data-a="startcell" data-cell="' + esc(market + '|' + aud + '|' + lang + '|' + tab) + '" title="Opens a new window on the Ad set tab, where you paste the copy">' +
+      '<span class="rvd-phi">' + ico('add') + '</span><span class="rva-lt-t"><b>Start the ' + (lang === 'ARB' ? 'Arabic' : 'English') + '</b><s>' + (rs.brand === 'mixed' && lang !== 'ARB' ? (isUb(aud) ? 'Unbranded' : 'Branded') + ' · ' : '') + 'New window · paste the copy</s></span>' + ico('ext') + '</button>' +
+      '<button type="button" class="rvd-up" data-a="extadd" data-cell="' + esc(market + '|' + aud + '|' + lang + '|' + tab) + '" title="Upload a design made outside CAS: its finished images, one per shape" aria-label="' + esc('Upload a design made outside CAS for ' + [market, aud, lang === 'ARB' ? 'Arabic' : 'English'].join(' · ')) + '">' + EXT_UP + '<span>Upload</span></button></div>';
     const tile = (a, it, lang) => {
       const cl = !it && cells.find(c => c.market === a.market && c.aud === a.aud);
       // START THE ARABIC once the English exists (2026-11-05, by request): the English project opens
@@ -7426,11 +7754,11 @@
       if (ro) return '<div class="rva-lt"' + (it.copy ? ' data-ok="1"' : '') + '><span class="rva-pj rva-pj-ro">' +
         '<span class="rva-lt-th">' + (pj.thumb ? '<img src="' + esc(pj.thumb) + '" alt="">' : '') + '</span>' +
         '<span class="rva-lt-t"><b>' + lang + '</b><s>' + esc((pj.sum || {}).campaign || (d.part ? '' : 'Untitled')) + '</s><u><i></i>' + itState(it) + '</u>' + itNote(it) +
-        ((pj.sum || {}).anim ? '<em class="rvd-anim" title="This design plays a video behind it on the 1:1 and 9:16">' + PLAY_I + 'Animated</em>' : '') + '</span></span></div>';
-      return '<div class="rva-lt"' + (it.copy ? ' data-ok="1"' : '') + (this.edit === it.sid ? ' data-ed="1"' : '') + '><button type="button" class="rva-pj" data-a="proj" data-sid="' + esc(it.sid) + '"' + (dead ? ' disabled title="This project has expired; the record is kept"' : ' title="Open in the studio"') + '>' +
+        (it.ext ? EXT_TAG : '') + ((pj.sum || {}).anim ? '<em class="rvd-anim" title="' + (it.ext ? 'It has an animated MP4 for the 1:1 and 9:16' : 'This design plays a video behind it on the 1:1 and 9:16') + '">' + PLAY_I + 'Animated</em>' : '') + '</span></span></div>';
+      return '<div class="rva-lt"' + (it.copy ? ' data-ok="1"' : '') + (this.edit === it.sid ? ' data-ed="1"' : '') + '><button type="button" class="rva-pj" data-a="' + (it.ext ? 'extopen' : 'proj') + '" data-sid="' + esc(it.sid) + '"' + (dead ? ' disabled title="This project has expired; the record is kept"' : it.ext ? ' title="See or replace the files of this design made outside CAS"' : ' title="Open in the studio"') + '>' +
         '<span class="rva-lt-th">' + (pj.thumb ? '<img src="' + esc(pj.thumb) + '" alt="">' : '') + '</span>' +
         '<span class="rva-lt-t"><b>' + lang + '</b><s>' + esc((pj.sum || {}).campaign || (d.part ? '' : 'Untitled')) + '</s><u><i></i>' + itState(it) + '</u>' + itNote(it) +
-        ((pj.sum || {}).anim ? '<em class="rvd-anim" title="This design plays a video behind it on the 1:1 and 9:16">' + PLAY_I + 'Animated</em>' : '') + '</span>' + ico('ext') + '</button>' +
+        (it.ext ? EXT_TAG : '') + ((pj.sum || {}).anim ? '<em class="rvd-anim" title="' + (it.ext ? 'It has an animated MP4 for the 1:1 and 9:16' : 'This design plays a video behind it on the 1:1 and 9:16') + '">' + PLAY_I + 'Animated</em>' : '') + '</span>' + (it.ext ? '' : ico('ext')) + '</button>' +
         (this.edit === it.sid ? this.relabHtml(it, rs)
           : '<details class="rvd-mn" name="rvd-mn"><summary title="Change its audience, mark it approved, or remove it" aria-label="' + esc('Actions for ' + itemLabel(it)) + '">' + MORE + '</summary><span class="rvd-mnl"><button type="button" data-a="relab" data-sid="' + esc(it.sid) + '">' + (it.market && it.aud ? 'Change audience' : 'Set its audience') + '</button>' +
             (it.copy ? '' : '<button type="button" data-a="approve" data-sid="' + esc(it.sid) + '" data-lab="' + esc(itemLabel(it)) + '" title="For an ad already signed off outside the review: marks it approved without the content team">Already approved</button>') +
@@ -9795,6 +10123,14 @@ button.rvd-dlc[aria-pressed="true"]{background:var(--ps-good-q);box-shadow:inset
 .rvd-phi .rva-i{width:20px;height:20px;fill:var(--ps-ink-2)}
 .rvd-ph>.rva-i{flex:none;width:16px;height:16px;fill:var(--ps-dim)}
 .rvd-ph .rva-lt-t s{white-space:normal}
+/* Start or Upload (2026-12-04): the empty slot's two ways in, side by side */
+.rvd-phw{display:flex;gap:6px;min-width:0}
+.rvd-phw>.rvd-ph{flex:1 1 auto}
+.rvd-up{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:64px;padding:6px 10px;border:none;border-radius:12px;background:none;outline:1px dashed var(--ps-line);outline-offset:-1px;color:var(--ps-ink-2);font:400 12px/1.2 var(--ps-font);cursor:pointer}
+.rvd-up:hover{background:var(--ps-fill);color:var(--ps-ink)}
+.rvd-up:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
+.rvd-up .rva-i{width:20px;height:20px;fill:currentColor}
+.rvd-xt{display:inline-flex;align-self:flex-start;align-items:center;margin-top:4px;padding:2px 7px;border-radius:6px;background:var(--ps-fill);color:var(--ps-ink-2);font:500 11px/1.3 var(--ps-font);font-style:normal;letter-spacing:.02em}
 .rvd-au[data-plan]{background:none;box-shadow:inset 0 0 0 1px var(--ps-line)}
 .rvd-card .rva-fl{box-sizing:border-box;min-width:0}
 @container (max-width:1000px){.rvd-cols{grid-template-columns:minmax(0,1fr)}}

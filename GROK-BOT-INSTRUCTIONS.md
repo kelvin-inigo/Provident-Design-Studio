@@ -223,6 +223,14 @@ theme are in More), and a studio opens in Ad set (CAS) or Guided (OPS) with the 
     in the ad set's Activity. Once allowed, the person opens the same link again.
   - If someone asks why a link "says 404", tell them it's a link for another team: use their own
     team's link, or press Request access and ask the designer to allow it.
+- **A design made outside CAS** (an agency's, or one made in Photoshop or Figma): on the ad set page,
+  **Upload** beside **Start the English** / **Start the Arabic** opens **Upload a design**: a Name, then
+  one slot per shape (**Feed 1:1**, **Portrait 3:4**, **Story 9:16**, **Horizontal 1.91:1**), PNG or JPG,
+  plus an optional animated MP4 for the Feed and Story. A wrong shape is flagged, not refused. The
+  tile is tagged **Made outside CAS** and follows the same steps (copy check, approval, Done); the
+  content team checks its words in the images; performance marketing's package puts its images in
+  `Static/` and its MP4s in `Animated/`. Click the tile to replace or remove files (**Save the
+  files**). It cannot be opened in the studio: there is no CAS project behind it.
 - **Video** (the MVP video, on the ad set's Status page): **Add video** is one window: Name and
   Audience, then **From CASV** (videos sent from the Video Studio on that computer) or **Your
   files** (drop the Reel 9:16 and the Square 1:1 MP4s into their slots). **Make a new one in CASV**,
