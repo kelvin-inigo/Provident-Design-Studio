@@ -963,6 +963,12 @@
       drive(el, a.in + rel * r, on && playing, g);
     });
     Object.keys(ael).forEach(id => { if (!liveA[id]) { ael[id].pause(); ael[id].removeAttribute('src'); delete ael[id]; } });
+    // THE CLOCK WAITS, SO EVERYTHING WAITS (2026-12-04, by request: "one video clip is stuck playing"). While one
+    // element seeks or loads, the clock holds; the others used to play on, drift past .3 s, get sought back, and hold
+    // the clock again, so two videos on screen at once (a clip and a video mograph) pulled each other back and the
+    // playhead crawled (3 s of timeline in 22 s) while the pictures kept moving. Now a hold pauses every element that
+    // is playing; drive() starts them again, in step, on the first frame the clock moves.
+    if (hold && playing) [vel, gvel, ael].forEach(o => Object.keys(o).forEach(id => { if (!o[id].paused) o[id].pause(); }));
     return hold;
   }
 
@@ -1805,7 +1811,7 @@
       } else if (!(sel && sel.kind === kind && multi.has(id))) multi.clear();
       sel = { kind, id }; const it = find(sel), g0 = group();
       let g = kind === 'clip' ? g0 : [...hiKeys()].filter(k => k.indexOf('clip:')).map(k => { const i = k.indexOf(':'); return Object.assign({}, find({ kind: k.slice(0, i), id: k.slice(i + 1) }), { kind: k.slice(0, i) }); }).filter(t => t.id);
-      if (g && (g.length < 2 || (h && g.some(t => t.kind !== 'text')))) g = null;   // an end scales a group of texts only
+      if (g && kind !== 'clip' && (g.length < 2 || (h && g.some(t => t.kind !== 'text')))) g = null;   // an end scales a group of texts only (a Video group's ends scale as ever)
       drag = { mode: h ? 'trim' + h.dataset.h : 'move', hi: inHi, kind, id, st: !!(h && e.altKey && (kind === 'audio' || ((kind === 'clip' || kind === 'logo') && (media[it.mid] || {}).kind === 'video'))), x0: e.clientX, o: Object.assign({}, it), moved: false, snap: JSON.stringify(P), t: xToT(e), add,
         g: g && g.map(t => ({ kind: t.kind || kind, id: t.id, at: t.at, dur: t.dur, in: t.in, out: t.out })) };
       renderAll();

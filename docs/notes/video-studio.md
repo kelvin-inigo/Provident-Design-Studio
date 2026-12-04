@@ -1675,3 +1675,10 @@ By request, from the Inbox: "add an area on CASV where user can upload ADM and C
 - The canvas is the export, so preview and export are one draw. With `qrMode` unset nothing paints differently.
 - Proved on 8796: typed "12a3456" with a real keyboard → field and project hold 123456; crops of the frame at bottom left (on the safe corner), top right (in the wordmark's row) and bottom right (right edge at the 170 rail). Back to QR code shows the upload again. No console errors.
 - Not done: the ad set hand-off (`#new=…&qr=`) does not bring CAS's ADM across.
+
+## A clip stuck playing, and Video groups that would not resize (2026-12-04)
+
+By request, from the Inbox: "theres a glitch in CASV can you check. one video clip is stuck playing and i cannot group resize the clips".
+- **Group resize (my regression in `3c50d81`):** the rule "an end scales a group of texts only" tested `t.kind` on every member, and a Video group's members (from `group()`) carry no `kind`, so a handle threw the group away. The rule now applies to non-clip groups only. Proved with a real pointer on a copy of The Canopies: two clips grouped, the right end dragged, both widened by one factor (243→287, 154→182 px).
+- **Stuck playing (older):** while one element seeks or loads, `tick()` holds the clock; the other elements played on, drifted past .3 s, were sought back and held the clock again. With two videos on screen at once (clip 1 and the Yas Point Location Map video mograph, 0–5.2 s) they pulled each other back: 3 s of timeline in 22 s while the pictures kept moving. `sync()` now pauses every playing element (clips, video mographs, sounds) while it holds; `drive()` restarts them in step. Proved on the same copy: real time from 0 to 7.6 s and 16 to 30.5 s (sped-up 3.6–3.7× clips included); short waits only while files load on the first pass.
+- Reproduced on 8796 with a copy of the open project's state and its 34 files; 8794 untouched.
