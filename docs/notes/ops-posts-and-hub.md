@@ -789,3 +789,22 @@ on. The unusual moves (Send to SMM, Back to draft, the SMM's skips) are a quiet 
 links. Brief leads the body; Activity shows the latest three with Show all (`this.logAll`).
 Drive folder, Hide on this computer (was "Take off this computer's Status") and Delete for
 everyone sit in a foot row. Copy link is removed: everyone opens the post in the app.
+## An export into the post's own Drive folder landed twice (2026-12-07, reported)
+
+"theres an error on OPS where it saves multiple files": every page PNG of a Top Agents post sat
+twice in its Drive folder (Finder: `…_3x4.png` and `…_3x4 (1).png`). Same bytes each pair. The
+Source folder was the post's own Drive folder, synced to the Mac by Google Drive for desktop. The
+export's local write went up through the sync (06:58:09, one burst with the `.smpstudio.json` and
+`Assets/`), then `exportsUp` uploaded the same renders over the API (06:58:13–19). Its listing ran
+before the synced files appeared, so it made a second file of each name. The PDF exports through
+`saveAs` and the json is never uploaded, so those were single.
+
+Fix in `post-flow.js` (`syncedBySource`): when the Source folder's name is the post's Drive folder's
+name, `exportsUp` polls that folder for up to ~30 s and leaves every render the sync has brought up
+since the export began (modified after `t0`, taken in the `deliver` wrapper) to it; only the rest
+is uploaded. Any other Source folder, or a zip, uploads as before. Tested on the Drive stand-in
+with a fake synced folder (6 pages: one copy each, no API upload) and a control folder (6 uploads).
+Not yet seen on real Drive. Delete the `(1)` copies already there: they are the API's, same bytes.
+
+The earlier "exports twice" report (2026-12-04) was the designed `_3x4` + `_9x16` pair with the
+story canvas on; no change was made for it.

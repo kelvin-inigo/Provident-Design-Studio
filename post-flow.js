@@ -478,9 +478,30 @@
   };
   // every export also goes up to the team's files folder on Drive, in its template's folder. A
   // file another project put there under the same name is never replaced: this one gets " (2)".
-  async function exportsUp(eng, files) {
+  // THE SOURCE FOLDER CAN BE THE POST'S OWN DRIVE FOLDER (2026-12-07, a Top Agents export landed
+  // twice): Google Drive for desktop syncs the folder to the Mac, so the export's local write
+  // reaches Drive by itself, and this upload then made a second file of the same name beside it
+  // (Finder shows it as "… (1).png"). When the Source folder carries the post folder's name, the
+  // renders the sync has brought up since the export began are left to it; only what has not
+  // arrived after ~30 s is uploaded here. `t0` is when the export's own write began.
+  async function syncedBySource(eng, dir, pics, t0, say) {
+    const f = eng.folderApi && eng.folderApi();
+    if (!f || !f.handle || !f.name) return new Set();
+    let dn = '';
+    try { dn = (await K.dsMeta(dir)).name || ''; } catch (e) { return new Set(); }
+    const norm = t => String(t || '').normalize('NFC').trim().toLowerCase();
+    if (!dn || norm(dn) !== norm(f.name)) return new Set();
+    const want = new Set(pics.map(p => String(p.name).split('/').pop())), got = new Set();
+    say('waiting for Google Drive for desktop to sync "' + f.name + '"');
+    for (let i = 0; i < 12 && got.size < want.size; i++) {
+      if (i) await new Promise(r => setTimeout(r, 2500));
+      try { (await dsList(dir)).forEach(x => { if (want.has(x.name) && Date.parse(x.modifiedTime || '') >= t0 - 5000) got.add(x.name); }); } catch (e) { break; }
+    }
+    return got;
+  }
+  async function exportsUp(eng, files, t0) {
     if (!dsOn() || !files || !files.length) return;
-    const pics = files.filter(f => /\.(jpe?g|png|svg|pdf|webp)$/i.test(String(f.name || '')) && !/(^|\/)Assets\//.test(String(f.name || '')));
+    let pics = files.filter(f => /\.(jpe?g|png|svg|pdf|webp)$/i.test(String(f.name || '')) && !/(^|\/)Assets\//.test(String(f.name || '')));
     if (!pics.length) return;
     const say = t => { const s0 = eng.state.exportStatus || ''; eng.setState({ exportStatus: s0 + (s0 ? ' · ' : '') + t }); };
     const D0 = D();
@@ -491,6 +512,11 @@
       const st = eng.state, rs = eng.postRs && eng.postRs(), path = fileDest(st);
       const where = path.concat(rs ? (rs.name || 'Post') : (eng.shName ? eng.shName() : eng.projName()) || 'Post');
       const dir = rs && rs.folder ? await placePost(rs, path) : await destDir(where);
+      const synced = t0 ? await syncedBySource(eng, dir, pics, t0, say) : new Set();
+      if (synced.size) {
+        pics = pics.filter(f => !synced.has(String(f.name).split('/').pop()));
+        if (!pics.length) { say('on Google Drive through the synced Source folder'); return; }
+      }
       const have = await dsList(dir), key = 'provident-ops-out:' + (st.pid || 'x');
       let mine = {}; try { mine = JSON.parse(lsGet(key) || '{}') || {}; } catch (e) {}
       const taken = new Set(have.map(x => x.name));
@@ -547,8 +573,8 @@
       const rec = proto.recordSaved;
       if (rec) proto.recordSaved = async function () { const r = await rec.apply(this, arguments); try { await this.postSaved(); } catch (e) {} return r; };
       proto.deliver = async function (files, name, opt) {
-        const r = await deliver.call(this, files, name, opt);
-        if (r !== false && !this._ep) await exportsUp(this, files);
+        const t0 = Date.now(), r = await deliver.call(this, files, name, opt);
+        if (r !== false && !this._ep) await exportsUp(this, files, t0);
         return r;
       };
     }
