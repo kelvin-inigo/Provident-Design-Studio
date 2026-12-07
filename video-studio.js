@@ -4542,6 +4542,97 @@
     });
     R.addEventListener('change', e => { if (mpOn() && e.target.dataset.mpmv1) { mpMove([MP.sel], e.target.value); renderAll(); } });
   }
+  // ── THE SCRIPT PAGE (2026-12-07, by request: the workflow's "Script + Text Graphics + Voice over" stage;
+  // mock approved: "Yes, build it"). The script stays on screen as scene cards (P.script.list, kept since
+  // this change; texts carry `sc` like clips). A card shows the scene's photo, time and pages, its on-screen
+  // words (edited in place: they are the scene's text on the video) and its voice line (the voiceover's
+  // words), and what is done. The picture, the play controls and a timeline of Text and Sound stay; the
+  // right rail is Selected (the text's style), Brand and Voice & music. "Add text" shows the Text library.
+  const SP = { tab: 'scenes', at: 0 };
+  const spOn = () => document.documentElement.dataset.page === 'script';
+  const spList = () => (P.script && P.script.list) || [];
+  const spText = s => P.texts.find(t => t.sc === s.n && !t.call) || P.texts.find(t => t.sc === s.n);
+  const spWords = t => !t ? '' : t.call ? [t.line, t.head, t.btn].filter(Boolean).join(' / ') : [t.eyebrow, t.text, t.sub].filter(Boolean).join(' / ');
+  const spVoiced = s => P.audio.some(a => a.track === 'sfx' && a.at <= s.at + .05 && a.at + a.dur > s.at + .05);
+  function spRender() {
+    const box = $('#spg'); if (!box || !spOn()) return;
+    document.documentElement.dataset.sptab = SP.tab;
+    const tabs = '<div class="vs-sp-tabs" role="tablist"><button role="tab" data-spt="scenes" aria-selected="' + (SP.tab === 'scenes') + '">Scenes</button><button role="tab" data-spt="text" aria-selected="' + (SP.tab === 'text') + '">Add text</button></div>';
+    let h = tabs;
+    if (SP.tab === 'scenes') {
+      const s = P.script, L = spList();
+      if (!s) h += '<div class="vs-sec"><div class="vs-none"><b>No script yet</b>Bring in the video script (.md) and its brochure: the photos, texts and end card are laid out, and each scene gets a card here.<div class="vs-acts" style="margin-top:10px"><button class="p-btn p-sm" data-spimp="1">' + ico('upload') + 'Import a script</button></div></div></div>';
+      else if (!L.length) h += '<div class="vs-sec"><div class="vs-none"><b>' + esc(s.file) + '</b>This video was made from a script before scenes were kept. Choose the same .md to see its scenes here; nothing on the timeline changes.<div class="vs-acts" style="margin-top:10px"><button class="p-ghost p-sm" data-spre="1">Re-read the script</button></div></div></div>';
+      else {
+        const voiced = L.filter(spVoiced).length, need = L.filter(x => hasNeed(spText(x) || {})).length;
+        h += '<div class="vs-sp-hd"><div class="vs-sp-r"><b title="' + esc(s.file) + '">' + esc(s.file) + '</b><button class="p-ghost p-sm" data-spimp="1" title="Replace: bring in another script; the timeline is rebuilt from it">' + ico('upload') + 'Replace</button></div>' +
+          '<div class="vs-sp-tags"><span class="vs-gp-tag">' + L.length + ' scenes · ' + fmt(s.len || 0).slice(0, -3) + '</span><span class="vs-gp-tag" data-k="' + (voiced === L.length ? 'ok' : 'set') + '">' + voiced + ' voiced</span>' +
+          (need ? '<span class="vs-gp-tag" data-k="bad">' + need + ' [NEED]</span>' : '') + (s.pdf ? '<span class="vs-gp-tag" title="' + esc(s.pdf) + '">' + esc(s.pdf.replace(/\.pdf$/i, '')) + '</span>' : '') + '</div></div>';
+        const nd = (s.needs || []).filter(n => !/^On screen:/.test(n.t) || L.some(x => x.n === n.s && hasNeed(spText(x) || {})));
+        if (nd.length) h += '<div class="vs-sp-need"><b>Still needed</b>' + nd.map(n => '<span>' + (n.s ? '<button class="vs-link" data-spgo="' + n.s + '">Scene ' + n.s + '</button> · ' : '') + esc(n.t) + '</span>').join('') + '</div>';
+        const cur = L.find(x => T >= x.at - .01 && T < x.end - .01);
+        h += '<div class="vs-sp-list" id="spList">' + L.map(x => {
+          const t = spText(x), c = P.clips.find(k => k.sc === x.n), m = c && media[c.mid], pic = m ? (m.poster || (m.kind === 'image' ? m.url : '')) : '';
+          const noPic = x.pages.length && !P.clips.some(k => k.sc === x.n), nd2 = hasNeed(t || {}), v = spVoiced(x), end = t && t.call;
+          return '<div class="vs-spc" role="button" tabindex="0" data-spc="' + x.n + '"' + (cur === x ? ' aria-current="true"' : '') + '>' +
+            '<i class="vs-gpth"' + (pic ? ' style="background-image:url(\'' + esc(pic) + '\')"' : '') + '></i>' +
+            '<span class="vs-spk"><b>Scene ' + x.n + '</b>' + fmt(x.at).slice(0, -3) + ' – ' + fmt(x.end).slice(0, -3) + (x.pages.length ? ' · p.' + x.pages.join(', ') : '') + (end ? ' · end card' : '') + '</span>' +
+            '<label class="vs-spf"><s>On screen</s>' + (end ? '<span class="vs-spro" title="The end card: edit it in Selected">' + esc(spWords(t)) + '</span>'
+              : '<input class="p-in" data-spw="' + x.n + '" value="' + esc(t ? spWords(t) : '') + '" placeholder="No text for this scene" aria-label="Scene ' + x.n + ', on-screen words"' + (nd2 ? ' data-need="1"' : '') + ' title="Parts split by / : headline / line under, or eyebrow / headline / line under">') + '</label>' +
+            '<label class="vs-spf"><s>Voice</s><textarea class="p-in" rows="2" data-spv="' + x.n + '" placeholder="No voice line" aria-label="Scene ' + x.n + ', voice line">' + esc(x.vo || '') + '</textarea></label>' +
+            '<span class="vs-sp-st"><span class="vs-gp-tag" data-k="' + (!t ? 'set' : nd2 ? 'bad' : 'ok') + '">' + (!t ? 'No text' : nd2 ? 'Needs words' : 'Text') + '</span>' +
+              '<span class="vs-gp-tag" data-k="' + (noPic ? 'run' : 'ok') + '">' + (noPic ? 'No photo' : 'Photo') + '</span>' +
+              '<span class="vs-gp-tag" data-k="' + (v ? 'ok' : 'set') + '">' + (v ? 'Voiced' : 'Not voiced') + '</span></span></div>';
+        }).join('') + '</div>';
+      }
+    }
+    if (box._h !== h) {
+      const a = document.activeElement; if (a && box.contains(a) && a.matches('input,textarea')) return;   // not while a card is being typed in
+      const l = $('#spList'), sc = l ? l.scrollTop : 0; box._h = h; box.innerHTML = h; const nl = $('#spList'); if (nl) nl.scrollTop = sc;
+    }
+  }
+  function spSetWords(n, v) {
+    const x = spList().find(s => s.n === n); if (!x) return;
+    let t = spText(x); const parts = String(v).split(/\s+\/\s+/).map(p => p.trim()).filter(Boolean);
+    if (!t) { if (!parts.length) return; t = { id: uid(), at: x.at, dur: x.end - x.at, size: 'Medium', pos: 'bottom', align: 'left', anim: 'rise', scrim: 55, sc: n }; P.texts.push(t); }
+    Object.assign(t, parts.length >= 3 ? { eyebrow: parts[0], text: parts[1], sub: parts.slice(2).join(' · ') } : { eyebrow: '', text: parts[0] || '', sub: parts[1] || '' });
+    dirty = true; save(); renderTimeline();
+  }
+  function spSetVoice(n, v) {
+    const x = spList().find(s => s.n === n); if (!x) return;
+    const old = P.script.vo; x.vo = v; P.script.vo = spList().map(s => s.vo).filter(Boolean).join(' ');
+    if (!VO.text || VO.text === old) VO.text = P.script.vo;       // the voiceover form follows until it is typed in
+    save();
+  }
+  function spGo(n) {
+    const x = spList().find(s => s.n === n); if (!x) return;
+    if (playing) pause(); seek(x.at + .05);
+    const t = spText(x); sel = t ? { kind: 'text', id: t.id } : (P.clips.find(c => c.sc === n) ? { kind: 'clip', id: P.clips.find(c => c.sc === n).id } : null);
+    rtab = 'sel'; renderAll();
+  }
+  async function spReread() {                    // a video made before scenes were kept: read the same .md again
+    const f = await pickOne('.md,.markdown,text/markdown'); if (!f) return;
+    let S; try { S = parseScript(await f.text()); } catch (e) { S = null; }
+    if (!S || !S.scenes.length) { toast('No scene table was found in ' + f.name + '.'); return; }
+    mark(); P.script.list = S.scenes.map(s => ({ n: s.n, at: s.at, end: s.end, pages: s.pages, screen: s.screen, vo: s.vo }));
+    P.texts.forEach(t => { if (t.sc == null) { const x = P.script.list.find(s => Math.abs(s.at - t.at) < .05); if (x) t.sc = x.n; } });
+    save(); renderAll(); toast(S.scenes.length + ' scenes read from ' + f.name + '. Nothing on the timeline changed.');
+  }
+  { const B = $('#spg');
+    B.addEventListener('click', e => {
+      if (!spOn()) return; let el;
+      if ((el = e.target.closest('[data-spt]'))) { SP.tab = el.dataset.spt; if (SP.tab === 'text') { tab = 'text'; renderLib(); } spRender(); return; }
+      if (e.target.closest('[data-spimp]')) { (async () => { if (P.script && P.clips.length && !(await ask('Replace the script?', 'The timeline is rebuilt from the new script; this video is kept as the last video, so you can reopen it.', 'Choose a script'))) return; pickFiles('script'); })(); return; }
+      if (e.target.closest('[data-spre]')) return spReread();
+      if ((el = e.target.closest('[data-spgo]'))) return spGo(+el.dataset.spgo);
+      if (e.target.closest('input,textarea,label')) return;
+      if ((el = e.target.closest('[data-spc]'))) spGo(+el.dataset.spc);
+    });
+    B.addEventListener('keydown', e => { const el = e.target.closest('[data-spc]'); if (el && e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); spGo(+el.dataset.spc); } });
+    B.addEventListener('focusin', e => { if (e.target.matches('[data-spw],[data-spv]')) mark(); });
+    B.addEventListener('input', e => { if (e.target.dataset.spw) spSetWords(+e.target.dataset.spw, e.target.value); else if (e.target.dataset.spv) spSetVoice(+e.target.dataset.spv, e.target.value); });
+    B.addEventListener('focusout', e => { if (e.target.matches('[data-spw],[data-spv]')) setTimeout(() => { B._h = ''; renderAll(); }); });
+  }
   // a finished clip nobody on this timeline is waiting for (the photo was deleted, another video
   // asked for it, the page was closed) still comes home: into Your media, once per browser
   const GOTKEY = 'provident-video-anim-got';
@@ -5212,14 +5303,14 @@
     S.scenes.forEach(s => {
       const len = s.end - s.at;
       if (s === last && hasEnd) {
-        P.texts.push({ id: uid(), at: s.at, dur: len, call: 'cta', line: S.end.line, head: S.end.head, btn: S.end.btn, mark: true, glass: 'glass', y: 50 });
-        if (S.end.legal) P.texts.push({ id: uid(), at: s.at, dur: len, eyebrow: '', text: S.end.legal, sub: '', size: 'Small', pos: 'bottom', align: 'centre', anim: 'fade', scrim: 0 });
+        P.texts.push({ id: uid(), at: s.at, dur: len, call: 'cta', line: S.end.line, head: S.end.head, btn: S.end.btn, mark: true, glass: 'glass', y: 50, sc: s.n });
+        if (S.end.legal) P.texts.push({ id: uid(), at: s.at, dur: len, eyebrow: '', text: S.end.legal, sub: '', size: 'Small', pos: 'bottom', align: 'centre', anim: 'fade', scrim: 0, sc: s.n });
         return;
       }
       const parts = s.screen.split(/\s+\/\s+/).map(x => x.trim()).filter(Boolean);
       if (!parts.length) return;
       const tx = parts.length >= 3 ? { eyebrow: parts[0], text: parts[1], sub: parts.slice(2).join(' · ') } : { eyebrow: '', text: parts[0], sub: parts[1] || '' };
-      P.texts.push(Object.assign({ id: uid(), at: s.at, dur: len, size: 'Medium', pos: 'bottom', align: 'left', anim: 'rise', scrim: 55 }, tx));
+      P.texts.push(Object.assign({ id: uid(), at: s.at, dur: len, size: 'Medium', pos: 'bottom', align: 'left', anim: 'rise', scrim: 55, sc: s.n }, tx));
     });
     // the collaboration logo, when this computer has the developer's
     const dev = S.developer && devLib().find(l => l.name.toLowerCase() === S.developer.toLowerCase()) || (S.developer && devLib().find(l => l.name.toLowerCase().indexOf(S.developer.toLowerCase()) >= 0));
@@ -5234,11 +5325,12 @@
       needsOf(s.screen + ' ' + s.vo + (s === last ? ' ' + S.end.legal : '')).forEach(t => needs.push({ s: s.n, t: 'On screen: ' + t }));
     });
     const seen = {}; for (let i = needs.length - 1; i >= 0; i--) { const k = needs[i].s + needs[i].t; if (seen[k]) needs.splice(i, 1); seen[k] = 1; }
-    P.script = { file: mdF.name, pdf: pdfF ? pdfF.name : '', name: S.name, len: S.len, scenes: S.scenes.length, voice: S.voice, music: S.music, vo: S.scenes.map(s => s.vo).filter(Boolean).join(' '), needs, open: S.open };
+    P.script = { file: mdF.name, pdf: pdfF ? pdfF.name : '', name: S.name, len: S.len, scenes: S.scenes.length, voice: S.voice, music: S.music, vo: S.scenes.map(s => s.vo).filter(Boolean).join(' '), needs, open: S.open,
+      list: S.scenes.map(s => ({ n: s.n, at: s.at, end: s.end, pages: s.pages, screen: s.screen, vo: s.vo })) };   // the Script page's scene cards (2026-12-07)
     scriptFill(true);
     sel = null; T = 0; partnerLoad(); rtab = 'doc'; selKey = ''; renderAll(); save();
     const mv = P.clips.filter(c => c.move).length;
-    toast(S.scenes.length + ' scenes on the timeline' + (mv ? ', ' + mv + ' camera moves chosen (not queued)' : '') + '. What is still needed is under Brand.');
+    toast(S.scenes.length + ' scenes on the timeline' + (mv ? ', ' + mv + ' camera moves chosen (not queued)' : '') + '. Each scene is a card on the Script page, with what is still needed.');
   }
   // the voiceover and music forms take the script's words, unless something is typed there already
   function scriptFill(force) {
@@ -5361,7 +5453,7 @@
     $('#empty').style.display = has ? 'none' : '';
     $('#exportBtn').disabled = $('#sendBtn').disabled = $('#frameBtn').disabled = $('#shotBtn').disabled = $('#previewBtn2').disabled = $('#outBtn').disabled = !has;
     { const fn = $('#fileName'), nmv = P.name || (P.cas && P.cas.title) || '', fb = $('#fileBtn'); if (fn.firstChild == null || fn.dataset.v !== nmv) { fn.dataset.v = nmv; fn.textContent = nmv || 'Untitled video'; } if (nmv) delete fb.dataset.none; else fb.dataset.none = '1'; }
-    drivePaint(); renderBar(); gpRender(); mpRender(); pgPaint();
+    drivePaint(); renderBar(); gpRender(); mpRender(); spRender(); pgPaint();
     { const l = $('#sendBtn').querySelector('.vs-l2'), want = P.casBg ? 'Send back to CAS' : 'Send to CAS'; if (l && l.textContent !== want) l.textContent = want;
       $('#sendBtn').title = P.casBg ? 'Records this video at 9:16 and places it behind the design in CAS' + (P.casBg.name ? ' (' + P.casBg.name + ')' : '') : ''; }
     $('#undoBtn').disabled = !undo.length; $('#redoBtn').disabled = !redo.length;
@@ -5535,7 +5627,7 @@
     document.documentElement.dataset.page = p;
     if (p === 'gen') { rtab = 'sel'; if (playing) pause(); if (!barSel()) { const c = P.clips.find(gpPhoto); if (c) sel = { kind: 'clip', id: c.id }; } }
     // Script and Media open Edit's screen on their own panels until they get pages of their own
-    else if (p === 'script') { tab = 'text'; rtab = 'gen'; } else if (p === 'media') { if (playing) pause(); }
+    else if (p === 'script') { tab = 'text'; } else if (p === 'media') { if (playing) pause(); }
     $('#pgBar').querySelectorAll('[data-page]').forEach(b => { if (b.dataset.page === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     try { localStorage.setItem(PGKEY, p); } catch (e) {}
     if (p !== 'gen') fitCanvas(); renderAll();

@@ -32,8 +32,8 @@ press for anything it cannot do itself.
 - **Page bar** at the foot: **Script** (1), **Media** (2), **Generate** (3), **Edit** (4), one stage of
   the work each, over the same video. The stage you are on is lit; a finished stage shows a green
   check (Script: a script or a text is in; Media: a clip is on the Video track; Generate: the photos
-  have become clips), and a yellow dot means a take is generating. Script opens the Text library and
-  Voice & music on the Edit screen (its own page comes later); Media and Generate have their own pages.
+  have become clips), and a yellow dot means a take is generating. Script, Media and Generate have
+  their own pages; Edit is the screen described here.
 - An empty video shows **Start a video**, the stages in order: **1 Script** (a video script and its
   brochure), **2 Media** (**Upload video or photos**, or **From a PDF**, **Higgsfield**), then
   Generate and Edit; under them **Reopen the last video** and **Open a project file**. Dropping files on
@@ -86,6 +86,17 @@ press for anything it cannot do itself.
   9:16 or 1:1; the result is a new photo in Your media and the clip uses it.
 - **Animate this photo** (a photo's Selected panel on Edit) says where its take stands; **Open on
   Generate** goes to the Generate page (key 3).
+- **The Script page** (page bar, 1): the script as **scene cards** on the left (**Scenes**): the
+  script's name with **Replace**, its counts (scenes, voiced, [NEED]), **Still needed** (each with a
+  link to its scene), then one card per scene with its photo, time and pages, its **On screen** words
+  and its **Voice** line, both editable in place (on-screen parts split by " / ": headline / line under,
+  or eyebrow / headline / line under), and marks for Text, Photo and Voiced. Click a card to jump the
+  picture to that scene and select its text. **Add text** shows the Text library (presets, end card,
+  CAS components). The middle is the picture and its play controls over a timeline of only **Text**
+  and **Sound**; the right rail is Selected (the text's style), Brand and Voice & music (one voiceover
+  for the whole script; editing a card's voice line updates its words until you type there). A video
+  with no script shows **Import a script**; one imported before scenes were kept shows **Re-read the
+  script** (choose the same .md; nothing on the timeline changes).
 - **The Media page** (page bar, 2), video and photos only (audio stays in Edit's Audio tab): on the
   left the **Google Drive** card, **Bring in** (**Drop or upload**, **From a PDF**, **From Higgsfield**)
   and **Folders** (All media, Starred, In video, Not used, your folders; photos from a PDF sit in a

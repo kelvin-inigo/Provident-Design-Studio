@@ -1324,6 +1324,52 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 .vs-mpfacts{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px 10px;font:400 12.5px/1.35 var(--ps-font);color:var(--ps-ink-2)}
 .vs-mpfacts b{font-weight:400;color:var(--ps-ink);overflow-wrap:anywhere}
 
+/* ── THE SCRIPT PAGE (2026-12-07): scene cards | the picture over a Text + Sound timeline | the rail ── */
+.vs-spg{display:none}
+@media (min-width:861px){
+  :root[data-page="script"] body{grid-template-columns:440px minmax(0,1fr) var(--vs-rw,332px)}
+  :root[data-page="script"] .vs-spg{display:flex;flex-direction:column;grid-row:2 / 5;grid-column:1;min-height:0;background:var(--ps-sb);border-right:1px solid var(--ps-hair)}
+  :root[data-page="script"] .vs-stage{grid-column:2}
+  :root[data-page="script"] .vs-bar,:root[data-page="script"] .vs-tl{grid-column:2}
+  :root[data-page="script"] .vs-rzx{display:none}
+  :root[data-page="script"]:not([data-sptab="text"]) .vs-rail.l{display:none}
+  :root[data-page="script"][data-sptab="text"] .vs-rail.l{grid-row:2 / 5;grid-column:1;padding-top:42px}
+  :root[data-page="script"][data-sptab="text"] .vs-rail.l .vs-rh{display:none}
+  :root[data-page="script"][data-sptab="text"] .vs-spg{grid-row:2;align-self:start;height:42px;z-index:3;border-right:0}
+}
+:root[data-page="script"] .vs-trk[data-trk="logo"],:root[data-page="script"] .vs-trk[data-trk="clip"],:root[data-page="script"] .vs-trk[data-trk="music"]{display:none}
+.vs-sp-tabs{display:flex;gap:20px;height:42px;flex:none;padding:0 16px;border-bottom:1px solid var(--ps-hair);background:var(--ps-sb)}
+.vs-sp-tabs button{border:0;background:none;padding:0 1px;color:var(--ps-dim);font:500 13px/1 var(--ps-font);cursor:pointer;box-shadow:inset 0 -2px 0 transparent}
+.vs-sp-tabs button:hover{color:var(--ps-ink)}
+.vs-sp-tabs button[aria-selected=true]{color:var(--ps-ink);box-shadow:inset 0 -2px 0 var(--ps-ink)}
+.vs-sp-hd{padding:12px 16px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--ps-hair)}
+.vs-sp-r{display:flex;align-items:center;gap:8px}
+.vs-sp-r b{flex:1;min-width:0;font:500 14px/1.3 var(--ps-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-sp-r .p-sm{height:var(--vs-hp,28px);padding:0 12px;font-size:12px;gap:6px}
+.vs-sp-r .p-sm .vs-i{width:15px;height:15px}
+.vs-sp-tags{display:flex;flex-wrap:wrap;gap:6px}
+.vs-sp-tags .vs-gp-tag{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.vs-sp-need{margin:10px 12px 0;padding:10px 12px;border-radius:var(--vs-rc,12px);background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-hair);display:flex;flex-direction:column;gap:4px;font:400 12.5px/1.4 var(--ps-font);color:var(--ps-ink-2)}
+.vs-sp-need b{font-weight:500;color:var(--ps-ink)}
+.vs-sp-need .vs-link{display:inline;margin:0}
+.vs-sp-list{flex:1;min-height:0;overflow:auto;padding:10px 12px 16px;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin}
+.vs-spc{display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px 12px;padding:10px 12px;border-radius:var(--vs-rc,12px);background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-hair);cursor:pointer;
+  transition:box-shadow var(--ps-motion) var(--ps-ease)}
+.vs-spc:hover{box-shadow:inset 0 0 0 1px var(--ps-line)}
+.vs-spc[aria-current]{background:var(--ps-card-h);box-shadow:inset 0 0 0 1.5px var(--ps-ink)}
+.vs-spc > .vs-gpth{grid-row:1 / span 4;width:44px;height:62px}
+.vs-spk{font:400 12px/1.3 var(--ps-font);color:var(--ps-dim);font-variant-numeric:tabular-nums}
+.vs-spk b{font-weight:500;color:var(--ps-ink);margin-right:8px}
+.vs-spf{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:start;cursor:text}
+.vs-spf > s{text-decoration:none;font:400 11.5px/28px var(--ps-font);color:var(--ps-dim)}
+.vs-spf .p-in{width:100%;min-height:28px;height:auto;padding:5px 8px;font:400 12.5px/1.4 var(--ps-font);border-radius:var(--ps-r-field);background:transparent;box-shadow:inset 0 0 0 1px transparent;resize:none}
+.vs-spf .p-in:hover{box-shadow:inset 0 0 0 1px var(--ps-line)}
+.vs-spf .p-in:focus{background:var(--ps-fill);box-shadow:inset 0 0 0 1px var(--ps-line)}
+.vs-spf .p-in[data-need]{color:var(--ps-bad)}
+.vs-spro{font:400 12.5px/1.4 var(--ps-font);color:var(--ps-ink);padding:5px 0}
+.vs-sp-st{display:flex;flex-wrap:wrap;gap:6px;grid-column:2}
+.vs-sp-st .vs-gp-tag{padding:3px 8px;font-size:11px}
+
 /* ── narrower windows ── */
 /* THE SETTINGS PANEL RUNS TO THE FOOT OF THE WINDOW (2026-11-26, by request: "more important than
    the timeline"). On a desktop the main grid's children join the page grid, so the right panel
@@ -1490,6 +1536,8 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
   <!-- the Generate page (2026-12-01): the shots and the move playing; the take is the right rail -->
   <!-- the Media page (2026-12-07): sources and folders, the pool; the chosen file is the right rail -->
   <section class="vs-mpg" id="mpg" aria-label="Media"></section>
+  <!-- the Script page (2026-12-07): the scene cards beside the picture and a Text + Sound timeline -->
+  <section class="vs-spg" id="spg" aria-label="Script"></section>
   <section class="vs-gp" id="gp" aria-label="Generate">
     <div class="vs-gp-l" id="gpL"></div>
     <div class="vs-gp-c" id="gpV"></div>
