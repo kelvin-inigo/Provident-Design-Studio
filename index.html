@@ -1895,7 +1895,11 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     return o;
   })();
   function sxKeep(){ try { localStorage.setItem('provident-sx-view', JSON.stringify(sxV)); } catch (x) {} }
-  var sxFl = { stage: [], due: [], from: [] }, sxMenu = '', sxMenuIn = false;
+  var sxFl = { stage: [], due: [], from: [], miss: [] }, sxMenu = '', sxMenuIn = false;
+  // ALL WORK'S SORT (2026-12-07, by request: "on the tracker page, add sorting and filter functions"):
+  // this viewer's own and kept (provident-aw-sort); Needs attention is the order All work always had
+  var AWS = [['att', 'Needs attention', 'Yours first, then overdue, in progress, signed off with gaps'], ['due', 'Due date', 'The soonest first'], ['updated', 'Last updated', 'The newest first'], ['name', 'Name', 'A to Z'], ['stage', 'Stage', 'Ticket or draft first']];
+  var awSort = (function(){ var v = ls('provident-aw-sort'); return AWS.some(function(o){ return o[0] === v; }) ? v : 'att'; })();
   var DUEK = [['late', 'Overdue'], ['week', 'Due this week'], ['later', 'Due later'], ['past', 'Signed off, past deadline'], ['none', 'No date']];
   var KIND = { cas: 'Campaign ads', ops: 'Organic posts', hub: 'Content Hub' };
   // a closed row has no due state: it is never overdue and never matches a due filter
@@ -1911,7 +1915,12 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
   // THE DUE FILTER READS THE SAME TEST AS THE LANE (2026-11-25, live Tracker critique): a signed-off
   // ad set past its deadline is not Overdue; it gets its own quiet value so the two counts agree
   function dueF(x){ var k = dueK(x); return k === 'late' && signedOff(x) ? 'past' : k; }
-  var FV = { stage: function(x){ return x.stage; }, due: dueF, from: fromK };
+  // STILL MISSING (2026-12-07): the deliverable kinds a campaign has not got in yet, in either
+  // language (x.dlv, as All work's Ready / Pending reads it); a post or a ticket has none. A row
+  // can hold several, so this facet's value is a list (tkScope reads either)
+  function missK(x){ var d = x.studio === 'cas' && !x.open && x.dlv, o = []; if (d) TK_DL.forEach(function(t){ var z = d[t[0]]; if (z && ['e', 'a'].some(function(l){ var v = z[l]; return v && v[1] && v[0] < v[1]; })) o.push(t[0]); }); return o; }
+  function missN(k){ return (TK_DL.filter(function(t){ return t[0] === k; })[0] || [0, k])[1]; }
+  var FV = { stage: function(x){ return x.stage; }, due: dueF, from: fromK, miss: missK };
 
   // access.js's answer first (it carries the admin's Preview as), else what it last left here
   function roleOf(){
@@ -2295,19 +2304,20 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
       if (sxF !== 'all' && (sxF === 'hub' ? !x.hub : x.studio !== sxF)) return false;
       if (sxMine && !x.mine) return false;
       if (ql && String(x.name).toLowerCase().indexOf(ql) < 0) return false;
-      for (var k in FV) if (k !== skip && sxFl[k].length && sxFl[k].indexOf(FV[k](x)) < 0) return false;
+      for (var k in FV) if (k !== skip && sxFl[k].length && ![].concat(FV[k](x)).some(function(v){ return sxFl[k].indexOf(v) >= 0; })) return false;
       return true;
     }
     // a facet lists only the values the rows hold under the other filters (and any still ticked)
     function opts(k){
-      var m = {}; all.forEach(function(x){ if (pass(x, k)) { var v = FV[k](x); m[v] = (m[v] || 0) + 1; } });
+      var m = {}; all.forEach(function(x){ if (pass(x, k)) [].concat(FV[k](x)).forEach(function(v){ m[v] = (m[v] || 0) + 1; }); });
       sxFl[k].forEach(function(v){ if (!(v in m)) m[v] = 0; });
       var ks = Object.keys(m);
       if (k === 'stage') return STAGES.filter(function(s){ return s.k in m; }).map(function(s){ return [s.k, s.n, m[s.k]]; });
       if (k === 'due') return DUEK.filter(function(d){ return d[0] in m; }).map(function(d){ return [d[0], d[1], m[d[0]]]; });
+      if (k === 'miss') return TK_DL.filter(function(t){ return t[0] in m; }).map(function(t){ return [t[0], t[1], m[t[0]]]; });
       return ks.sort(function(p, q){ return m[q] - m[p] || fromN(p).localeCompare(fromN(q)); }).map(function(v){ return [v, fromN(v), m[v]]; });
     }
-    return { both: both, all: all, hubN: hubN, pass: pass, opts: opts, nF: sxFl.stage.length + sxFl.due.length + sxFl.from.length };
+    return { both: both, all: all, hubN: hubN, pass: pass, opts: opts, nF: sxFl.stage.length + sxFl.due.length + sxFl.from.length + sxFl.miss.length };
   }
   function po(attr, val, label, count, on, radio, sub){
     return '<button type="button" class="po"' + (radio ? ' data-rd' : '') + ' ' + attr + '="' + esc(val) + '" data-fk="' + esc(attr + ':' + val) + '" aria-pressed="' + !!on + '"><span class="po-c">' + (on ? ico('check') : '') + '</span>' +
@@ -2315,10 +2325,12 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
   }
   // the shared controls: kind chips and search, then Filter and the two switches; board (the
   // Kanban's own controls) joins the second row after them
-  function tkBar(S, pmIn, board, phx){
-    if (phoneQ()) return tkBarPhone(S, pmIn, phx || '');
+  // W: a page's own words for the kinds and the closed switch (All work says Campaigns, Posts, Show finished)
+  function tkBar(S, pmIn, board, phx, W){
+    W = W || {};
+    if (phoneQ()) return tkBarPhone(S, pmIn, phx || '', W);
     var h = '<div class="sx-tools">';
-    if (S.both) h += '<div class="flt" role="group" aria-label="Show">' + [['all','Everything'], ['cas','Campaign ads'], ['ops','Organic posts']].concat(S.hubN ? [['hub', 'Content Hub']] : []).map(function(f){
+    if (S.both) h += '<div class="flt" role="group" aria-label="Show">' + [['all','Everything'], ['cas', W.cas || 'Campaign ads'], ['ops', W.ops || 'Organic posts']].concat(S.hubN ? [['hub', 'Content Hub']] : []).map(function(f){
       var c = S.all.filter(function(x){ return f[0] === 'all' || (f[0] === 'hub' ? x.hub : x.studio === f[0]); }).length;
       return '<button type="button" data-sf="' + f[0] + '" data-fk="sf:' + f[0] + '" aria-pressed="' + (sxF === f[0]) + '">' + f[1] + ' <small>' + c + '</small></button>'; }).join('') + '</div>';
     h += '<label class="srch">' + ico('search') + '<input id="sx-q" type="search" placeholder="Find by name" value="' + esc(sxQ) + '" aria-label="Find by name"></label></div>';
@@ -2329,11 +2341,11 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     }
     h += '</div>';
     if (roleOf() !== 'ct') h += '<button class="tg" type="button" id="sx-mine" data-fk="sx-mine" aria-pressed="' + sxMine + '"><i></i>Only what waits on me</button>';
-    if (data.closed.length) h += '<button class="tg" type="button" id="sx-closed" data-fk="sx-closed" aria-pressed="' + sxClosed + '" title="Launched campaigns and posted posts"><i></i>Show closed <small>' + data.closed.length + '</small></button>';
+    if (data.closed.length) h += '<button class="tg" type="button" id="sx-closed" data-fk="sx-closed" aria-pressed="' + sxClosed + '" title="Launched campaigns and posted posts"><i></i>' + (W.closed || 'Show closed') + ' <small>' + data.closed.length + '</small></button>';
     return h + (board || '') + '</div>';
   }
   function tkFacets(S){
-    return [['stage', 'Stage'], ['due', 'Due'], ['from', 'From']].map(function(f){
+    return [['stage', 'Stage'], ['due', 'Due'], ['from', 'From'], ['miss', 'Still missing']].map(function(f){
       var o = S.opts(f[0]);
       // a facet with one value is no choice: it shows only while something in it is ticked
       if (o.length < 2 && !sxFl[f[0]].length) return '';
@@ -2345,21 +2357,22 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
   // with a filter button at its end, then a segmented control for the kind. Everything else
   // (Only what waits on me, Show closed, Stage / Due / From, and on Kanban Board or List, Overdue,
   // Sort, Group, Density) is in one Filter and view sheet; the button counts what is switched on.
-  function tkBarPhone(S, pmIn, phx){
+  function tkBarPhone(S, pmIn, phx, W){
+    W = W || {};
     var mineOk = roleOf() !== 'ct', on = S.nF + (sxMine && mineOk ? 1 : 0) + (sxClosed && data.closed.length ? 1 : 0);
     var sw = function(id, label, val, sub){ return '<button class="pm-sw" type="button" id="' + id + '" data-fk="' + id + '" role="switch" aria-checked="' + !!val + '"><span class="po-l">' + label + (sub ? '<span class="po-s">' + sub + '</span>' : '') + '</span><i aria-hidden="true"></i></button>'; };
     var h = '<div class="sx-tools sx-ph"><div class="sx-row"><label class="srch">' + ico('search') + '<input id="sx-q" type="search" placeholder="Find by name" value="' + esc(sxQ) + '" aria-label="Find by name" enterkeyhint="search"></label>' +
       '<div class="pp"><button class="pb sx-fb" type="button" data-mn="filter" data-fk="mn:filter" aria-expanded="' + (sxMenu === 'filter') + '" aria-label="Filter and view' + (on ? ', ' + on + ' on' : '') + '"' + (on ? ' data-on' : '') + '>' + ico('filter') + (on ? '<span class="pb-n">' + on + '</span>' : '') + '</button>';
     if (sxMenu === 'filter') {
       var body = (mineOk || data.closed.length ? '<div class="pm-g">' + (mineOk ? sw('sx-mine', 'Only what waits on me', sxMine) : '') +
-        (data.closed.length ? sw('sx-closed', 'Show closed', sxClosed, data.closed.length + ' launched or posted') : '') + '</div>' : '') +
+        (data.closed.length ? sw('sx-closed', W.closed || 'Show closed', sxClosed, data.closed.length + ' launched or posted') : '') + '</div>' : '') +
         tkFacets(S) + phx;
       h += '<button class="pm-dim" type="button" data-mn="filter" tabindex="-1" aria-label="Close"></button>' +
         '<div class="pm pm-sh"' + pmIn + ' role="dialog" aria-label="Filter and view"><div class="pm-top"><b>Filter and view</b><span class="sp"></span>' +
         (on || sxQ || sxF !== 'all' ? '<button class="pm-a" type="button" data-fx="*">Clear</button>' : '') + '<button class="pm-a pm-done" type="button" data-mn="filter">Done</button></div>' + body + '</div>';
     }
     h += '</div></div>';
-    if (S.both) h += '<div class="sx-seg" role="group" aria-label="Show">' + [['all','Everything'], ['cas','Campaign ads'], ['ops','Organic posts']].concat(S.hubN ? [['hub', 'Hub']] : []).map(function(f){
+    if (S.both) h += '<div class="sx-seg" role="group" aria-label="Show">' + [['all','Everything'], ['cas', W.cas || 'Campaign ads'], ['ops', W.ops || 'Organic posts']].concat(S.hubN ? [['hub', 'Hub']] : []).map(function(f){
       return '<button type="button" data-sf="' + f[0] + '" data-fk="sf:' + f[0] + '" aria-pressed="' + (sxF === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div>';
     return h + '</div>';
   }
@@ -2371,6 +2384,7 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     sxFl.stage.forEach(function(v){ act.push(['stage:' + v, 'Stage: ' + (SC[v] ? SC[v].n : v)]); });
     sxFl.due.forEach(function(v){ act.push(['due:' + v, (DUEK.filter(function(d){ return d[0] === v; })[0] || [0, v])[1]]); });
     sxFl.from.forEach(function(v){ act.push(['from:' + v, 'From: ' + fromN(v)]); });
+    sxFl.miss.forEach(function(v){ act.push(['miss:' + v, 'Missing: ' + missN(v)]); });
     if (sxQ) act.push(['q', '“' + sxQ + '”']);
     return act;
   }
@@ -2412,18 +2426,34 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     var ss = studiosFor(data.r), both = ss.length > 1;
     var h = '<div class="sx-head"><div><h1 class="h1">All work</h1><p class="lede">' + (both ? 'Every campaign and post, who has it, and when it is due.' : ss[0] === 'ops' ? 'Every post, the step it is at, and when it is due.' : 'Every campaign, the step it is at, and when it is due.') + '</p></div></div>';
     if (!data.known || !me || !me.email || !ss.length) return h + quiet('status');
-    var all = sxClosed ? data.rows.concat(data.closed) : data.rows, ql = sxQ.toLowerCase();
-    if (!both || ['all', 'cas', 'ops'].indexOf(sxF) < 0) sxF = 'all';
-    h += '<div class="sx-tools">';
-    if (both) h += '<div class="flt" role="group" aria-label="Show">' + [['all','Everything'], ['cas','Campaigns'], ['ops','Posts']].map(function(f){
-      var c = all.filter(function(x){ return f[0] === 'all' || x.studio === f[0]; }).length;
-      return '<button type="button" data-sf="' + f[0] + '" data-fk="sf:' + f[0] + '" aria-pressed="' + (sxF === f[0]) + '">' + f[1] + ' <small>' + c + '</small></button>'; }).join('') + '</div>';
-    if (data.closed.length) h += '<button class="tg" type="button" id="sx-closed" data-fk="sx-closed" aria-pressed="' + sxClosed + '" title="Launched campaigns and posted posts"><i></i>Show finished <small>' + data.closed.length + '</small></button>';
-    h += '<label class="srch">' + ico('search') + '<input id="sx-q" type="search" placeholder="Find by name" value="' + esc(sxQ) + '" aria-label="Find by name"></label></div>';
+    // SORT AND FILTER (2026-12-07, by request: "on the tracker page, add sorting and filter
+    // functions"). All work takes the Tracker's shared controls (tkBar: the kind chips, Find by name,
+    // Filter with Stage, Due, From and Still missing, Only what waits on me, Show finished; on a
+    // phone one Filter and view sheet) in its own words, and a Sort menu of its own (awSort).
+    // Filters last for the visit; the sort is kept.
+    if (!both || ['all', 'cas', 'ops', 'hub'].indexOf(sxF) < 0) sxF = 'all';
+    var S = tkScope(), pmIn = sxMenuIn ? ' data-in' : ''; sxMenuIn = false;
+    var soL = (AWS.filter(function(o){ return o[0] === awSort; })[0] || AWS[0]);
+    var sortMenu = '<span class="sp"></span><div class="pp"><button class="pb" type="button" data-mn="awsort" data-fk="mn:awsort" aria-expanded="' + (sxMenu === 'awsort') + '" aria-label="Sort by ' + esc(soL[1].toLowerCase()) + '">' + ico('tune') + 'Sort: ' + esc(soL[1]) + '</button>' +
+      (sxMenu === 'awsort' ? '<div class="pm" data-r' + pmIn + ' role="group" aria-label="Sort by"><p class="pm-h">Sort by</p>' + AWS.map(function(o){ return po('data-as', o[0], o[1], null, awSort === o[0], 1, o[2]); }).join('') + '</div>' : '') + '</div>';
+    var sortPh = '<p class="pm-h">Sort by</p>' + AWS.map(function(o){ return po('data-as', o[0], o[1], null, awSort === o[0], 1); }).join('');
+    h += tkBar(S, pmIn, sortMenu, sortPh, { cas: 'Campaigns', ops: 'Posts', closed: 'Show finished' });
+    var act = tkActs(), ql = sxQ.toLowerCase();
+    var SI = {}; STAGES.forEach(function(s, i){ SI[s.k] = i; });
     function dn(x){ return x.stage === 'closed' ? 9999 : (due(x.due) || { n: 999 }).n; }
     function att(x){ return x.stage === 'closed' ? 5 : x.mine ? 0 : isLate(x) ? 1 : !signedOff(x) && x.stage !== 'ready' ? 2 : shortOf(x) ? 3 : 4; }
-    var rows = all.filter(function(x){ return (sxF === 'all' || x.studio === sxF) && (!ql || String(x.name).toLowerCase().indexOf(ql) >= 0); })
-      .sort(function(a, b){ return att(a) - att(b) || dn(a) - dn(b) || (b.at || 0) - (a.at || 0); });
+    function upd(x){ return x.live > 1 ? x.live : x.at || 0; }
+    function cmp(a, b){
+      // a signed-off campaign's deadline was met by its package: it follows the open work, not leads it
+      if (awSort === 'due') return (signedOff(a) ? 1 : 0) - (signedOff(b) ? 1 : 0) || dn(a) - dn(b) || upd(b) - upd(a);
+      if (awSort === 'updated') return upd(b) - upd(a);
+      if (awSort === 'name') return String(a.name).localeCompare(String(b.name), undefined, { numeric: true, sensitivity: 'base' });
+      if (awSort === 'stage') return (SI[a.stage] || 0) - (SI[b.stage] || 0) || dn(a) - dn(b);
+      return att(a) - att(b) || dn(a) - dn(b) || upd(b) - upd(a);
+    }
+    var rows = S.all.filter(function(x){ return S.pass(x); }).sort(cmp);
+    h += tkActRow(act, rows.length, S.all.length, 0);
+    if (!rows.length && act.length) return h + '<div class="qk sx-none"><span class="qk-o" data-k="info">' + ico('filter') + '</span><div><h3 aria-level="2">Nothing matches these filters</h3><p>Take a filter off, or clear them all.</p><div class="qk-a"><button class="b b-g" type="button" data-fx="*">Clear the filters</button></div></div></div>' + freshLine();
     if (!rows.length) return h + '<div class="qk sx-none"><span class="qk-o" data-k="info">' + ico('tray') + '</span><div><h3 aria-level="2">' + (ql ? 'Nothing by that name' : 'Nothing in motion') + '</h3><p>' + (ql ? 'Try fewer letters.' : 'Campaigns and posts appear here as they are filed.') + '</p></div></div>' + freshLine();
     // WHAT IS READY, PER CAMPAIGN (2026-11-27, later; the user: "what happened to the check that PM
     // needs on his view in order to track what's ready?"). The first cut of All work kept only a
@@ -2878,7 +2908,7 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     if (D.mn){ sxMenu = sxMenu === D.mn ? '' : D.mn; sxMenuIn = !!sxMenu; sxDraw(D.fk); return; }
     if (D.ff){ var fv = D.ff.split(':'), fa = sxFl[fv[0]], fx = fv.slice(1).join(':'), fi = fa.indexOf(fx); if (fi >= 0) fa.splice(fi, 1); else fa.push(fx); sxDraw(D.fk); return; }
     if (D.fx){
-      if (D.fx === '*') { sxF = 'all'; sxMine = false; sxQ = ''; sxFl = { stage: [], due: [], from: [] }; }
+      if (D.fx === '*') { sxF = 'all'; sxMine = false; sxQ = ''; sxFl = { stage: [], due: [], from: [], miss: [] }; }
       else if (D.fx === 'kind') sxF = 'all'; else if (D.fx === 'mine') sxMine = false; else if (D.fx === 'q') sxQ = '';
       else { var xv = D.fx.split(':'), xa = sxFl[xv[0]] || [], xi = xa.indexOf(xv.slice(1).join(':')); if (xi >= 0) xa.splice(xi, 1); }
       sxDraw('mn:filter'); return;
@@ -2886,6 +2916,7 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     if (D.sl){ sxV.late = D.sl; sxKeep(); sxDraw(D.fk); return; }
     if (D.sv){ sxV.v = D.sv; sxKeep(); sxDraw(D.fk); return; }
     if (D.ss){ sxV.sort = D.ss; sxKeep(); sxDraw(D.fk); return; }
+    if (D.as){ awSort = D.as; try { localStorage.setItem('provident-aw-sort', awSort); } catch (x) {} sxMenu = phoneQ() ? sxMenu : ''; sxDraw(phoneQ() ? D.fk : 'mn:awsort'); return; }
     if (D.sg){ sxV.grp = D.sg; sxKeep(); sxDraw(D.fk); return; }
     if (D.sd){ sxV.den = D.sd; sxKeep(); sxDraw(D.fk); return; }
     if (D.sc){ sxV.col[D.sc] = t.getAttribute('aria-expanded') === 'true' ? 'c' : 'o'; sxKeep(); sxDraw(D.fk); return; }

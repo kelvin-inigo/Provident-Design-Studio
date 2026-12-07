@@ -1240,3 +1240,23 @@ text, can some of them be hidden on mobile view", and the keyboard must not cove
   420 ms later (iOS is still sliding at 90 ms), when focus moves to another field with the
   keyboard up, when the keyboard changes height, and as a textarea grows. The home's sheets
   stand on the keyboard (`bottom:var(--kb)`). Not tried on a real iPhone: the pane has no keyboard.
+
+## All work: Sort and Filter (2026-12-07, by request)
+"on the tracker page, add sorting and filter functions" (via the Inbox; fields not named, so the
+Tracker's own were reused). `viewAll` now draws the shared bar, `tkBar(S, pmIn, board, phx, W)`,
+with a new `W` for a page's own words (Campaigns, Posts, Show finished), so All work gets
+**Filter** (Stage, Due, From — the Kanban's facets), **Only what waits on me**, and the phone's one
+Filter and view sheet; the rows are `tkScope().pass`, the chips `tkActs` / `tkActRow` ("n of m
+shown", Clear all), and a filtered-to-nothing list says so with Clear the filters.
+- **Still missing** (`sxFl.miss`, `FV.miss` = `missK`): the TK_DL kinds a campaign has not got in
+  yet in either language, off `x.dlv`; posts and tickets have none. It is the first multi-valued
+  facet: `tkScope`'s `pass` and `opts` read a value or a list. It shows on the Kanban's Filter too.
+- **Sort** (`awSort`, `AWS`, kept in `provident-aw-sort`, separate from the Kanban's `sxV.sort`):
+  Needs attention (the old order, the default), Due date (signed-off campaigns after the open
+  work: their deadline was met), Last updated, Name, Stage. A menu at the bar's end (`data-mn=
+  "awsort"`, `data-as`); on a phone a Sort by section in the sheet.
+- Verified on :8797 (seed, admin): Filter › Still missing › MVP video → 5 of 15, the chip, Clear
+  all; each sort's order; the Campaigns chip with a filter; phone sheet at 375px (no sideways
+  scroll); dark; the Kanban's Filter lists Still missing. Not tried: Safari, the live site,
+  performance marketing's or the content team's view.
+

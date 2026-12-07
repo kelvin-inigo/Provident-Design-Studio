@@ -121,8 +121,14 @@ say so and point to the step above.
   - **All work** (once Tracker) is one table of every campaign and post: its name, the step it
     is at, how much is made, and when it is due. It is in order of what needs attention: what
     waits on you (tinted, marked **waits on you**), then what is overdue (in red), then the rest
-    by due date. Click a row to open it. Three controls: the **Everything** / **Campaigns** /
-    **Posts** chips, **Find by name**, and **Show finished** for launched and posted work. There
+    by due date. Click a row to open it. The controls: the **Everything** / **Campaigns** /
+    **Posts** chips (and **Content Hub** when there are hub posts), **Find by name**, **Filter**,
+    **Only what waits on me**, **Show finished** for launched and posted work, and **Sort**.
+    **Filter** narrows by **Stage**, **Due** (Overdue, Due this week…), **From** (who last handed
+    it on) and **Still missing** (Static, Animated, MVP video or Copy not in yet); each filter in
+    force shows as a chip under the bar, with **×** to take it off and **Clear all**. **Sort** is
+    **Needs attention** (the order above), **Due date** (signed-off campaigns after the open
+    work), **Last updated**, **Name** or **Stage**; your choice is remembered. There
     With **Campaigns** picked (and always for performance marketing) each campaign shows its
     two lines: **Ready** (ticked: for example Static EN, Static AR, Copy) and **Pending** (for
     example Animated EN, MVP video; one part-way says how far, "Static EN, 5 of 7"). What a
@@ -241,7 +247,9 @@ say so and point to the step above.
   - **My work** opens with the greeting, the date and time, and how much is waiting on you. Each
     card is the picture, the due date, the name, the step and one button. **With others** is a
     list of name, step and due date.
-  - **All work** is **Find by name**, then **Everything | Campaigns | Posts**, then one list: each
+  - **All work** is **Find by name** with a filter button at its end (one **Filter and view**
+    sheet: Only what waits on me, Show finished, Stage, Due, From, Still missing, Sort by), then
+    **Everything | Campaigns | Posts**, then one list: each
     row is the name, its step and its due date. The detail (who has it, the audience) is on the
     item's page. Scrolling down leaves only the search row; scrolling up brings the rest back.
   - **A post's page** keeps its two buttons (**Open in the studio** and the usual move, for
