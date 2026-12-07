@@ -33,8 +33,7 @@ press for anything it cannot do itself.
   the work each, over the same video. The stage you are on is lit; a finished stage shows a green
   check (Script: a script or a text is in; Media: a clip is on the Video track; Generate: the photos
   have become clips), and a yellow dot means a take is generating. Script opens the Text library and
-  Voice & music; Media opens the Media library (both on the Edit screen for now); Generate has its
-  own page.
+  Voice & music on the Edit screen (its own page comes later); Media and Generate have their own pages.
 - An empty video shows **Start a video**, the stages in order: **1 Script** (a video script and its
   brochure), **2 Media** (**Upload video or photos**, or **From a PDF**, **Higgsfield**), then
   Generate and Edit; under them **Reopen the last video** and **Open a project file**. Dropping files on
@@ -87,6 +86,18 @@ press for anything it cannot do itself.
   9:16 or 1:1; the result is a new photo in Your media and the clip uses it.
 - **Animate this photo** (a photo's Selected panel on Edit) says where its take stands; **Open on
   Generate** goes to the Generate page (key 3).
+- **The Media page** (page bar, 2), video and photos only (audio stays in Edit's Audio tab): on the
+  left the **Google Drive** card, **Bring in** (**Drop or upload**, **From a PDF**, **From Higgsfield**)
+  and **Folders** (All media, Starred, In video, Not used, your folders; photos from a PDF sit in a
+  folder named after it; extended photos in **Extended**). The middle is the pool: search, **All**,
+  **Photos**, **Videos**, sort, **Tick all**; tiles show length or Photo, **In video**, and a green dot
+  when on Drive. Tick several (the box in a tile's corner) for **Add** (to the end of the Video track,
+  in the order ticked), **Move to…**, Remove (moved aside, nothing deleted) and, for photos, **Reel 9:16
+  / Square 1:1** and **Extend · about N Adobe credits** (Firefly Generative Expand, two at a time, runs
+  straight away; a photo already that shape is skipped). Double-click a tile to add it. On the right,
+  the chosen file: the original and its extended version side by side, folder, Drive and use,
+  **Extend this photo…** (the Generative fill editor, Firefly or Nano Banana), **Add to the video**,
+  star, rename, remove, and its folder.
 - **The Generate page** (page bar, 3): every photo on the Video track is a row (**Shots**), with its
   move, model, length and status (**Choose a move**, **About N credits** · Ready, **Waiting for your
   yes**, **Generating** with its clock, **Failed**, **Done**); filters **All**, **To do**,

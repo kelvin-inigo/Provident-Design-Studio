@@ -1259,6 +1259,71 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 .vs-empty-f .vs-link{margin:0}
 .vs-empty .vs-prev{margin:0}
 
+/* ── THE MEDIA PAGE (2026-12-07): sources and folders | the pool | the chosen file (the right rail, 400 px) ── */
+.vs-mpg{display:none}
+:root[data-page="media"]{--vs-rw:400px}
+:root[data-page="media"] .vs-rail.l,:root[data-page="media"] .vs-stage,:root[data-page="media"] .vs-rzx,:root[data-page="media"] .vs-bar,:root[data-page="media"] .vs-tl,:root[data-page="media"] .vs-rail.r .vs-rh{display:none}
+:root[data-page="media"] .vs-mpg{display:grid;grid-row:2 / 5;grid-column:1 / 3;grid-template-columns:248px minmax(0,1fr);min-height:0}
+:root[data-page="media"] .vs-rail.r .vs-cap{top:0}
+.vs-mp-l{min-height:0;overflow:auto;background:var(--ps-sb);border-right:1px solid var(--ps-hair);scrollbar-width:thin}
+.vs-mp-l .vs-ds{margin:10px 10px 2px;padding:10px;border-radius:var(--vs-rc,12px);background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-hair)}
+.vs-mp-l .vs-ds + .vs-sec{border-top:0}
+.vs-mp-l .vs-dsh{gap:7px}.vs-mp-l .vs-dsh b{font-weight:500;white-space:nowrap}
+.vs-mp-l .vs-dsp p:not([data-k=done]){font-size:11.5px;color:var(--ps-dim)}.vs-mp-l .vs-dsp p[data-k=idle]{display:none}
+.vs-mp-l .vs-drop{min-height:44px;padding:8px 12px;border-width:1px;background:transparent;border-radius:var(--vs-rc,12px)}
+.vs-mp-l .vs-drop s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-mps,.vs-mpf{display:flex;align-items:center;gap:10px;width:100%;height:var(--vs-hb,32px);padding:0 10px;border:0;border-radius:var(--ps-r-sm);background:transparent;color:var(--ps-ink-2);
+  font:400 13px/1 var(--ps-font);text-align:left;cursor:pointer;transition:background-color var(--ps-motion) var(--ps-ease),color var(--ps-motion) var(--ps-ease)}
+.vs-mps .vs-i{width:16px;height:16px}
+.vs-mps:hover,.vs-mpf:hover{background:var(--ps-fill);color:var(--ps-ink)}
+.vs-mpf span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-mpf s{text-decoration:none;font-size:12px;color:var(--ps-dim);font-variant-numeric:tabular-nums}
+.vs-mpf[aria-pressed=true]{background:var(--ps-accent);color:var(--ps-accent-i)}
+.vs-mpf[aria-pressed=true] s{color:inherit;opacity:.75}
+.vs-mp-dirs{gap:2px}
+.vs-mp-dirs .vs-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.vs-mp-dirs .vs-sq{width:var(--vs-hc,24px);height:var(--vs-hc,24px)}
+.vs-mp-c{min-height:0;display:flex;flex-direction:column;background:var(--ps-app)}
+.vs-mph{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--ps-hair);flex-wrap:wrap}
+.vs-mph .vs-q{flex:0 1 240px}
+.vs-mph select.p-in{height:var(--vs-hp,28px);width:auto;font-size:12.5px;border-radius:var(--ps-r-field)}
+.vs-mph .vs-q .p-in{height:var(--vs-hp,28px)}
+.vs-mph .vs-link{margin:0 0 0 6px}
+.vs-mp-g{flex:1;min-height:0;overflow:auto;padding:12px 14px 20px;scrollbar-width:thin}
+.vs-mp-g > .vs-none{margin:24px auto;max-width:420px}
+.vs-mpgh{display:flex;align-items:baseline;gap:8px;margin:12px 2px 8px;font:500 12.5px/1.3 var(--ps-font);color:var(--ps-ink-2)}
+.vs-mpgh:first-child{margin-top:0}
+.vs-mpgh s{text-decoration:none;color:var(--ps-dim);font-weight:400}
+.vs-mpgg{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
+.vs-mpt{display:flex;flex-direction:column;gap:6px;cursor:pointer;border-radius:var(--ps-r-sm);outline-offset:3px}
+.vs-mpt > i{position:relative;display:block;aspect-ratio:4 / 5;border-radius:var(--ps-r-sm);background:var(--ps-fill-h) center/cover no-repeat;box-shadow:inset 0 0 0 1px var(--ps-hair);transition:box-shadow var(--ps-motion) var(--ps-ease)}
+.vs-mpt:hover > i{box-shadow:inset 0 0 0 1px var(--ps-line)}
+.vs-mpt[aria-current] > i{box-shadow:0 0 0 2px var(--ps-app),0 0 0 4px var(--ps-ink)}
+.vs-mpt > b{font:400 12px/1.25 var(--ps-font);color:var(--ps-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-mpt > i > s,.vs-mpt > i > u{position:absolute;text-decoration:none;font:500 10.5px/1 var(--ps-font);padding:3px 6px;border-radius:var(--ps-pill);background:rgba(10,11,13,.75);color:#fff;font-variant-numeric:tabular-nums}
+.vs-mpt > i > s{right:6px;bottom:6px}
+.vs-mpt > i > u{left:6px;bottom:6px}
+.vs-mpt > i > em{position:absolute;right:8px;top:8px;width:8px;height:8px;border-radius:50%;background:var(--ps-good);box-shadow:0 0 0 2px rgba(10,11,13,.6)}
+.vs-mptk{position:absolute;left:6px;top:6px;width:20px;height:20px;padding:0;border:0;border-radius:6px;background:rgba(10,11,13,.45);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.8);cursor:pointer;display:grid;place-items:center;opacity:0;transition:opacity var(--ps-motion) var(--ps-ease)}
+.vs-mpt:hover .vs-mptk,.vs-mpt:focus-within .vs-mptk,.vs-mptk[aria-pressed=true],.vs-mp-c:has(.vs-mptk[aria-pressed=true]) .vs-mptk{opacity:1}
+.vs-mptk[aria-pressed=true]{background:#fff;box-shadow:none}
+.vs-mptk[aria-pressed=true]::after{content:"";width:9px;height:4.5px;margin-top:-2px;border-left:2px solid #0A0B0D;border-bottom:2px solid #0A0B0D;transform:rotate(-45deg)}
+@media (hover:none){.vs-mptk{opacity:1}}
+.vs-mptr{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--ps-hair);background:var(--ps-sb);flex-wrap:wrap}
+.vs-mpn{font:400 12.5px/1.3 var(--ps-font);color:var(--ps-dim)}.vs-mpn b{font-weight:500;color:var(--ps-ink)}
+.vs-mptr .p-sm{height:var(--vs-hp,28px);padding:0 12px;font-size:12px;gap:6px}
+.vs-mptr .p-sm .vs-i{width:15px;height:15px}
+.vs-mptr .vs-link{margin:0}
+.vs-mpmv{height:var(--vs-hp,28px);width:auto;font-size:12px;border-radius:var(--ps-r-field)}
+.vs-mpsz{flex:none;padding:2px}.vs-mpsz button{height:calc(var(--vs-hp,28px) - 4px);font-size:12px;padding:0 10px}
+.vs-mpbva{display:flex;gap:10px;align-items:center;padding:6px 16px 14px}
+.vs-mpbva video{width:100%;max-height:420px;border-radius:var(--ps-r-sm);background:#0a0b0d;box-shadow:inset 0 0 0 1px var(--ps-hair)}
+.vs-mpfig{flex:1;margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.vs-mpfig i{display:block;width:100%;max-height:360px;border-radius:var(--ps-r-sm);background:var(--ps-fill-h) center/contain no-repeat;box-shadow:inset 0 0 0 1px var(--ps-hair)}
+.vs-mpfig figcaption{font:400 11.5px/1.2 var(--ps-font);color:var(--ps-dim)}
+.vs-mpfacts{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px 10px;font:400 12.5px/1.35 var(--ps-font);color:var(--ps-ink-2)}
+.vs-mpfacts b{font-weight:400;color:var(--ps-ink);overflow-wrap:anywhere}
+
 /* ── narrower windows ── */
 /* THE SETTINGS PANEL RUNS TO THE FOOT OF THE WINDOW (2026-11-26, by request: "more important than
    the timeline"). On a desktop the main grid's children join the page grid, so the right panel
@@ -1423,6 +1488,8 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
   </section>
 
   <!-- the Generate page (2026-12-01): the shots and the move playing; the take is the right rail -->
+  <!-- the Media page (2026-12-07): sources and folders, the pool; the chosen file is the right rail -->
+  <section class="vs-mpg" id="mpg" aria-label="Media"></section>
   <section class="vs-gp" id="gp" aria-label="Generate">
     <div class="vs-gp-l" id="gpL"></div>
     <div class="vs-gp-c" id="gpV"></div>

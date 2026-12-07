@@ -772,7 +772,7 @@
       (async () => {
         const blob = await (await fetch(url)).blob();
         const rec = { id: uid(), kind: 'image', name: (m.name || 'Photo') + ' extended ' + (key === '1x1' ? '1x1' : '9x16'), blob: new File([blob], 'extended.jpg', { type: blob.type || 'image/jpeg' }) };
-        await probe(rec); media[rec.id] = rec;
+        await probe(rec); media[rec.id] = rec; lset(rec.id, 'from', m.id);     // the Media page shows it as this photo's after
         if (P.casBg) (P.casBg.media = P.casBg.media || []).push(rec.id);
         DB.put(dbRec(rec));
         if (P.clips.indexOf(c) < 0) { renderAll(); toast('The extended photo is in Your media.'); return; }
@@ -2628,6 +2628,7 @@
   function renderInspector() {
     const it = find(sel), el = $('#insp'); let h = '';
     if (gpOn()) { el.hidden = false; $('#gen').hidden = true; aiSelPaint(); return gpTake(el); }   // the Generate page: the whole take
+    if (mpOn()) { el.hidden = false; $('#gen').hidden = true; aiSelPaint(); return mpFile(el); }   // the Media page: the chosen file
     const key = it ? sel.kind + ':' + sel.id : '';
     if (key !== selKey) { selKey = key; rtab = it ? 'sel' : 'doc'; if (it) { document.body.dataset.pane = 'edit'; paintPane(); } }
     $('#rtabs').querySelectorAll('button').forEach(b => { const on = b.dataset.rtab === rtab; if (on) b.dataset.on = '1'; else delete b.dataset.on; b.setAttribute('aria-selected', on); });
@@ -4379,6 +4380,168 @@
     b.querySelectorAll('[data-page]').forEach(x => { const v = st[x.dataset.page] || ''; if (v) x.dataset.st = v; else delete x.dataset.st;
       const base = x.title.replace(/, (done|in progress)$/, ''); x.title = base + say[v]; });
   }
+  // ── THE MEDIA PAGE (2026-12-07, by request: the workflow's "Media pool import + PDF image extract … +
+  // image extension" stage; mock approved: "Yes, build it"). Video and photos only (audio stays in Edit).
+  // Left: the Drive card, Bring in, and the folders (LQ.media and LIB, the same state as Edit's library).
+  // Middle: the pool (libPick), tick to act on several. Right (#insp, mpFile): the chosen file, before and
+  // after, Extend (one photo in the Generative fill editor; ticked photos with Firefly, straight away with
+  // the estimate on the button, as the PDF batch), and the file's own actions. Edit keeps its library.
+  const MP = { sel: '', tick: [], sizes: ['9:16'], busy: false, msg: '' };
+  const mpOn = () => document.documentElement.dataset.page === 'media';
+  const mpPool = () => libPick('media', libM());
+  const mpPic = m => m.poster || (m.kind === 'image' ? m.url : '') || '';
+  const mpShaped = (m, z) => m.w && m.h && Math.abs(m.w / m.h - (z === '1:1' ? 1 : 9 / 16)) < .01;   // already that shape: nothing to extend
+  const mpKids = id => Object.values(media).filter(x => lm(x.id).from === id);
+  function mpFolder(name) { if (name && LIB.folders.indexOf(name) < 0) { LIB.folders.push(name); libSave(); } return name; }
+  function mpRender() {
+    const box = $('#mpg'); if (!box || !mpOn()) return;
+    const M = libM(), all = libAll('media', M), st = LQ.media, v = mpPool();
+    if (MP.sel && !media[MP.sel]) MP.sel = '';
+    if (!MP.sel && v.length) MP.sel = v[0].id;
+    MP.tick = MP.tick.filter(id => media[id]);
+    const cnt = f => all.filter(m => { const x = lm(m.id), u = libUses('media', m.id); return f === 'star' ? !!x.star : f === 'used' ? u > 0 : f === 'free' ? !u : true; }).length;
+    const fold = (f, dir, label, n) => '<button class="vs-mpf" data-mpf="' + f + '" data-mpd="' + esc(dir) + '" aria-pressed="' + (st.f === f && st.dir === dir) + '"><span>' + label + '</span><s>' + n + '</s></button>';
+    const left = '<div class="vs-mp-l">' + driveSec() +
+      '<div class="vs-sec"><div class="vs-h"><b>Bring in</b></div>' +
+        '<button class="vs-drop" data-up="media">' + ico('upload') + '<span>Drop or upload</span><s>Video, photos</s></button>' +
+        '<button class="vs-mps" data-pdf="1" title="Take the photos out of a brochure PDF">' + ico('image') + 'From a PDF</button>' +
+        '<button class="vs-mps" data-hf="1" title="Bring in videos you made on Higgsfield">' + ico('movie') + 'From Higgsfield</button></div>' +
+      '<div class="vs-sec vs-mp-dirs"><div class="vs-h"><b>Folders</b><button class="vs-sq" data-dirnew="1" title="New folder" aria-label="New folder">' + sico('folder_add') + '</button></div>' +
+        fold('all', '', 'All media', all.length) + fold('star', '', 'Starred', cnt('star')) + fold('used', '', 'In video', cnt('used')) + fold('free', '', 'Not used', cnt('free')) +
+        LIB.folders.map(d => fold('all', d, esc(d), all.filter(m => lm(m.id).dir === d).length)).join('') + '</div></div>';
+    const chip = (f, l) => '<button class="vs-fc" data-mpk="' + f + '" aria-pressed="' + (st.f === f) + '">' + l + '</button>';
+    const tile = m => { const x = lm(m.id), u = libUses('media', m.id), tk = MP.tick.indexOf(m.id) >= 0;
+      const tag = m.kind === 'video' ? fmt(m.dur).slice(0, -3) : x.size || 'Photo';
+      return '<div class="vs-mpt" role="button" tabindex="0" data-mpc="' + m.id + '"' + (MP.sel === m.id ? ' aria-current="true"' : '') + ' aria-label="' + esc(m.name) + '">' +
+        '<i style="background-image:url(\'' + esc(mpPic(m)) + '\')">' +
+        '<button class="vs-mptk" data-mpt="' + m.id + '" aria-pressed="' + tk + '" aria-label="Tick ' + esc(m.name) + '"></button>' +
+        (u ? '<u>In video</u>' : '') + '<s>' + tag + '</s>' + (P.drive && P.drive.set && m.gid ? '<em title="On Google Drive"></em>' : '') + '</i><b title="' + esc(m.name) + '">' + esc(m.name) + '</b></div>'; };
+    const groups = {}; v.forEach(m => { const d = st.dir ? '' : lm(m.id).dir || ''; (groups[d] = groups[d] || []).push(m); });
+    const keys = Object.keys(groups).sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
+    const grid = !all.length ? '<div class="vs-none"><b>No media yet</b>Drop video or photos here, or bring them in from a PDF or Higgsfield.</div>'
+      : !v.length ? '<div class="vs-none"><b>No file matches</b>Nothing fits this search, filter or folder.</div>'
+      : keys.map(d => (keys.length > 1 || d ? '<div class="vs-mpgh"><b>' + (d ? esc(d) : 'Not in a folder') + '</b><s>' + groups[d].length + '</s></div>' : '') + '<div class="vs-mpgg">' + groups[d].map(tile).join('') + '</div>').join('');
+    const tk = MP.tick.map(id => media[id]).filter(Boolean), ph = tk.filter(m => m.kind === 'image'), runs = ph.reduce((a, m) => a + MP.sizes.filter(z => !mpShaped(m, z)).length, 0);
+    const sizeSw = '<div class="vs-seg vs-mpsz" role="group" aria-label="Extend to">' + [['9:16', 'Reel 9:16'], ['1:1', 'Square 1:1']].map(o => '<button data-mpz="' + o[0] + '"' + (MP.sizes.indexOf(o[0]) >= 0 ? ' data-on="1"' : '') + ' aria-pressed="' + (MP.sizes.indexOf(o[0]) >= 0) + '">' + o[1] + '</button>').join('') + '</div>';
+    const tray = MP.busy ? '<div class="vs-mptr"><span class="vs-mpn" role="status">' + esc(MP.msg) + '</span></div>'
+      : tk.length ? '<div class="vs-mptr"><span class="vs-mpn"><b>' + tk.length + ' ticked</b>' + (ph.length !== tk.length ? ' · ' + ph.length + (ph.length === 1 ? ' photo' : ' photos') : '') + '</span>' +
+        '<button class="p-ghost p-sm" data-mpadd="1" title="Add to the video: at the end of the Video track, in the order ticked">' + ico('add') + 'Add</button>' +
+        '<select class="p-in vs-mpmv" data-mpmv="1" aria-label="Move to folder"><option value="">Move to…</option><option value="~">No folder</option>' + LIB.folders.map(d => '<option value="' + esc(d) + '">' + esc(d) + '</option>').join('') + '</select>' +
+        '<button class="p-ghost p-sm vs-icb" data-mprm="1" title="Remove from this video\'s media (moved aside, not deleted)" aria-label="Remove">' + ico('delete') + '</button>' +
+        '<span class="vs-sp"></span>' +
+        (ph.length ? sizeSw + '<button class="p-btn p-sm" data-mpext="1"' + (runs ? '' : ' disabled') + ' title="Firefly Generative Expand fills each photo out to the frame; the photo itself is not changed">' + (runs ? 'Extend · about ' + runs + ' Adobe credit' + (runs === 1 ? '' : 's') : 'Already that shape') + '</button>' : '') + '</div>'
+      : (MP.msg ? '<div class="vs-mptr"><span class="vs-mpn">' + esc(MP.msg) + '</span><button class="vs-link" data-mpmsg="1">OK</button></div>' : '');
+    const mid = '<div class="vs-mp-c"><div class="vs-mph"><label class="vs-q">' + sico('search') + '<input class="p-in" type="search" id="mpQ" placeholder="Search by name" aria-label="Search media" value="' + esc(st.q) + '"></label>' +
+        chip('all', 'All') + chip('photo', 'Photos') + chip('video', 'Videos') + '<span class="vs-sp"></span>' +
+        '<select class="p-in" id="mpSort" aria-label="Sort by">' + SORTS.filter(o => o[0] !== 'long' && o[0] !== 'short').map(o => '<option value="' + o[0] + '"' + ((LIB.sort || 'new') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
+        (v.length ? '<button class="vs-link" data-mpall="1">' + (MP.tick.length >= v.length ? 'Untick all' : 'Tick all ' + v.length) + '</button>' : '') + '</div>' +
+      '<div class="vs-mp-g" id="mpG">' + grid + '</div>' + tray + '</div>';
+    const h = left + mid;
+    if (box._h !== h) {
+      const a = document.activeElement, keep = a && a.id === 'mpQ' && [a.selectionStart, a.selectionEnd], g = $('#mpG'), sc = g ? g.scrollTop : 0;
+      box._h = h; box.innerHTML = h;
+      const ng = $('#mpG'); if (ng) ng.scrollTop = sc;
+      if (keep) { const q = $('#mpQ'); q.focus(); try { q.setSelectionRange(keep[0], keep[1]); } catch (e) {} }
+    }
+  }
+  // the chosen file, in the right rail
+  function mpFile(el) {
+    const m = media[MP.sel];
+    if (!m) { el.innerHTML = '<div class="vs-sec"><div class="vs-none"><b>No file chosen</b>Choose a photo or a video in the pool.</div></div>'; return; }
+    const x = lm(m.id), u = libUses('media', m.id), src = x.from && media[x.from], kids = mpKids(m.id), after = kids[0];
+    const pic = (r, lab) => '<figure class="vs-mpfig"><i style="background-image:url(\'' + esc(mpPic(r)) + '\');aspect-ratio:' + (r.w && r.h ? r.w + ' / ' + r.h : '1') + '"></i><figcaption>' + lab + '</figcaption></figure>';
+    const view = m.kind === 'video' ? '<div class="vs-mpbva"><video src="' + esc(m.url) + '" muted loop autoplay playsinline aria-label="' + esc(m.name) + '"></video></div>'
+      : '<div class="vs-mpbva">' + (src ? pic(src, 'Original') + pic(m, 'Extended') : pic(m, after ? 'Original' : 'Photo') + (after ? pic(after, 'Extended' + (kids.length > 1 ? ' · ' + kids.length : '')) : '')) + '</div>';
+    const fact = (k, v) => '<span>' + k + '</span><b>' + v + '</b>';
+    let h = '<div class="vs-cap"><b title="' + esc(m.name) + '">' + esc(m.name) + '</b><s>' + (m.kind === 'video' ? 'Video · ' + fmt(m.dur).slice(0, -3) : 'Photo') + (m.w ? ' · ' + m.w + ' × ' + m.h : '') + '</s></div>' + view +
+      '<div class="vs-sec"><div class="vs-mpfacts">' + fact('Folder', x.dir ? esc(x.dir) : 'None') +
+        (P.drive && P.drive.set ? fact('On Drive', m.gid ? 'Video › Assets' : 'Not yet; the Drive link uploads it') : '') +
+        fact('In the video', u ? (u === 1 ? 'Once' : u + ' times') : 'Not yet') + (src ? fact('Extended from', esc(src.name)) : '') + '</div></div>';
+    if (m.kind === 'image' && window.ProvidentGenfill) h += '<div class="vs-sec">' + H('Extend', 'to the Reel or the Square') +
+      '<div class="vs-acts"><button class="p-ghost p-sm" data-mpone="1" title="Opens the Generative fill editor (Firefly or Nano Banana). The result is a new photo; this one is kept.">' + ico('image') + 'Extend this photo…</button></div></div>';
+    h += '<div class="vs-sec">' + H('This file') + '<div class="vs-acts">' +
+      '<button class="p-btn p-sm" data-mpadd1="1">' + ico('add') + 'Add to the video</button>' +
+      '<button class="p-ghost p-sm vs-icb" data-mpstar="1" aria-pressed="' + !!x.star + '" title="' + (x.star ? 'Remove the star' : 'Star') + '" aria-label="' + (x.star ? 'Remove the star' : 'Star') + '"' + (x.star ? ' data-on="1"' : '') + '>' + sico('star') + '</button>' +
+      '<button class="p-ghost p-sm vs-icb" data-mpren="1" title="Rename" aria-label="Rename">' + sico('edit') + '</button>' +
+      '<button class="p-ghost p-sm vs-icb" data-mprm1="1" title="Remove from this video\'s media (moved aside, not deleted)" aria-label="Remove">' + ico('delete') + '</button></div>' +
+      '<div class="vs-f"><label>Folder</label><select class="p-in" data-mpmv1="1"><option value="~"' + (x.dir ? '' : ' selected') + '>No folder</option>' + LIB.folders.map(d => '<option value="' + esc(d) + '"' + (x.dir === d ? ' selected' : '') + '>' + esc(d) + '</option>').join('') + '</select></div></div>';
+    el.innerHTML = h; labelFields(el);
+  }
+  const mpMove = (ids, d) => { ids.forEach(id => lset(id, 'dir', d === '~' ? 0 : d)); };
+  function mpAdd(ids) { ids = ids.filter(id => media[id]); if (!ids.length) return; mark(); ids.forEach(id => addClip(id, true)); renderAll(); toast(ids.length === 1 ? 'Added to the end of the Video track.' : ids.length + ' added to the end of the Video track, in the order ticked.'); }
+  async function mpRemove(ids) {
+    ids = ids.filter(id => media[id]); if (!ids.length) return;
+    const used = ids.filter(id => libUses('media', id)).length;
+    if (!(await ask('Remove ' + (ids.length === 1 ? 'this file' : ids.length + ' files') + '?', (used ? used + ' of them ' + (used === 1 ? 'is' : 'are') + ' in the video and come off the timeline too. ' : '') + 'They move to Removed on this computer; nothing is deleted.', 'Remove'))) return;
+    ids.forEach(id => removeMedia(id, true)); MP.tick = MP.tick.filter(id => ids.indexOf(id) < 0);
+  }
+  // ticked photos, Firefly Generative Expand, two at a time (CAS's helper on 7315, as the PDF batch)
+  async function mpExtend() {
+    const ph = MP.tick.map(id => media[id]).filter(m => m && m.kind === 'image'), sizes = MP.sizes.slice(); if (!ph.length || !sizes.length || MP.busy) return;
+    try { const hh = await (await fetch(FF + '/health', { cache: 'no-store' })).json(); if (!(hh.ok && hh.claude)) throw new Error(); }
+    catch (e) { MP.msg = 'Firefly’s helper is not running on this Mac (CAS’s Generative fill helper, on port 7315).'; mpRender(); return; }
+    const jobs = []; ph.forEach(m => sizes.forEach(s => jobs.push({ m, s })));
+    MP.busy = true; let q = 0, done = 0, bad = 0; const t0 = Date.now(), dir = mpFolder('Extended');
+    const tick = () => { MP.msg = 'Firefly · ' + done + ' of ' + jobs.length + ' done · ' + Math.round((Date.now() - t0) / 1000) + ' s'; mpRender(); };
+    const clock = setInterval(tick, 1000); tick();
+    const one = async ({ m, s }) => {
+      const blob0 = m.blob || await (await fetch(m.url)).blob(), sm = await pxSmall(blob0), pad = pxPad(sm.w, sm.h, s);
+      if (!pad.left && !pad.right && !pad.top && !pad.bottom) return;            // already that shape
+      const r = await fetch(FF + '/expand', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: sm.url, expand: pad, w: sm.w, h: sm.h, variations: 1 }) });
+      const j = await r.json(); if (!r.ok || !j.job) throw new Error(j.error || 'Firefly’s helper said no.');
+      let blob;
+      for (;;) { await new Promise(res => setTimeout(res, 2500));
+        const st = await (await fetch(FF + '/job/' + j.job, { cache: 'no-store' })).json();
+        if (st.state === 'failed') throw new Error(st.error || 'Firefly did not return a picture.');
+        if (st.state === 'done' && st.results && st.results[0]) { blob = await (await fetch(st.results[0])).blob(); break; } }
+      const tag = s === '1:1' ? '1x1' : '9x16';
+      const rec = { id: uid(), at: Date.now(), kind: 'image', name: (m.name || 'Photo') + '-' + tag, blob: new File([blob], (m.name || 'photo') + '-' + tag + '.jpg', { type: blob.type || 'image/jpeg' }) };
+      await probe(rec); media[rec.id] = rec; DB.put(dbRec(rec));
+      if (P.casBg) (P.casBg.media = P.casBg.media || []).push(rec.id);
+      lset(rec.id, 'dir', dir); lset(rec.id, 'from', m.id); lset(rec.id, 'size', s);
+    };
+    const lane = async () => { while (q < jobs.length) { const jb = jobs[q++]; try { await one(jb); } catch (e) { bad++; } done++; tick(); } };
+    await Promise.all([lane(), lane()]);
+    clearInterval(clock); MP.busy = false; MP.tick = [];
+    MP.msg = (jobs.length - bad) + ' of ' + jobs.length + ' extended in ' + Math.round((Date.now() - t0) / 1000) + ' s, in the Extended folder' + (bad ? ' · ' + bad + ' did not work' : '');
+    renderAll();
+  }
+  { const G = $('#mpg'), R = $('#insp');
+    const pick = id => { MP.sel = id; mpRender(); renderInspector(); };
+    G.addEventListener('click', e => {
+      if (!mpOn()) return; let el;
+      if ((el = e.target.closest('[data-mpt]'))) { e.stopPropagation(); const id = el.dataset.mpt, i = MP.tick.indexOf(id); if (i >= 0) MP.tick.splice(i, 1); else MP.tick.push(id); MP.msg = ''; mpRender(); return; }
+      if ((el = e.target.closest('[data-mpf]'))) { LQ.media.f = el.dataset.mpf; LQ.media.dir = el.dataset.mpd || ''; mpRender(); return; }
+      if ((el = e.target.closest('[data-mpk]'))) { LQ.media.f = el.dataset.mpk; mpRender(); return; }
+      if ((el = e.target.closest('[data-mpz]'))) { const z = el.dataset.mpz, i = MP.sizes.indexOf(z); if (i >= 0) MP.sizes.splice(i, 1); else MP.sizes.push(z); mpRender(); return; }
+      if (e.target.closest('[data-mpall]')) { const v = mpPool().map(m => m.id); MP.tick = MP.tick.length >= v.length ? [] : v; mpRender(); return; }
+      if (e.target.closest('[data-mpclr]')) { MP.tick = []; mpRender(); return; }
+      if (e.target.closest('[data-mpmsg]')) { MP.msg = ''; mpRender(); return; }
+      if (e.target.closest('[data-mpadd]')) return mpAdd(MP.tick.slice());
+      if (e.target.closest('[data-mprm]')) return mpRemove(MP.tick.slice());
+      if (e.target.closest('[data-mpext]')) return mpExtend();
+      if (e.target.closest('[data-up]')) return pickFiles('media');
+      if (e.target.closest('[data-dsync]')) return dsSync();
+      if (e.target.closest('[data-dirnew]')) { (async () => { const v = await ask('New folder', 'A name for the folder.', 'Make it', ''); const n = v && String(v).trim(); if (n) { mpFolder(n); mpRender(); } })(); return; }
+      if ((el = e.target.closest('[data-mpc]'))) pick(el.dataset.mpc);
+    });
+    G.addEventListener('keydown', e => { const el = e.target.closest('[data-mpc]'); if (el && e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(el.dataset.mpc); } });
+    G.addEventListener('dblclick', e => { const el = e.target.closest('[data-mpc]'); if (el && !e.target.closest('[data-mpt]')) mpAdd([el.dataset.mpc]); });
+    G.addEventListener('input', e => { if (e.target.id === 'mpQ') { LQ.media.q = e.target.value; mpRender(); } });
+    G.addEventListener('change', e => {
+      if (e.target.id === 'mpSort') { LIB.sort = e.target.value; libSave(); mpRender(); }
+      else if (e.target.dataset.mpmv && e.target.value) { mpMove(MP.tick, e.target.value); MP.tick = []; renderAll(); }
+    });
+    R.addEventListener('click', e => {
+      if (!mpOn()) return; const m = media[MP.sel]; if (!m) return;
+      if (e.target.closest('[data-mpone]')) return extendPhoto({ mid: m.id });
+      if (e.target.closest('[data-mpadd1]')) return mpAdd([m.id]);
+      if (e.target.closest('[data-mpstar]')) { lset(m.id, 'star', lm(m.id).star ? 0 : 1); renderAll(); return; }
+      if (e.target.closest('[data-mpren]')) return libRename(m.id);
+      if (e.target.closest('[data-mprm1]')) return mpRemove([m.id]);
+    });
+    R.addEventListener('change', e => { if (mpOn() && e.target.dataset.mpmv1) { mpMove([MP.sel], e.target.value); renderAll(); } });
+  }
   // a finished clip nobody on this timeline is waiting for (the photo was deleted, another video
   // asked for it, the page was closed) still comes home: into Your media, once per browser
   const GOTKEY = 'provident-video-anim-got';
@@ -4636,6 +4799,7 @@
   async function pxAdd(blob, name, file) {        // into the library, then into Video › Assets under its own name
     const rec = { id: uid(), at: Date.now(), kind: 'image', name, blob: new File([blob], file, { type: blob.type || 'image/jpeg' }) };
     await probe(rec); media[rec.id] = rec; await DB.putStrict(rec);
+    lset(rec.id, 'dir', mpFolder(pxBase()));      // the PDF's photos stay together under its name (2026-12-07)
     if (P.casBg) (P.casBg.media = P.casBg.media || []).push(rec.id);
     if (DL.assetsOf !== P.drive.set.folder) { DL.assets = await gfolder(await gfolder(P.drive.set.folder, 'Video'), 'Assets'); DL.assetsOf = P.drive.set.folder; }
     const gid = await gput(DL.assets, file, rec.blob, () => {});
@@ -5197,7 +5361,7 @@
     $('#empty').style.display = has ? 'none' : '';
     $('#exportBtn').disabled = $('#sendBtn').disabled = $('#frameBtn').disabled = $('#shotBtn').disabled = $('#previewBtn2').disabled = $('#outBtn').disabled = !has;
     { const fn = $('#fileName'), nmv = P.name || (P.cas && P.cas.title) || '', fb = $('#fileBtn'); if (fn.firstChild == null || fn.dataset.v !== nmv) { fn.dataset.v = nmv; fn.textContent = nmv || 'Untitled video'; } if (nmv) delete fb.dataset.none; else fb.dataset.none = '1'; }
-    drivePaint(); renderBar(); gpRender(); pgPaint();
+    drivePaint(); renderBar(); gpRender(); mpRender(); pgPaint();
     { const l = $('#sendBtn').querySelector('.vs-l2'), want = P.casBg ? 'Send back to CAS' : 'Send to CAS'; if (l && l.textContent !== want) l.textContent = want;
       $('#sendBtn').title = P.casBg ? 'Records this video at 9:16 and places it behind the design in CAS' + (P.casBg.name ? ' (' + P.casBg.name + ')' : '') : ''; }
     $('#undoBtn').disabled = !undo.length; $('#redoBtn').disabled = !redo.length;
@@ -5371,7 +5535,7 @@
     document.documentElement.dataset.page = p;
     if (p === 'gen') { rtab = 'sel'; if (playing) pause(); if (!barSel()) { const c = P.clips.find(gpPhoto); if (c) sel = { kind: 'clip', id: c.id }; } }
     // Script and Media open Edit's screen on their own panels until they get pages of their own
-    else if (p === 'script') { tab = 'text'; rtab = 'gen'; } else if (p === 'media') { tab = 'media'; }
+    else if (p === 'script') { tab = 'text'; rtab = 'gen'; } else if (p === 'media') { if (playing) pause(); }
     $('#pgBar').querySelectorAll('[data-page]').forEach(b => { if (b.dataset.page === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     try { localStorage.setItem(PGKEY, p); } catch (e) {}
     if (p !== 'gen') fitCanvas(); renderAll();
@@ -5437,7 +5601,7 @@
     if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); dup(); return; }
     if (typing || mod) return;
     if (/^[1-4]$/.test(e.key) && !e.altKey) { setPage(PG_ORDER[+e.key - 1]); return; }
-    if (gpOn()) return;                                          // the Generate page has no timeline: no cut, delete or play from the keys
+    if (gpOn() || mpOn()) return;                                // Generate and Media have no timeline: no cut, delete or play from the keys
     if (e.code === 'Space') { e.preventDefault(); playing ? pause() : play(); }
     else if (e.key.toLowerCase() === 's') split();
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); del(); }
