@@ -4367,6 +4367,18 @@
     const hov = e => { if (!gpOn()) return; const t = e.target.closest && e.target.closest('#gpMvs [data-mv]'), v = t ? t.dataset.mv : null; if (v !== GP.hover) { GP.hover = v; gpPrev(); } };
     R.addEventListener('pointerover', hov); R.addEventListener('focusin', hov);
   }
+  // THE PAGE BAR'S STAGES (2026-12-07): done or in progress, from what the video holds. Script: a script
+  // was brought in, or a text is on the timeline. Media: a clip is on the Video track. Generate: a take is
+  // out (in progress), or clips came from takes and no photo is left waiting for one. Edit is never done.
+  function pgPaint() {
+    const b = $('#pgBar'); if (!b) return;
+    const ph = P.clips.filter(gpPhoto), out = ph.some(c => c.job && c.job.status !== 'failed');
+    const st = { script: P.script || P.texts.length ? 'done' : '', media: P.clips.length ? 'done' : '',
+      gen: out ? 'run' : P.clips.some(c => c.genDone) && !ph.some(c => c.move) ? 'done' : '', edit: '' };
+    const say = { done: ', done', run: ', in progress', '': '' };
+    b.querySelectorAll('[data-page]').forEach(x => { const v = st[x.dataset.page] || ''; if (v) x.dataset.st = v; else delete x.dataset.st;
+      const base = x.title.replace(/, (done|in progress)$/, ''); x.title = base + say[v]; });
+  }
   // a finished clip nobody on this timeline is waiting for (the photo was deleted, another video
   // asked for it, the page was closed) still comes home: into Your media, once per browser
   const GOTKEY = 'provident-video-anim-got';
@@ -5185,7 +5197,7 @@
     $('#empty').style.display = has ? 'none' : '';
     $('#exportBtn').disabled = $('#sendBtn').disabled = $('#frameBtn').disabled = $('#shotBtn').disabled = $('#previewBtn2').disabled = $('#outBtn').disabled = !has;
     { const fn = $('#fileName'), nmv = P.name || (P.cas && P.cas.title) || '', fb = $('#fileBtn'); if (fn.firstChild == null || fn.dataset.v !== nmv) { fn.dataset.v = nmv; fn.textContent = nmv || 'Untitled video'; } if (nmv) delete fb.dataset.none; else fb.dataset.none = '1'; }
-    drivePaint(); renderBar(); gpRender();
+    drivePaint(); renderBar(); gpRender(); pgPaint();
     { const l = $('#sendBtn').querySelector('.vs-l2'), want = P.casBg ? 'Send back to CAS' : 'Send to CAS'; if (l && l.textContent !== want) l.textContent = want;
       $('#sendBtn').title = P.casBg ? 'Records this video at 9:16 and places it behind the design in CAS' + (P.casBg.name ? ' (' + P.casBg.name + ')' : '') : ''; }
     $('#undoBtn').disabled = !undo.length; $('#redoBtn').disabled = !redo.length;
@@ -5205,7 +5217,7 @@
   { const TI = { media: 'movie', audio: 'music_note', text: 'title', logos: 'image' };     // the library's tabs carry the track icons
     $('#tabs').querySelectorAll('[data-tab]').forEach(b => b.insertAdjacentHTML('afterbegin', ico(TI[b.dataset.tab]))); }
   $('#safeBtn').innerHTML = ico('smartphone') + '<span>Safe zones</span>'; $('#safeBtn').setAttribute('aria-label', 'Safe zones');
-  $('#newBtn').innerHTML = sico('add_box') + 'Start a new video'; $('#scriptBtn').innerHTML = sico('script') + 'Start from a video script'; $('#keysBtn').innerHTML = sico('keyboard'); $('#emptyUp').innerHTML = ico('upload') + 'Upload video or photos';
+  $('#newBtn').innerHTML = sico('add_box') + 'Start a new video'; $('#scriptBtn').innerHTML = sico('script') + 'Start from a video script'; $('#keysBtn').innerHTML = sico('keyboard'); $('#empty').querySelectorAll('[data-pdf]').forEach(b => { b.innerHTML = ico('image') + 'From a PDF'; }); $('#empty').querySelectorAll('[data-hf]').forEach(b => { b.innerHTML = ico('movie') + 'Higgsfield'; });
   $('#emptyUp').addEventListener('click', () => pickFiles('media'));
   // one small dialog for the questions the studio asks (the kit's card; Esc cancels). With `value`
   // it carries a field and answers with the text; without, it answers true. Cancelled, null.
@@ -5352,15 +5364,17 @@
   $('#splitBtn').addEventListener('click', split); $('#delBtn').addEventListener('click', del); $('#dupBtn').addEventListener('click', dup);
   // THE WORKFLOW PAGES (2026-12-01): Script · Media · Generate · Edit over one project, kept per
   // computer. Only built pages can be opened; the others are disabled in the bar until they exist.
-  const PGKEY = 'provident-video-page', PG_ORDER = ['script', 'media', 'gen', 'edit'], PG_BUILT = { gen: 1, edit: 1 };
+  const PGKEY = 'provident-video-page', PG_ORDER = ['script', 'media', 'gen', 'edit'], PG_BUILT = { script: 1, media: 1, gen: 1, edit: 1 };
   function setPage(p) {
     if (!PG_BUILT[p]) return;
     if (p !== 'edit' && matchMedia('(max-width:860px)').matches) p = 'edit';   // phones keep the one screen for now
     document.documentElement.dataset.page = p;
     if (p === 'gen') { rtab = 'sel'; if (playing) pause(); if (!barSel()) { const c = P.clips.find(gpPhoto); if (c) sel = { kind: 'clip', id: c.id }; } }
+    // Script and Media open Edit's screen on their own panels until they get pages of their own
+    else if (p === 'script') { tab = 'text'; rtab = 'gen'; } else if (p === 'media') { tab = 'media'; }
     $('#pgBar').querySelectorAll('[data-page]').forEach(b => { if (b.dataset.page === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     try { localStorage.setItem(PGKEY, p); } catch (e) {}
-    if (p === 'edit') fitCanvas(); renderAll();
+    if (p !== 'gen') fitCanvas(); renderAll();
   }
   $('#pgBar').addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (b && !b.disabled) setPage(b.dataset.page); });
   { let p0 = 'edit'; try { p0 = localStorage.getItem(PGKEY) || 'edit'; } catch (e) {} setPage(PG_BUILT[p0] ? p0 : 'edit'); }

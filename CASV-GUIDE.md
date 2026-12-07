@@ -29,14 +29,16 @@ press for anything it cannot do itself.
   collaboration logo and the QR code, once for the whole video), **Voice & music** (voiceover and
   music; photos are animated on the Generate page).
 - **Assistant**: the floating window at the bottom right; minimised it is the **Assistant** pill.
-- **Page bar** at the foot: **Script** (1), **Media** (2), **Generate** (3), **Edit** (4), one page per
-  stage of the work over the same video. **Generate** and **Edit** (the screen described here) open
-  so far; Script and Media are greyed until they are built.
-
-## Start a video
-
-- **Upload video or photos**, or drop them on the empty timeline. The first video goes on the
-  timeline; everything goes into **Your media**.
+- **Page bar** at the foot: **Script** (1), **Media** (2), **Generate** (3), **Edit** (4), one stage of
+  the work each, over the same video. The stage you are on is lit; a finished stage shows a green
+  check (Script: a script or a text is in; Media: a clip is on the Video track; Generate: the photos
+  have become clips), and a yellow dot means a take is generating. Script opens the Text library and
+  Voice & music; Media opens the Media library (both on the Edit screen for now); Generate has its
+  own page.
+- An empty video shows **Start a video**, the stages in order: **1 Script** (a video script and its
+  brochure), **2 Media** (**Upload video or photos**, or **From a PDF**, **Higgsfield**), then
+  Generate and Edit; under them **Reopen the last video** and **Open a project file**. Dropping files on
+  the picture still works. The first video goes on the timeline; everything goes into **Your media**.
 - **Reopen the last video**, **Or open a project file (.casv)**, **Or bring one in from Higgsfield**
   (your finished Higgsfield videos: tick, then **Import** or **Import and add to timeline**).
 - **Or start from a video script**: choose the script (.md, from the video-script skill in Claude)

@@ -1074,7 +1074,7 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 :root[data-page="gen"] .vs-rail.l,:root[data-page="gen"] .vs-stage,:root[data-page="gen"] .vs-rzx,:root[data-page="gen"] .vs-bar,:root[data-page="gen"] .vs-tl,:root[data-page="gen"] .vs-rail.r .vs-rh{display:none}
 :root[data-page="gen"] .vs-gp{display:grid;grid-row:2 / 5;grid-column:1 / 3;grid-template-columns:minmax(420px,600px) minmax(0,1fr);min-height:0}
 :root[data-page="gen"] .vs-rail.r .vs-cap{top:0}
-:root[data-page="edit"] #genBar{display:none}
+:root:not([data-page="gen"]) #genBar{display:none}
 #askN{white-space:pre-line}
 .vs-gp-l{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--ps-hair);background:var(--ps-sb)}
 .vs-gp-hd{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--ps-hair)}
@@ -1232,6 +1232,33 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 .vs-pg button{height:28px}
 @media (max-width:860px){.p-top #previewBtn2,.p-top #saveBtn,.p-top #sendBtn{width:36px}}
 
+/* ── THE STAGES SHOW WHERE YOU ARE (2026-12-07, by request: "this is always grayed out regardless of
+   the stage, and does the start video still made sense with the new flow"). The chosen stage sits on
+   the resting tint; a finished one carries a check in its disc, one in progress a warn dot. The start
+   card lists the stages in the bar's order. ── */
+.vs-pg button[data-st="done"] kbd{background:var(--ps-good);color:transparent;position:relative}
+.vs-pg button[data-st="done"] kbd::after{content:"";position:absolute;left:5px;top:5px;width:7px;height:3.5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg)}
+.vs-pg button[data-st="run"] kbd{position:relative}
+.vs-pg button[data-st="run"] kbd::after{content:"";position:absolute;right:-2px;top:-2px;width:7px;height:7px;border-radius:50%;background:var(--ps-warn);box-shadow:0 0 0 2px var(--ps-app)}
+.vs-empty > div{width:min(340px,100%);align-items:stretch;text-align:left;gap:12px}
+.vs-empty > div > b{text-align:center}
+.vs-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.vs-steps li{display:flex;flex-direction:column;gap:6px}
+.vs-steps li[data-off]{flex-direction:row;align-items:center;gap:12px;padding:6px 12px;color:var(--ps-dim)}
+.vs-step{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:var(--vs-rc,12px);background:var(--ps-fill);color:var(--ps-ink);text-align:left;cursor:pointer;
+  box-shadow:inset 0 0 0 1px var(--ps-hair);transition:background-color var(--ps-motion) var(--ps-ease),box-shadow var(--ps-motion) var(--ps-ease)}
+.vs-step:hover{background:var(--ps-fill-h);box-shadow:inset 0 0 0 1px var(--ps-line)}
+.vs-steps i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ps-accent);color:var(--ps-accent-i);font:500 11.5px/1 var(--ps-font);font-style:normal}
+.vs-steps li[data-off] i{background:var(--ps-fill);color:var(--ps-dim)}
+.vs-steps span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vs-steps span b{font:500 13.5px/1.25 var(--ps-font);color:inherit}
+.vs-steps span s{text-decoration:none;font:400 12px/1.3 var(--ps-font);color:var(--ps-dim)}
+.vs-steps .vs-srcs{margin:0 0 0 46px}
+.vs-empty-f{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px}
+.vs-empty-f > *{white-space:nowrap}
+.vs-empty-f .vs-link{margin:0}
+.vs-empty .vs-prev{margin:0}
+
 /* ── narrower windows ── */
 /* THE SETTINGS PANEL RUNS TO THE FOOT OF THE WINDOW (2026-11-26, by request: "more important than
    the timeline"). On a desktop the main grid's children join the page grid, so the right panel
@@ -1369,13 +1396,16 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
     <div class="vs-cvw" id="cvw">
       <canvas id="cv" width="1080" height="1920"></canvas>
       <div class="vs-empty" id="empty"><div>
-        <b>Start with a video</b>
-        <span>Drop one here, or upload it. Photos work too, as still clips you can animate.</span>
-        <button class="p-btn p-ico-t" id="emptyUp"></button>
-        <button class="p-ghost vs-prev" id="prevBtn" hidden>Reopen the last video</button>
-        <button class="vs-link" id="emptyOpen">Or open a project file (.casv)</button>
-        <button class="vs-link" data-hf="1">Or bring one in from Higgsfield</button>
-        <button class="vs-link" id="emptyScript">Or start from a video script</button>
+        <b>Start a video</b>
+        <!-- the four stages, in the page bar's order (2026-12-07): Script and Media start a video; Generate and Edit follow -->
+        <ol class="vs-steps">
+          <li><button class="vs-step" id="emptyScript" title="Choose the video script (.md) and its brochure PDF: the photos, texts and end card are laid out for you"><i>1</i><span><b>Script</b><s>A video script and its brochure</s></span></button></li>
+          <li><button class="vs-step" id="emptyUp" title="Upload video or photos. You can also drop them here."><i>2</i><span><b>Media</b><s>Upload video or photos</s></span></button>
+            <div class="vs-srcs"><button class="vs-src" data-pdf="1" title="Take the photos out of a brochure PDF"></button><button class="vs-src" data-hf="1" title="Bring in videos you made on Higgsfield"></button></div></li>
+          <li data-off="1"><i>3</i><span><b>Generate</b><s>Turn the photos into clips</s></span></li>
+          <li data-off="1"><i>4</i><span><b>Edit</b><s>Cut, brand and export</s></span></li>
+        </ol>
+        <div class="vs-empty-f"><button class="p-ghost p-sm vs-prev" id="prevBtn" hidden>Reopen the last video</button><button class="vs-link" id="emptyOpen" title="Open a .casv project file">Open a project file</button></div>
       </div></div>
     </div>
     <div class="vs-gbar" id="genBar" role="region" aria-label="Generate with Higgsfield" hidden></div>
@@ -1440,8 +1470,8 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 <div class="vs-tl" id="tl"><div class="vs-tl-in" id="tlin"></div></div>
 <!-- the workflow pages (2026-12-01): one project, a page per stage of the work; keys 1–4 -->
 <nav class="vs-pg" id="pgBar" aria-label="Workflow pages">
-  <button data-page="script" title="Script, text and voice. Shown to you before it is built." disabled><kbd>1</kbd>Script</button>
-  <button data-page="media" title="Media, PDF and extend. Shown to you before it is built." disabled><kbd>2</kbd>Media</button>
+  <button data-page="script" title="Script, text and voice (1)"><kbd>1</kbd>Script</button>
+  <button data-page="media" title="Media: import, PDF photos, extend (2)"><kbd>2</kbd>Media</button>
   <button data-page="gen" title="Image to video: every photo's take (3)"><kbd>3</kbd>Generate</button>
   <button data-page="edit" title="Cut and refine (4)"><kbd>4</kbd>Edit</button>
 </nav>
