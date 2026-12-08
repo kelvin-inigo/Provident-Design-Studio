@@ -131,3 +131,52 @@ provident-design-studio.vercel.app. Chrome may ask once per site to allow local 
 ## OPS and CASV open the same editor (2026-11-25)
 OPS: **Generate** on a page's Background picture (`genOpen(id)`, see `docs/notes/ops-templates.md`).
 CASV (branch `video-studio`): **Extend photo** on a photo clip. Neither changes `genfill.js`.
+
+## Runs in the background (2026-12-08, branch `claude/adoring-driscoll-6f3dac`)
+By request, via the Inbox: "instead of me waiting for the screen to finish the firefly extend, can it work
+on the background for me to do anything else". The user took every recommendation as proposed.
+
+- **A run belongs to the page, not the editor.** `genfill.js` keeps one run list (`RUNS`); Generate hands
+  the run to it (`startRun`) and the editor only shows it. Polling, `finish()` (crop, paste-back) and the
+  results all live at module level now. Closing the editor never stops a run, and the old
+  "still working… Close anyway?" question is gone. While a run goes, the footer offers **Keep working in
+  the background**; X, Escape and a click outside do the same.
+- **The tray** (`.gf-tray`): one pill per run, fixed bottom left at `--gf-tray-b` (64 px, clear of CAS's
+  and OPS's footer row; a page may move it). Running: spinner, *Master · 9:16 · Nano Banana · 34s*.
+  Ready: the solid navy pill (no ring, per the kit), *Master · 9:16 is ready · Review*, plus × (asks,
+  then throws the results away). Failed: *… did not finish · See why*. A pill opens the editor on that
+  run's size (`reopen`). Hidden while the editor is open. An `aria-live` line announces "ready".
+- **Nothing is placed by itself.** Ready waits for the designer to pick a variation and press **Use on**.
+- **One run per photo and size; up to three running** (`MAX_RUNNING`). Sizes stay clickable while one
+  runs, so another size can start.
+- **The result lands only on the photo it started from.** A run is fingerprinted (`fprint`: length +
+  sampled hash of the URL; the store holds data URLs, so it is stable across reloads) by the photo it
+  SENT (`ctx.src`). `applyRun` compares the studio's `current()` with it; a mismatch places nothing and
+  says so. This one check covers a replaced photo, a variant deleted mid-run (CAS's `adstudio-bg-<vi>`
+  slots shift down) and another project opened. A 1:1 result replaces the photo itself, so the other
+  sizes running on that photo are re-fingerprinted to follow (they extend the same picture).
+- **Reload survival** while the helper holds the job: runs are saved to `localStorage`
+  `provident-genfill-runs` (job id, page path, kind, owner, size, geometry, fingerprint; never the
+  pictures). On load `resume()` polls them again; a studio registers `ProvidentGenfill.provide(kind,
+  owner => ctx)` in `componentDidMount` (CAS `cas` → `genCtx`, OPS `ops` → `genCtx`), and the run is
+  finished from the slot's photo if it is still the same picture, else "The photo changed before the
+  result could be finished". CASV passes no `kind` (its photos are blob URLs), so a reload loses a CASV
+  run. Another tab's saved runs are left alone (`KNOWN`).
+- **Helper:** `serve.py` stamps `created` and `prune()`s finished jobs (and their folders) after 2 hours
+  (`JOB_TTL`), on each `/job` read; `/job` answers 404 for a pruned or pre-restart job, which the page
+  shows as "The helper was restarted, so this run was lost". Rerun `tools/genfill/install.sh` after
+  merging (the login item runs the copy).
+- **TRAP, found here: the studios run `genfill.js` twice** (CAS: four fetches, two trays). The second copy
+  replaced `window.ProvidentGenfill`, the studio registered with it, and the first copy's resumed run
+  waited forever for a provider. The file now returns early when `ProvidentGenfill.provide` exists.
+- **Verified** on the worktree served on :8797 (8796 is CASV's test server) with a stand-in helper on
+  :7316 (same API, spends nothing; nano returns the composed canvas, firefly the photo on a grey frame):
+  CAS: Generate → Keep working in the background → pill counts → ready → reload → still ready →
+  Review → Use on 9:16 (`adstudio-bg-0` stays 1024², `-st` 1024×1820, `bgSep.st`); two runs at once
+  (1:1 at 80 % and 2:1), 1:1 placed first (main photo 1280²), 2:1 still placed (`-bn` 2048×1024);
+  photo replaced mid-run → Use refused with the message; helper restarted mid-run → "did not finish".
+  OPS: run, page switched, reload mid-run, ready, Use on 9:16 story (slot 1024×1820). CASV: Extend
+  photo in the background, Use → "<name> extended 9x16" on the clip. Contrast, both themes: pill text
+  14.6–19.7:1, failed icon 5.7:1, spinner 5.9:1+. No paint path in either studio changed (diff:
+  `genCtx`/`genOpen` and one line in each `componentDidMount`). Not run against real Firefly or
+  Nano Banana (no credits spent).

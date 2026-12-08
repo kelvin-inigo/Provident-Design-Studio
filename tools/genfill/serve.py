@@ -34,6 +34,8 @@ API (JSON, CORS open, loopback only)
                                aspect: "9:16", resolution: "2k", prompt: "", variations: 1-3}
                               -> {job}
   GET  /job/<id>              -> {state: queued|running|done|failed, step, results: [dataURL], error}
+                                 a job is kept 2 hours after it ends (404 after that, or after a restart), so a
+                                 page that was closed or reloaded mid-run can still fetch it (2026-12-08)
 """
 import base64
 import glob
@@ -116,6 +118,20 @@ STEPS = [  # tool name fragment -> what the modal says
 def set_job(jid, **k):
     with LOCK:
         JOBS[jid].update(k)
+
+
+JOB_TTL = 2 * 3600   # a finished job's pictures are kept this long: the page may be reloaded, or busy, before it fetches them
+
+
+def prune():
+    """Forget jobs (and their folders) older than JOB_TTL that are no longer running (2026-12-08)."""
+    now = time.time()
+    with LOCK:
+        old = [j for j, v in JOBS.items() if v.get('state') not in ('queued', 'running') and now - (v.get('created') or now) > JOB_TTL]
+        for j in old:
+            JOBS.pop(j, None)
+    for j in old:
+        shutil.rmtree(os.path.join(WORK, j), ignore_errors=True)
 
 
 def run(jid, folder, name, mime, w, h, expand, n):
@@ -308,11 +324,13 @@ class H(BaseHTTPRequestHandler):
                 return self._send(502, {'error': str(e)})
         m = re.match(r'^/job/([0-9a-f]{12})$', self.path)
         if m:
+            prune()
             with LOCK:
                 j = dict(JOBS.get(m.group(1)) or {})
             if not j:
                 return self._send(404, {'error': 'No such job.'})
             j.pop('started', None)
+            j.pop('created', None)
             if j.get('state') == 'running':
                 j['elapsed'] = round(time.time() - JOBS[m.group(1)].get('started', time.time()))
             return self._send(200, j)
@@ -351,7 +369,7 @@ class H(BaseHTTPRequestHandler):
         with open(os.path.join(folder, name), 'wb') as f:
             f.write(raw)
         with LOCK:
-            JOBS[jid] = {'state': 'queued', 'step': 'Queued', 'results': [], 'error': '', 'expand': expand, 'started': time.time()}
+            JOBS[jid] = {'state': 'queued', 'step': 'Queued', 'results': [], 'error': '', 'expand': expand, 'started': time.time(), 'created': time.time()}
         threading.Thread(target=run, args=(jid, folder, name, m.group(1), w, h, expand, nvar), daemon=True).start()
         self._send(200, {'job': jid})
 
@@ -380,7 +398,7 @@ class H(BaseHTTPRequestHandler):
             with open(os.path.join(folder, names[key]), 'wb') as f:
                 f.write(raw)
         with LOCK:
-            JOBS[jid] = {'state': 'queued', 'step': 'Queued', 'results': [], 'error': '', 'engine': 'nano', 'started': time.time()}
+            JOBS[jid] = {'state': 'queued', 'step': 'Queued', 'results': [], 'error': '', 'engine': 'nano', 'started': time.time(), 'created': time.time()}
         threading.Thread(target=run_nano, args=(jid, folder, names['canvas'], names['mask'], aspect, res, prompt, nvar), daemon=True).start()
         self._send(200, {'job': jid})
 

@@ -2022,7 +2022,17 @@ This is the full editor.
   - Choose 1, 2 or 3 **Variations**. With Nano Banana the button shows the total
     (**Generate · 6 credits**), and nothing is spent until you press it. Press **Generate**
     (about a minute), pick one, then
-    **Use on 9:16** (or the size you chose). That size gets its own photo, like **Edit
+    **Use on 9:16** (or the size you chose).
+  - **You don't have to wait.** After **Generate**, press **Keep working in the background** (or
+    close the editor): the run carries on and a small pill in the bottom-left corner shows it,
+    e.g. *Master · 9:16 · Nano Banana · 34s*. Carry on editing; you can start another size, up to
+    three runs at once. When it is done the pill turns dark: *Master · 9:16 is ready · Review*.
+    Press it to open the results, pick one and **Use on** that size. Nothing is placed by itself.
+    The **×** on a finished pill throws the results away.
+  - A result only lands on the photo it started from. If you replaced the photo, deleted that
+    variant or opened another project meanwhile, **Use** says so and places nothing.
+  - Reloading the page keeps the run (while the helper is running, for up to 2 hours). If the
+    helper was restarted mid-run the pill says *did not finish*, and nothing is placed. That size gets its own photo, like **Edit
     separately**; the main photo and the other sizes stay as they were. Re-link the size to go
     back to the shared photo. **Use on 1:1** replaces the main photo.
   - It needs the helper on that computer, set up once: in Terminal, from the PDS folder,
@@ -2032,7 +2042,8 @@ This is the full editor.
     Firefly spends Adobe generative credits on the Adobe account connected to your Claude account.
 - **Generate (OPS, Generative fill):** the same editor on a page's **Background picture**. Press
   **Generate** in its row (after **Reframe**), in Guided or All controls. Pick **9:16 story** or
-  **3:4 feed**, set the crosshair, **Generate**, then **Use on** that size.
+  **3:4 feed**, set the crosshair, **Generate**, then **Use on** that size. It runs in the
+  background the same way (the pill reads *Background photo · 9:16 story …*).
   - A page has one background picture for the feed and the story, so the result replaces that
     picture. A **9:16 story** result also covers the feed (the feed shows its middle).
   - It is on the background picture only: never the agent photo, a cut-out, a logo or the QR.

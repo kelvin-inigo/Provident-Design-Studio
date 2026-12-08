@@ -7658,16 +7658,25 @@ class OrganicStudio extends StudioBase {
   // Nano Banana or Firefly paints the rest. A page has ONE background photo for both formats, so
   // either size writes the same slot; a 9:16 result also covers the 3:4 feed (cropped by cover fit).
   // A photo store write, like any upload: Undo does not take it back.
-  genOpen(id) {
-    const IS = customElements.get('image-slot'), G = window.ProvidentGenfill;
-    const rec = IS && IS.getRec && IS.getRec(id);
-    if (!G || !rec || !rec.u) return;
+  // IN THE BACKGROUND (2026-12-08): the run carries on with the editor closed; Use lands only while the
+  // slot still holds the photo it started from. componentDidMount registers genCtx for after a reload.
+  genCtx(id) {
+    const IS = customElements.get('image-slot');
+    if (!IS || !IS.getRec || !id || (IS.ready && !IS.ready())) return null;
+    const rec = IS.getRec(id);
+    if (!rec || !rec.u) return null;
     const P = OrganicStudio.PXT;
     const sizes = [['st', '9:16 story'], ['ft', '3:4 feed']].map(([k, label]) => ({ key: k, label, W: P[k].W, H: P[k].H, pad: P[k].pad }));
-    G.open({ src: rec.u, sizes, onApply: (k, url) => {
-      IS.putUrl(id, url);
-      if (this._refreshAV) setTimeout(this._refreshAV, 50);
-    } });
+    return { kind: 'ops', owner: id, title: 'Background photo', src: rec.u, sizes,
+      current: () => { const r = IS.getRec(id); return r && r.u; },
+      onApply: (k, url) => {
+        IS.putUrl(id, url);
+        if (this._refreshAV) setTimeout(this._refreshAV, 50);
+      } };
+  }
+  genOpen(id) {
+    const G = window.ProvidentGenfill, c = G && this.genCtx(id);
+    if (c) G.open(c);
   }
   slotActs(id) {
     // THE CANVAS COPY ONLY WHERE THE CANVAS IS ON SCREEN. On the guided screen the editor's
@@ -8793,6 +8802,8 @@ class OrganicStudio extends StudioBase {
     this.restore(r.pop());
   }
   componentDidMount() {
+    // Generative fill runs left going before a reload come back to this page (genfill.js)
+    try { window.ProvidentGenfill && window.ProvidentGenfill.provide && window.ProvidentGenfill.provide('ops', o => this.genCtx(o)); } catch (e) {}
     // a hub post just opened from the hub's Open in OPS / Status: its preview goes to Status
     setTimeout(() => { try { StudioBase.hubThumbLater(this); } catch (e) {} }, 4000);
     try {

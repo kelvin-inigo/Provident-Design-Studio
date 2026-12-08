@@ -8110,26 +8110,38 @@ class CampaignStudio extends StudioBase {
     if (!StudioBase.loadingSession) this._lsWrite(JSON.stringify(n));
     this.setState(n);
   }
-  // GENERATIVE FILL (staged, branch cas-genfill, 2026-11-20). genfill.js opens the Firefly modal on the
+  // GENERATIVE FILL (2026-11-20). genfill.js opens the Firefly modal on the
   // variant's main photo; the result lands like any upload. The 1:1 writes the main photo; every other size
   // gets its OWN slot (`adstudio-bg-<vi>-<size>`) and `bgSep[size]`, exactly what "Edit separately" does,
   // so the main photo and the other sizes are untouched. A photo store write, so Undo does not take it back;
   // re-linking the size returns it to the shared photo.
-  genOpen(vi) {
-    const IS = customElements.get('image-slot'), G = window.ProvidentGenfill;
-    const rec = IS && IS.getRec && IS.getRec('adstudio-bg-' + vi);
-    if (!G || !rec || !rec.u) return;
+  // IN THE BACKGROUND (2026-12-08): a run belongs to the page, not the editor, so the designer can close it
+  // and keep working; a pill bottom left shows it, then "ready · Review". genCtx names the photo a run is
+  // for (`owner` = the variant's main slot); Use lands only while that slot still holds the photo the run
+  // started from, so a variant deleted mid-run (its slots shift) or another project never takes it.
+  // componentDidMount registers genCtx, which brings runs back after a reload.
+  genCtx(owner) {
+    const IS = customElements.get('image-slot'), m = /^adstudio-bg-(\d+)$/.exec(owner || '');
+    if (!IS || !IS.getRec || !m || (IS.ready && !IS.ready())) return null;
+    const vi = +m[1], rec = IS.getRec(owner);
+    if (!rec || !rec.u) return null;
     const P = CampaignStudio.PXT;
     const sizes = [['sq', '1:1'], ['pt', '3:4'], ['st', '9:16'], ['ls', '1.91:1'], ['bn', '2:1']]
       .filter(([k]) => P[k]).map(([k, label]) => ({ key: k, label, W: P[k].W, H: P[k].H, pad: P[k].pad }));
-    G.open({ src: rec.u, sizes, onApply: (k, url) => {
-      if (k === 'sq') { IS.putUrl('adstudio-bg-' + vi, url); }
-      else {
-        IS.putUrl('adstudio-bg-' + vi + '-' + k, url);
-        this.upd(x => { const vv = x.variants[vi]; vv.bgSep = vv.bgSep || {}; vv.bgSep[k] = true; return x; });
-      }
-      if (this._refreshAV) setTimeout(this._refreshAV, 50);
-    } });
+    return { kind: 'cas', owner, title: this.vLabel(vi), src: rec.u, sizes,
+      current: () => { const r = IS.getRec(owner); return r && r.u; },
+      onApply: (k, url) => {
+        if (k === 'sq') { IS.putUrl(owner, url); }
+        else {
+          IS.putUrl(owner + '-' + k, url);
+          this.upd(x => { const vv = x.variants[vi]; if (vv) { vv.bgSep = vv.bgSep || {}; vv.bgSep[k] = true; } return x; });
+        }
+        if (this._refreshAV) setTimeout(this._refreshAV, 50);
+      } };
+  }
+  genOpen(vi) {
+    const G = window.ProvidentGenfill, c = G && this.genCtx('adstudio-bg-' + vi);
+    if (c) G.open(c);
   }
 
   // ONE PHOTO, REFRAMED PER SIZE. Unlinking a size (Edit separately) gives it its own copy
@@ -8200,6 +8212,8 @@ class CampaignStudio extends StudioBase {
   redo() { this._histStep('redo', 'undo'); }
 
   componentDidMount() {
+    // Generative fill runs left going before a reload come back to this page (genfill.js)
+    try { window.ProvidentGenfill && window.ProvidentGenfill.provide && window.ProvidentGenfill.provide('cas', o => this.genCtx(o)); } catch (e) {}
     // Edit in Photoshop is offered only while its helper (or a source folder) is there.
     this._psTick = () => this.forceUpdate();
     document.addEventListener('provident-photoshop', this._psTick);

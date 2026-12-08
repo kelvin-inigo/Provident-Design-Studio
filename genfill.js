@@ -22,11 +22,20 @@
  * A capability, never a requirement: with the helper off the editor still opens, shows the layout, and
  * says how to start it.
  *
- * window.ProvidentGenfill.open({ src, sizes: [{key, label, W, H, pad}], start, onApply(key, dataUrl) })
+ * window.ProvidentGenfill.open({ src, sizes: [{key, label, W, H, pad}], start, onApply(key, dataUrl),
+ *                                owner, title, kind, current() })      (owner..current: see "runs in the background")
+ * window.ProvidentGenfill.provide(kind, owner => ctx)                    a studio's runs come back after a reload
+ *
+ * RUNS IN THE BACKGROUND (2026-12-08): Generate hands the run to the page; the editor can be closed at once.
+ * A pill in the bottom-left corner shows each run, then "ready · Review". Nothing is placed by itself.
  */
 (function () {
   'use strict';
   var W = window;
+  // ONCE PER PAGE. The studios' head scripts can run twice (measured on CAS, 2026-12-08: two copies, two
+  // trays), and the run list must be one list, or a run resumed by the first copy never meets the studio
+  // that registered with the second.
+  if (W.ProvidentGenfill && W.ProvidentGenfill.provide) return;
   var URL0 = 'http://127.0.0.1:7315';
   try { var o = W.localStorage && W.localStorage.getItem('provident-genfill-url'); if (o) URL0 = String(o).replace(/\/+$/, ''); } catch (e) {}
   var ENGINE_LS = 'provident-genfill-engine';
@@ -137,7 +146,25 @@
     '.gf-msg:empty{display:none}',
     '.gf-msg[data-bad]{color:var(--ps-bad)}',
     '.gf-v:focus-visible,.gf-x:focus-visible,.gf-fp:focus-visible,.gf-eo:focus-visible,.gf-seg button:focus-visible,.gf-gh:focus-visible,.gf-go:focus-visible,.gf-use:focus-visible,.gf-ta:focus-visible,.gf-rg input:focus-visible{outline:2px solid var(--ps-focus);outline-offset:2px}',
-    '@media (prefers-reduced-motion:reduce){.gf-bar i{animation:none;left:0;width:100%;opacity:.5}.gf-in *{transition:none!important}}',
+    '.gf-bg{width:100%;justify-content:center;height:44px}',
+    // the tray: runs going on with the editor closed (2026-12-08)
+    '.gf-tray{position:fixed;left:16px;bottom:var(--gf-tray-b,64px);z-index:4050;display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:calc(100vw - 32px);pointer-events:none;font-family:var(--ps-font);-webkit-font-smoothing:antialiased}',
+    '.gf-tray[hidden]{display:none}',
+    '.gf-pill{pointer-events:auto;display:inline-flex;align-items:center;gap:2px;max-width:100%;padding:4px;border-radius:var(--ps-pill);background:var(--ps-card);color:var(--ps-ink);box-shadow:0 0 0 1px var(--ps-hair),0 8px 24px rgba(0,0,0,.18)}',
+    '.gf-pm{display:inline-flex;align-items:center;gap:8px;min-width:0;height:36px;padding:0 14px 0 10px;border:none;border-radius:var(--ps-pill);background:transparent;color:inherit;font:500 13px/1 var(--ps-font);font-variant-numeric:tabular-nums;cursor:pointer;transition:background var(--ps-motion) var(--ps-ease)}',
+    '.gf-pm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.gf-pm:hover{background:var(--ps-fill-h)}',
+    '.gf-pm svg,.gf-pd svg{width:18px;height:18px;fill:currentColor;flex:none}',
+    '.gf-pill[data-state="ready"]{background:var(--ps-primary);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.22)}',
+    '.gf-pill[data-state="ready"] .gf-pm:hover,.gf-pill[data-state="ready"] .gf-pd:hover{background:var(--ps-primary-h)}',
+    '.gf-pill[data-state="failed"] .gf-pm svg{color:var(--ps-bad)}',
+    '.gf-pd{width:36px;height:36px;flex:none;display:grid;place-items:center;border:none;border-radius:var(--ps-pill);background:transparent;color:inherit;cursor:pointer;transition:background var(--ps-motion) var(--ps-ease)}',
+    '.gf-pd:hover{background:var(--ps-fill-h)}',
+    '.gf-spin{width:14px;height:14px;flex:none;border-radius:50%;border:2px solid var(--ps-fill-h);border-top-color:var(--ps-link);animation:gfspin .9s linear infinite}',
+    '@keyframes gfspin{to{transform:rotate(360deg)}}',
+    '.gf-pm:focus-visible,.gf-pd:focus-visible{outline:2px solid var(--ps-focus);outline-offset:2px}',
+    '.gf-sr{position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}',
+    '@media (prefers-reduced-motion:reduce){.gf-bar i{animation:none;left:0;width:100%;opacity:.5}.gf-in *{transition:none!important}.gf-spin{animation:none;border-color:var(--ps-link)}}',
     '@media (max-width:860px){.gf-ov{padding:12px}.gf-in{grid-template-columns:1fr;grid-template-rows:auto minmax(240px,1fr) auto;height:calc(100vh - 24px)}.gf-rl{border-left:none;border-top:1px solid var(--ps-hair);max-height:54vh}.gf-hd{padding:14px 16px}.gf-hd p{font-size:13px}.gf-sc{padding:16px}.gf-ft{padding:12px 16px 14px}}'
   ].join('\n');
 
@@ -179,8 +206,198 @@
       return fetch(URL0 + '/expand', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
         .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ('The helper said ' + r.status)); return j.job; }); });
     },
-    job: function (id) { return fetch(URL0 + '/job/' + id, { cache: 'no-store' }).then(function (r) { return r.json(); }); }
+    job: function (id) { return fetch(URL0 + '/job/' + id, { cache: 'no-store' }).then(function (r) { return r.json().then(function (j) { if (r.status === 404) j.gone = true; return j; }); }); }
   };
+
+  // ── runs in the background (2026-12-08, by request: "instead of me waiting for the screen to finish the
+  // firefly extend, can it work on the background for me to do anything else") ─────────────────────────
+  // A run belongs to the PAGE, not to the editor: closing the editor never stops it. The helper already
+  // works on its own threads; the page polls by job id, finishes the pictures (crop, paste-back) when they
+  // come back, and holds them as "ready" until the designer picks one. Nothing is placed by itself.
+  //
+  // ctx (what open() is given) names the photo a run belongs to: { owner, title, kind, src, sizes,
+  // current(), onApply(key, url, dims) }. The result lands ONLY on the photo it started from: Use compares
+  // current() with the photo the run began with, which also catches a variant deleted mid-run (its slots
+  // shift) and another project opened. A studio that registers provide(kind, owner => ctx) gets its runs
+  // back after a reload, while the helper still holds the job (2 hours).
+  var RUNS_LS = 'provident-genfill-runs';
+  var MAX_RUNNING = 3;
+  var RUNS = [], KNOWN = {}, PROVIDERS = {}, SUBS = [];
+  var PAGE = (W.location && W.location.pathname) || '';
+
+  function fprint(u) {   // a cheap fingerprint of a photo's URL, stable across reloads (the store holds data URLs)
+    u = String(u || ''); var h = 0, n = u.length, step = Math.max(1, Math.floor(n / 512)), i;
+    for (i = 0; i < n; i += step) h = (h * 31 + u.charCodeAt(i)) | 0;
+    for (i = Math.max(0, n - 256); i < n; i++) h = (h * 31 + u.charCodeAt(i)) | 0;
+    return n + ':' + h;
+  }
+  function running() { return RUNS.filter(function (r) { return r.state === 'running'; }); }
+  function runFor(owner, key) { return RUNS.find(function (r) { return r.owner === owner && r.size.key === key; }) || null; }
+  function emit() { SUBS.slice().forEach(function (f) { try { f(); } catch (e) {} }); tray(); save(); }
+  function drop(r) { var i = RUNS.indexOf(r); if (i >= 0) RUNS.splice(i, 1); emit(); }
+
+  function save() {
+    try {
+      var old = JSON.parse(W.localStorage.getItem(RUNS_LS) || '[]');
+      var keep = old.filter(function (x) { return x && !KNOWN[x.id]; });   // another tab's runs stay as they are
+      var mine = RUNS.filter(function (r) { return r.kind && r.job; }).map(function (r) {
+        return { id: r.id, job: r.job, page: PAGE, kind: r.kind, owner: r.owner, title: r.title, size: r.size, engine: r.engine,
+          t0: r.t0, took: r.took, state: r.state, err: r.err, geo: r.geo, fp: r.fp, at: Date.now() };
+      });
+      var all = keep.concat(mine).filter(function (x) { return Date.now() - (x.t0 || 0) < 2 * 3600e3; });
+      if (all.length) W.localStorage.setItem(RUNS_LS, JSON.stringify(all)); else W.localStorage.removeItem(RUNS_LS);
+    } catch (e) {}
+  }
+
+  function ctxOf(r) {
+    if (r.ctx) return r.ctx;
+    var p = PROVIDERS[r.kind]; if (!p) return null;
+    try { var c = p(r.owner); if (c) r.ctx = c; return c || null; } catch (e) { return null; }
+  }
+  // The original photo, for the paste-back. Kept from the start; after a reload, read again from the slot,
+  // and only if it is still the same picture.
+  function imgOf(r) {
+    if (r.img) return Promise.resolve(r.img);
+    return new Promise(function (res, rej) {
+      var n = 0;
+      (function tryit() {
+        var c = ctxOf(r);
+        if (!c) { if (++n > 90) return rej(new Error('Open the studio this run started in to finish it.')); return setTimeout(tryit, 1000); }
+        var cur = c.current ? c.current() : c.src;
+        if (!cur || fprint(cur) !== r.fp) return rej(new Error('The photo changed before the result could be finished, so nothing was placed.'));
+        loadImg(cur).then(function (im) { r.img = im; res(im); }, rej);
+      })();
+    });
+  }
+
+  function fail(r, m) { r.state = 'failed'; r.err = m || 'It did not work.'; r.step = ''; emit(); }
+
+  function track(r) {
+    var misses = 0;
+    (function poll() {
+      if (RUNS.indexOf(r) < 0 || r.state !== 'running') return;
+      helper.job(r.job).then(function (j) {
+        if (RUNS.indexOf(r) < 0) return;
+        misses = 0;
+        if (j.gone) return fail(r, 'The helper was restarted, so this run was lost. Nothing was placed.');
+        if (j.state === 'done') return land(r, j.results || []);
+        if (j.state === 'failed') return fail(r, j.error || ENGINES[r.engine].short + ' could not fill this photo.');
+        if (j.step && j.step !== r.step) { r.step = j.step; SUBS.slice().forEach(function (f) { try { f(); } catch (e) {} }); }
+        setTimeout(poll, 1500);
+      }, function () {
+        if (++misses > 20) return fail(r, 'The helper stopped answering. Is it still running?');
+        setTimeout(poll, 3000);
+      });
+    })();
+  }
+
+  function land(r, urls) {
+    r.step = 'Finishing';
+    imgOf(r).then(function (img) {
+      return Promise.all(urls.map(function (u) { return finish(u, r.geo.L, r.geo.P, ENGINES[r.engine], img); }));
+    }).then(function (list) {
+      if (RUNS.indexOf(r) < 0) return;
+      r.results = list; r.pick = 0; r.state = 'ready'; r.step = ''; r.took = r.took || Math.round((Date.now() - r.t0) / 1000);
+      if (r.engine === 'nano') helper.quotes = {};   // the balance moved; a fresh quote next time
+      announce(r.title + ', ' + r.size.label + ': ' + ENGINES[r.engine].short + ' is ready. Review it in the corner.');
+      emit();
+    }, function (e) { fail(r, e.message || String(e)); });
+  }
+
+  function startRun(ctx, size, engine, vars, req, geo, img) {
+    if (running().length >= MAX_RUNNING) return Promise.reject(new Error('Three runs are already going. Wait for one to finish.'));
+    var old = runFor(ctx.owner, size.key); if (old) { var i = RUNS.indexOf(old); RUNS.splice(i, 1); }
+    var r = { id: Math.random().toString(36).slice(2, 10), job: null, kind: ctx.kind || null, owner: ctx.owner, title: ctx.title || 'Photo',
+      size: { key: size.key, label: size.label, W: size.W, H: size.H }, engine: engine, vars: vars, t0: Date.now(), state: 'running',
+      step: 'Sending the frame to ' + ENGINES[engine].short, err: '', results: [], pick: 0, geo: geo, fp: fprint(ctx.src), img: img, ctx: ctx };   // the photo actually sent
+    KNOWN[r.id] = 1; RUNS.push(r); emit();
+    return helper.expand(req).then(function (job) { r.job = job; emit(); track(r); return r; },
+      function (e) { fail(r, e.message || String(e)); return r; });
+  }
+
+  // Use: only on the photo the run started from. Throws a sentence the editor shows.
+  function applyRun(r, i) {
+    var res = r.results[i]; if (!res) throw new Error('Pick a variation first.');
+    var c = ctxOf(r); if (!c) throw new Error('Open the studio this run started in to use it.');
+    var before = c.current ? c.current() : c.src;
+    if (!before || fprint(before) !== r.fp) throw new Error('The photo here changed since this run started, so it was not placed. This result extends the earlier photo.');
+    c.onApply(r.size.key, res.url, { w: res.w, h: res.h });
+    var after = c.current ? c.current() : c.src, nf = fprint(after);
+    // a 1:1 result REPLACES the photo; the other sizes running on it extend the same picture, so they follow
+    if (nf !== r.fp) RUNS.forEach(function (o) { if (o !== r && o.owner === r.owner && o.fp === r.fp) o.fp = nf; });
+    drop(r);
+  }
+
+  // ── the tray: one small pill per run, bottom left, just above the studios' footer row (CAS's project
+  // name, OPS's post name). A page may move it with --gf-tray-b. ──
+  var TRAY = null, LIVE = null, TICK = null, TRAY_SIG = '', OPEN = null;
+  var ICON_OK = '<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="m382-354 339-339q12-12 28-12t28 12q12 12 12 28.5T777-636L410-268q-12 12-28 12t-28-12L182-440q-12-12-11.5-28.5T183-497q12-12 28.5-12t28.5 12l142 143Z"/></svg>';
+  var ICON_BAD = '<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-280q17 0 28.5-11.5T520-320q0-17-11.5-28.5T480-360q-17 0-28.5 11.5T440-320q0 17 11.5 28.5T480-280Zm0-160q17 0 28.5-11.5T520-480v-160q0-17-11.5-28.5T480-680q-17 0-28.5 11.5T440-640v160q0 17 11.5 28.5T480-440Zm0 360q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z"/></svg>';
+  function css() { if (!document.getElementById('gf-css')) { var s = el('style'); s.id = 'gf-css'; s.textContent = CSS; document.head.appendChild(s); } }
+  function announce(t) { if (LIVE) { LIVE.textContent = ''; setTimeout(function () { LIVE.textContent = t; }, 50); } }
+  function pillText(r) {
+    var E = ENGINES[r.engine];
+    if (r.state === 'running') return r.title + ' · ' + r.size.label + ' · ' + E.short + ' · ' + Math.round((Date.now() - r.t0) / 1000) + 's';
+    if (r.state === 'ready') return r.title + ' · ' + r.size.label + ' is ready · Review';
+    return r.title + ' · ' + r.size.label + ' did not finish · See why';
+  }
+  function tray() {
+    if (!document.body) return;
+    css();
+    if (!TRAY) {
+      TRAY = el('div', 'gf-tray'); TRAY.setAttribute('aria-label', 'Generative fill runs'); TRAY.setAttribute('role', 'region');
+      LIVE = el('div', 'gf-sr'); LIVE.setAttribute('role', 'status'); LIVE.setAttribute('aria-live', 'polite');
+      document.body.appendChild(TRAY); document.body.appendChild(LIVE);
+    }
+    TRAY.hidden = !RUNS.length || !!OPEN;
+    var sig = RUNS.map(function (r) { return r.id + r.state; }).join('|');
+    if (sig !== TRAY_SIG) {
+      TRAY_SIG = sig; TRAY.innerHTML = '';
+      RUNS.forEach(function (r) {
+        var p = el('div', 'gf-pill'); p.dataset.state = r.state; p.dataset.run = r.id;
+        var m = el('button', 'gf-pm', (r.state === 'running' ? '<i class="gf-spin" aria-hidden="true"></i>' : r.state === 'ready' ? ICON_OK : ICON_BAD) + '<span></span>');
+        m.type = 'button';
+        m.title = r.state === 'running' ? 'Open the editor on this run. It keeps going either way.' : r.state === 'ready' ? 'Open the results to pick one and place it' : 'Open the editor to see what went wrong';
+        m.onclick = function () { reopen(r); };
+        p.appendChild(m);
+        if (r.state !== 'running') {
+          var x = el('button', 'gf-pd', ICON_X); x.type = 'button'; x.setAttribute('aria-label', 'Dismiss ' + r.title + ' ' + r.size.label);
+          x.title = r.state === 'ready' ? 'Dismiss. The results are thrown away.' : 'Dismiss';
+          x.onclick = function () { if (r.state !== 'ready' || confirm('Throw away ' + (r.results.length === 1 ? 'this result' : 'these ' + r.results.length + ' results') + '? Nothing was placed.')) drop(r); };
+          p.appendChild(x);
+        }
+        TRAY.appendChild(p);
+      });
+    }
+    [].forEach.call(TRAY.children, function (p) { var r = RUNS.find(function (x) { return x.id === p.dataset.run; }); if (r) p.querySelector('.gf-pm span').textContent = pillText(r); });
+    if (running().length && !TICK) TICK = setInterval(tray, 1000);
+    if (!running().length && TICK) { clearInterval(TICK); TICK = null; }
+  }
+  function reopen(r) {
+    // the studio's photo as it is NOW (so Try again extends today's photo); else the one the run kept
+    var p = PROVIDERS[r.kind], c = null;
+    try { c = p ? p(r.owner) : null; } catch (e) {}
+    c = c || ctxOf(r);
+    if (!c) { alert('Open the studio this run started in to see it.'); return; }
+    if (OPEN) OPEN.close();
+    open(Object.assign({}, c, { start: r.size.key }));
+  }
+
+  // after a reload: this page's runs come back, and are finished once the studio says where they belong
+  function resume() {
+    var list = [];
+    try { list = JSON.parse(W.localStorage.getItem(RUNS_LS) || '[]'); } catch (e) {}
+    list.forEach(function (x) {
+      if (!x || x.page !== PAGE || !x.job || KNOWN[x.id] || Date.now() - (x.t0 || 0) > 2 * 3600e3) return;
+      var r = { id: x.id, job: x.job, kind: x.kind, owner: x.owner, title: x.title, size: x.size, engine: ENGINES[x.engine] ? x.engine : 'nano',
+        t0: x.t0, took: x.took, state: x.state === 'failed' ? 'failed' : 'running', err: x.err || '', step: x.state === 'ready' ? 'Fetching the results' : 'Checking on the helper',
+        results: [], pick: 0, geo: x.geo, fp: x.fp, img: null, ctx: null };
+      KNOWN[r.id] = 1; RUNS.push(r);
+      if (r.state === 'running') track(r);
+    });
+    if (RUNS.length) emit();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', resume); else setTimeout(resume, 0);
 
   // ── geometry ────────────────────────────────────────────────────────────────────────────────────
   // All in FRAME px (the size's own canvas, e.g. 1080 x 1920). `scale` 1 = edge to edge on the fitting
@@ -216,6 +433,46 @@
     return { aspect: best.q[0] + ':' + best.q[1], cw: cw, ch: ch, px: Math.floor((cw - L.ow) / 2), py: Math.floor((ch - L.oh) / 2), fade: true };
   }
 
+  // How far the model may paint into the photo on each generated side (and how wide the fade is), in
+  // the units given by k: 3% of the photo's side, at least 8 px at 1x.
+  function overlap(L, k) {
+    var o = function (n, d) { return n > 0 ? Math.max(8, d * 0.03) * k : 0; };
+    return { l: o(L.ex.left, L.sw), r: o(L.ex.right, L.sw), t: o(L.ex.top, L.sh), b: o(L.ex.bottom, L.sh) };
+  }
+
+  // The result is checked for shape, cropped from the composed shape back to the frame, the original
+  // photo (img) pasted back over the middle (so its pixels cannot drift), and stored at most STORE_LONG on
+  // the long side as a JPEG. Module-level since 2026-12-08: a run finishes with the editor closed.
+  function finish(url, L, P, E, img) {
+    return loadImg(url).then(function (gen) {
+      var gw = gen.naturalWidth, gh = gen.naturalHeight;
+      if (Math.abs(Math.log((gw / gh) / (P.cw / P.ch))) > 0.02) throw new Error(E.short + ' returned ' + gw + ' × ' + gh + ', not the shape it was asked for.');
+      var g = gw / P.cw;                                  // result px per layout px
+      var outW = L.ow * g, outH = L.oh * g, sc = Math.min(1, STORE_LONG / Math.max(outW, outH));
+      var w = Math.round(outW * sc), h = Math.round(outH * sc);
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+      x.drawImage(gen, P.px * g, P.py * g, outW, outH, 0, 0, w, h);
+      var k = g * sc, rx = L.ex.left * k, ry = L.ex.top * k, rw = L.sw * k, rh = L.sh * k;
+      if (P.cw === L.ow && P.ch === L.oh && !P.fade) {
+        x.drawImage(img, rx, ry, rw, rh);                 // Firefly: its expand keeps the pixels; a hard paste
+      } else {
+        // Nano Banana: the original, faded over the strip the model was allowed to blend into
+        var o = overlap(L, k), t = document.createElement('canvas'); t.width = Math.ceil(rw); t.height = Math.ceil(rh);
+        var tc = t.getContext('2d'); tc.imageSmoothingQuality = 'high'; tc.drawImage(img, 0, 0, rw, rh);
+        tc.globalCompositeOperation = 'destination-in';
+        [['l', 0, 0, o.l, 0], ['r', rw, 0, rw - o.r, 0], ['t', 0, 0, 0, o.t], ['b', 0, rh, 0, rh - o.b]].forEach(function (z) {
+          if (!o[z[0]]) return;
+          var gr = tc.createLinearGradient(z[1], z[2], z[3], z[4]); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)');
+          tc.fillStyle = gr; tc.fillRect(0, 0, rw, rh);
+        });
+        x.drawImage(t, rx, ry);
+      }
+      var out = c.toDataURL('image/jpeg', 0.92);
+      return loadImg(out).then(function (im) { return { url: out, img: im, w: w, h: h }; });
+    });
+  }
+
   function sidesText(ex) {
     var p = [], words = { top: 'above', bottom: 'below', left: 'on the left', right: 'on the right' };
     ['top', 'bottom', 'left', 'right'].forEach(function (s) { if (ex[s] > 0) p.push('<b>' + ex[s].toLocaleString() + ' px</b> ' + words[s]); });
@@ -224,8 +481,10 @@
 
   // ── the editor ──────────────────────────────────────────────────────────────────────────────────
   function open(opts) {
-    if (!document.getElementById('gf-css')) { var s = el('style'); s.id = 'gf-css'; s.textContent = CSS; document.head.appendChild(s); }
+    css();
+    if (OPEN) OPEN.close();
     var sizes = opts.sizes || [];
+    var ctx = opts.owner ? opts : Object.assign({}, opts, { owner: 'photo:' + fprint(opts.src) });
     var prevFocus = document.activeElement;
     var engine = 'nano';
     try { var se = W.localStorage.getItem(ENGINE_LS); if (ENGINES[se]) engine = se; } catch (e) {}
@@ -262,6 +521,7 @@
           '<div data-k="busy" hidden><div class="gf-bar"><i></i></div></div>' +
           '<p class="gf-msg" data-k="msg" role="status" aria-live="polite"></p>' +
           '<button type="button" class="gf-go" data-k="go">' + ICON_SPARK + '<span data-k="goTx">Generate</span></button>' +
+          '<button type="button" class="gf-gh gf-bg" data-k="bg" hidden>Keep working in the background</button>' +
           '<div class="gf-two" data-k="useRow" hidden><button type="button" class="gf-gh" data-k="again">Try again</button><button type="button" class="gf-use" data-k="use">Use on 9:16</button></div>' +
         '</div></div>' +
       '</div>';
@@ -271,16 +531,24 @@
     var stage = ov.querySelector('.gf-st');
 
     var st = { img: null, pw: 1, ph: 1, size: null, scale: 1, fx: 0.5, fy: 0.5, ax: 0.5, ay: 0.5, vars: 1, margins: false,
-      results: [], pick: 0, busy: false, job: null, closed: false, per: {}, engine: engine, quote: null };
+      results: [], pick: 0, busy: false, run: null, said: {}, closed: false, per: {}, engine: engine, quote: null };
+    // what this size's run (if any) says: running, ready with results, or failed
+    function sync() {
+      var r = st.size ? runFor(ctx.owner, st.size.key) : null;
+      st.run = r; st.busy = !!(r && r.state === 'running');
+      st.results = r && r.state === 'ready' ? r.results : []; st.pick = r ? (r.pick || 0) : 0;
+    }
 
     // Per size, the framing and results are remembered while the editor is open.
-    function saveSize() { if (st.size) st.per[st.size.key] = { scale: st.scale, ax: st.ax, ay: st.ay, results: st.results, pick: st.pick }; }
+    // A run keeps the framing it was started with, so reopening on it shows the same frame.
+    function saveSize() { if (st.size) st.per[st.size.key] = { scale: st.scale, ax: st.ax, ay: st.ay }; }
     function useSize(key) {
       saveSize();
       st.size = sizes.find(function (z) { return z.key === key; }) || sizes[0];
-      var p = st.per[st.size.key];
-      if (p) { st.scale = p.scale; st.ax = p.ax; st.ay = p.ay; st.results = p.results; st.pick = p.pick; }
-      else { st.scale = 1; st.ax = 0.5; st.ay = 0.5; st.results = []; st.pick = 0; }
+      var r0 = runFor(ctx.owner, st.size.key), p = st.per[st.size.key] || (r0 && r0.frame);
+      if (p) { st.scale = p.scale; st.ax = p.ax; st.ay = p.ay; if (!st.per[st.size.key] && p.fx != null) { st.fx = p.fx; st.fy = p.fy; } }
+      else { st.scale = 1; st.ax = 0.5; st.ay = 0.5; }
+      sync();
       // the focus is a property of the PHOTO, so it carries across sizes
       [].forEach.call(q('sizes').children, function (b) { if (b.dataset.key === st.size.key) { b.setAttribute('data-on', '1'); b.setAttribute('aria-pressed', 'true'); } else { b.removeAttribute('data-on'); b.setAttribute('aria-pressed', 'false'); } });
       q('use').textContent = 'Use on ' + st.size.label;
@@ -291,7 +559,7 @@
     sizes.forEach(function (z) {
       var b = el('button'); b.type = 'button'; b.dataset.key = z.key; b.textContent = z.label;
       b.title = z.W + ' × ' + Math.round(z.H) + ' (' + ratioLabel(z.W, z.H) + ')';
-      b.onclick = function () { if (!st.busy) useSize(z.key); };
+      b.onclick = function () { useSize(z.key); };   // another size can start while this one runs
       q('sizes').appendChild(b);
     });
 
@@ -337,7 +605,8 @@
     }
 
     function draw() {
-      if (!st.img) return;
+      if (!st.img || st.closed) return;
+      sync();
       var F = st.size, L = layout(st), c = cv.getContext('2d'), s = cv.width / F.W;
       c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
       var res = st.results[st.pick];
@@ -377,6 +646,8 @@
     }
 
     function panel() {
+      if (!st.img || st.closed) return;
+      sync();
       var L = layout(st), pct = Math.round(st.scale * 100), F = st.size, E = ENGINES[st.engine], nano = st.engine === 'nano';
       var wide = st.pw / st.ph > F.W / F.H, same = Math.abs(st.pw / st.ph - F.W / F.H) < 0.01;
       q('scaleOut').textContent = pct === 100 ? 'Edge to edge' : pct + '%';
@@ -399,15 +670,20 @@
       var has = st.results.length > 0, rd = helper.ready(st.engine);
       q('resSec').hidden = !has;
       q('resN').textContent = has ? E.short + ' · ' + st.results.length + (st.results.length === 1 ? ' variation' : ' variations') : '';
-      q('go').hidden = has; q('useRow').hidden = !has;
+      var full = !st.busy && running().length >= MAX_RUNNING;
+      q('go').hidden = has || st.busy; q('useRow').hidden = !has; q('bg').hidden = !st.busy;
       var priced = !nano || (st.quote && st.quote.credits != null);
       q('goTx').innerHTML = nano ? (st.quote && st.quote.credits != null ? 'Generate <em>· ' + credits(st.quote.credits) + '</em>' : 'Generate') : 'Generate with Firefly';
       q('again').textContent = nano && st.quote && st.quote.credits != null ? 'Again · ' + credits(st.quote.credits) : 'Try again';
-      q('go').disabled = st.busy || none || !rd.ok || !priced;
-      q('again').disabled = st.busy || !rd.ok || !priced; q('use').disabled = st.busy || !has;
+      q('go').disabled = st.busy || none || !rd.ok || !priced || full;
+      q('again').disabled = st.busy || !rd.ok || !priced || full; q('use').disabled = st.busy || !has;
       q('busy').hidden = !st.busy;
-      [].forEach.call(ov.querySelectorAll('.gf-rl input, .gf-seg button, [data-k="centre"], .gf-ta'), function (b) { b.disabled = st.busy; });
-      if (!st.busy) {
+      [].forEach.call(ov.querySelectorAll('.gf-rl input, [data-k="vars"] button, [data-k="centre"], .gf-ta'), function (b) { b.disabled = st.busy; });
+      if (st.busy) msg((st.run.step || 'Working') + '… ' + Math.round((Date.now() - st.run.t0) / 1000) + 's. You can close this: it keeps going, and shows in the corner.');
+      else if (st.run && st.run.state === 'failed') msg(st.run.err, true);
+      else if (has && !st.said[st.run.id]) { st.said[st.run.id] = 1; msg((st.run.took ? 'Done in ' + st.run.took + 's. ' : '') + 'Pick a variation, then use it.'); }
+      else if (full) msg('Three runs are already going. Wait for one to finish.', false, false, 1);
+      else if (!has) {
         // a message about the editor's own state is replaced as the state changes; a run's outcome stays
         if (rd.off || rd.wait) msg(rd.why, rd.off, true, 1);
         else if (!rd.ok) msg('Pick the other engine, or set this one up as its card says.', false, false, 1);
@@ -419,7 +695,7 @@
         var b = el('button', 'gf-v'); b.type = 'button'; b.setAttribute('aria-label', 'Variation ' + (i + 1)); b.setAttribute('aria-pressed', String(i === st.pick));
         if (i === st.pick) b.setAttribute('data-on', '1');
         var im = el('img'); im.alt = ''; im.src = r.url; b.appendChild(im); b.appendChild(el('span', '', String(i + 1)));
-        b.onclick = function () { st.pick = i; draw(); panel(); };
+        b.onclick = function () { if (st.run) st.run.pick = i; draw(); panel(); };
         box.appendChild(b);
       });
     }
@@ -498,13 +774,6 @@
         resolution: NANO_RES, prompt: q('guide').value.trim(), variations: st.vars }, plan: P };
     }
 
-    // How far the model may paint into the photo on each generated side (and how wide the fade is), in
-    // the units given by k: 3% of the photo's side, at least 8 px at 1x.
-    function overlap(L, k) {
-      var o = function (n, d) { return n > 0 ? Math.max(8, d * 0.03) * k : 0; };
-      return { l: o(L.ex.left, L.sw), r: o(L.ex.right, L.sw), t: o(L.ex.top, L.sh), b: o(L.ex.bottom, L.sh) };
-    }
-
     // The prefill: the photo, its outer rows and columns stretched to the canvas edges (softened), and the
     // photo's average colour under the corners.
     function smear(cx, w, h, x0, y0, pw, phh) {
@@ -521,88 +790,43 @@
       cx.drawImage(I, x0, y0, pw, phh);
     }
 
+    // Generate hands the run to the page's run list and the editor only shows it: it can be closed at once.
     function generate() {
-      var L = layout(st), B = body(L), E = ENGINES[st.engine], eng = st.engine;
-      st.busy = true; st.results = []; st.pick = 0; panel(); draw();
-      msg('Sending the frame to ' + E.short + '…');
-      var t0 = Date.now();
-      helper.expand(B.req).then(function (id) {
-        st.job = id;
-        return new Promise(function (res, rej) {
-          (function poll() {
-            if (st.closed) return rej(new Error('closed'));
-            helper.job(id).then(function (j) {
-              if (j.state === 'done') return res(j);
-              if (j.state === 'failed') return rej(new Error(j.error || E.short + ' could not fill this photo.'));
-              msg((j.step || 'Working') + '… ' + Math.round((Date.now() - t0) / 1000) + 's');
-              setTimeout(poll, 1500);
-            }, function () { rej(new Error('The helper stopped answering. Is it still running?')); });
-          })();
-        });
-      }).then(function (j) {
-        return Promise.all(j.results.map(function (u) { return finish(u, L, B.plan, E); }));
-      }).then(function (list) {
-        st.busy = false; st.results = list; st.pick = 0;
-        msg('Done in ' + Math.round((Date.now() - t0) / 1000) + 's. Pick a variation, then use it.');
-        draw(); panel();
-        q('scroll').scrollTop = 0;
-        try { q('use').focus(); } catch (e) {}
-        if (eng === 'nano') helper.quotes = {};   // the balance moved; a fresh quote next time
-      }).catch(function (e) {
-        if (st.closed) return;
-        st.busy = false; panel(); msg(e.message || String(e), true);
-      });
-    }
-
-    // The result is checked for shape, cropped from the composed shape back to the frame, the original
-    // photo pasted back over the middle (so its pixels cannot drift), and stored at most STORE_LONG on
-    // the long side as a JPEG.
-    function finish(url, L, P, E) {
-      return loadImg(url).then(function (gen) {
-        var gw = gen.naturalWidth, gh = gen.naturalHeight;
-        if (Math.abs(Math.log((gw / gh) / (P.cw / P.ch))) > 0.02) throw new Error(E.short + ' returned ' + gw + ' × ' + gh + ', not the shape it was asked for.');
-        var g = gw / P.cw;                                  // result px per layout px
-        var outW = L.ow * g, outH = L.oh * g, sc = Math.min(1, STORE_LONG / Math.max(outW, outH));
-        var w = Math.round(outW * sc), h = Math.round(outH * sc);
-        var c = document.createElement('canvas'); c.width = w; c.height = h;
-        var x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
-        x.drawImage(gen, P.px * g, P.py * g, outW, outH, 0, 0, w, h);
-        var k = g * sc, rx = L.ex.left * k, ry = L.ex.top * k, rw = L.sw * k, rh = L.sh * k;
-        if (P.cw === L.ow && P.ch === L.oh && !P.fade) {
-          x.drawImage(st.img, rx, ry, rw, rh);              // Firefly: its expand keeps the pixels; a hard paste
-        } else {
-          // Nano Banana: the original, faded over the strip the model was allowed to blend into
-          var o = overlap(L, k), t = document.createElement('canvas'); t.width = Math.ceil(rw); t.height = Math.ceil(rh);
-          var tc = t.getContext('2d'); tc.imageSmoothingQuality = 'high'; tc.drawImage(st.img, 0, 0, rw, rh);
-          tc.globalCompositeOperation = 'destination-in';
-          [['l', 0, 0, o.l, 0], ['r', rw, 0, rw - o.r, 0], ['t', 0, 0, 0, o.t], ['b', 0, rh, 0, rh - o.b]].forEach(function (z) {
-            if (!o[z[0]]) return;
-            var gr = tc.createLinearGradient(z[1], z[2], z[3], z[4]); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)');
-            tc.fillStyle = gr; tc.fillRect(0, 0, rw, rh);
-          });
-          x.drawImage(t, rx, ry);
-        }
-        var out = c.toDataURL('image/jpeg', 0.92);
-        return loadImg(out).then(function (im) { return { url: out, img: im, w: w, h: h }; });
-      });
+      var L = layout(st), B = body(L), E = ENGINES[st.engine];
+      if (running().length >= MAX_RUNNING) { msg('Three runs are already going. Wait for one to finish.', true); return; }
+      saveSize();
+      var frame = { scale: st.scale, ax: st.ax, ay: st.ay, fx: st.fx, fy: st.fy };
+      startRun(ctx, st.size, st.engine, st.vars, B.req, { L: L, P: B.plan }, st.img).then(function (r) { r.frame = frame; }, function (e) { msg(e.message, true); });
+      var r0 = runFor(ctx.owner, st.size.key); if (r0) r0.frame = frame;
+      q('scroll').scrollTop = 0;
+      try { q('bg').focus(); } catch (e) {}
     }
 
     q('go').onclick = generate;
     q('again').onclick = generate;
     q('use').onclick = function () {
-      var r = st.results[st.pick]; if (!r) return;
-      try { opts.onApply && opts.onApply(st.size.key, r.url, { w: r.w, h: r.h }); } catch (e) { msg('Could not place it: ' + e.message, true); return; }
+      if (!st.run || !st.results[st.pick]) return;
+      try { applyRun(st.run, st.pick); } catch (e) { msg(e.message || ('Could not place it: ' + e), true); return; }
       close();
     };
+    // Closing never stops a run: it carries on in the page and shows in the tray.
     function close() {
+      if (st.closed) return;
       st.closed = true; ov.remove(); W.removeEventListener('resize', onResize); document.removeEventListener('keydown', onKey, true);
+      var i = SUBS.indexOf(onRuns); if (i >= 0) SUBS.splice(i, 1);
+      clearInterval(tick);
+      if (OPEN === handle) OPEN = null;
+      tray();
       try { prevFocus && prevFocus.focus && prevFocus.focus(); } catch (e) {}
     }
-    function askClose() { if (!st.busy || confirm(ENGINES[st.engine].short + ' is still working' + (st.engine === 'nano' ? ' and the credits are already spent' : '') + '. Close anyway?')) close(); }
-    q('close').onclick = askClose;
-    ov.addEventListener('pointerdown', function (e) { if (e.target === ov && !st.busy) close(); });
+    q('close').onclick = close;
+    q('bg').onclick = close;
+    ov.addEventListener('pointerdown', function (e) { if (e.target === ov) close(); });
+    function onRuns() { draw(); panel(); }
+    SUBS.push(onRuns);
+    var tick = setInterval(function () { if (st.busy) panel(); }, 1000);
     function onKey(e) {
-      if (e.key === 'Escape') { e.stopPropagation(); if (!st.busy) close(); }
+      if (e.key === 'Escape') { e.stopPropagation(); close(); }
       if (e.key === 'Tab') {   // keep focus inside the dialog
         var f = [].filter.call(ov.querySelectorAll('button,input,textarea,[tabindex="0"]'), function (n) { return !n.disabled && n.offsetParent && n.tabIndex >= 0; });
         if (!f.length) return;
@@ -630,8 +854,13 @@
       try { fp.focus(); } catch (e) {}
     }, function (e) { msg(e.message, true); });
 
-    return { close: close };
+    var handle = { close: close };
+    OPEN = handle; tray();
+    return handle;
   }
 
-  W.ProvidentGenfill = { open: open, helper: helper, layout: layout, nanoPlan: nanoPlan };
+  // A studio says how to rebuild a run's context after a reload: kind -> (owner -> ctx | null while loading).
+  function provide(kind, fn) { PROVIDERS[kind] = fn; RUNS.forEach(function (r) { if (r.kind === kind && !r.ctx) ctxOf(r); }); }
+
+  W.ProvidentGenfill = { open: open, provide: provide, runs: function () { return RUNS.slice(); }, helper: helper, layout: layout, nanoPlan: nanoPlan };
 })();

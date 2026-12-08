@@ -854,7 +854,10 @@
     const m = c && media[c.mid], G = window.ProvidentGenfill; if (!G || !m || m.kind !== 'image') return;
     try { if (!localStorage.getItem('provident-genfill-engine')) localStorage.setItem('provident-genfill-engine', 'firefly'); } catch (e) {}
     const sizes = [{ key: '9x16', label: '9:16', W: 1080, H: 1920, pad: [260, 100, 460, 100] }, { key: '1x1', label: '1:1', W: 1080, H: 1080, pad: [80, 80, 80, 80] }];
-    G.open({ src: m.url, sizes, start: P.size, onApply: (key, url) => {
+    // in the background (2026-12-08): the run goes on with the editor closed; Use lands only while the clip
+    // still shows this photo. No reload survival here (a CASV photo is a blob URL of this page).
+    G.open({ src: m.url, sizes, start: P.size, owner: 'casv:' + c.id, title: 'Clip photo',
+      current: () => { const mm = media[c.mid]; return mm && mm.url; }, onApply: (key, url) => {
       (async () => {
         const blob = await (await fetch(url)).blob();
         const rec = { id: uid(), kind: 'image', name: (m.name || 'Photo') + ' extended ' + (key === '1x1' ? '1x1' : '9x16'), blob: new File([blob], 'extended.jpg', { type: blob.type || 'image/jpeg' }) };
