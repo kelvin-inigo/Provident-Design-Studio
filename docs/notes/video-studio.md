@@ -1803,3 +1803,10 @@ From the full critique (27/40, `.impeccable/critique/2026-12-08T07-44-08Z__…`)
 
 - `#insp::after,#gen::after` add a 56 px tail so the settings panel's last control scrolls clear of the Assistant pill (1440×900, Brand scrolled to the end: last control bottom 826, pill top 852).
 - `.vs-toast` bottom `calc(var(--vs-tlh) + 112px)` (was + 66, which put it over the play bar's Play); `76px` in Picture only. Measured: toast 496–536, play bar 547–598. CSS only; no artwork path touched.
+
+## The Script page's panel (2026-12-08, critique P2)
+
+- `renderInspector`: on Script (`dataset.page`, not `spOn`, which is declared later in the file) a fresh selection key gives `rtab = it ? 'sel' : 'gen'`, and `doc` is turned into `gen`; `#rtabs [data-rtab="doc"]` hidden on Script. `setPage('script')` drops a clip or mograph selection (the page cannot show one) and opens Voice & music.
+- `spGo` selects only the scene's text; a scene with none goes to Voice & music (it used to select the photo clip, which showed Edit's framing panel).
+- "Not voiced" is a `button.vs-gp-tag[data-spvo]`: seeks to the scene and opens Voice & music › Voiceover (`gtab = 'vo'`).
+- **Proved on 8797** with real clicks on the Palm Springs script: Script opens on Voice & music with tabs Selected | Voice & music; Scene 2's card → Selected shows its text; Scene 3's Not voiced → Voice & music at 10.05 s. Canvas hashes at 0.5/4/9/14/19 s identical to `92c64a1` served as `_PRE`.

@@ -122,8 +122,10 @@ press for anything it cannot do itself.
   or eyebrow / headline / line under), and marks for Text, Photo and Voiced. Click a card to jump the
   picture to that scene and select its text. **Add text** shows the Text library (presets, end card,
   CAS components). The middle is the picture and its play controls over a timeline of only **Text**
-  and **Sound**; the right rail is Selected (the text's style), Brand and Voice & music (one voiceover
-  for the whole script; editing a card's voice line updates its words until you type there). A video
+  and **Sound**; the right rail is Selected (the text's style) and Voice & music (one voiceover
+  for the whole script; editing a card's voice line updates its words until you type there). Brand is
+  on Edit. With nothing chosen the rail opens on Voice & music; a card's **Not voiced** mark jumps to
+  that scene and opens it. A video
   with no script shows **Import a script**; one imported before scenes were kept shows **Re-read the
   script** (choose the same .md; nothing on the timeline changes).
 - **The Media page** (page bar, 2), video and photos only (audio stays in Edit's Audio tab): on the

@@ -2962,7 +2962,11 @@
     if (gpOn()) { el.hidden = false; $('#gen').hidden = true; aiSelPaint(); return gpTake(el); }   // the Generate page: the whole take
     if (mpOn()) { el.hidden = false; $('#gen').hidden = true; aiSelPaint(); return mpFile(el); }   // the Media page: the chosen file
     const key = it ? sel.kind + ':' + sel.id : '';
-    if (key !== selKey) { selKey = key; rtab = it ? 'sel' : 'doc'; if (it) { document.body.dataset.pane = 'edit'; paintPane(); } }
+    // THE SCRIPT PAGE'S PANEL (2026-12-08, critique P2): Selected and Voice & music; with nothing chosen it
+    // opens on the voiceover, the script's other half. Brand stays on Edit (the tab is hidden on Script).
+    const onScript = document.documentElement.dataset.page === 'script';
+    if (key !== selKey) { selKey = key; rtab = it ? 'sel' : onScript ? 'gen' : 'doc'; if (it) { document.body.dataset.pane = 'edit'; paintPane(); } }
+    if (onScript && rtab === 'doc') rtab = 'gen';
     $('#rtabs').querySelectorAll('button').forEach(b => { const on = b.dataset.rtab === rtab; if (on) b.dataset.on = '1'; else delete b.dataset.on; b.setAttribute('aria-selected', on); });
     genTab(); $('#gen').hidden = rtab !== 'gen'; el.hidden = rtab === 'gen';
     if (rtab === 'gen') { paintGen(); return; }
@@ -5056,7 +5060,7 @@
             '<label class="vs-spf"><s>Voice</s><textarea class="p-in" rows="2" data-spv="' + x.n + '" placeholder="No voice line" aria-label="Scene ' + x.n + ', voice line">' + esc(x.vo || '') + '</textarea></label>' +
             '<span class="vs-sp-st"><span class="vs-gp-tag" data-k="' + (!t ? 'set' : nd2 ? 'bad' : 'ok') + '">' + (!t ? 'No text' : nd2 ? 'Needs words' : 'Text') + '</span>' +
               '<span class="vs-gp-tag" data-k="' + (noPic ? 'run' : 'ok') + '">' + (noPic ? 'No photo' : 'Photo') + '</span>' +
-              '<span class="vs-gp-tag" data-k="' + (v ? 'ok' : 'set') + '">' + (v ? 'Voiced' : 'Not voiced') + '</span></span></div>';
+              (v ? '<span class="vs-gp-tag" data-k="ok">Voiced</span>' : '<button class="vs-gp-tag" data-k="set" data-spvo="' + x.n + '" title="Make this scene\'s voiceover in Voice & music">Not voiced</button>') + '</span></div>';
         }).join('') + '</div>';
       }
       h += pgNextBar('script');
@@ -5082,8 +5086,8 @@
   function spGo(n) {
     const x = spList().find(s => s.n === n); if (!x) return;
     if (playing) pause(); seek(x.at + .05);
-    const t = spText(x); sel = t ? { kind: 'text', id: t.id } : (P.clips.find(c => c.sc === n) ? { kind: 'clip', id: P.clips.find(c => c.sc === n).id } : null);
-    rtab = 'sel'; renderAll();
+    const t = spText(x); sel = t ? { kind: 'text', id: t.id } : null;    // a scene with no text: the panel shows its voiceover
+    rtab = t ? 'sel' : 'gen'; renderAll();
   }
   async function spReread() {                    // a video made before scenes were kept: read the same .md again
     const f = await pickOne('.md,.markdown,text/markdown'); if (!f) return;
@@ -5100,6 +5104,7 @@
       if (e.target.closest('[data-spimp]')) { (async () => { if (P.script && P.clips.length && !(await ask('Replace the script?', 'The timeline is rebuilt from the new script; this video is kept as the last video, so you can reopen it.', 'Choose a script'))) return; pickFiles('script'); })(); return; }
       if (e.target.closest('[data-spre]')) return spReread();
       if ((el = e.target.closest('[data-spgo]'))) return spGo(+el.dataset.spgo);
+      if ((el = e.target.closest('[data-spvo]'))) { const x = spList().find(s => s.n === +el.dataset.spvo); if (x) { if (playing) pause(); seek(x.at + .05); } sel = null; rtab = 'gen'; gtab = 'vo'; renderAll(); return; }
       if (e.target.closest('input,textarea,label')) return;
       if ((el = e.target.closest('[data-spc]'))) spGo(+el.dataset.spc);
     });
@@ -6108,7 +6113,7 @@
     document.documentElement.dataset.page = p;
     if (p === 'gen') { rtab = 'sel'; if (playing) pause(); if (!barSel()) { const c = P.clips.find(gpPhoto); if (c) sel = { kind: 'clip', id: c.id }; } }
     // Script and Media open Edit's screen on their own panels until they get pages of their own
-    else if (p === 'script') { tab = 'text'; } else if (p === 'media') { if (playing) pause(); }
+    else if (p === 'script') { tab = 'text'; if (sel && sel.kind !== 'text' && sel.kind !== 'audio') sel = null; if (!sel) rtab = 'gen'; } else if (p === 'media') { if (playing) pause(); }
     $('#pgBar').querySelectorAll('[data-page]').forEach(b => { if (b.dataset.page === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     try { localStorage.setItem(PGKEY, p); } catch (e) {}
     if (p !== 'gen') fitCanvas(); renderAll();
