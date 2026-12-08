@@ -363,7 +363,7 @@
    "from": "casv",
    "to": "cvtrack",
    "check": "casv",
-   "carries": "Glued to a surface / Pinned to a point: the clip under the text followed frame by frame (/api/track)"
+   "carries": "Glued to a surface / Standing in the scene / Pinned to a point: the clip under the text followed frame by frame, the camera solved for standing text (/api/track)"
   },
   {
    "from": "cas",
