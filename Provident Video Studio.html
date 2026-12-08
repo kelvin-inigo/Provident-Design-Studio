@@ -1404,6 +1404,23 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 .vs-mpt2{font:400 12px/1 var(--ps-font);color:var(--ps-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .vs-mpt2 s{text-decoration:none;color:var(--ps-dim)}
 
+/* ── ONE SCALE ACROSS THE FOUR PAGES (2026-12-08, polish, by request: "just polish dont restructure").
+   Measured on Script, Media, Generate and Edit at 1440 × 900: status tags 22 → 24, the Script cards'
+   fields 30 → 28, the Script tabs as tall as the rail's (44), one tick box (20 px, 6 px corners) on
+   Media and Generate, the Assistant pill on the bar height (32), and 8 px corners on Edit's library
+   tabs and tiles like every other tile. ── */
+.vs-gp-tag,.vs-sp-st .vs-gp-tag{height:var(--vs-hc,24px);box-sizing:border-box;padding:0 9px;font-size:11.5px}
+.vs-spf .p-in{min-height:var(--vs-hp,28px);padding:4px 8px}
+.vs-spf > s{line-height:var(--vs-hp,28px)}
+.vs-sp-tabs{height:44px;box-sizing:border-box;padding-top:3px}
+:root[data-page="script"][data-sptab="text"] .vs-spg{height:44px}
+:root[data-page="script"][data-sptab="text"] .vs-rail.l{padding-top:44px}
+.vs-gpck{width:20px;height:20px;border-radius:6px}
+.vs-aipill{height:var(--vs-hb,32px);padding:0 14px}
+#tabs button{border-radius:var(--ps-r-sm)}
+.vs-t{border-radius:var(--ps-r-sm)}
+.vs-t > i{border-radius:var(--ps-r-sm)}
+
 /* ── narrower windows ── */
 /* THE SETTINGS PANEL RUNS TO THE FOOT OF THE WINDOW (2026-11-26, by request: "more important than
    the timeline"). On a desktop the main grid's children join the page grid, so the right panel
