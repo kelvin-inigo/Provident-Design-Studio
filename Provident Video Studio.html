@@ -1428,6 +1428,8 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 .vs-tl[data-trim][data-tz=slide] .vs-it[data-kind=clip]{cursor:grab}
 .vs-tl[data-trim][data-tz=none] .vs-it[data-kind=clip]{cursor:not-allowed}
 .vs-tmtag{position:absolute;z-index:30;transform:translate(10px,-130%);padding:3px 7px;border-radius:var(--ps-r-sm);background:var(--ps-ink);color:var(--ps-sb);font:500 11px/1.2 var(--ps-font);font-style:normal;white-space:nowrap;pointer-events:none}
+.vs-shtag{margin-left:8px;padding:2px 6px;border-radius:var(--ps-r-sm);background:var(--ps-ink);color:var(--ps-sb);font:500 11px/1.2 var(--ps-font);font-variant-numeric:tabular-nums}
+.vs-shtag[hidden]{display:none}
 /* ── narrower windows ── */
 /* THE SETTINGS PANEL RUNS TO THE FOOT OF THE WINDOW (2026-11-26, by request: "more important than
    the timeline"). On a desktop the main grid's children join the page grid, so the right panel
@@ -1579,7 +1581,7 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
     </div>
     <div class="vs-gbar" id="genBar" role="region" aria-label="Generate with Higgsfield" hidden></div>
     <div class="vs-tp" id="tp" role="group" aria-label="Playback">
-      <span class="vs-time" id="time">0:00.00 <s>/ 0:00.00</s></span>
+      <span class="vs-time" id="time">0:00.00 <s>/ 0:00.00</s></span><span class="vs-shtag" id="shTag" hidden></span>
       <div class="vs-tpc">
         <button class="vs-ib" id="homeBtn" title="Back to the start" aria-label="Back to the start"></button>
         <button class="vs-ib" id="fbBtn" title="One frame back (←)" aria-label="One frame back"></button>
@@ -1673,7 +1675,11 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
   <b>Shortcuts</b>
   <dl>
     <div><dt>Play or pause</dt><dd><kbd>Space</kbd></dd></div>
+    <div><dt>Play, faster each press</dt><dd><kbd>L</kbd></dd></div>
+    <div><dt>Backwards, faster each press</dt><dd><kbd>J</kbd></dd></div>
+    <div><dt>Stop (hold it with J or L: one frame)</dt><dd><kbd>K</kbd></dd></div>
     <div><dt>Cut at the playhead</dt><dd><kbd>S</kbd></dd></div>
+    <div><dt>Trim the start or the end to the playhead</dt><dd><kbd>I</kbd><kbd>O</kbd></dd></div>
     <div><dt>Delete</dt><dd><kbd>⌫</kbd></dd></div>
     <div><dt>Trim mode: roll, slip, slide</dt><dd><kbd>T</kbd></dd></div>
     <div><dt>Back to selecting</dt><dd><kbd>A</kbd></dd></div>

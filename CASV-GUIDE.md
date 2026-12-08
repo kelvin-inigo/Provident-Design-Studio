@@ -19,7 +19,9 @@ press for anything it cannot do itself.
   sound), **Text**, **Mograph** (motion graphics and logos). Drag its edge to make it wider.
 - **Under the picture** (the transport): the time and the video's length, **Back to the start**,
   **One frame back** (←), **Play** (Space), **One frame on** (→), **To the end**, and the camera,
-  **Save this frame** (a PNG).
+  **Save this frame** (a PNG). **J K L** shuttle like Resolve: **L** plays, and each press again goes
+  2×, 4×, 8×; **J** does the same backwards (no sound); **K** stops; hold **K** and tap **J** or **L**
+  to step one frame. The speed shows beside the time ("2×", "1× back").
 - **Timeline**, top to bottom: Text, Mograph, Video (the clips), Music, Sound; each track's head has
   its colour on the left edge, and an empty Music or Sound track says "Drop music here" / "Drop a
   sound here". The playhead is the pink line with the time on its flag. The bar has **Cut at the
@@ -78,6 +80,9 @@ press for anything it cannot do itself.
   clip stay put. On Music, Sound, Text and Mograph, dragging an item's **end** or deleting it closes
   up that track only (Music and Sound separately); dragging its start works as before. Turn Ripple
   off and only the piece you edit changes.
+- **I** and **O** trim to the playhead: **I** brings the start of the selected piece (or of the clip
+  under the playhead) to the playhead, **O** brings its end. A clip keeps its place and loses the
+  frames before or after; with Ripple on, what follows moves up.
 - **Trim mode** (**T**, or the Trim button at the left of the timeline bar; **A** or **T** again to
   leave): on a Video clip, where you grab decides, and a tag by the pointer says which. A **cut**
   between two clips **rolls**: one gets longer and the other shorter, the video keeps its length. The

@@ -1025,7 +1025,7 @@
       live[c.id] = 1;
       const el = elFor(vel, c.id, 'video', m.url), len = clipLen(c);
       const on = T >= st[i] && T < st[i] + len;
-      const vr = c.rate || 1;
+      const vr = (c.rate || 1) * SPD;
       if (el.playbackRate !== vr) { el.playbackRate = vr; try { el.preservesPitch = true; } catch (e) {} }
       // Its picture runs on, silent, through the half of a transition that lies outside it: after its
       // end always (drive() rests it on the file's last frame when nothing is left), before its start
@@ -1044,7 +1044,7 @@
       const m = media[l.mid]; if (!m || m.kind !== 'video') return;
       liveG[l.id] = 1;
       const el = elFor(gvel, l.id, 'video', m.url); el.muted = true;
-      const rel = T - l.at, on = rel >= 0 && rel < l.dur, lr = l.rate || 1;
+      const rel = T - l.at, on = rel >= 0 && rel < l.dur, lr = (l.rate || 1) * SPD;
       if (el.playbackRate !== lr) el.playbackRate = lr;     // TIME STRETCH on a video mograph (2026-11-27)
       drive(el, (l.in || 0) + rel * lr, on, 0);
       if (on && playing && (el.seeking || el.readyState < 2)) hold = true;
@@ -1060,7 +1060,7 @@
       if (a.fi > 0) g *= clamp(rel / a.fi, 0, 1);
       if (a.fo > 0) g *= clamp((a.dur - rel) / a.fo, 0, 1);
       const r = a.rate || 1;                 // speed: the timeline length covers dur * rate seconds of the file, pitch kept
-      if (el.playbackRate !== r) { el.playbackRate = r; try { el.preservesPitch = true; } catch (e) {} }
+      if (el.playbackRate !== r * SPD) { el.playbackRate = r * SPD; try { el.preservesPitch = true; } catch (e) {} }
       drive(el, a.in + rel * r, on && playing, g);
     });
     Object.keys(ael).forEach(id => { if (!liveA[id]) { ael[id].pause(); ael[id].removeAttribute('src'); delete ael[id]; } });
@@ -1077,11 +1077,50 @@
   let lastNow = 0;
   function play() {
     if (!total()) return;
-    ensureCtx(); if (hearStop()) renderLib();
+    ensureCtx(); if (hearStop()) renderLib(); SPD = 1; REV = 0;
     if (T >= total() - .02) T = 0;
     playing = true; lastNow = performance.now(); paintTransport();
   }
-  function pause() { playing = false; sync(); paintTransport(); }
+  function pause() { playing = false; SPD = 1; REV = 0; sync(); paintTransport(); shPaint(); }
+  // J K L (2026-12-08, pro edit tools): L plays, again 2x, 4x, 8x; J the same backwards (silent, the
+  // picture seeks frame by frame); K stops. Holding K, J or L steps one frame. Space still plays at 1x.
+  let SPD = 1, REV = 0, kHeld = false;
+  function shPaint() { const t = $('#shTag'); if (!t) return; const w = REV ? REV + '× back' : playing && SPD !== 1 ? SPD + '×' : ''; t.textContent = w; t.hidden = !w; }
+  function shuttle(dir) {
+    if (kHeld) { if (playing || REV) pause(); seek(T + dir / 30); landOn(); return; }
+    if (dir > 0) {
+      if (REV) { REV = 0; }
+      if (playing) SPD = Math.min(8, SPD * 2); else { play(); SPD = 1; }
+    } else {
+      if (playing) pause();
+      REV = REV ? Math.min(8, REV * 2) : 1; lastNow = performance.now();
+    }
+    shPaint();
+  }
+  // I and O (2026-12-08): the start or the end of the selected piece (or of the clip under the playhead)
+  // comes to the playhead. A clip keeps its place and gives up the frames before or after; with Ripple on
+  // what follows moves with it. On Sound, Text and Mograph the start trims in place; the end ripples
+  // its lane, like a dragged end.
+  function trimTo(side) {
+    let kind = sel && sel.kind, it = find(sel), sp = it && span(kind, it);
+    if (!sp || T <= sp[0] + .05 || T >= sp[1] - .05) { const a = clipAt(T); it = a && T > a.start + .05 && T < a.start + clipLen(a.c) - .05 ? a.c : null; kind = 'clip'; sp = it && span(kind, it); }
+    if (!it) { toast('Move the playhead inside a clip or a selected piece to trim it there.'); return; }
+    if (playing || REV) pause();
+    mark(); const [a, b] = sp, r = it.rate || 1;
+    if (kind === 'clip') {
+      const plan = RIPPLE ? ripPlan(b, null) : null;
+      if (side === 'in') { const m = media[it.mid] || {}; if (m.kind === 'video') it.in += (T - a) * r; else it.out -= (T - a); } else it.out = it.in + (T - a) * r;
+      if (plan) ripApply(plan, -(side === 'in' ? T - a : b - T));
+      if (side === 'in') T = a;                // the frame that was under the playhead is now the clip's first
+    } else if (side === 'in') {
+      const d = T - a, content = kind === 'audio' || (kind === 'logo' && (media[it.mid] || {}).kind === 'video');
+      it.at = T; it.dur -= d; if (content) it.in = (it.in || 0) + d * r;
+    } else {
+      const plan = RIPPLE ? ripPlan(b, laneOf(kind, it), new Set([it.id])) : null;
+      it.dur = T - a; if (plan) ripApply(plan, -(b - T));
+    }
+    sel = { kind, id: it.id }; dirty = true; renderAll();
+  }
   function seek(t) { T = clamp(t, 0, Math.max(0, total())); dirty = true; paintPlayhead(); }
   // Scrubbing lands on whole frames, and locks onto the start and end of whatever is near.
   function edges(skipId) {
@@ -1098,11 +1137,15 @@
   function tick(now) {
     if (playing) {
       const hold = sync();
-      if (!hold) T += (now - lastNow) / 1000;
+      if (!hold) T += (now - lastNow) / 1000 * SPD;
       lastNow = now;
       const end = total();
       if (T >= end) { T = end; playing = false; sync(); paintTransport(); if (exporting) finishExport(); }
       draw(); paintPlayhead();
+    } else if (REV) {                        // J: backwards, a frame at a time, silent (no element plays in reverse)
+      T = Math.max(0, T - (now - lastNow) / 1000 * REV); lastNow = now;
+      if (T <= 0) { REV = 0; shPaint(); }
+      draw(); sync(); paintPlayhead();
     } else if (dirty) {
       // PAINT FIRST, then ask for the next frame. The other way round, a scrub that keeps moving
       // starts a new seek before the frame that just arrived is painted, and the picture only
@@ -6040,6 +6083,11 @@
     if (e.code === 'Space') { e.preventDefault(); playing ? pause() : play(); }
     else if (e.key.toLowerCase() === 's') split();
     else if (e.key.toLowerCase() === 't' && !e.altKey) setTrim(!TRIM);
+    else if (e.key.toLowerCase() === 'l' && !e.altKey) shuttle(1);
+    else if (e.key.toLowerCase() === 'j' && !e.altKey) shuttle(-1);
+    else if (e.key.toLowerCase() === 'k' && !e.altKey) { kHeld = true; if (playing || REV) pause(); }
+    else if (e.key.toLowerCase() === 'i' && !e.altKey) trimTo('in');
+    else if (e.key.toLowerCase() === 'o' && !e.altKey) trimTo('out');
     else if (e.key.toLowerCase() === 'a' && !e.altKey) { if (TRIM) setTrim(false); }
     else if (e.key === 'R' && e.shiftKey) $('#ripBtn').click();
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); del(); }
@@ -6048,6 +6096,8 @@
     else if (e.key === 'Escape' && pvOn) pvClose();
     else if (e.key === 'Escape' && sel) { sel = null; renderAll(); }
   });
+  document.addEventListener('keyup', e => { if (e.key && e.key.toLowerCase() === 'k') kHeld = false; });
+  window.addEventListener('blur', () => { kHeld = false; });
   // files dropped anywhere on the page
   const stage = $('#cvw');
   document.addEventListener('dragover', e => { if (e.dataTransfer && Array.from(e.dataTransfer.types).indexOf('Files') >= 0) e.preventDefault(); });
