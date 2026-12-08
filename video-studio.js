@@ -2320,12 +2320,12 @@
     const add = key === 'media' ? 'data-addclip' : 'data-addlogo', tip = key === 'media' ? 'Click to add it to the end of the video track.' : 'Click to place it at the playhead.';
     // on Google Drive or only on this computer, once the video is linked to an ad set (the Drive link)
     const gd = m => P.drive && P.drive.set ? '<span class="vs-gd" data-s="' + (m.gid ? 'on' : 'off') + '" title="' + (m.gid ? 'In ' + esc(P.drive.set.name) + ' › Video › Assets on Google Drive' : 'Only on this computer until the Drive link uploads it') + '"></span>' : '';
-    const bg = m => "background-image:url('" + (m.poster || m.url) + "')", kindTxt = m => m.kind === 'video' ? fmt(m.dur) : key === 'media' ? 'Photo' : '';
+    const bg = m => "background-image:url('" + mpThumb(m) + "')", kindTxt = m => m.kind === 'video' ? fmt(m.dur) : key === 'media' ? 'Photo' : '';
     if (key === 'media' && LIB.view === 'list') return '<div class="vs-ml">' + v.map(m => { const u = libUses(key, m.id); return (
-      '<button class="vs-mr" ' + add + '="' + m.id + '" title="' + esc(m.name) + '. ' + tip + '"><i style="' + bg(m) + '"></i><span class="n"><b>' + esc(m.name) + '</b><s>' + [m.kind === 'video' ? 'Video · ' + fmt(m.dur).slice(0, -3) : 'Photo', usedTxt(u), lm(m.id).dir && !st.dir ? esc(lm(m.id).dir) : ''].filter(Boolean).join(' · ') + '</s></span>' +
+      '<button class="vs-mr" ' + add + '="' + m.id + '" title="' + esc(m.name) + '. ' + tip + '"><i data-th="' + m.id + '" style="' + bg(m) + '"></i><span class="n"><b>' + esc(m.name) + '</b><s>' + [m.kind === 'video' ? 'Video · ' + fmt(m.dur).slice(0, -3) : 'Photo', usedTxt(u), lm(m.id).dir && !st.dir ? esc(lm(m.id).dir) : ''].filter(Boolean).join(' · ') + '</s></span>' +
       '<span class="vs-rt">' + sBtn(m.id) + mBtn(m.id) + '</span></button>'); }).join('') + '</div>';
     return '<div class="vs-grid"' + (key === 'media' ? ' data-m="1"' : '') + '>' + v.map(m => { const u = libUses(key, m.id), k = kindTxt(m); return (
-      '<button class="vs-t" data-pic="' + (key === 'media' ? '1' : 'fit') + '" ' + add + '="' + m.id + '" title="' + esc(m.name) + '. ' + tip + '"><i style="' + bg(m) + '">' +
+      '<button class="vs-t" data-pic="' + (key === 'media' ? '1' : 'fit') + '" ' + add + '="' + m.id + '" title="' + esc(m.name) + '. ' + tip + '"><i data-th="' + m.id + '" style="' + bg(m) + '">' +
       (u && key === 'media' ? '<q>' + usedTxt(u) + '</q>' : '') + (k ? '<s>' + k + '</s>' : '') + '<em>' + ico('add') + '</em>' + sBtn(m.id) + mBtn(m.id) + gd(m) + '</i><b>' + esc(m.name) + '</b>' + dirTag(m) + '</button>'); }).join('') + '</div>';
   }
   function libSec(key, M) {
@@ -4389,12 +4389,54 @@
   const MP = { sel: '', tick: [], sizes: ['9:16'], busy: false, msg: '' };
   const mpOn = () => document.documentElement.dataset.page === 'media';
   const mpPool = () => libPick('media', libM());
-  const mpPic = m => m.poster || (m.kind === 'image' ? m.url : '') || '';
+  function mpPic(m) { return m.poster || (m.kind === 'image' ? m.url : '') || ''; }
+  // SHARP THUMBNAILS (2026-12-08, by request: "have the thumbnail to have a clear quality, currently is blurred,
+  // and give me ability to scale the thumbnail"). The stored poster is 92 px tall, so a tile on a Retina
+  // screen stretched it about four times. Each tile now asks for a thumbnail drawn at its real pixel size
+  // (tile width × devicePixelRatio, at least 480 px, at most 900): a photo from its own file, a video from a
+  // frame a second in. Made once per session, one video at a time, kept as blob URLs (nothing stored);
+  // the stored poster shows until it is ready, then the tile is repainted in place.
+  var THUMB = {}, THQ = new Set(), thVid = Promise.resolve();   // var: Edit's library may draw before this line has run
+  function thPx() {                    // the widest tile on screen (a grid stretches its columns), at the screen's pixel ratio
+    let w = mpTileW(); document.querySelectorAll('[data-th]').forEach(i => { w = Math.max(w, i.getBoundingClientRect().width); });
+    return clamp(Math.round(w * (window.devicePixelRatio || 1) / 40) * 40, 480, 1200);
+  }
+  function thDraw(src, w, h, px) {
+    const s2 = Math.min(1, px / Math.max(1, w)), k = document.createElement('canvas'); k.width = Math.max(1, Math.round(w * s2)); k.height = Math.max(1, Math.round(h * s2));
+    const x = k.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, k.width, k.height);
+    return new Promise(res => k.toBlob(b => res(b ? URL.createObjectURL(b) : ''), 'image/jpeg', .86));
+  }
+  async function thMake(m, px) {
+    if (m.kind === 'image' || m.kind === 'logo') { const b = await createImageBitmap(m.blob || await (await fetch(m.url)).blob()); const u = await thDraw(b, b.width, b.height, px); b.close && b.close(); return u; }
+    return (thVid = thVid.then(() => new Promise(res => {             // videos one at a time: each needs a decoder
+      const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = m.url;
+      const done = u => { v.removeAttribute('src'); v.load(); res(u); };
+      const t = setTimeout(() => done(''), 8000);
+      v.addEventListener('loadeddata', () => { v.currentTime = Math.min(1, (v.duration || 2) / 4); }, { once: true });
+      v.addEventListener('seeked', () => { clearTimeout(t); thDraw(v, v.videoWidth, v.videoHeight, px).then(done); }, { once: true });
+      v.addEventListener('error', () => { clearTimeout(t); done(''); }, { once: true });
+    })));
+  }
+  function mpThumb(m) {
+    if (!THUMB) return mpPic(m);
+    const px = thPx(), have = THUMB[m.id];
+    if (have && have.px >= px) return have.u;
+    if (!THQ.has(m.id)) {
+      THQ.add(m.id);
+      thMake(m, px).then(u => { THQ.delete(m.id); if (!u) return; if (have) URL.revokeObjectURL(have.u); THUMB[m.id] = { u, px };
+        document.querySelectorAll('[data-th="' + m.id + '"]').forEach(i => { i.style.backgroundImage = "url('" + u + "')"; }); }).catch(() => THQ.delete(m.id));
+    }
+    return have ? have.u : mpPic(m);
+  }
+  // the tile size (Media page), per computer
+  var MPTILE = 132; try { MPTILE = clamp(+localStorage.getItem('provident-video-mptile') || 132, 96, 300); } catch (e) {}
+  function mpTileW() { return MPTILE || 132; }
   const mpShaped = (m, z) => m.w && m.h && Math.abs(m.w / m.h - (z === '1:1' ? 1 : 9 / 16)) < .01;   // already that shape: nothing to extend
   const mpKids = id => Object.values(media).filter(x => lm(x.id).from === id);
   function mpFolder(name) { if (name && LIB.folders.indexOf(name) < 0) { LIB.folders.push(name); libSave(); } return name; }
   function mpRender() {
     const box = $('#mpg'); if (!box || !mpOn()) return;
+    box.style.setProperty('--mp-tile', MPTILE + 'px');
     const M = libM(), all = libAll('media', M), st = LQ.media, v = mpPool();
     if (MP.sel && !media[MP.sel]) MP.sel = '';
     if (!MP.sel && v.length) MP.sel = v[0].id;
@@ -4413,7 +4455,7 @@
     const tile = m => { const x = lm(m.id), u = libUses('media', m.id), tk = MP.tick.indexOf(m.id) >= 0;
       const tag = m.kind === 'video' ? fmt(m.dur).slice(0, -3) : x.size || 'Photo';
       return '<div class="vs-mpt" role="button" tabindex="0" data-mpc="' + m.id + '"' + (MP.sel === m.id ? ' aria-current="true"' : '') + ' aria-label="' + esc(m.name) + '">' +
-        '<i style="background-image:url(\'' + esc(mpPic(m)) + '\')">' +
+        '<i data-th="' + m.id + '" style="background-image:url(\'' + esc(mpThumb(m)) + '\')">' +
         '<button class="vs-mptk" data-mpt="' + m.id + '" aria-pressed="' + tk + '" aria-label="Tick ' + esc(m.name) + '"></button>' +
         (u ? '<u>In video</u>' : '') + '<s>' + tag + '</s>' + (P.drive && P.drive.set && m.gid ? '<em title="On Google Drive"></em>' : '') + '</i><b title="' + esc(m.name) + '">' + esc(m.name) + '</b></div>'; };
     const groups = {}; v.forEach(m => { const d = st.dir ? '' : lm(m.id).dir || ''; (groups[d] = groups[d] || []).push(m); });
@@ -4434,6 +4476,7 @@
     const mid = '<div class="vs-mp-c"><div class="vs-mph"><label class="vs-q">' + sico('search') + '<input class="p-in" type="search" id="mpQ" placeholder="Search by name" aria-label="Search media" value="' + esc(st.q) + '"></label>' +
         chip('all', 'All') + chip('photo', 'Photos') + chip('video', 'Videos') + '<span class="vs-sp"></span>' +
         '<select class="p-in" id="mpSort" aria-label="Sort by">' + SORTS.filter(o => o[0] !== 'long' && o[0] !== 'short').map(o => '<option value="' + o[0] + '"' + ((LIB.sort || 'new') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
+        '<label class="vs-mpzs" title="Thumbnail size">' + ico('zoom_out') + '<input type="range" class="p-range" id="mpSize" min="96" max="300" step="4" value="' + MPTILE + '" aria-label="Thumbnail size">' + ico('zoom_in') + '</label>' +
         (v.length ? '<button class="vs-link" data-mpall="1">' + (MP.tick.length >= v.length ? 'Untick all' : 'Tick all ' + v.length) + '</button>' : '') + '</div>' +
       '<div class="vs-mp-g" id="mpG">' + grid + '</div>' + tray + '</div>';
     const h = left + mid;
@@ -4527,7 +4570,11 @@
     });
     G.addEventListener('keydown', e => { const el = e.target.closest('[data-mpc]'); if (el && e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(el.dataset.mpc); } });
     G.addEventListener('dblclick', e => { const el = e.target.closest('[data-mpc]'); if (el && !e.target.closest('[data-mpt]')) mpAdd([el.dataset.mpc]); });
-    G.addEventListener('input', e => { if (e.target.id === 'mpQ') { LQ.media.q = e.target.value; mpRender(); } });
+    G.addEventListener('input', e => {
+      if (e.target.id === 'mpQ') { LQ.media.q = e.target.value; mpRender(); }
+      else if (e.target.id === 'mpSize') { MPTILE = +e.target.value; G.style.setProperty('--mp-tile', MPTILE + 'px'); try { localStorage.setItem('provident-video-mptile', MPTILE); } catch (x) {} }
+    });
+    G.addEventListener('change', e => { if (e.target.id === 'mpSize') { G._h = ''; mpRender(); } });   // let go: sharper thumbnails if the tiles grew
     G.addEventListener('change', e => {
       if (e.target.id === 'mpSort') { LIB.sort = e.target.value; libSave(); mpRender(); }
       else if (e.target.dataset.mpmv && e.target.value) { mpMove(MP.tick, e.target.value); MP.tick = []; renderAll(); }

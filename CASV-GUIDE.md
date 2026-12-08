@@ -101,7 +101,7 @@ press for anything it cannot do itself.
   left the **Google Drive** card, **Bring in** (**Drop or upload**, **From a PDF**, **From Higgsfield**)
   and **Folders** (All media, Starred, In video, Not used, your folders; photos from a PDF sit in a
   folder named after it; extended photos in **Extended**). The middle is the pool: search, **All**,
-  **Photos**, **Videos**, sort, **Tick all**; tiles show length or Photo, **In video**, and a green dot
+  **Photos**, **Videos**, sort, the thumbnail size slider (remembered on this computer), **Tick all**; tiles show length or Photo, **In video**, and a green dot
   when on Drive. Tick several (the box in a tile's corner) for **Add** (to the end of the Video track,
   in the order ticked), **Move to…**, Remove (moved aside, nothing deleted) and, for photos, **Reel 9:16
   / Square 1:1** and **Extend · about N Adobe credits** (Firefly Generative Expand, two at a time, runs
