@@ -54,6 +54,8 @@
     eyebrow: 28.8, sub: 41.5,                 // steps of the x1.2 scale from the 24px floor
     maxBlock: .42                             // copy covers at most ~40% of the canvas
   };
+  ART.fontHead = ART.font; ART.eyeTrack = .1; ART.look = null;   // the look's headline face and eyebrow tracking (Unbranded)
+  const ART0 = Object.assign({}, ART);
   // StudioBase.CO — the co-brand lockup as multiples of the wordmark size
   const CO = { gap: .52, rule: .055, ruleH: 1.02, h: .78, maxW: .42, cy: .30 };
   // margins: 9:16 is the Reels safe area (100 / 260 / 100 / 460); 1:1 is 80 all round
@@ -1013,8 +1015,9 @@
 
   // ── painting the frame ───────────────────────────────────────────────────────────────
   const G = () => SIZES[P.size];
-  function setFont(px, wt, track) {
-    cx.font = wt + ' ' + px + 'px ' + ART.font;
+  function setFont(px, wt, track, hd) {
+    if (ART.look) wt = lookW(wt, hd ? ART.look.wH : ART.look.wB);
+    cx.font = wt + ' ' + px + 'px ' + (hd ? ART.fontHead : ART.font);
     try { cx.letterSpacing = (track * px).toFixed(2) + 'px'; } catch (e) {}
   }
   function wrap(str, maxW) {
@@ -1076,9 +1079,9 @@
     for (; idx >= 0; idx--) {
       const rows = []; let y = 0;
       const px = ART.sizes[ART.order[idx]] * k, eb = Math.max(24, ART.eyebrow * (k < 1 ? .85 : 1)), sb = Math.max(24, ART.sub * (k < 1 ? .8 : 1));
-      if (tx.eyebrow) { setFont(eb, 500, .1); y += eb; rows.push({ s: plain(tx.eyebrow).toUpperCase(), px: eb, wt: 500, tr: .1, y }); y += Math.max(px * .2, eb * .8); }   // 2026-11-13: was px * .16, which closed up at the smaller sizes
+      if (tx.eyebrow) { setFont(eb, 500, ART.eyeTrack); y += eb; rows.push({ s: plain(tx.eyebrow).toUpperCase(), px: eb, wt: 500, tr: ART.eyeTrack, y }); y += Math.max(px * .2, eb * .8); }   // 2026-11-13: was px * .16, which closed up at the smaller sizes
       if (tx.text) {
-        setFont(px, 400, ART.headTrack);
+        setFont(px, 400, ART.headTrack, 1);
         wrapHi(tx.text, maxW).forEach((ln, i) => { y += i ? px * ART.leads[leadOf(tx)] : px * .8; rows.push(Object.assign(ln, { px, wt: 400, tr: ART.headTrack, y, head: 1 })); });
       }
       if (tx.sub) {
@@ -1089,11 +1092,11 @@
       L = { rows, h: last ? y + last.px * .22 : 0 };
       if (L.h <= g.h * ART.maxBlock) break;
     }
-    const b = P.brand, lg = ART.logoPx * (b.scale / 100) * 2.4;
+    const b = P.brand, lg = ART.logoPx * (b.scale / 100) * 2.4, bon = brandOn();
     let top;
-    if (tx.pos === 'top') top = g.t + (b.on && b.vpos === 'top' ? lg : 0);
+    if (tx.pos === 'top') top = g.t + (bon && b.vpos === 'top' ? lg : 0);
     else if (tx.pos === 'centre') top = (g.h - L.h) / 2;
-    else top = g.h - g.b - L.h - (b.on && b.vpos === 'bottom' ? lg : 0);
+    else top = g.h - g.b - L.h - (bon && b.vpos === 'bottom' ? lg : 0);
     L.top = top; L.x = tx.align === 'centre' ? g.w / 2 : g.l; L.maxW = maxW;
     return L;
   }
@@ -1119,7 +1122,7 @@
     cx.fillStyle = ART.ink; cx.textBaseline = 'alphabetic';
     let wi = 0;
     L.rows.forEach((r, i) => {
-      setFont(r.px, r.wt, r.tr);
+      setFont(r.px, r.wt, r.tr, r.head);
       const y = L.top + r.y, w = cx.measureText(r.s).width, x0 = tx.align === 'centre' ? L.x - w / 2 : L.x;
       cx.textAlign = 'left';
       const p = ease((rel - i * .08) / .5);
@@ -1155,7 +1158,7 @@
     light: [['Cream', '#ECE7DF'], ['Paper', '#FAF8F4'], ['White', '#FFFFFF'], ['Mist', '#E9E4DB'], ['Stone', '#D4CFC4'], ['Sand', '#DCD5C7']]
   };
   const washName = h => { h = String(h || WASHES.dark[0][1]).toLowerCase(); const w = WASHES.dark.concat(WASHES.light).find(x => x[1].toLowerCase() === h); return w ? w[0] : h.toUpperCase(); };
-  const washRgb = h => { const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(String(h || '').trim()); if (!m) return ART.wash;
+  const washRgb = h => { if (ART.look) return ART.wash; const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(String(h || '').trim()); if (!m) return ART.wash;
     const x = m[1].length === 3 ? m[1].replace(/./g, c => c + c) : m[1]; return [0, 2, 4].map(i => parseInt(x.substr(i, 2), 16)).join(','); };
   // a text's or component's wash: the mograph's fields; a text saved before 2026-11-27 had `scrim` alone
   const washOf = t => t.washOn === undefined ? { on: (+t.scrim || 0) > 0, a: +t.scrim || 0 } : { on: !!t.washOn, a: t.wash == null ? 55 : +t.wash };
@@ -1283,6 +1286,7 @@
     cx.restore(); try { cx.letterSpacing = '0px'; } catch (e) {}
   }
   function drawQr() {
+    if (lookOn()) return;
     if (admOn()) { drawAdm(); return; }
     const q = P.brand.qr; if (!q) return;
     if (!qImg || qImg._u !== q.u) { const im = new Image(); im._u = q.u; im.onload = () => { dirty = true; }; qImg = im; im.src = q.u; }
@@ -1292,7 +1296,7 @@
     cx.imageSmoothingEnabled = k.S - pd * 2 < qImg.naturalWidth; cx.drawImage(qImg, k.x + pd, k.y + pd, k.S - pd * 2, k.S - pd * 2); cx.restore();
   }
   function drawBrand() {
-    const b = P.brand; if (!b.on) return;
+    const b = P.brand; if (!brandOn()) return;
     const g = G(), L = ART.logoPx * (b.scale / 100), innerW = g.w - g.l - g.r;
     setFont(L, 300, ART.logoTrack);
     const wm = cx.measureText('provident.').width - L * ART.logoTrack;
@@ -1481,9 +1485,9 @@
     const rows = []; let px;
     rows.push(['rule', CTA.rule[1], 0, 64 * k]);
     if (t.line) { px = CTA.line * k; setFont(px, 300, 0); const ls = wrap(t.line, maxW); rows.push(['line', ls.length * px * 1.3, { ls, px }, 30 * k]); }
-    if (t.head) { px = CTA.head * k; setFont(px, 400, -.02); let ls = wrap(t.head, maxW); while (ls.length > 2 && px > 50) { px *= .9; setFont(px, 400, -.02); ls = wrap(t.head, maxW); } rows.push(['head', ls.length * px * 1.12, { ls, px }, 54 * k]); }
+    if (t.head) { px = CTA.head * k; setFont(px, 400, -.02, 1); let ls = wrap(t.head, maxW); while (ls.length > 2 && px > 50) { px *= .9; setFont(px, 400, -.02, 1); ls = wrap(t.head, maxW); } rows.push(['head', ls.length * px * 1.12, { ls, px }, 54 * k]); }
     if (t.btn) { px = CTA.btn * k; setFont(px, 400, 0); rows.push(['btn', px * 2.7, { px, w: cx.measureText(t.btn).width + px * 2.6 }, 0]); }
-    if (t.mark !== false && t.mark !== 'false') rows.push(['mark', CTA.mark * k, 0, 0]);
+    if (!lookOn() && t.mark !== false && t.mark !== 'false') rows.push(['mark', CTA.mark * k, 0, 0]);
     const markGap = 96 * k;
     let H = CTA.pad * 2; rows.forEach((r, i) => { H += r[1] + (i < rows.length - 1 ? (rows[i + 1][0] === 'mark' ? markGap : r[3]) : 0); });
     // kept inside the safe area wherever it is put; the box is a hit target so it can be dragged up and down
@@ -1503,7 +1507,7 @@
       const d = r[2];
       if (r[0] === 'rule') { cx.fillStyle = ART.brass; cx.fillRect(cxm - CTA.rule[0] / 2, y, CTA.rule[0], CTA.rule[1]); cx.fillStyle = ART.ink; }
       else if (r[0] === 'line') { setFont(d.px, 300, 0); d.ls.forEach((ln, j) => cx.fillText(ln, cxm, y + d.px * (j * 1.3 + .95))); }
-      else if (r[0] === 'head') { setFont(d.px, 400, -.02); d.ls.forEach((ln, j) => cx.fillText(ln, cxm, y + d.px * (j * 1.12 + .9))); }
+      else if (r[0] === 'head') { setFont(d.px, 400, -.02, 1); d.ls.forEach((ln, j) => cx.fillText(ln, cxm, y + d.px * (j * 1.12 + .9))); }
       else if (r[0] === 'btn') { cx.strokeStyle = ART.ink; cx.lineWidth = 2; cx.beginPath(); cx.roundRect(cxm - d.w / 2, y, d.w, r[1], r[1] / 2); cx.stroke(); setFont(d.px, 400, 0); cx.textBaseline = 'middle'; cx.fillText(t.btn, cxm, y + r[1] / 2 + 2); cx.textBaseline = 'alphabetic'; }
       else { setFont(r[1], 300, ART.logoTrack); cx.fillText('provident.', cxm, y + r[1] * .8); }
       y += r[1] + (i < rows.length - 1 ? (rows[i + 1][0] === 'mark' ? markGap : r[3]) : 0);
@@ -1526,6 +1530,61 @@
   // effects. Those on the same edge that are on screen together stack like CAS's top / bottom group,
   // inside CAS's margins for the size (9:16 260/100/460/100 with the Reels rail on the bottom group).
   const CK = window.CasComp || null, CKI = CK ? new CK() : null;
+  // ── THE UNBRANDED LOOK (2026-12-08, from the Inbox: "a feature where we can toggle for unbranded design similar to CAS").
+  // CAS's look, with CAS's own code (cas-components.js carries LOOK_DEF, lookPal, lookEls, lookAssign, lookExtract,
+  // lookGen, fontLoad): `P.look` is CAS's `state.look`, one per video, saved with it. While it is on, lookSync
+  // publishes it the way CAS does — CK._look (every component reads it: palette, corners, glass, eyebrow tracking),
+  // window.providentFont / providentFontHead (the components' faces) — and points ART at it, so CASV's own texts,
+  // captions, callouts and the end card take the five roles (Text = ink, Accent = the highlight colour, Button,
+  // Scrim = every wash) and the two faces. No wordmark, lockup, QR or ADM & CN is drawn, their clear space goes,
+  // and the end card drops its "provident." line. Switching back restores the Provident look exactly.
+  const lookOn = () => !!(CK && P.look && P.look.on);
+  const brandOn = () => !!P.brand.on && !lookOn();
+  const lookW = (wt, ws) => { const have = String(ws || '').split('').map(Number).filter(n => n >= 1 && n <= 9); if (!have.length) return wt;
+    const t = wt / 100; return have.reduce((a, n) => Math.abs(n - t) < Math.abs(a - t) ? n : a, have[0]) * 100; };
+  function lookSync() {
+    const L = lookOn() ? Object.assign({}, CK.LOOK_DEF, P.look) : null, key = L ? JSON.stringify(L) : '';
+    if (lookSync.k === key) return; lookSync.k = key;
+    Object.assign(ART, ART0); if (CK) CK._look = L;
+    if (typeof compThumbs !== 'undefined') compThumbs.clear();
+    if (!L) { window.providentFont = '"Google Sans Flex", sans-serif'; window.providentFontFam = 'Google Sans Flex'; window.providentFontHead = null; dirty = true; return; }
+    const st = f => '"' + f + '", "Google Sans Flex", sans-serif';
+    Object.assign(ART, { look: L, ink: L.pal[0], brass: L.pal[1], navy: L.pal[2], wash: CK.rgbOf(L.pal[4]), font: st(L.fB), fontHead: st(L.fH), eyeTrack: (+L.trk || 0) / 100 });
+    window.providentFont = st(L.fB); window.providentFontFam = L.fB; window.providentFontHead = st(L.fH);
+    CK.fontLoad(L.fH, L.wH); CK.fontLoad(L.fB, L.wB); dirty = true;
+  }
+  if (CK) CK._rerender = () => { lookSync.k = null; dirty = true; };
+  // never holds an export for long: an offline Mac records in the fallback face after 6 s
+  const lookReady = () => !lookOn() ? Promise.resolve() : Promise.race([Promise.all([CK.fontLoad(P.look.fH || CK.LOOK_DEF.fH, P.look.wH || CK.LOOK_DEF.wH), CK.fontLoad(P.look.fB || CK.LOOK_DEF.fB, P.look.wB || CK.LOOK_DEF.wB)]), new Promise(r => setTimeout(r, 6000))]);
+  const lookSet = patch => { P.look = Object.assign({}, CK.LOOK_DEF, P.look || {}, patch); };
+  // the palette off the picture under the playhead (or the first clip): CAS's k-means and role assignment
+  function lookFromPicture(quiet) {
+    const a = clipAt(T), pic = picOf(a ? a.c : P.clips[0]);
+    if (!pic) { if (!quiet) toast('Add a clip first: the colours are read from the picture.'); return; }
+    let r; try { r = CK.lookExtract(pic.src); } catch (e) { if (!quiet) toast('That picture could not be read.'); return; }
+    const L = Object.assign({}, CK.LOOK_DEF, P.look), p = CK.lookAssign(r.cols, L.tone, r.avg, .55);
+    lookSet({ pal: L.pal.map((c, i) => L.lock[i] ? c : p[i]) });
+  }
+  function lookToggle(on) {
+    mark(); const first = !(P.look && P.look.seeded);
+    lookSet({ on: !!on, seeded: true });
+    if (on && first) lookFromPicture(true);
+    renderAll();
+  }
+  let gfReq = 0;
+  function gfLoad() {
+    if (window.providentGoogleFonts || gfReq) return; gfReq = 1;
+    const sc = document.createElement('script'); sc.src = 'google-fonts.js';
+    sc.onload = () => { const dl = document.getElementById('lkFonts'); if (dl) dl.innerHTML = lookFontOpts(); };
+    sc.onerror = () => { gfReq = 0; }; document.head.appendChild(sc);
+  }
+  function lookFonts() {
+    const seen = {}, out = [];
+    (CK.LOOK_FONTS || []).forEach(f => { seen[f[0]] = 1; out.push({ n: f[0], w: f[1] }); });
+    (CK.gfList() || []).forEach(f => { if (!seen[f.n]) { seen[f.n] = 1; out.push({ n: f.n, w: f.w }); } });
+    return out;
+  }
+  const lookFontOpts = () => lookFonts().map(f => '<option value="' + esc(f.n) + '"></option>').join('');
   const COMP_TL = { eyebrow: 'Eyebrow', hero: 'Headline', hook: 'Hook', body: 'Body', price: 'Price', spec: 'Key facts', tags: 'Tags', list: 'Bullets', steps: 'Steps', cta: 'Button', divider: 'Divider', spacer: 'Spacer' };
   const COMP_TIP = { eyebrow: 'A small tracked label', hero: 'The headline', hook: 'One strong line under the headline', body: 'Support copy', price: 'A label over a figure', spec: 'Key facts, label and figure', tags: 'Short facts as pills or a strip', list: 'Bullet points', steps: 'Numbered steps', cta: 'The button', divider: 'A rule between components', spacer: 'Space between components' };
   const COMP_GROUPS = [['Text', ['eyebrow', 'hero', 'hook', 'body']], ['Data', ['price', 'spec', 'tags', 'list', 'steps']], ['Action and structure', ['cta', 'divider', 'spacer']]];
@@ -1597,7 +1656,7 @@
       const tk0 = ls[0].tk0, gap = tk0.gapS * CK.gapOf(ls[0].v), H = tk0.H;
       const total = ls.reduce((s, x, i) => s + x.L.h + (i ? gap : 0), 0);
       // the wordmark's band is kept clear on its own edge (CAS's 80 of clear space under / over it)
-      const wm = P.brand && P.brand.on && (P.brand.vpos || 'top') === pos ? tk0.logo + 80 : 0;
+      const wm = P.brand && brandOn() && (P.brand.vpos || 'top') === pos ? tk0.logo + 80 : 0;
       let y = pos === 'top' ? tk0.pad[0] + wm : H - tk0.pad[2] - wm - total;
       // one scrim for the edge's group: the first component there with its wash on sets it
       const w = ls.find(x => washOf(x.t).on);
@@ -1648,7 +1707,7 @@
   }
 
   function draw() {
-    dirty = false;
+    dirty = false; lookSync();
     const g = G();
     for (const k in hits) delete hits[k];
     const a = clipAt(T) || (T > 0 && T >= videoEnd() - 1e-6 && P.clips.length ? { c: P.clips[P.clips.length - 1] } : null);
@@ -2452,11 +2511,34 @@
     return '<div class="vs-f"><label>Position</label><div class="vs-seg">' + [['bl', 'Bottom left'], ['br', 'Bottom right'], ['tr', 'Top right']].map(o => { const off = o[0] === 'tr' && !qrTopOk(), cur = b.qrPos === 'tr' && !qrTopOk() ? 'bl' : b.qrPos || 'bl';
       return '<button data-bk="qrPos" data-bv="' + o[0] + '"' + (cur === o[0] ? ' data-on="1"' : '') + (off ? ' disabled title="Top right shares the wordmark\'s row: show the wordmark at the top left first"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div></div>';
   }
+  // the Look block: Provident | Unbranded, and while Unbranded CAS's strip in the rail: Colour, Type, Shape
+  function lookHtml() {
+    if (!CK) return '';
+    const on = lookOn(), L = Object.assign({}, CK.LOOK_DEF, P.look || {});
+    let h = '<div class="vs-sec">' + H('Look', on ? 'Unbranded' : 'Provident') +
+      '<div class="vs-seg" role="radiogroup" aria-label="Look">' + [['0', 'Provident', 'The Provident brand: wordmark, QR code, Google Sans Flex'], ['1', 'Unbranded', 'No Provident branding: your own colours and fonts, no wordmark or QR code']].map(o =>
+        '<button data-look="' + o[0] + '" title="' + o[2] + '" role="radio" aria-checked="' + ((on ? '1' : '0') === o[0]) + '"' + ((on ? '1' : '0') === o[0] ? ' data-on="1"' : '') + '>' + o[1] + '</button>').join('') + '</div>';
+    if (!on) return h + '</div>';
+    const ROLE_TIP = ['Headlines, body and labels', 'Highlights, the end card\'s rule, captions\' spoken word', 'The button\'s fill (components)', 'Chip and tag outlines', 'Every wash behind the copy'];
+    const cr = (a, b) => { const v = CK.contrast(a, b); return '<i class="vs-lkcr"' + (v >= 4.5 ? ' data-ok="1"' : '') + ' title="' + v.toFixed(1) + ':1 on the scrim">' + v.toFixed(1) + '</i>'; };
+    h += '<div class="vs-lkpal">' + CK.ROLES.map((r, i) => '<div class="vs-lksw" title="' + ROLE_TIP[i] + '"><label style="background:' + L.pal[i] + '"><input type="color" data-lkc="' + i + '" value="' + L.pal[i].toLowerCase() + '" aria-label="' + r + ' colour"></label>' +
+      '<button class="vs-lklk" data-lklock="' + i + '"' + (L.lock[i] ? ' data-on="1"' : '') + ' title="' + (L.lock[i] ? 'Locked: kept when the colours change' : 'Lock this colour') + '" aria-pressed="' + !!L.lock[i] + '">' + ico(L.lock[i] ? 'lock' : 'lock_open') + '</button>' +
+      '<b>' + r + '</b><s>' + L.pal[i].toUpperCase() + '</s>' + (i < 2 ? cr(L.pal[i], L.pal[4]) : '') + '</div>').join('') + '</div>' +
+      '<div class="vs-acts"><button class="p-ghost p-sm" data-lkphoto="1" title="Read the colours from the picture under the playhead">From the picture</button><button class="p-ghost p-sm" data-lkgen="1" title="A new palette (locked colours stay)">Shuffle</button></div>' +
+      '<div class="vs-row"><span>Tone</span><div class="vs-seg">' + [['d', 'Light on dark'], ['l', 'Dark on light']].map(o => '<button data-lktone="' + o[0] + '"' + (L.tone === o[0] ? ' data-on="1"' : '') + '>' + o[1] + '</button>').join('') + '</div></div>' +
+      '<datalist id="lkFonts">' + lookFontOpts() + '</datalist>' +
+      [['H', 'Headline font'], ['B', 'Body font']].map(f => '<div class="vs-f"><label for="lkF' + f[0] + '">' + f[1] + '</label><input class="p-in" id="lkF' + f[0] + '" data-lkf="' + f[0] + '" list="lkFonts" value="' + esc(L['f' + f[0]]) + '" placeholder="Search Google Fonts" spellcheck="false" autocomplete="off" style="font-family:\'' + esc(L['f' + f[0]]) + '\',var(--ps-font)"></div>').join('') +
+      rng('lk', 'trk', 'Eyebrow spacing', +L.trk || 0, 0, 30, '') +
+      rng('lk', 'rad', 'Corners', +L.rad || 0, 0, 64, 'px') + rng('lk', 'blur', 'Glass blur', +L.blur || 0, 0, 40, 'px') + rng('lk', 'gop', 'Glass fill', +L.gop || 0, 0, 40, '%');
+    return h + '</div>';
+  }
   function docHtml() {
     const b = P.brand, lib = devLib(), g = G();
     const seg = (k, opts, cls) => '<div class="vs-seg' + (cls ? ' ' + cls : '') + '">' + opts.map(o => '<button data-bk="' + k + '" data-bv="' + o[0] + '"' + (String(b[k]) === String(o[0]) ? ' data-on="1"' : '') + '>' + o[1] + '</button>').join('') + '</div>';
     const row = (label, body) => '<div class="vs-row"><span>' + label + '</span>' + body + '</div>';
+    const lk = lookOn();
     return '<div class="vs-cap"><b>Brand</b><s>' + g.name + (total() ? ' · ' + fmt(total()) : '') + '</s></div>' + casNotesHtml() + scriptHtml() +
+      lookHtml() + (lk ? '' :
       '<div class="vs-sec">' + H('Provident wordmark') + row('Show', seg('on', [[true, 'Shown'], [false, 'Hidden']], 's')) +
         (b.on ? row('Align', seg('align', [['left', 'Left'], ['centre', 'Centre']])) + row('Position', seg('vpos', [['top', 'Top'], ['bottom', 'Bottom']])) +
           row('Colour', seg('ink', [['white', 'White'], ['navy', 'Navy']])) +
@@ -2475,7 +2557,7 @@
             rng('b', 'qrScale', 'Size', b.qrScale || 100, 60, 160, '%') +
             '<div class="vs-acts"><button class="p-ghost p-sm" data-qrrm="1">Remove</button><button class="p-ghost p-sm" data-up="qr">Replace</button></div>'
           : '<div class="vs-acts"><button class="p-btn p-sm" data-up="qr">Upload a QR code</button></div>') +
-        '</div>' +
+        '</div>') +
       '<div class="vs-sec">' + H('Logo colour') + seg('tint', [['match', 'Match wordmark'], ['orig', 'Original']]) +
         '</div>';
   }
@@ -2503,6 +2585,11 @@
       P.brand.partner = l ? { id: l.id, name: l.name, u: l.u } : null; if (l) P.brand.on = true;
       partnerLoad(); renderAll(); return true;
     }
+    if ((el = q('data-look'))) { if ((el.dataset.look === '1') !== lookOn()) lookToggle(el.dataset.look === '1'); return true; }
+    if ((el = q('data-lklock'))) { mark(); const L = Object.assign({}, CK.LOOK_DEF, P.look), lock = L.lock.slice(); lock[+el.dataset.lklock] = lock[+el.dataset.lklock] ? 0 : 1; lookSet({ lock }); renderAll(); return true; }
+    if (q('data-lkphoto')) { mark(); lookFromPicture(false); renderAll(); return true; }
+    if (q('data-lkgen')) { mark(); const L = Object.assign({}, CK.LOOK_DEF, P.look), p = CK.lookGen(L.tone); lookSet({ pal: L.pal.map((c, i) => L.lock[i] ? c : p[i]) }); renderAll(); return true; }
+    if ((el = q('data-lktone'))) { mark(); lookSet({ tone: el.dataset.lktone }); lookFromPicture(true); renderAll(); return true; }
     if ((el = q('data-bk'))) {
       mark(); const v = el.dataset.bv; P.brand[el.dataset.bk] = v === 'true' ? true : v === 'false' ? false : v;
       if (el.dataset.bk === 'tint') P.logos.forEach(l => { l.tint = v; });   // the one switch reaches every placed graphic
@@ -2735,8 +2822,8 @@
         f('Line above <s>optional</s>', '<textarea class="p-in" data-s="line" rows="2">' + esc(it.line || '') + '</textarea>') +
         f('Headline', '<textarea class="p-in" data-s="head" rows="2">' + esc(it.head || '') + '</textarea>') +
         f('Button', '<input class="p-in" data-s="btn" value="' + esc(it.btn || '') + '" placeholder="Leave empty for no button">') + '</div>' +
-        sec('Look', '', row('Wordmark', seg('mark', [[true, 'Shown'], [false, 'Hidden']], 's')) +
-        row('Panel', seg('glass', [['glass', 'Frosted glass'], ['plain', 'Navy']])) +
+        sec('Look', '', (lookOn() ? '' : row('Wordmark', seg('mark', [[true, 'Shown'], [false, 'Hidden']], 's'))) +   // Unbranded: no wordmark to show
+        row('Panel', seg('glass', [['glass', 'Frosted glass'], ['plain', lookOn() ? 'Solid' : 'Navy']])) +
         rng('i', 'y', 'Up or down', it.y == null ? 50 : it.y, 15, 85, '%') +
         rng('i', 'wash', 'Background wash', it.wash == null ? 45 : it.wash, 0, 80, '%') +
         row('Captions under it', segv('capHide', it.capHide || 'show', [['show', 'Shown'], ['hide', 'Hidden']], 's')) +
@@ -3066,6 +3153,16 @@
       if (!e.target.dataset.marked) { mark(); e.target.dataset.marked = '1'; }
       P.brand.adm = v; dirty = true; save(); return;
     }
+    if (d.lkr) {                              // a look slider
+      lookSet({ [d.lkr]: +e.target.value }); const o = insp.querySelector('[data-out="' + d.lkr + '"]'); if (o) o.textContent = e.target.value + (d.unit || '');
+      dirty = true; save(); return;
+    }
+    if (d.lkc != null) {                      // a colour picked by hand is locked, as in CAS
+      const L = Object.assign({}, CK.LOOK_DEF, P.look), i = +d.lkc, pal = L.pal.slice(), lock = L.lock.slice(); pal[i] = e.target.value.toUpperCase(); lock[i] = 1;
+      lookSet({ pal, lock }); const sw = e.target.parentNode; if (sw) sw.style.background = pal[i];
+      dirty = true; save(); return;
+    }
+    if (d.lkf) { gfLoad(); return; }          // the font is taken on change (below), once it names a family
     if (d.br) {                               // a Whole video slider: the wordmark's or the partner's
       P.brand[d.br] = +e.target.value; pTint = null;
       const o = insp.querySelector('[data-out="' + d.br + '"]'); if (o) o.textContent = e.target.value + (d.unit || '');
@@ -3117,7 +3214,16 @@
     } else return;
     dirty = true; save(); renderTimeline();
   });
-  insp.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.ir === 'genDur') renderInspector(); });   // the prompt's beats follow the new length
+  insp.addEventListener('change', e => {
+    const d = e.target.dataset || {};
+    if (d.ir === 'genDur') renderInspector();   // the prompt's beats follow the new length
+    if (d.lkc != null) renderAll();             // the hex and the readability scores
+    if (d.lkf) {                                // a font: only a family the catalog knows, with its weights
+      const n = e.target.value.trim().toLowerCase(), f = lookFonts().find(x => x.n.toLowerCase() === n);
+      if (!f) { toast('Pick a font from the list.'); renderInspector(); return; }
+      mark(); lookSet({ ['f' + d.lkf]: f.n, ['w' + d.lkf]: f.w }); save(); renderAll();
+    }
+  });   // the prompt's beats follow the new length
   $('#rtabs').addEventListener('click', e => { const b = e.target.closest('[data-rtab]'); if (b) { rtab = b.dataset.rtab; renderInspector(); } });
   insp.addEventListener('click', e => {
     if (scriptClick(e) || brandClick(e)) return;
@@ -3191,6 +3297,7 @@
   // `cb` (Send to CAS): the recorded file is handed to it instead of being downloaded; null = nothing recorded.
   function exportVideo(cb) {
     if (typeof cb !== 'function') cb = null;
+    if (lookOn() && !exportVideo._ready) { lookReady().then(() => { exportVideo._ready = 1; try { exportVideo(cb); } finally { exportVideo._ready = 0; } }); return; }
     if (!total()) { toast('Add a video first.'); if (cb) cb(null); return; }
     if (!window.MediaRecorder || !cv.captureStream) { toast('This browser cannot record video. Use Chrome.'); if (cb) cb(null); return; }
     const mime = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
@@ -5494,6 +5601,7 @@
 
   // ── chrome wiring ────────────────────────────────────────────────────────────────────
   function renderAll() {
+    lookSync();
     $('#sizeSeg').querySelectorAll('button').forEach(b => { const on = b.dataset.size === P.size; if (on) b.dataset.on = '1'; else delete b.dataset.on; b.setAttribute('aria-checked', on); });
     const g = G(), nm = g.name.split(' '), has = total() > 0;
     $('#szName').textContent = nm[0]; $('#szRatio').textContent = nm[1] || ''; $('#szMeta').textContent = g.w + ' × ' + g.h + (has ? ' · ' + fmt(total()) : '');

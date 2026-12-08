@@ -28,7 +28,7 @@ vm.runInContext(js + '\n;globalThis.__C = CampaignStudio;', ctx);
 const C = ctx.__C;
 // ---- what CASV needs: the layout, its sizes, its drawing; everything they reach, found by following
 // `C.x` / `CampaignStudio.x` / `this.x` from these roots (custom screenshot components left out)
-const ROOTS = ['I:modLayout', 'I:emitEls', 'S:tkFor', 'S:tkMod', 'I:modPx', 'I:renderOpsToCanvas', 'S:VOPT', 'S:VDESC', 'S:iconUrl', 'S:newVariant', 'S:gapOf', 'S:railBox', 'S:inkSwatches'];
+const ROOTS = ['I:modLayout', 'I:emitEls', 'S:tkFor', 'S:tkMod', 'I:modPx', 'I:renderOpsToCanvas', 'S:VOPT', 'S:VDESC', 'S:iconUrl', 'S:newVariant', 'S:gapOf', 'S:railBox', 'S:inkSwatches', 'S:LOOK_DEF', 'S:ROLES', 'S:lookAssign', 'S:lookExtract', 'S:lookGen', 'S:LOOK_FONTS', 'S:fontLoad', 'S:lookWeights', 'S:gfList', 'S:onInk'];
 const SKIP = new Set(['I:custLayout', 'S:custWrap', 'S:CUST_ROLE', 'S:mirrored']);
 const src = k => { const [t, n] = k.split(':'), v = t === 'S' ? C[n] : C.prototype[n]; return typeof v === 'function' ? v.toString() : v instanceof RegExp ? v.toString() : JSON.stringify(v) || ''; };
 const has = k => { const [t, n] = k.split(':'); return Object.prototype.hasOwnProperty.call(t === 'S' ? C : C.prototype, n); };

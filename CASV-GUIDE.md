@@ -164,6 +164,14 @@ press for anything it cannot do itself.
 
 ## Brand
 
+- **Look**: **Provident** or **Unbranded** (as in CAS), per video. Unbranded draws no wordmark, collaboration
+  lockup, QR code or ADM & CN, and the end card loses its "provident." line. It reads five colours from the
+  picture under the playhead (**Text, Accent, Button, Chip, Scrim**; the number under Text and Accent is how well
+  they read on the scrim, 4.5 or more is good). Click a colour to change it (that locks it); the lock keeps a
+  colour when you press **From the picture** or **Shuffle**. **Tone** Light on dark or Dark on light. **Headline
+  font** and **Body font** take any Google Font (type to search). **Eyebrow spacing**, **Corners**, **Glass blur**,
+  **Glass fill** shape the components. Every text, caption, callout, component and the end card follow the look.
+  Pressing **Provident** brings the brand back exactly as it was.
 - **Provident wordmark**: **Shown / Hidden**, **Align** Left or Centre, **Position** Top or Bottom,
   **Colour** White or Navy, **Size**, **Wash behind it**. Never on the right.
 - **Collaboration logo**: None, Nakheel, Emaar, Meeras, Imtiaz, Beyond, or **Add a logo**;
