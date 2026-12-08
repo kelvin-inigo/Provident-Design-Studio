@@ -886,7 +886,7 @@ class H(SimpleHTTPRequestHandler):
             py = os.path.expanduser('~/Library/Application Support/Provident/casv-track/venv/bin/python')
             if not os.path.exists(py):
                 return self._json(503, {'error': 'Tracking needs OpenCV on this Mac: run tools/video-dev/casv-track-install.sh once.'})
-            job = {'file': fp, 't0': float(body.get('t0') or 0), 't1': float(body.get('t1') or 0), 'box': [float(v) for v in box]}
+            job = {'file': fp, 't0': float(body.get('t0') or 0), 't1': float(body.get('t1') or 0), 'box': [float(v) for v in box], 'stand': bool(body.get('stand'))}
             try:
                 r = subprocess.run([py, os.path.join(ROOT, 'tools', 'video-dev', 'casv-track.py')], input=json.dumps(job),
                                    capture_output=True, text=True, timeout=600)

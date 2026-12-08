@@ -192,7 +192,7 @@
     const i = p.indexOf('\n\n'); return i > 0 ? p.slice(0, i) + '\n\n' + sec + p.slice(i) : sec + '\n\n' + p;
   }
   const promptOf = c => c.genPromptBy && c.genPrompt ? withNote(c.genPrompt, c) : promptFor(c);
-  const ANIMS = [['none', 'None'], ['fade', 'Fade'], ['rise', 'Rise'], ['lines', 'Line by line'], ['words', 'Word by word'], ['focus', 'Focus pull in'], ['defocus', 'Focus pull out'], ['parallax', 'Parallax push in'], ['pardrift', 'Parallax drift'], ['glue', 'Glued to a surface'], ['pin', 'Pinned to a point'], ['swing', '3D swing in'], ['tilt', '3D tilt back'], ['fly', '3D fly in'], ['card', '3D card turn']];
+  const ANIMS = [['none', 'None'], ['fade', 'Fade'], ['rise', 'Rise'], ['lines', 'Line by line'], ['words', 'Word by word'], ['focus', 'Focus pull in'], ['defocus', 'Focus pull out'], ['parallax', 'Parallax push in'], ['pardrift', 'Parallax drift'], ['glue', 'Glued to a surface'], ['stand', 'Standing in the scene'], ['pin', 'Pinned to a point'], ['swing', '3D swing in'], ['tilt', '3D tilt back'], ['fly', '3D fly in'], ['card', '3D card turn']];
   const LBL = 112;
 
   // ── state ────────────────────────────────────────────────────────────────────────────
@@ -1380,7 +1380,11 @@
   // size), so it is asked for once, again after the text is moved (600 ms after it stops), never while
   // nothing changed. Until it arrives, or over a photo, the text is drawn flat and fades in.
   const TRK = {};                      // per text id: { st: 'wait' | 'err', key, msg, p }
-  const isTrk = t => (t.anim === 'glue' || t.anim === 'pin') && !t.call && !t.comp;
+  // 'stand' (2026-12-08, user: "i want the 3d text tracking in the videos 3d motion" → "Standing in the
+  // scene"): the helper solves the camera from the same surface, takes it as the ground, stands the text
+  // upright on its foot line like a sign, and answers the homography from the flat box to that card as
+  // each frame's camera sees it; drawn exactly like 'glue'.
+  const isTrk = t => (t.anim === 'glue' || t.anim === 'stand' || t.anim === 'pin') && !t.call && !t.comp;
   function trkClip(t) { const a = clipAt(t.at + .01), m = a && media[a.c.mid]; return m && m.kind === 'video' ? a : null; }
   function clipFrame(c) {              // drawCover's mapping for a clip: canvas = source × s + (ox, oy)
     const g = G(), m = media[c.mid] || {}, el = vel[c.id], sw = (el && el.videoWidth) || m.w, sh = (el && el.videoHeight) || m.h; if (!sw || !sh) return null;
@@ -1403,7 +1407,7 @@
     const s = TRK[t.id];
     if (s && s.st === 'wait') return 'Following the surface behind the text…';
     if (s && s.st === 'err') return s.msg;
-    if (t.trk) return 'Follows the surface behind the text (' + t.trk.frames.length + ' frames). Move the text and it is followed again.';
+    if (t.trk) return (t.anim === 'stand' ? 'Stands on the ground behind the text as the camera moves (' : 'Follows the surface behind the text (') + t.trk.frames.length + ' frames). Move the text and it is followed again.';
     return 'It is followed when you stop moving the text.';
   }
   function trkNote(t) { const el = $('#trkNote'); if (el && sel && sel.id === t.id) el.textContent = trkLine(t); }
@@ -1413,7 +1417,7 @@
     trkAsk.t[tx.id] = setTimeout(() => {
       if (drag) { trkAsk.k[tx.id] = ''; return; }            // still being moved: the next paint asks again
       const o = TRK[tx.id] = { st: 'wait', key }; trkNote(tx);
-      o.p = fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.c.mid, t0, t1, box }) })
+      o.p = fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.c.mid, t0, t1, box, stand: tx.anim === 'stand' }) })
         .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Tracking failed.'); tx.trk = { key, mid: a.c.mid, box, t0, frames: j.frames }; delete TRK[tx.id]; save(); })
         .catch(e => { TRK[tx.id] = { st: 'err', key, msg: e.message }; toast(e.message); })
         .then(() => { dirty = true; trkNote(tx); });
@@ -1426,11 +1430,11 @@
     const b = textBox(tx, L), r = a.c.rate || 1, cin = a.c.in || 0, end = Math.min(tx.at + tx.dur, a.start + clipLen(a.c));
     const t0 = cin + (tx.at - a.start) * r, t1 = cin + (end - a.start) * r;
     const box = [(b[0] - f.ox) / f.s, (b[1] - f.oy) / f.s, b[2] / f.s, b[3] / f.s].map(Math.round);
-    const key = [a.c.mid, t0.toFixed(2), t1.toFixed(2), box.join(','), P.size].join('|');
+    const key = [a.c.mid, t0.toFixed(2), t1.toFixed(2), box.join(','), P.size].join('|') + (tx.anim === 'stand' ? '|stand' : '');
     let k = tx.trk;
     if (!k || k.key !== key) {
       const s = TRK[tx.id]; if (!(s && s.key === key)) trkAsk(tx, a, key, box, t0, t1);
-      if (!k || k.mid !== a.c.mid) return null;                 // meanwhile the last track of the same clip carries it
+      if (!k || k.mid !== a.c.mid || /\|stand$/.test(k.key) !== (tx.anim === 'stand')) return null;   // meanwhile the last track of the same clip and kind carries it
     }
     // the clip's file time now: the frame on screen when its video is up, else the clock's
     const on = clipAt(T), el = vel[a.c.id];
@@ -1438,7 +1442,7 @@
     const F = k.frames; let lo = 0, hi = F.length - 1;
     if (ft >= F[hi][0]) lo = hi; else while (hi - lo > 1) { const m = (lo + hi) >> 1; if (F[m][0] <= ft + 1e-3) lo = m; else hi = m; }
     const C = [f.s, 0, f.ox, 0, f.s, f.oy, 0, 0, 1];
-    return { M: mul3(mul3(C, F[lo].slice(1)), inv3(C)), glue: tx.anim === 'glue', box: b };
+    return { M: mul3(mul3(C, F[lo].slice(1)), inv3(C)), glue: tx.anim === 'glue' || tx.anim === 'stand', box: b };
   }
   // the perspective warp: Canvas 2D is affine only, so the flat text is drawn into its own canvas and
   // WebGL maps every pixel of the picture back through the inverse homography (exact, no seams), then

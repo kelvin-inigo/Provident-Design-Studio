@@ -124,13 +124,73 @@ def main():
         a, b = max(0, i - 2), min(len(quads), i + 3)
         sm[i] = quads[a:b].mean(0)
     sm[0] = quads[0]
+    hs = [cv2.getPerspectiveTransform(box, q.astype(np.float32)) for q in sm]       # work px, start → now
+    extra = {}
+    if job.get('stand'):
+        hs, extra = stand(hs, box, prev.shape[1], prev.shape[0])
     frames = []
-    for (t, _), q in zip(out, sm):
-        h = cv2.getPerspectiveTransform(box, q.astype(np.float32))
+    for (t, _), h in zip(out, hs):
         h = Si @ h @ S
         h = h / h[2, 2]
         frames.append([round(t, 4)] + [round(float(v), 6) for v in h.ravel()])
-    json.dump({'fps': fps, 'w': W, 'h': H, 'frames': frames, 'kept': int(len(pc)), 'start': n0, 'lost': lost}, sys.stdout)
+    json.dump(dict({'fps': fps, 'w': W, 'h': H, 'frames': frames, 'kept': int(len(pc)), 'start': n0, 'lost': lost}, **extra), sys.stdout)
+
+
+def stand(hs, box, w, h):
+    """Standing in the scene (2026-12-08): the tracked surface is taken as the ground the text stands on.
+    The camera is solved from it (plane-induced homography → the ground's normal, then each frame's pose by
+    planar PnP), an upright card the text's shape is stood on the box's foot line, and each frame answers
+    the homography from the flat box to that card as the camera sees it. The focal length is not known:
+    the one whose ground normal agrees best across the frames that moved most is taken."""
+    def K(f):
+        return np.array([[f, 0, w / 2.0], [0, f, h / 2.0], [0, 0, 1]], float)
+    gx, gy = np.meshgrid(np.linspace(0, 1, 5), np.linspace(0, 1, 5))
+    p0 = (box[0] + gx.reshape(-1, 1) * (box[1] - box[0]) + gy.reshape(-1, 1) * (box[3] - box[0])).astype(np.float32)
+    move = [float(np.mean(np.linalg.norm(cv2.perspectiveTransform(p0.reshape(-1, 1, 2), H_).reshape(-1, 2) - p0, axis=1))) for H_ in hs]
+    order = np.argsort(move)[::-1]
+    picks = [int(i) for i in order[:8] if move[i] > 2.0]
+    up_guess = np.array([0.0, 1.0, 0.6]); up_guess /= np.linalg.norm(up_guess)     # ground ahead and below
+    best = None
+    for c in np.linspace(0.5, 2.0, 16):
+        k_ = K(c * max(w, h)); ns = []
+        for i in picks:
+            n_, Rs, ts, nn = cv2.decomposeHomographyMat(hs[i], k_)
+            ok = cv2.filterHomographyDecompByVisibleRefpoints(Rs, nn, p0.reshape(-1, 1, 2), cv2.perspectiveTransform(p0.reshape(-1, 1, 2), hs[i]))
+            cand = [nn[j].ravel() for j in (ok.ravel() if ok is not None else range(n_))]
+            cand = [v / np.linalg.norm(v) for v in cand if np.linalg.norm(ts[0]) >= 0]
+            if cand:
+                ns.append(max(cand, key=lambda v: v @ up_guess))
+        if len(ns) < 2:
+            continue
+        m = np.mean(ns, 0); m /= np.linalg.norm(m)
+        spread = float(np.mean([np.arccos(np.clip(v @ m, -1, 1)) for v in ns]))
+        if best is None or spread < best[0]:
+            best = (spread, c, m)
+    if best is None or best[0] > 0.35:              # too little camera travel to see the ground's tilt
+        c, n = 1.0, up_guess
+    else:
+        _, c, n = best
+    k_ = K(c * max(w, h)); Ki = np.linalg.inv(k_)
+    if n[2] < 0:
+        n = -n                                         # nᵀX = 1 for points in front of the camera
+    def onground(px):
+        r = Ki @ np.array([px[0], px[1], 1.0]); return r / (n @ r)
+    obj = np.array([onground(p) for p in p0], np.float64)
+    bl, br = onground(box[3]), onground(box[2])
+    wid = float(np.linalg.norm(br - bl)); hgt = wid * float(np.linalg.norm(box[3] - box[0]) / max(1e-6, np.linalg.norm(box[2] - box[3])))
+    up = -n / np.linalg.norm(n)
+    card = np.array([bl + up * hgt, br + up * hgt, br, bl])     # TL TR BR BL, standing on the foot line
+    out, last = [], None
+    for H_ in hs:
+        img = cv2.perspectiveTransform(p0.reshape(-1, 1, 2), H_).reshape(-1, 2).astype(np.float64)
+        ok, rv, tv = cv2.solvePnP(obj, img, k_, None, flags=cv2.SOLVEPNP_IPPE)
+        if ok:
+            R = cv2.Rodrigues(rv)[0]; Xc = (R @ card.T).T + tv.ravel()
+            if np.all(Xc[:, 2] > 1e-3):
+                q = (k_ @ Xc.T).T; q = (q[:, :2] / q[:, 2:]).astype(np.float32)
+                last = cv2.getPerspectiveTransform(box, q)
+        out.append(last if last is not None else H_)
+    return out, {'stand': {'f': round(float(c * max(w, h)) / max(w, h), 3), 'normal': [round(float(v), 4) for v in n], 'spread': round(float(best[0]), 4) if best else None}}
 
 
 if __name__ == '__main__':
