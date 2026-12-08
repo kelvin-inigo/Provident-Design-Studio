@@ -192,7 +192,7 @@
     const i = p.indexOf('\n\n'); return i > 0 ? p.slice(0, i) + '\n\n' + sec + p.slice(i) : sec + '\n\n' + p;
   }
   const promptOf = c => c.genPromptBy && c.genPrompt ? withNote(c.genPrompt, c) : promptFor(c);
-  const ANIMS = [['none', 'None'], ['fade', 'Fade'], ['rise', 'Rise'], ['lines', 'Line by line'], ['words', 'Word by word']];
+  const ANIMS = [['none', 'None'], ['fade', 'Fade'], ['rise', 'Rise'], ['lines', 'Line by line'], ['words', 'Word by word'], ['focus', 'Focus pull in'], ['defocus', 'Focus pull out'], ['parallax', 'Parallax push in'], ['pardrift', 'Parallax drift'], ['glue', 'Glued to a surface'], ['pin', 'Pinned to a point'], ['swing', '3D swing in'], ['tilt', '3D tilt back'], ['fly', '3D fly in'], ['card', '3D card turn']];
   const LBL = 112;
 
   // ── state ────────────────────────────────────────────────────────────────────────────
@@ -1305,13 +1305,251 @@
     L.top = top; L.x = tx.align === 'centre' ? g.w / 2 : g.l; L.maxW = maxW;
     return L;
   }
+  // FOCUS PULL (2026-12-08, text motion: depth of field). 'focus': the text comes out of a blur while the
+  // picture behind it softens, held while it is up, reversed as it leaves. 'defocus': the reverse; the
+  // text arrives sharp on a soft picture and at its end the focus racks back to the picture as the text
+  // blurs away. A lens blur on the whole picture (no depth model yet). tb: the text's blur 0–1, pw: the
+  // picture's 0–1, a: the text's opacity. Paused on the selected text: the held state (text sharp).
+  const FPULL = { in: .9, out: .6, rack: 1, text: 22, pic: 9 };   // seconds; blur px at 1080 wide
+  function focusAt(t, rel, still) {
+    const k = t.anim; if (k !== 'focus' && k !== 'defocus') return null;
+    if (still) return { tb: 0, pw: 1, a: 1 };
+    const d = t.dur;
+    if (k === 'focus') {
+      const ri = Math.min(FPULL.in, d / 3), ro = Math.min(FPULL.out, d / 3), w = Math.min(ease(rel / ri), ease((d - rel) / ro));
+      return { tb: 1 - w, pw: w, a: Math.min(ease(rel / (ri * .4)), ease((d - rel) / ro)) };
+    }
+    const rk = Math.min(FPULL.rack, d / 2), w = ease((d - rel) / rk), a0 = ease(rel / .45);
+    return { tb: 1 - w, pw: Math.min(a0, w), a: Math.min(a0, w) };
+  }
+  // the picture's blur in px: the strongest focus pull on screen (end cards and callouts have none)
+  function picBlur() {
+    let w = 0;
+    P.texts.forEach(t => { if (T >= t.at && T < t.at + t.dur && !t.call) { const f = focusAt(t, T - t.at, !playing && sel && sel.id === t.id); if (f && f.pw > w) w = f.pw; } });
+    return w * FPULL.pic * G().w / 1080;
+  }
+  const blurPx = v => 'blur(' + v.toFixed(2) + 'px)';
+  // PARALLAX (2026-12-08, text motion): the text goes between a photo's background and its foreground,
+  // and the three move at different rates while the text is up, like a camera moving through the scene.
+  // 'parallax' pushes in (the foreground grows fastest), 'pardrift' slides sideways (the foreground
+  // travels furthest). The foreground is the rembg cut-out of the photo, made once by the helper
+  // (/api/work/matte, kept as <id>.fg.png beside the photo). Photos only: on a video clip, or with the
+  // cut-out service off, the text simply fades in on top. `PAR`: each layer's share of the move.
+  const PAR = { bg: .05, txt: .08, fg: .14 };
+  const mattes = {};
+  function matteOf(mid) {
+    let m = mattes[mid]; if (m) return m.st === 'ok' ? m.im : null;
+    m = mattes[mid] = { st: 'wait' };
+    toast('Cutting the foreground out of the photo for the parallax…');
+    m.p = fetch('/api/work/matte?id=' + mid).then(async r => {
+      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'The photo could not be cut out.'); }
+      const im = new Image(); im.src = URL.createObjectURL(await r.blob()); await im.decode();
+      m.im = im; m.st = 'ok'; dirty = true;
+    }).catch(e => { m.st = 'no'; toast('Parallax: ' + e.message + ' The text sits on top of the photo.'); });
+    return null;
+  }
+  const isPar = t => (t.anim === 'parallax' || t.anim === 'pardrift') && !t.call && !t.comp;
+  // the photo under the playhead and the parallax text over it, and how far its camera has moved. The
+  // camera belongs to the whole clip: held at its start before the text arrives and at its end after
+  // the text has gone, so nothing jumps while the photo is up. Paused on the text: the end.
+  function parFor(c) {
+    const i = P.clips.indexOf(c), m = c && media[c.mid]; if (i < 0 || !m || m.kind === 'video') return null;
+    const s0 = clipStarts()[i], e = s0 + clipLen(c), t = P.texts.find(t => isPar(t) && t.at < e - 1e-6 && t.at + t.dur > s0 + 1e-6); if (!t) return null;
+    const on = T >= t.at && T < t.at + t.dur, still = on && !playing && sel && sel.id === t.id;
+    return { t, on, c, u: still ? 1 : clamp((T - t.at) / t.dur, 0, 1), fg: matteOf(m.id), drift: t.anim === 'pardrift' };
+  }
+  // one layer's camera: k is its share of the move. Push in: scale 1 → 1 + k about the centre. Drift:
+  // held at 1 + k (so the edges stay covered) and carried from +k/2 to −k/2 of the width.
+  function parCam(pz, k) {
+    const g = G(), s = 1 + (pz.drift ? k : k * pz.u), dx = pz.drift ? (.5 - pz.u) * k * g.w : 0;
+    cx.translate(g.w / 2 + dx, g.h / 2); cx.scale(s, s); cx.translate(-g.w / 2, -g.h / 2);
+  }
+  // every photo under a parallax text, cut out before an export starts (null: nothing to wait for)
+  function matteWait() {
+    const ps = [];
+    P.texts.forEach(t => { if (!isPar(t)) return; const a = clipAt(t.at + .01), m = a && media[a.c.mid]; if (!m || m.kind === 'video') return; matteOf(m.id); if (mattes[m.id].st === 'wait') ps.push(mattes[m.id].p); });
+    Object.keys(TRK).forEach(id => { if (TRK[id].st === 'wait' && TRK[id].p) ps.push(TRK[id].p); });   // and tracks under way
+    return ps.length ? Promise.race([Promise.all(ps), new Promise(r => setTimeout(r, 90000))]) : null;
+  }
+  // TRACKING (2026-12-08, text motion): 'glue' sticks the text flat on the wall, facade or floor behind
+  // it and turns, shrinks and slides with it as the camera moves (perspective); 'pin' only carries it
+  // with that place (it stays upright and the same size). The helper follows the text's box through the
+  // video clip under the text's start (POST /api/track, casv-track.py with OpenCV) and answers one
+  // homography per frame, from the box at the text's start to where it is in that frame (clip pixels).
+  // The answer is kept with the text (`trk`, keyed on the clip, its stretch of file, the box and the
+  // size), so it is asked for once, again after the text is moved (600 ms after it stops), never while
+  // nothing changed. Until it arrives, or over a photo, the text is drawn flat and fades in.
+  const TRK = {};                      // per text id: { st: 'wait' | 'err', key, msg, p }
+  const isTrk = t => (t.anim === 'glue' || t.anim === 'pin') && !t.call && !t.comp;
+  function trkClip(t) { const a = clipAt(t.at + .01), m = a && media[a.c.mid]; return m && m.kind === 'video' ? a : null; }
+  function clipFrame(c) {              // drawCover's mapping for a clip: canvas = source × s + (ox, oy)
+    const g = G(), m = media[c.mid] || {}, el = vel[c.id], sw = (el && el.videoWidth) || m.w, sh = (el && el.videoHeight) || m.h; if (!sw || !sh) return null;
+    const s = (c.fit !== 'fit' ? Math.max(g.w / sw, g.h / sh) : Math.min(g.w / sw, g.h / sh)) * (c.z || 100) / 100;
+    return { s, ox: (g.w - sw * s) * (c.fx == null ? 50 : c.fx) / 100, oy: (g.h - sh * s) * (c.fy == null ? 50 : c.fy) / 100 };
+  }
+  function textBox(tx, L) {            // the rows as drawn: [x, y, w, h] on the canvas
+    let x0 = 1e9, x1 = -1e9;
+    L.rows.forEach(r => { setFont(r.px, r.wt, r.tr, r.head); const w = cx.measureText(r.s).width, a = tx.align === 'centre' ? L.x - w / 2 : L.x; x0 = Math.min(x0, a); x1 = Math.max(x1, a + w); });
+    return [x0, L.top, x1 - x0, L.h];
+  }
+  const mul3 = (A, B) => [0, 1, 2].flatMap(r => [0, 1, 2].map(c => A[r * 3] * B[c] + A[r * 3 + 1] * B[3 + c] + A[r * 3 + 2] * B[6 + c]));
+  function inv3(m) {
+    const [a, b, c, d, e, f, g, h, i] = m, A = e * i - f * h, B = f * g - d * i, C = d * h - e * g, D = a * A + b * B + c * C;
+    return [A, c * h - b * i, b * f - c * e, B, a * i - c * g, c * d - a * f, C, b * g - a * h, a * e - b * d].map(v => v / D);
+  }
+  const ap3 = (M, x, y) => { const w = M[6] * x + M[7] * y + M[8]; return [(M[0] * x + M[1] * y + M[2]) / w, (M[3] * x + M[4] * y + M[5]) / w]; };
+  function trkLine(t) {
+    if (!trkClip(t)) return 'Put the text over a video clip: it follows the wall or place behind it.';
+    const s = TRK[t.id];
+    if (s && s.st === 'wait') return 'Following the surface behind the text…';
+    if (s && s.st === 'err') return s.msg;
+    if (t.trk) return 'Follows the surface behind the text (' + t.trk.frames.length + ' frames). Move the text and it is followed again.';
+    return 'It is followed when you stop moving the text.';
+  }
+  function trkNote(t) { const el = $('#trkNote'); if (el && sel && sel.id === t.id) el.textContent = trkLine(t); }
+  function trkAsk(tx, a, key, box, t0, t1) {
+    if (trkAsk.k[tx.id] === key) return; trkAsk.k[tx.id] = key;
+    clearTimeout(trkAsk.t[tx.id]);
+    trkAsk.t[tx.id] = setTimeout(() => {
+      if (drag) { trkAsk.k[tx.id] = ''; return; }            // still being moved: the next paint asks again
+      const o = TRK[tx.id] = { st: 'wait', key }; trkNote(tx);
+      o.p = fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.c.mid, t0, t1, box }) })
+        .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Tracking failed.'); tx.trk = { key, mid: a.c.mid, box, t0, frames: j.frames }; delete TRK[tx.id]; save(); })
+        .catch(e => { TRK[tx.id] = { st: 'err', key, msg: e.message }; toast(e.message); })
+        .then(() => { dirty = true; trkNote(tx); });
+    }, 600);
+  }
+  trkAsk.k = {}; trkAsk.t = {};
+  // → { M (canvas → canvas, start → now), glue } for a tracked text, or null (draw it flat)
+  function trkNow(tx, L) {
+    const a = trkClip(tx), f = a && clipFrame(a.c); if (!f) return null;
+    const b = textBox(tx, L), r = a.c.rate || 1, cin = a.c.in || 0, end = Math.min(tx.at + tx.dur, a.start + clipLen(a.c));
+    const t0 = cin + (tx.at - a.start) * r, t1 = cin + (end - a.start) * r;
+    const box = [(b[0] - f.ox) / f.s, (b[1] - f.oy) / f.s, b[2] / f.s, b[3] / f.s].map(Math.round);
+    const key = [a.c.mid, t0.toFixed(2), t1.toFixed(2), box.join(','), P.size].join('|');
+    let k = tx.trk;
+    if (!k || k.key !== key) {
+      const s = TRK[tx.id]; if (!(s && s.key === key)) trkAsk(tx, a, key, box, t0, t1);
+      if (!k || k.mid !== a.c.mid) return null;                 // meanwhile the last track of the same clip carries it
+    }
+    // the clip's file time now: the frame on screen when its video is up, else the clock's
+    const on = clipAt(T), el = vel[a.c.id];
+    const ft = on && on.c === a.c ? (el && el.readyState >= 2 ? el.currentTime : cin + (T - a.start) * r) : T < a.start ? t0 : t1;
+    const F = k.frames; let lo = 0, hi = F.length - 1;
+    if (ft >= F[hi][0]) lo = hi; else while (hi - lo > 1) { const m = (lo + hi) >> 1; if (F[m][0] <= ft + 1e-3) lo = m; else hi = m; }
+    const C = [f.s, 0, f.ox, 0, f.s, f.oy, 0, 0, 1];
+    return { M: mul3(mul3(C, F[lo].slice(1)), inv3(C)), glue: tx.anim === 'glue', box: b };
+  }
+  // the perspective warp: Canvas 2D is affine only, so the flat text is drawn into its own canvas and
+  // WebGL maps every pixel of the picture back through the inverse homography (exact, no seams), then
+  // the result is drawn onto the picture like any other layer (preview and export alike)
+  const warp = (() => {
+    let gl, c, uM, uS, uD;
+    function init() {
+      c = document.createElement('canvas'); gl = c.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false }); if (!gl) return false;
+      const sh = (ty, src) => { const o = gl.createShader(ty); gl.shaderSource(o, src); gl.compileShader(o); return o; }, pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, 'precision highp float;uniform sampler2D t;uniform mat3 M;uniform vec2 S;uniform vec2 D;void main(){vec2 p=vec2(gl_FragCoord.x,D.y-gl_FragCoord.y);vec3 q=M*vec3(p,1.);if(q.z<=0.)discard;vec2 uv=q.xy/q.z/S;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)discard;gl_FragColor=texture2D(t,uv);}'));
+      gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { gl = null; return false; } gl.useProgram(pr);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(x => gl.texParameteri(gl.TEXTURE_2D, x[0], x[1]));
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      uM = gl.getUniformLocation(pr, 'M'); uS = gl.getUniformLocation(pr, 'S'); uD = gl.getUniformLocation(pr, 'D'); return true;
+    }
+    // src: any canvas; Mi: picture → src pixels, row-major; W × H: the picture; clip [x, y, w, h]: only there
+    return (src, Mi, W, H, clip) => {
+      if (!gl && !init()) return null;
+      W = W || src.width; H = H || src.height;
+      if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+      gl.viewport(0, 0, W, H);
+      if (clip) { gl.enable(gl.SCISSOR_TEST); gl.scissor(clip[0], H - clip[1] - clip[3], clip[2], clip[3]); } else gl.disable(gl.SCISSOR_TEST);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      gl.uniformMatrix3fv(uM, false, [Mi[0], Mi[3], Mi[6], Mi[1], Mi[4], Mi[7], Mi[2], Mi[5], Mi[8]]);
+      gl.uniform2f(uS, src.width, src.height); gl.uniform2f(uD, W, H); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      return c;
+    };
+  })();
+  // 3D TEXT (2026-12-08, text motion; the user: "not really 3d with depth, i just want it moving in 3d
+  // space"). No extrusion, no thickness: each line (or word, `by3`) is a flat card that arrives through
+  // 3D space in perspective and stays flat once it lands. 'swing' turns in on Y from its left edge,
+  // 'tilt' stands up from lying back (on X, from its foot), 'fly' comes in from far away, 'card' turns
+  // in on Y about its own centre. The pieces go one after another, eased in and out over 1.1 s; while it is up, the whole text
+  // turns a few degrees on Y (`D3.drift`); it leaves by the same move, faster. The vanishing point is
+  // the text's centre, the focal length 1.2 × the width. Each card is drawn flat into its own canvas and
+  // carried onto the picture by `warp()` (the tracking's WebGL), its homography from the 4 projected
+  // corners (`homog`). No WebGL: drawn flat, as a fade.
+  const D3 = { in: 1.1, out: .5, gapL: .12, gapW: .07, drift: 4, f: 1.2, ang: { swing: 75, tilt: 72, card: 88 }, far: 3 };
+  const is3d = t => !!D3.ang[t.anim] || t.anim === 'fly';
+  const eio = p => { p = clamp(p, 0, 1); return p < .5 ? 4 * p * p * p : 1 - Math.pow(2 - 2 * p, 3) / 2; };   // a camera's move: eases in and out
+  function homog(s, d) {               // the 3×3 (row-major) that carries 4 points s onto 4 points d
+    const A = [], b = [];
+    for (let i = 0; i < 4; i++) { const [x, y] = s[i], [u, v] = d[i]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v); }
+    for (let c = 0; c < 8; c++) {
+      let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]];
+      for (let r = 0; r < 8; r++) { if (r === c) continue; const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+    }
+    return b.map((v, i) => v / A[i][i]).concat(1);
+  }
+  // a card's 4 corners on the picture: r = [x, y, w, h] at rest, a = 0 at rest … 1 fully away, dr the
+  // whole text's turn (degrees), V the vanishing point, f the focal length. null when it is behind or edge-on
+  function d3Corners(mode, r, a, dr, V, f) {
+    const rad = Math.PI / 180, ry = (p, deg, px) => { const c = Math.cos(deg * rad), s = Math.sin(deg * rad), dx = p[0] - px; return [px + dx * c, p[1], p[2] + dx * s]; };
+    let P3 = [[r[0], r[1], 0], [r[0] + r[2], r[1], 0], [r[0] + r[2], r[1] + r[3], 0], [r[0], r[1] + r[3], 0]];
+    if (mode === 'swing') P3 = P3.map(p => ry(p, D3.ang.swing * a, r[0]));
+    else if (mode === 'card') P3 = P3.map(p => ry(p, D3.ang.card * a, r[0] + r[2] / 2));
+    else if (mode === 'tilt') { const c = Math.cos(D3.ang.tilt * a * rad), s = Math.sin(D3.ang.tilt * a * rad), py = r[1] + r[3]; P3 = P3.map(p => { const dy = p[1] - py; return [p[0], py + dy * c, p[2] - dy * s]; }); }
+    else P3 = P3.map(p => [p[0], p[1], p[2] + a * D3.far * f]);
+    if (dr) P3 = P3.map(p => ry(p, dr, V[0]));
+    if (P3.some(p => f + p[2] < f * .05)) return null;
+    return P3.map(p => [V[0] + (p[0] - V[0]) * f / (f + p[2]), V[1] + (p[1] - V[1]) * f / (f + p[2])]);
+  }
+  function d3Draw(tx, L, rel, still) {
+    const g = G(), main = cx, pad = 6, f = D3.f * g.w, byW = tx.by3 === 'word';
+    const pc = d3Draw.pc || (d3Draw.pc = document.createElement('canvas'));
+    // the pieces as they rest: [x, baseline, w, row, word | null]
+    const ps = [];
+    L.rows.forEach(r => {
+      setFont(r.px, r.wt, r.tr, r.head);
+      const y = L.top + r.y, w = cx.measureText(r.s).width, x0 = tx.align === 'centre' ? L.x - w / 2 : L.x;
+      if (byW && r.words && r.words.length > 1) { const sp = cx.measureText(' ').width; let x = x0; r.words.forEach(wd => { const ww = wd.runs.reduce((s, q) => s + cx.measureText(q.s).width, 0); ps.push([x, y, ww, r, wd]); x += ww + sp; }); }
+      else ps.push([x0, y, w, r, null]);
+    });
+    const bx0 = Math.min(...ps.map(p => p[0])), bx1 = Math.max(...ps.map(p => p[0] + p[2])), V = [(bx0 + bx1) / 2, L.top + L.h / 2];
+    const dr = still ? 0 : D3.drift * (clamp(rel / tx.dur, 0, 1) * 2 - 1), q = still ? 1 : eio((tx.dur - rel) / D3.out), gap = byW ? D3.gapW : D3.gapL;
+    ps.forEach((p, i) => {
+      const r = p[3], pin = still ? 1 : eio((rel - i * gap) / D3.in), al = still ? 1 : Math.min(ease((rel - i * gap) / (D3.in * .45)), q);
+      if (al <= 0) return;
+      const a = Math.max(1 - pin, 1 - q), rect = [p[0] - pad, p[1] - r.px * .95 - pad, p[2] + pad * 2, r.px * 1.25 + pad * 2];
+      const pw = Math.ceil(rect[2]), ph = Math.ceil(rect[3]);
+      if (pc.width !== pw || pc.height !== ph) { pc.width = pw; pc.height = ph; } else pc.getContext('2d').clearRect(0, 0, pw, ph);
+      cx = pc.getContext('2d'); setFont(r.px, r.wt, r.tr, r.head); cx.textBaseline = 'alphabetic'; cx.textAlign = 'left'; cx.fillStyle = ART.ink;
+      const lx = p[0] - rect[0], ly = p[1] - rect[1];
+      if (p[4]) putWord(p[4], lx, ly, 0); else putRow(r, lx, ly);
+      cx = main;
+      const d = a < 1e-4 && !dr ? null : d3Corners(tx.anim, rect, a, dr, V, f);
+      cx.save(); cx.globalAlpha = al;
+      if (!d) { if (a < 1e-4 && !dr) cx.drawImage(pc, rect[0], rect[1]); cx.restore(); return; }
+      const H = homog([[0, 0], [pw, 0], [pw, ph], [0, ph]], d);
+      const xs = d.map(v => v[0]), ys = d.map(v => v[1]), cl = [Math.max(0, Math.floor(Math.min(...xs)) - 2), Math.max(0, Math.floor(Math.min(...ys)) - 2)];
+      cl.push(Math.min(g.w, Math.ceil(Math.max(...xs)) + 2) - cl[0], Math.min(g.h, Math.ceil(Math.max(...ys)) + 2) - cl[1]);
+      const wc = cl[2] > 0 && cl[3] > 0 ? warp(pc, inv3(H), g.w, g.h, cl) : null;
+      if (wc) cx.drawImage(wc, cl[0], cl[1], cl[2], cl[3], cl[0], cl[1], cl[2], cl[3]);
+      else if (!(cl[2] > 0 && cl[3] > 0)) {} else cx.drawImage(pc, rect[0], rect[1]);
+      cx.restore();
+    });
+    cx = main;
+  }
   function drawText(tx) {
     // paused on the selected item: show it finished, so what is being edited is never mid-effect
     const still = !playing && sel && sel.id === tx.id;
     const g = G(), rel = still ? 99 : T - tx.at, L = layoutText(tx);
     if (!L.rows.length) return;
     const out = tx.anim === 'none' || still ? 1 : ease((tx.dur - rel) / .3), inn = tx.anim === 'none' ? 1 : ease(rel / .45);
-    const env = Math.min(inn, out);
+    const fo = focusAt(tx, rel, still), env = fo ? fo.a : Math.min(inn, out);
     // THE WASH BEHIND A TEXT (2026-11-27, by request): the mograph's controls (on/off, CAS's scrim
     // colours or a hex, intensity). Centred copy gets an overlay over the whole picture; copy at the
     // top or bottom gets a scrim that runs from that edge to just past the text and fades out.
@@ -1324,14 +1562,25 @@
       else if (tx.pos === 'centre') { cx.fillStyle = 'rgba(' + WC + ',' + (a * .85).toFixed(3) + ')'; cx.fillRect(0, 0, g.w, g.h); }
       else { gr = cx.createLinearGradient(0, y0 - f, 0, g.h); gr.addColorStop(0, 'rgba(' + WC + ',0)'); gr.addColorStop(f / (g.h - y0 + f), 'rgba(' + WC + ',' + a * .8 + ')'); gr.addColorStop(1, 'rgba(' + WC + ',' + a + ')'); cx.fillStyle = gr; cx.fillRect(0, y0 - f, g.w, g.h - y0 + f); }
     }
+    // tracked: glued, the rows go into their own canvas and are warped onto the picture; pinned, moved
+    const tk = isTrk(tx) ? trkNow(tx, L) : null, main = cx;
+    let pin = null;
+    if (tk && tk.glue) {
+      const oc = drawText.oc || (drawText.oc = document.createElement('canvas'));
+      if (oc.width !== g.w || oc.height !== g.h) { oc.width = g.w; oc.height = g.h; }
+      cx = oc.getContext('2d'); cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, g.w, g.h);
+    } else if (tk) { const b = tk.box, cxy = [b[0] + b[2] / 2, b[1] + b[3] / 2], to = ap3(tk.M, cxy[0], cxy[1]); pin = [to[0] - cxy[0], to[1] - cxy[1]]; }
     cx.fillStyle = ART.ink; cx.textBaseline = 'alphabetic';
     let wi = 0;
-    L.rows.forEach((r, i) => {
+    if (is3d(tx)) d3Draw(tx, L, rel, still);
+    else L.rows.forEach((r, i) => {
       setFont(r.px, r.wt, r.tr, r.head);
       const y = L.top + r.y, w = cx.measureText(r.s).width, x0 = tx.align === 'centre' ? L.x - w / 2 : L.x;
       cx.textAlign = 'left';
       const p = ease((rel - i * .08) / .5);
       cx.save();
+      if (drawText.pz && drawText.pz.t === tx) parCam(drawText.pz, PAR.txt);
+      if (pin) cx.translate(pin[0], pin[1]);
       if (tx.anim === 'rise') { cx.globalAlpha = p * out; putRow(r, x0, y + (1 - p) * 46); }
       else if (tx.anim === 'lines') {
         cx.globalAlpha = out; cx.beginPath(); cx.rect(0, y - r.px * .95, g.w, r.px * 1.25); cx.clip();
@@ -1342,9 +1591,19 @@
           const q = ease((rel - wi * .11) / .4); wi++;
           cx.globalAlpha = q * out; x = putWord(wd, x, y + (1 - q) * 18, sp);
         });
+      } else if (fo) {
+        cx.globalAlpha = fo.a; const b = fo.tb * FPULL.text * g.w / 1080;
+        if (b > .3) cx.filter = blurPx(b);
+        putRow(r, x0, y);
       } else { cx.globalAlpha = env; putRow(r, x0, y); }
       cx.restore();
     });
+    if (cx !== main) {
+      try { cx.letterSpacing = '0px'; } catch (e) {}
+      const oc = cx.canvas; cx = main;
+      const wc = warp(oc, inv3(tk.M), g.w, g.h);
+      cx.drawImage(wc || oc, 0, 0);                             // no WebGL: flat, where it was set
+    }
     try { cx.letterSpacing = '0px'; } catch (e) {}
     hits[tx.id] = { kind: 'text', x: g.l, y: L.top, w: L.maxW, h: L.h };
   }
@@ -1866,12 +2125,18 @@
   function compPaint(x, y) {
     const t = x.t, g = G(), still = !playing && sel && sel.id === t.id, rel = still ? 99 : T - t.at, anim = t.anim || 'rise';
     const out = anim === 'none' || still ? 1 : ease((t.dur - rel) / .3), h = Math.max(1, x.L.h), A = compAssets(t);
-    const each = anim === 'lines' || anim === 'words';
+    const each = anim === 'lines' || anim === 'words', fo = focusAt(t, rel, still);
+    if (fo) {   // a focus pull: the whole component comes out of (or goes into) the blur, in place
+      if (fo.a <= 0) return;
+      const ops = [], b = fo.tb * FPULL.text * g.w / 1080; CKI.emitEls(ops, x.L.els, x.box.x0, y, t.m, A);
+      cx.save(); cx.globalAlpha = fo.a; if (b > .3) cx.filter = blurPx(b); CKI.paintOps(cx, cv, { W: g.w, H: g.h, ops }, 1); cx.restore();
+      hits[t.id] = { kind: 'text', x: x.box.x0, y, w: x.box.w, h }; return;
+    }
     // line by line / word by word: each piece of the component arrives in turn, top to bottom
     (each ? x.L.els.map(e => [e]) : [x.L.els]).forEach(gr => {
       const d = each ? clamp((gr[0].y || 0) / h, 0, 1) * (anim === 'words' ? .8 : .5) : 0;
       const inn = anim === 'none' || still ? 1 : ease((rel - d) / .45), a = Math.min(inn, out); if (a <= 0) return;
-      const ops = []; CKI.emitEls(ops, gr, x.box.x0, y + (anim === 'fade' || anim === 'none' ? 0 : (1 - inn) * 40), t.m, A);
+      const ops = []; CKI.emitEls(ops, gr, x.box.x0, y + (anim === 'rise' || anim === 'lines' || anim === 'words' ? (1 - inn) * 40 : 0), t.m, A);
       cx.save(); cx.globalAlpha = a; CKI.paintOps(cx, cv, { W: g.w, H: g.h, ops }, 1); cx.restore();
     });
     hits[t.id] = { kind: 'text', x: x.box.x0, y, w: x.box.w, h };
@@ -1890,7 +2155,7 @@
       const w = ls.find(x => washOf(x.t).on);
       if (w) {
         const t = w.t, still = !playing && sel && sel.id === t.id, rel = still ? 99 : T - t.at;
-        const env = t.anim === 'none' || still ? 1 : Math.min(ease(rel / .45), ease((t.dur - rel) / .3));
+        const fo = focusAt(t, rel, still), env = fo ? fo.a : t.anim === 'none' || still ? 1 : Math.min(ease(rel / .45), ease((t.dur - rel) / .3));
         const a = washOf(t).a / 100 * env, WC = washRgb(t.washHex), f = 320, g = G();
         const y0 = y - 20, y1 = y + total + 20; let gr;
         if (pos === 'top') { gr = cx.createLinearGradient(0, 0, 0, y1 + f); gr.addColorStop(0, 'rgba(' + WC + ',' + a + ')'); gr.addColorStop(y1 / (y1 + f), 'rgba(' + WC + ',' + a * .8 + ')'); gr.addColorStop(1, 'rgba(' + WC + ',0)'); cx.fillStyle = gr; cx.fillRect(0, 0, g.w, y1 + f); }
@@ -1941,6 +2206,8 @@
     const a = clipAt(T) || (T > 0 && T >= videoEnd() - 1e-6 && P.clips.length ? { c: P.clips[P.clips.length - 1] } : null);
     // the picture: the clip under the playhead, and for the length of its transition the clip
     // before it underneath (held on its last frame; sync() parks that video there)
+    // parallax: the clip(s) on screen with a parallax text (both sides of a transition)
+    const X0 = trAt(T), pzs = (X0 ? [X0.from, X0.to] : a ? [a.c] : []).map(parFor).filter(Boolean), pzOf = c => pzs.find(z => z.c === c);
     const pic = a ? picOf(a.c) : null;
     if (a && !pic && media[a.c.mid] && media[a.c.mid].kind === 'video' && draw._had) return;   // nothing decoded yet: leave the last frame up; 'seeked' repaints
     cx.fillStyle = ART.ground; cx.fillRect(0, 0, g.w, g.h);
@@ -1948,7 +2215,7 @@
       // a transition straddles its cut (trAt): `was` is the clip going out, `to` the one coming in,
       // and the clip under the playhead is one of the two
       const X = trAt(T), was = X ? (X.from === a.c ? pic : picOf(X.from)) : null, to = X ? (X.to === a.c ? pic : picOf(X.to)) : null;
-      const put = q => drawCover(q.src, q.w, q.h, q.c);
+      const put = q => { const z = pzOf(q.c); if (z) { cx.save(); parCam(z, PAR.bg); drawCover(q.src, q.w, q.h, q.c); cx.restore(); } else drawCover(q.src, q.w, q.h, q.c); };
       if (!X || !to) put(pic);                                                  // no transition here, or the incoming clip has no frame yet
       else {
         const tr = X.tr, p = X.p, e = p * p * (3 - 2 * p);                      // smoothstep
@@ -1965,10 +2232,23 @@
         }
       }
     }
+    // a focus pull on a text softens the picture behind it: the picture drawn over itself through a blur
+    // (the sharp copy underneath fills the blur's soft rim at the edges)
+    if (pic) { const pb = picBlur(); if (pb > .05 && 'filter' in cx) { cx.save(); cx.filter = blurPx(pb); cx.drawImage(cv, 0, 0); cx.restore(); } }
     draw._had = !!a;
     // a motion graphic's navy wash sits on the picture only: under every text and graphic (2026-11-26, by request)
     P.logos.forEach(l => { if (T >= l.at && T < l.at + l.dur) drawWash(l); });
-    P.texts.forEach(t => { if (T >= t.at && T < t.at + t.dur && t.call !== 'cta' && !t.comp) (t.call ? drawCallout : drawText)(t); });
+    // a parallax text goes first and the photo's cut-out foreground over it (not while a transition runs)
+    // (through a transition each foreground fades with its own clip)
+    const pzT = pzs.filter(z => z.on).map(z => z.t);
+    const pzD = new Set(); pzs.forEach(z => { if (z.on && !pzD.has(z.t)) { pzD.add(z.t); drawText.pz = z; drawText(z.t); } });   // a text over both clips is drawn once
+    drawText.pz = null;
+    pzs.forEach(z => {
+      if (!z.fg) return;
+      const e = X0 ? X0.p * X0.p * (3 - 2 * X0.p) : 1, fa = !X0 ? 1 : X0.to === z.c ? e : 1 - e;
+      if (fa > 0) { cx.save(); cx.globalAlpha = fa; parCam(z, PAR.fg); drawCover(z.fg, z.fg.naturalWidth, z.fg.naturalHeight, z.c); cx.restore(); }
+    });
+    P.texts.forEach(t => { if (T >= t.at && T < t.at + t.dur && t.call !== 'cta' && !t.comp && pzT.indexOf(t) < 0) (t.call ? drawCallout : drawText)(t); });
     drawComps();
     P.logos.forEach(l => { if (T >= l.at && T < l.at + l.dur) drawLogo(l); });
     // the end card goes over everything and carries the wordmark itself, so the corner lockup rests
@@ -3158,6 +3438,8 @@
         row('Position', seg('pos', [['top', 'Top'], ['centre', 'Centre'], ['bottom', 'Bottom']])) + row('Alignment', seg('align', [['left', 'Left'], ['centre', 'Centre']])) +
         washCtl(55, it.pos === 'centre' ? 'Centred: an overlay over the whole picture.' : 'At the ' + (it.pos === 'top' ? 'top' : 'bottom') + ': a scrim from that edge, past the text.')) +
         sec('Effect', 'how it arrives', '<select class="p-in" data-s="anim">' + ANIMS.map(a => '<option value="' + a[0] + '"' + (it.anim === a[0] ? ' selected' : '') + '>' + a[1] + '</option>').join('') + '</select>' +
+        (is3d(it) ? row('Moves by', segv('by3', it.by3 || 'line', [['line', 'Line'], ['word', 'Word']])) : '') +
+        (isTrk(it) ? '<div class="vs-wn" id="trkNote">' + esc(trkLine(it)) + '</div><div class="vs-acts"><button class="p-ghost p-sm" id="trkAgain">Follow again</button></div>' : '') +
         '<div class="vs-acts"><button class="p-ghost p-sm" id="previewBtn">' + ico('play_arrow') + 'Play this text</button></div>') + timing();
     } else {
       const m = media[it.mid] || {};
@@ -3528,6 +3810,7 @@
   insp.addEventListener('change', e => {
     const d = e.target.dataset || {};
     if (d.ir === 'genDur') renderInspector();   // the prompt's beats follow the new length
+    if (d.s === 'anim') renderInspector();      // an effect with its own controls (3D's Moves by, tracking's line)
     if (d.lkc != null) renderAll();             // the hex and the readability scores
     if (d.lkf) {                                // a font: only a family the catalog knows, with its weights
       const n = e.target.value.trim().toLowerCase(), f = lookFonts().find(x => x.n.toLowerCase() === n);
@@ -3577,6 +3860,7 @@
     }
     if (b.id === 'iDel') return del();
     if (b.id === 'iDup') return dup();
+    if (b.id === 'trkAgain') { delete it.trk; delete TRK[it.id]; trkAsk.k[it.id] = ''; dirty = true; trkNote(it); return; }
     if (b.id === 'previewBtn') { seek(it.at); play(); const stopAt = it.at + it.dur; const iv = setInterval(() => { if (!playing || T >= stopAt) { clearInterval(iv); if (playing) pause(); } }, 40); return; }
     if (it.m && (b.dataset.cadd || b.dataset.crm || b.dataset.ck || (b.dataset.k && b.dataset.k[0] === '_'))) {   // a component's lists and flags
       mark();
@@ -3608,6 +3892,7 @@
   // `cb` (Send to CAS): the recorded file is handed to it instead of being downloaded; null = nothing recorded.
   function exportVideo(cb) {
     if (typeof cb !== 'function') cb = null;
+    if (!exportVideo._mt) { const w = matteWait(); if (w) { exportVideo._mt = 1; w.then(() => { try { exportVideo(cb); } finally { exportVideo._mt = 0; } }); return; } }
     if (lookOn() && !exportVideo._ready) { lookReady().then(() => { exportVideo._ready = 1; try { exportVideo(cb); } finally { exportVideo._ready = 0; } }); return; }
     if (!total()) { toast('Add a video first.'); if (cb) cb(null); return; }
     if (!window.MediaRecorder || !cv.captureStream) { toast('This browser cannot record video. Use Chrome.'); if (cb) cb(null); return; }

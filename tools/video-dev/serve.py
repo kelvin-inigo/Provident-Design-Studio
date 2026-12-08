@@ -874,6 +874,32 @@ class H(SimpleHTTPRequestHandler):
                 return self._json(400, {'error': 'bad request'})
             DRIVE_PASS = {'at': at, 'exp': exp, 'base': str(body.get('base') or 'https://www.googleapis.com')}
             return self._json(200, {'ok': True})
+        if path == '/api/track':                  # follow a wall or a point through a clip (text motion: tracking)
+            # TRACKING (2026-12-08): casv-track.py, run with the OpenCV venv in
+            # ~/Library/Application Support/Provident/casv-track (casv-track-install.sh). The page keeps
+            # the answer with the text, so a clip is tracked once per place and start.
+            wid = str(body.get('id') or '')
+            fp = os.path.join(WORK, wid + '.bin')
+            box = body.get('box')
+            if not re.match(r'^[a-z0-9]{4,16}$', wid) or not os.path.exists(fp) or not (isinstance(box, list) and len(box) == 4):
+                return self._json(400, {'error': 'bad request'})
+            py = os.path.expanduser('~/Library/Application Support/Provident/casv-track/venv/bin/python')
+            if not os.path.exists(py):
+                return self._json(503, {'error': 'Tracking needs OpenCV on this Mac: run tools/video-dev/casv-track-install.sh once.'})
+            job = {'file': fp, 't0': float(body.get('t0') or 0), 't1': float(body.get('t1') or 0), 'box': [float(v) for v in box]}
+            try:
+                r = subprocess.run([py, os.path.join(ROOT, 'tools', 'video-dev', 'casv-track.py')], input=json.dumps(job),
+                                   capture_output=True, text=True, timeout=600)
+            except subprocess.TimeoutExpired:
+                return self._json(504, {'error': 'Tracking took too long.'})
+            if r.returncode:
+                msg = 'Tracking failed.'
+                try:
+                    msg = json.loads(r.stderr.strip().splitlines()[-1]).get('error') or msg
+                except Exception:
+                    pass
+                return self._json(422, {'error': msg})
+            return self._json(200, json.loads(r.stdout))
         if path == '/api/mograph':                # the voice cut into Downloads and the prompt for Claude
             name = re.sub(r'[^\w .,()–-]+', '', str(body.get('name') or 'Voice'))[:80].strip() or 'Voice'
             if not body.get('wav'):
@@ -923,7 +949,7 @@ class H(SimpleHTTPRequestHandler):
                 return self._json(400, {'error': 'bad id'})
             gone = WORK + '-removed'
             os.makedirs(gone, exist_ok=True)
-            for ext in ('.bin', '.json'):
+            for ext in ('.bin', '.json', '.fg.png'):
                 try:
                     os.replace(os.path.join(WORK, wid + ext), os.path.join(gone, wid + ext))
                 except OSError:
@@ -934,7 +960,7 @@ class H(SimpleHTTPRequestHandler):
             if not re.match(r'^[a-z0-9]{4,16}$', wid):
                 return self._json(400, {'error': 'bad id'})
             if path.endswith('del'):
-                for ext in ('.bin', '.json'):
+                for ext in ('.bin', '.json', '.fg.png'):
                     try:
                         os.remove(os.path.join(WORK, wid + ext))
                     except OSError:
@@ -1195,6 +1221,43 @@ class H(SimpleHTTPRequestHandler):
             return
         if path == '/api/work/state':
             return self._json(200, {'state': work_state()})
+        if path == '/api/work/matte':             # a photo's foreground, cut out once and kept beside it
+            # PARALLAX (2026-12-08, text motion): the text goes between a photo's background and its
+            # foreground. The foreground is the rembg cut-out service's PNG (login item on 7311, see
+            # docs/notes/architecture.md), asked for once per photo and kept as <id>.fg.png in the
+            # working folder. The service is a capability: off, the page draws the text on top.
+            q = self._q()
+            wid = q.get('id', '')
+            fp = os.path.join(WORK, wid + '.bin')
+            if not re.match(r'^[a-z0-9]{4,16}$', wid) or not os.path.exists(fp):
+                return self._json(404, {'error': 'not found'})
+            fg = os.path.join(WORK, wid + '.fg.png')
+            if not os.path.exists(fg):
+                import urllib.request
+                try:
+                    with open(fp, 'rb') as f:
+                        req = urllib.request.Request('http://127.0.0.1:7311/cutout', data=f.read(), method='POST',
+                                                     headers={'Content-Type': 'application/octet-stream'})
+                    with urllib.request.urlopen(req, timeout=180) as r:
+                        png = r.read()
+                except urllib.error.HTTPError as e:
+                    try:
+                        msg = json.loads(e.read()).get('error') or str(e)
+                    except Exception:
+                        msg = str(e)
+                    return self._json(422 if e.code == 422 else 503, {'error': msg})
+                except Exception:
+                    return self._json(503, {'error': 'The cut-out service is not running on this Mac (tools/rembg/install.sh).'})
+                with open(fg + '.part', 'wb') as f:
+                    f.write(png)
+                os.replace(fg + '.part', fg)
+            self.send_response(200)
+            self.send_header('Content-Type', 'image/png')
+            self.send_header('Content-Length', str(os.path.getsize(fg)))
+            self.end_headers()
+            with open(fg, 'rb') as f:
+                shutil.copyfileobj(f, self.wfile)
+            return
         if path == '/api/work/list':              # every media file in the working folder, with its facts
             rows = []
             for f in sorted(os.listdir(WORK)) if os.path.isdir(WORK) else []:

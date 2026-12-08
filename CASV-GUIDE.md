@@ -178,9 +178,40 @@ press for anything it cannot do itself.
   Key facts, Tags, Bullets, Steps, Button, Divider, Spacer, each with CAS's **Style** tiles.
 - **Selected** for a text: the words (**double asterisks** make bold), size (Small, Medium, Large,
   Jumbo), **Place and effect** (Top, Centre, Bottom; Left or Centre), **Effect** how it arrives
-  (None, Fade, Rise, Line by line, Word by word), **Wash behind it** (a scrim at the top or bottom, an
+  (None, Fade, Rise, Line by line, Word by word, **Focus pull in**, **Focus pull out**, **Parallax push in**, **Parallax drift**, **Glued to a surface**, **Pinned to a point**, **3D swing in**, **3D tilt back**, **3D fly in**, **3D card turn**), **Wash behind it** (a scrim at the top or bottom, an
   overlay when centred; colour and intensity), **Apply to all**. Several texts can show at once, never
   in the same place.
+- **Focus pull** (a depth-of-field move, like a camera racking focus). **Focus pull in**: the text
+  comes out of a blur as the picture behind it softens; it stays that way while the text is up, and
+  reverses as it leaves. **Focus pull out**: the text arrives sharp on a soft picture, and at its end
+  the focus racks back to the picture as the text blurs away. The whole picture softens (the logo,
+  QR, mographs and other texts stay sharp). Paused with the text selected, you see it held: text
+  sharp, picture soft. Works on components too. What you see is what Export records.
+- **Parallax** (on a photo). The text goes *between* the photo's background and its foreground: the
+  people, trees or furniture in front stay in front of the words. The three layers move at different
+  rates, like a camera moving through the scene: **Parallax push in** moves in (the foreground grows
+  fastest), **Parallax drift** slides sideways (the foreground travels furthest). The move runs for
+  the whole photo clip, so nothing jumps when the text leaves. The first time, CASV cuts the
+  foreground out with the cut-out service on this Mac (about 15–25 seconds; a message says so) and
+  keeps it beside the photo; after that it is instant, and Export waits for it. Works on photos only
+  for now: on a video clip, on a component, or with the cut-out service off, the text just fades in
+  on top. Put the text where the foreground can overlap it (centred is usually best).
+- **Tracking** (on a video clip). Put the text over a wall, facade or floor, then pick
+  **Glued to a surface**: the text sticks to that surface as the camera moves, turning, shrinking
+  and sliding with it in perspective, as if it were painted there. **Pinned to a point** carries the
+  text with that place but keeps it upright and the same size. CASV follows the clip under the
+  text's start, in a second or two (the line under Effect says so), and keeps the result with the
+  text. Move the text or change its timing and it is followed again once you stop; **Follow again**
+  redoes it by hand. It needs a wall with some detail (windows, balconies, tiles): plain sky, water,
+  or leaves and people passing in front make it slip. The wash stays flat on the screen. Needs
+  OpenCV on the Mac once (`tools/video-dev/casv-track-install.sh`); without it the line says so
+  and the text stays flat. Photos have nothing to follow: the text stays where it is.
+- **3D** (on anything). The text stays flat — no thickness — but moves through 3D space in
+  perspective: **3D swing in** turns in like a door opening, **3D tilt back** stands up from lying
+  flat, **3D fly in** comes from far away towards you, **3D card turn** spins round like a card.
+  **Moves by** (shown under Effect for these) picks **Line** or **Word**: each line or each word
+  arrives a moment after the one before. While the text is up it drifts very slightly, and as it
+  leaves it turns away again. Plain texts only; on a component it fades.
 
 ## Mograph
 
