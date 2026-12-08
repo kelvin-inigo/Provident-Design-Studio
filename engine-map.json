@@ -45,6 +45,13 @@
    "check": "casv"
   },
   {
+   "id": "cvtrack",
+   "lane": "mac",
+   "name": "Text tracking (OpenCV)",
+   "about": "tools/video-dev/casv-track.py · its own venv in Application Support · run by CASV's helper",
+   "check": "casv"
+  },
+  {
    "id": "mcp",
    "lane": "mac",
    "name": "Studio tools (MCP)",
@@ -345,6 +352,18 @@
    "to": "anthropic",
    "check": "casv",
    "carries": "Prompts written from photos (Claude Code, signed in on the Mac)"
+  },
+  {
+   "from": "casv",
+   "to": "rembg",
+   "check": "rembg",
+   "carries": "Parallax text: a photo's foreground cut out once and kept beside it (/api/work/matte)"
+  },
+  {
+   "from": "casv",
+   "to": "cvtrack",
+   "check": "casv",
+   "carries": "Glued to a surface / Pinned to a point: the clip under the text followed frame by frame (/api/track)"
   },
   {
    "from": "cas",
