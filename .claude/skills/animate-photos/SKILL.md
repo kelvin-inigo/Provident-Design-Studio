@@ -50,12 +50,15 @@ python3 "$A" fail  <id> <reason>      # mark failed; the studio shows the reason
    - **The camera move is the user's.** CAMERA starts with `move_phrase` as written; add only the
      shadow-side placement and the colour words. Do not pick another move.
    - **Length and size are the job's:** ACTION's three beats add up to `duration`.
-   - **`note`** (if any) is the user's extra direction: work it into SCENE CONTEXT or ACTION.
-   - **`people: true`** means the user wants people IN the clip (2026-11-30: "if i turn on yes, it
-     still didnt add people in the video"). Keep everyone you see as they are; if the photo shows no
-     one, add one or two stylish residents who suit the place, walking in from the frame edge in the
-     first second (never popping in) and moving unhurried through the space. Write them into SCENE
-     CONTEXT, FIRST FRAME, ACTION and PERFORMANCE.
+   - **`note`** (if any) is the user's extra direction (2026-12-01: it was being lost): write it as its own
+     DIRECTION section right after SCENE CONTEXT, in its words, and make the other sections agree. It
+     overrides `people` and POSITIVE LOCKS where they disagree; if it asks for people, write people in.
+   - **`people: true`** comes with **`pmode`** (2026-12-01). `scene` (In the scene, the usual one): the people
+     are the ones in the photo, already mid-activity; they carry on (talking to each other, a gesture, a laugh,
+     using the space, relaxed and happy). No one enters, leaves or appears, and never add a person who is not
+     in the photo. `walk` (Walk in): keep everyone you see, and if the photo shows no one, one or two residents
+     who suit the place walk in from the frame edge in the first second, never popping in. Either way, each
+     person moves on their own timing, never in unison.
    - **`people: false`** means the user sees no one: PERFORMANCE reads "No people in frame; none
      appear." If you do see people, write them in anyway and say so in the report.
    - **`extend: true`**: the grey bands are not part of the shot; Nano Banana fills them with more of
@@ -109,6 +112,7 @@ python3 "$A" fail  <id> <reason>      # mark failed; the studio shows the reason
    | `cinematic_studio_video_v2` | `pro` | `sound: "on"`, `mode: "pro"` | 1080x1920 | 2 |
    | `kling3_0` | `std` | `sound: "on"`, `mode: "std"` | 720x1280 | 1.75 |
    | `kling3_0` | `pro` | `sound: "on"`, `mode: "pro"` | not measured | 2 |
+   | `magi_2` | any | `resolution: "1080p"`, `generate_audio: true` | 1080p | 2.5 |
    | `seedance_2_5` | `std` | `mode: "omni_reference"`, `resolution: "720p"`, `bitrate_mode: "standard"`, `generate_audio: true` | 720p | 7 |
    | `seedance_2_5` | `pro` | `mode: "omni_reference"`, `resolution: "1080p"`, `bitrate_mode: "high"`, `generate_audio: true` | 1080p | 16 |
 

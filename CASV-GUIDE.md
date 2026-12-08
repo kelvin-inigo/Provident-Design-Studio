@@ -1,0 +1,262 @@
+# CASV · the Video Studio guide
+
+CASV is Provident's video studio. It runs on your own Mac (the CASV helper) in Chrome, and makes
+the short videos that go on an ad set in CAS: a **Reel 9:16** and a **Square 1:1** from one timeline.
+This guide uses the words on the buttons. The Assistant reads it too, so it can tell you where to
+press for anything it cannot do itself.
+
+## The screen
+
+- Buttons that show only an icon say what they do when you point at them.
+- **Top bar**, left to right: the video's name (click it for the **File** menu), the size switch
+  **9:16 | 1:1**, **Undo** (⌘Z) and **Redo** (⇧⌘Z), **Preview** (see the video inside Facebook and
+  Instagram), the Google Drive cloud (the Drive link), **Save to Google Drive**, **Send to CAS**,
+  and **Export**, the one navy button (**Export the video** as an MP4 to Downloads, **Save this frame** as a PNG).
+- **File menu** (the video's name): **Name of this video**, **Start a new video**, **Open a project
+  file** (.casv), **Open from an ad set** (Google Drive), **Save to another ad set**, **Start from a
+  video script**, **Reopen the last video**, the light or dark theme, **Install CASV as an app**.
+- **Left rail** is what you can add: **Media** (video and photos), **Audio** (music, voiceover,
+  sound), **Text**, **Mograph** (motion graphics and logos). Drag its edge to make it wider.
+- **Under the picture** (the transport): the time and the video's length, **Back to the start**,
+  **One frame back** (←), **Play** (Space), **One frame on** (→), **To the end**, and the camera,
+  **Save this frame** (a PNG). **J K L** shuttle like Resolve: **L** plays, and each press again goes
+  2×, 4×, 8×; **J** does the same backwards (no sound); **K** stops; hold **K** and tap **J** or **L**
+  to step one frame. The speed shows beside the time ("2×", "1× back").
+- **Timeline**, top to bottom: Text, Mograph, Video (the clips), Music, Sound; each track's head has
+  its colour on the left edge, and an empty Music or Sound track says "Drop music here" / "Drop a
+  sound here". The playhead is the pink line with the time on its flag. The bar has **Cut at the
+  playhead** (S), **Trim** (T), **Duplicate** (⌘D), **Delete** (⌫), **Ripple** (⇧R), the lengths switch, **Markers**, the zoom
+  (⌘ scroll), **Shortcuts** and the height handle.
+- **Right rail**: **Selected** (settings for what you clicked), **Brand** (the wordmark, the
+  collaboration logo and the QR code, once for the whole video), **Voice & music** (voiceover and
+  music; photos are animated on the Generate page).
+- **Assistant**: the floating window at the bottom right; minimised it is the **Assistant** pill.
+- **Page bar** in the middle of the top bar: **Script** (1), **Media** (2), **Generate** (3), **Edit** (4), one stage of
+  the work each, over the same video. On a narrow window only the stage you are on shows its name.
+  Script, Media and Generate end in a **Next** button at the foot of the page (**Next: Media**,
+  **Media is in · Next: Generate** when a script import already laid the photos out, **Next: Generate**,
+  **Next: Edit**); **⌘→** does the same and **⌘←** goes back one stage. The stage you are on is lit; a finished stage shows a green
+  check (Script: a script or a text is in; Media: a clip is on the Video track; Generate: the photos
+  have become clips), and a yellow dot means a take is generating. Script, Media and Generate have
+  their own pages; Edit is the screen described here.
+- An empty video shows **Start a video**, the stages in order: **1 Script** (a video script and its
+  brochure), **2 Media** (**Upload video or photos**, or **From a PDF**, **Higgsfield**), then
+  Generate and Edit; under them **Reopen the last video** and **Open a project file**. Dropping files on
+  the picture still works. The first video goes on the timeline; everything goes into **Your media**.
+- **Reopen the last video**, **Or open a project file (.casv)**, **Or bring one in from Higgsfield**
+  (your finished Higgsfield videos: tick, then **Import** or **Import and add to timeline**).
+- **Or start from a video script**: choose the script (.md, from the video-script skill in Claude)
+  and its brochure PDF together. CASV takes the photo from each page the script names, cuts it to its
+  scene's time, frames it from the script's crop words, turns the on-screen lines into texts and the
+  last scene into the end card. **Brand › From the script** lists what is still needed (a missing
+  developer logo, lines that still say [NEED: …], pages with no photo); **Voiceover** and **Music**
+  open Voice & music with the script's lines filled in; **Queue N camera moves** queues each photo's move.
+  **Export** and **Send to CAS** ask first while a text still says [NEED: …].
+
+## The library
+
+- Each tab has **Your media** / **Your audio** / **Your mographs**: search, filters, stars, folders,
+  names, grid or list. Click a file to add it at the playhead.
+- **Google Drive** › the cloud button (Link and sync, or Sync now once linked; the cloud button in the top bar
+  opens the same panel): links this video to an ad set's Video/Assets folder on Drive and keeps the
+  two the same, every 20 seconds: what you import goes up, what teammates put there comes in. A small
+  window opens for a moment to sign in to Google, then closes; after an hour the panel says **Sign in**.
+  The panel shows an overall bar, a bar per file and **Completed** with the time it last checked. A
+  green dot on a tile means it is on Drive.
+- **From a PDF** (Media tab, under the drop zone): choose a brochure or fact sheet; its photos are listed at
+  full size (graphics under 300 px and repeats are left out). Tick the ones you want and press
+  **Keep N on Drive**: they go into the library and the ad set's Video/Assets (link the video first).
+  Then pick **Reel 9:16** and/or **Square 1:1** and press **Run Firefly on N**: Firefly's Generative
+  Expand fills each photo out to the frame (the photo itself is not changed) and the results go to
+  Video/Assets and the library, named `<pdf>-p03-1-9x16.jpg`. Untick a photo to leave it out of the run:
+  when the run ends it moves to Video/Assets/Removed on Drive and leaves the library (nothing is
+  deleted). Each photo and size is one Firefly generation on the Adobe account connected to Claude on
+  this Mac; it needs CAS's Generative fill helper running on this Mac.
+
+## The Video track (clips)
+
+- Clips play one after another; the track is magnetic. Trim an edge, drag to reorder, **S** cuts at
+  the playhead. Shift- or ⌘-click to pick several and change them together.
+- **Ripple** (the switch on the timeline bar, on unless you turn it off; this computer remembers it):
+  when a Video clip gets shorter, longer or is deleted, every text, sound and mograph that starts
+  at or after its end moves with it, so they stay on their pictures. Things that start inside that
+  clip stay put. On Music, Sound, Text and Mograph, dragging an item's **end** or deleting it closes
+  up that track only (Music and Sound separately); dragging its start works as before. Turn Ripple
+  off and only the piece you edit changes.
+- **I** and **O** trim to the playhead: **I** brings the start of the selected piece (or of the clip
+  under the playhead) to the playhead, **O** brings its end. A clip keeps its place and loses the
+  frames before or after; with Ripple on, what follows moves up.
+- **Trim mode** (**T**, or the Trim button at the left of the timeline bar; **A** or **T** again to
+  leave): on a Video clip, where you grab decides, and a tag by the pointer says which. A **cut**
+  between two clips **rolls**: one gets longer and the other shorter, the video keeps its length. The
+  clip's **name strip** **slides** it between its neighbours: the clip keeps its frames, the one before
+  grows and the one after gives up the same. The **picture** **slips**: the clip stays the same length
+  in the same place but shows other frames of its file. A photo has no frames to slip, so dragging it
+  slides it. The tag says "no more footage" when a file has nothing left to give. The first clip's
+  start and the last clip's end trim as usual. Texts, sounds and mographs aren't changed by Trim mode.
+- **Dropping a photo or video from Your media onto the Video track**: a plain drop **inserts**. Near a
+  cut it goes into that cut; anywhere else the clip under the pointer is cut there and the new one goes
+  between the halves. What follows moves later (with Ripple on, the texts and sounds too). Hold **⌘**
+  to **overwrite**: the new clip covers the track from the pointer on, for its own length, and the
+  video stays the same length. Hold **⌥** to **replace** the clip under the pointer: same place, same
+  length (shorter only if the new file is), and its transition stays. A tag by the pointer and the lit
+  marker show which. Files dropped from Finder still go into the nearest cut.
+- **Select with a box**: press on empty timeline space and drag. Everything the box touches is
+  highlighted, on every track; hold Shift or ⌘ to add to what is already highlighted. Delete removes
+  them all; dragging any highlighted text, sound or mograph moves those together (Video clips move as
+  their own block). A click on empty space still moves the playhead; the ruler still scrubs.
+- **Selected** for a clip: **Timing** (how long; a photo's **Lasts**), **Framing** (**Fill the
+  frame** or **Fit inside**, zoom, across and down), **Transition in** from the clip before (**Cut**,
+  **Fade**, **Wipe**, **Slats**, **Dip to navy**), **Speed** for video (**Plays at** 25–400%, **Fit
+  to a length**, **Back to natural speed**; or Option-drag an end), **Sound** (volume, mute,
+  **Detach audio** puts the clip's sound on the Music track, **Scene cuts · N**),
+  **Captions** (**Show On / Off**, from a voiceover's script).
+- **Extend photo** (a photo): CAS's Generative fill (Firefly or Nano Banana) widens the photo to
+  9:16 or 1:1; the result is a new photo in Your media and the clip uses it.
+- **Animate this photo** (a photo's Selected panel on Edit) says where its take stands; **Open on
+  Generate** goes to the Generate page (key 3).
+- **The Script page** (page bar, 1): the script as **scene cards** on the left (**Scenes**): the
+  script's name with **Replace**, its counts (scenes, voiced, [NEED]), **Still needed** (each with a
+  link to its scene), then one card per scene with its photo, time and pages, its **On screen** words
+  and its **Voice** line, both editable in place (on-screen parts split by " / ": headline / line under,
+  or eyebrow / headline / line under), and marks for Text, Photo and Voiced. Click a card to jump the
+  picture to that scene and select its text. **Add text** shows the Text library (presets, end card,
+  CAS components). The middle is the picture and its play controls over a timeline of only **Text**
+  and **Sound**; the right rail is Selected (the text's style) and Voice & music (one voiceover
+  for the whole script; editing a card's voice line updates its words until you type there). Brand is
+  on Edit. With nothing chosen the rail opens on Voice & music; a card's **Not voiced** mark jumps to
+  that scene and opens it. A video
+  with no script shows **Import a script**; one imported before scenes were kept shows **Re-read the
+  script** (choose the same .md; nothing on the timeline changes).
+- **The Media page** (page bar, 2), video and photos only (audio stays in Edit's Audio tab): on the
+  left the **Google Drive** card, **Bring in** (**Drop or upload**, **From a PDF**, **From Higgsfield**)
+  and **Folders** (All media, Starred, In video, Not used, your folders; photos from a PDF sit in a
+  folder named after it; extended photos in **Extended**). The middle is the pool: search, **All**,
+  **Photos**, **Videos**, sort, the thumbnail size slider (remembered on this computer), **Tick all**; tiles show length or Photo, **In video**, and a green dot
+  when on Drive. Tick several (the box in a tile's corner) for **Add** (to the end of the Video track,
+  in the order ticked), **Move to…**, Remove (moved aside, nothing deleted) and, for photos, **Reel 9:16
+  / Square 1:1** and **Extend · about N Adobe credits** (Firefly Generative Expand, two at a time, runs
+  straight away; a photo already that shape is skipped). Double-click a tile to add it. Move the pointer across a video tile to scrub through it (a thin line marks the spot); this works in Edit's library too. On the right,
+  the chosen file (a video plays with its own controls: play or pause, a bar to click or drag, the time, sound on or off; arrow keys on the bar step a frame, Shift a second): the original and its extended version side by side, folder, Drive and use,
+  **Extend this photo…** (the Generative fill editor, Firefly or Nano Banana), **Add to the video**,
+  star, rename, remove, and its folder.
+- **The Generate page** (page bar, 3): every photo on the Video track is a row (**Shots**), with its
+  move, model, length and status (**Choose a move**, **About N credits** · Ready, **Waiting for your
+  yes**, **Generating** with its clock, **Failed**, **Done**); filters **All**, **To do**,
+  **Generating**, **Done**. Click a row to choose it: the middle plays its move **On your photo** (or
+  **Their example**, the site's own clip); the right holds its whole take:
+  - **Camera move**: **Find a move**, **Suggested** and the seven groups, 43 moves drawn as what the
+    camera does; point at one to see it play, click to choose.
+  - **Take**: **Model** (Seedance 2.5, MAGI-2, Kling 3.0, Cinema Studio), **Length**, **Quality**.
+  - **Animate this photo**: **Extend to 9:16** (a wide photo; 2 credits), **Prompt** (**Have Claude
+    write it from the photo**, free, about a minute), **Extra direction**, **People** (**No**, **In
+    the scene**: the people in the photo carry on, each on their own timing, nobody walks in; **Add
+    people to this photo** paints them in first for about 2 credits; **Walk in**), **Or add it to
+    the queue for Claude** (waits for **/animate-photos** in Claude).
+  - **Generate this one · about N credits**.
+  With nothing ticked the main button takes every ready shot: **Generate N ready · about N credits**.
+  Tick several shots (or **Tick all N ready**) to choose; **Copy settings to ticked** gives them the chosen
+  shot's model, length and quality, and **Generate N** asks Higgsfield to quote each take, then one
+  question lists every quote and the total (**Spend N credits**). Nothing is spent before that yes;
+  **Cancel** takes them all off. The finished clip takes the photo's place and is added to Your media.
+- **Markers** (timeline bar): scene changes, voice pauses, music beats, shot markers; **Cut at
+  markers** cuts every clip at its scene changes or every Sound piece at its pauses.
+
+## Text
+
+- **Text › Add text** at the playhead: **Headline**, **Three lines**, **Caption**, **Centred**,
+  **Big number**; **End card**. **Add a component** (from CAS): Eyebrow, Headline, Hook, Body, Price,
+  Key facts, Tags, Bullets, Steps, Button, Divider, Spacer, each with CAS's **Style** tiles.
+- **Selected** for a text: the words (**double asterisks** make bold), size (Small, Medium, Large,
+  Jumbo), **Place and effect** (Top, Centre, Bottom; Left or Centre), **Effect** how it arrives
+  (None, Fade, Rise, Line by line, Word by word), **Wash behind it** (a scrim at the top or bottom, an
+  overlay when centred; colour and intensity), **Apply to all**. Several texts can show at once, never
+  in the same place.
+
+## Mograph
+
+- Drop a video, PNG or SVG (WebM and MOV keep transparency). **Or bring one from Claude Motion**:
+  paste the film's link, export it in Claude Motion, and the export lands at the playhead. A Claude
+  Motion mograph has **Open in Claude Motion** and **Update from Claude Motion**.
+- **Selected**: place and size, **Wash behind it**, **Speed** for a video mograph.
+
+## Audio
+
+- **Audio**: drop MP3, WAV or M4A, or **Make voice or music** (opens **Voice & music**).
+  **Voice & music › Voiceover**: the script (with **Pause** / **Long pause** where the cursor is), an
+  optional length (about 2.5 words a second), a voice (Mac voices are free; Higgsfield voices cost
+  credits and show the price first). With a Higgsfield voice: **Engine** (v4, v4 Turbo or Standard);
+  on v4, **Delivery** (Expressive ↔ Steady), **Likeness** (Freer ↔ Closer to the voice) and **Tone**
+  (Warm, Confident, Calm, Excited, Whisper, put in where the cursor is). **Say it as** fixes names
+  the voice gets wrong (DAMAC → Dah-mack); captions keep the real spelling. **Music**: mood and
+  length, price first.
+- Voice and sounds go on the **Sound** track, music on the **Music** track (cut to the video's
+  length). **Selected**: **Volume**, **Fade in**, **Fade out**, **Speed** (50–200%), **Captions**
+  for a voiceover, **Cut at voice pauses · N**.
+- **On the timeline**, every sound and music piece has a **level line** (its volume, 0–150%): drag it up
+  or down. Drag the **knob** at either end of the line inward for the **fade in** or **fade out** (up
+  to 5 s); the shaded ramps show the fades. A tag by the pointer shows the value. These are the same
+  settings as in Selected.
+- **Ducking**: music drops under a voiceover by itself: 12 dB quieter, easing down 0.3 s before the
+  voice starts and back up 0.3 s after it ends. Music's Selected panel has **Drops under the voice**
+  (0 dB = off, down to −24 dB). A voiceover is a Sound piece with a captions script (or "voice" in its
+  name); sound effects don't duck the music. The export sounds the same as playback.
+
+## Brand
+
+- **Look**: **Provident** or **Unbranded** (as in CAS), per video. Unbranded draws no wordmark, collaboration
+  lockup, QR code or ADM & CN, and the end card loses its "provident." line. It reads five colours from the
+  picture under the playhead (**Text, Accent, Button, Chip, Scrim**; the number under Text and Accent is how well
+  they read on the scrim, 4.5 or more is good). Click a colour to change it (that locks it); the lock keeps a
+  colour when you press **From the picture** or **Shuffle**. **Tone** Light on dark or Dark on light. **Headline
+  font** and **Body font** take any Google Font (type to search). **Eyebrow spacing**, **Corners**, **Glass blur**,
+  **Glass fill** shape the components. Every text, caption, callout, component and the end card follow the look.
+  Pressing **Provident** brings the brand back exactly as it was.
+- **Provident wordmark**: **Shown / Hidden**, **Align** Left or Centre, **Position** Top or Bottom,
+  **Colour** White or Navy, **Size**, **Wash behind it**. Never on the right.
+- **Collaboration logo**: None, Nakheel, Emaar, Meeras, Imtiaz, Beyond, or **Add a logo**;
+  **Logo colour** Match wordmark or Original. **QR code**: **Print** QR code or **ADM & CN**. QR code: **Upload a QR code**. ADM & CN (as in CAS): type the **ADM** permit number (digits only); the **CN** licence is fixed. They print in the code's corner instead of a code, ADM over CN; a blank ADM prints CN alone. **Position** works for both.
+
+## Check, export and hand over
+
+- **Captions as a file**: when any voiceover has captions on, **Export** also saves an **.srt** with the
+  same name as the video (provident-video_9x16.srt), with the same groups of words at the same times
+  as on screen, in the script's own capitals and punctuation. Upload it to Meta or YouTube as the
+  captions track. Chrome may ask once to allow the page to download several files.
+- The **play bar** under the picture: the time, the play buttons, the size and length (1080 × 1920 · 0:30,
+  on a wide enough window), **Safe zones**, **Picture only** and **Save this frame**.
+- **Picture only** (**F**) folds the timeline away so the picture fills the screen; **F** again brings it back.
+- **Safe zones** shows the Reel interface over the picture (never exported). **Preview** shows it in
+  the Facebook and Instagram feeds.
+- **Export › Export the video** records it and saves the MP4 to Downloads (the size the switch shows).
+- **Send to CAS**: name it, **Record and send** records the Reel and then the Square and hands them
+  to CAS. On the ad set page in CAS: **Add video**, pick it under **From CASV on this computer**,
+  choose its **Audience**. Turn this on once in CAS: Status › the ad set › **Ad set settings** ›
+  **Video** › **Includes a video**. The project is packed with it (a .casv), so anyone can carry on.
+- Comments made on the ad set come back as numbered pins on the timeline. Fix, **Send to CAS** again,
+  then **Replace video** in CAS.
+- **Save to Google Drive** saves the project and its media into the ad set's Drive folder; **Open
+  from an ad set** brings one back on another computer.
+
+## The Assistant
+
+Type what you want in the floating window, pick **Claude** or **Grok**, press **Let it work**
+(⌘Return). It edits this video live; **Undo all** puts it back.
+
+- It can: add, trim, move, retime and remove clips, texts and sounds; set a clip's length, speed,
+  framing and mute; write and place texts (size, place, effect); set the wordmark; switch the size;
+  name the video; line texts or clips up on the voiceover (it listens to the voice on this Mac,
+  free); make a **mograph** for a stretch of the voice (it cuts the voice, gives you **Copy for
+  Claude** to paste in Claude for the Claude Motion film, and places the export on the Mograph track).
+  Every mograph comes out in the house style: white line art on transparent, no text, a pulsing
+  location node with thin lines that draw out to one to three small icons as the voice names them.
+- What you highlight on the timeline (one item or a Shift/⌘ group) is what "this" or "these" means;
+  the chip under the box shows it, and its × leaves it out. A Shift/⌘ selection can span tracks:
+  pick three clips, then Shift-click the voiceover, and "line these up with the voice over" uses
+  those clips and that voice. Delete removes everything highlighted; dragging moves the highlighted
+  texts, sounds and mographs together; **Selected** shows the last track you clicked; a plain click
+  clears the mix. Shift-click a highlighted item again to take it out.
+- It cannot press buttons for you: animating a photo, Extend photo, generating a voiceover or music,
+  transitions, washes, components, the collaboration logo, the QR code, Export, Save, Send to CAS. Ask
+  it how and it says where to press.
+- It never invents prices, payment plans, permits, listing numbers or dates, and never spends credits.

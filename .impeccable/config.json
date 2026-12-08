@@ -16,7 +16,8 @@
         "rule": "marquee",
         "value": "*",
         "files": [
-          ".claude/worktrees/video-studio/Provident Video Studio.html"
+          ".claude/worktrees/video-studio/Provident Video Studio.html",
+          "Provident Video Studio.html"
         ],
         "createdAt": "2026-11-19T07:20:04.786Z",
         "reason": "Claude triage: the looping motion is the indeterminate 'Generating' bar (Higgsfield reports no percentage) and the camera-move previews the user asked for on 2026-11-18 ('so i know what i will generate', docs/notes/video-studio.md); both are domain motion, off under reduced motion"
