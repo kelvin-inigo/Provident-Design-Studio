@@ -6138,9 +6138,9 @@
     row.dataset.drop = '1';
     if (!dropMk) { dropMk = document.createElement('i'); dropMk.className = 'vs-dropmk'; }
     if (dropMk.parentNode !== row) row.appendChild(dropMk);
-    dropMk.dataset.k = pl.trk === 'clip' ? 'gap' : 'at';
+    dropMk.dataset.k = pl.trk === 'clip' && !pl.w ? 'gap' : 'at';
     dropMk.style.left = (LBL + pl.t * pps) + 'px';
-    dropMk.style.width = pl.trk === 'clip' ? '' : Math.max(24, (pl.trk === 'logo' ? 3 : 4) * pps) + 'px';
+    dropMk.style.width = pl.w ? Math.max(6, pl.w * pps) + 'px' : pl.trk === 'clip' ? '' : Math.max(24, (pl.trk === 'logo' ? 3 : 4) * pps) + 'px';
   }
   // FROM THE LIBRARY ONTO THE TIMELINE (2026-11-26, by request: "let me drag the video on the
   // motion graphics section"). Any tile can be dragged (pointer events, never native DnD) onto a
@@ -6148,13 +6148,69 @@
   // Motion graphics becomes a motion graphic there, over anything else a clip in the nearest gap
   // on Video; a sound goes to Music, or Sound. A tile clicked without moving still adds as before.
   let lDrag = null, lGhost = null, lSwallow = false;
+  // INSERT, OVERWRITE, REPLACE (2026-12-08, pro edit tools). A photo or video dragged from the library
+  // onto the Video track: a plain drop INSERTS (at the cut nearest the pointer when one is within reach,
+  // otherwise the clip under the pointer is cut there and the new one goes between), and what follows
+  // moves later (Ripple carries the other tracks too); hold ⌘ to OVERWRITE (the new clip covers that
+  // stretch of the track from the pointer on, the video keeps its length unless it runs past the end);
+  // hold ⌥ to REPLACE the clip under the pointer (same slot, same length when the file is long enough,
+  // the transition kept). The marker and a tag by the pointer show which.
+  const DROP_WORD = { ins: 'Insert', over: 'Overwrite', rep: 'Replace' };
+  function newLen(mid) { const m = media[mid]; return m ? (m.kind === 'image' ? 3 : m.dur) : 0; }
+  function vPlan(mid, e) {
+    const mode = e.metaKey || e.ctrlKey ? 'over' : e.altKey ? 'rep' : 'ins';
+    const st = clipStarts(), end = videoEnd(), cuts = st.concat([end]);
+    let t = Math.max(0, xToT(e)); if (Math.abs(T - t) * pps <= 14) t = T; else t = Math.round(t * 30) / 30;
+    let ci = 0, cd = 1e9; cuts.forEach((v, k) => { const d = Math.abs(v - t); if (d < cd) { cd = d; ci = k; } });
+    const near = cd * pps <= 16, a = clipAt(Math.min(t, end - 1e-3));
+    if (mode === 'rep' && a && t < end) return { trk: 'clip', mode, i: a.i, t: a.start, w: clipLen(a.c) };
+    if (mode === 'over') { const at = near || t >= end ? cuts[ci] : t; return { trk: 'clip', mode, t: Math.min(at, end), w: newLen(mid) }; }
+    if (near || !a || t >= end) return { trk: 'clip', mode: 'ins', i: ci, t: cuts[ci] };
+    return { trk: 'clip', mode: 'ins', i: a.i, t, split: true };
+  }
+  function cutClipAt(t) {                  // the clip under t becomes two at t; returns the index that starts at t
+    const st = clipStarts(), a = clipAt(t);
+    if (!a || t - a.start < 1e-3 || a.start + clipLen(a.c) - t < 1e-3) { const k = st.findIndex(v => Math.abs(v - t) < 1e-3); return k < 0 ? P.clips.length : k; }
+    const c = a.c, nb = Object.assign({}, c, { id: uid() }), r = c.rate || 1, m = media[c.mid] || {};
+    if (m.kind === 'video') { nb.in = c.in + (t - a.start) * r; c.out = nb.in; } else { nb.in = 0; nb.out = (c.out - c.in) - (t - a.start); c.out = c.in + (t - a.start); }
+    delete nb.tr; delete nb.trD;
+    P.clips.splice(a.i + 1, 0, nb); return a.i + 1;
+  }
+  function placeClip(mid, pl) {
+    addClip(mid, true); const c = P.clips.pop(), len = clipLen(c);
+    if (pl.mode === 'rep') {
+      const old = P.clips[pl.i], slot = clipLen(old), oldEnd = clipEndOf(old.id), m = media[mid];
+      c.out = m.kind === 'image' ? slot : Math.min(m.dur, slot);
+      if (old.tr) { c.tr = old.tr; c.trD = old.trD; }
+      const plan = RIPPLE && clipLen(c) < slot - 1e-3 ? ripPlan(oldEnd, null) : null;
+      P.clips[pl.i] = c; if (plan) ripApply(plan, clipLen(c) - slot);
+    } else if (pl.mode === 'over') {
+      const a0 = pl.t, b0 = pl.t + len, i0 = cutClipAt(a0); cutClipAt(b0);
+      const st = clipStarts(); let n = 0; for (let k = i0; k < P.clips.length && st[k] < b0 - 1e-3; k++) n++;
+      P.clips.splice(i0, n, c);
+    } else {
+      const plan = RIPPLE ? ripPlan(pl.t, null) : null;
+      const i = pl.split ? cutClipAt(pl.t) : Math.min(pl.i, P.clips.length);
+      P.clips.splice(i, 0, c); if (plan) ripApply(plan, len);
+    }
+    sel = { kind: 'clip', id: c.id };
+  }
   function placeMid(mid, pl) {
     const m = media[mid]; if (!m || !pl) return;
     mark(); const keep = T;
     if (m.kind === 'audio') { T = pl.t; addAudio(mid, pl.trk === 'sfx' ? 'sfx' : 'music', true); T = keep; const a = P.audio[P.audio.length - 1]; if (a && a.mid === mid) a.at = pl.t; }
     else if (pl.trk === 'logo') { T = pl.t; addLogo(mid, true); T = keep; const l = P.logos[P.logos.length - 1]; if (l && l.mid === mid) l.at = pl.t; }
+    else if (pl.mode) placeClip(mid, pl);
     else { addClip(mid, true); const c = P.clips.pop(); P.clips.splice(Math.min(pl.i, P.clips.length), 0, c); }
     renderAll();
+  }
+  function lPlan(e) {
+    const over = document.elementFromPoint(e.clientX, e.clientY), m = media[lDrag.mid];
+    lDrag.pl = over && tl.contains(over) ? planFor(m.kind, over, e) : null;
+    if (lDrag.pl && m.kind === 'audio' && lDrag.pl.trk === 'music' && !(over.closest('.vs-trk') || {}).dataset) lDrag.pl = null;
+    if (lDrag.pl && lDrag.pl.trk === 'clip' && P.clips.length) lDrag.pl = vPlan(lDrag.mid, e);
+    dropPaint(lDrag.pl); tmPaint(e, lDrag.pl && lDrag.pl.mode ? DROP_WORD[lDrag.pl.mode] : null);
+    return over;
   }
   $('#lib').addEventListener('pointerdown', e => {
     if (e.button || e.target.closest('[data-star],[data-more],input,select')) return;
@@ -6171,10 +6227,8 @@
       document.body.dataset.ldrag = '1'; if (playing) pause();
     }
     lGhost.style.transform = 'translate(' + (e.clientX + 10) + 'px,' + (e.clientY + 10) + 'px)';
-    const over = document.elementFromPoint(e.clientX, e.clientY), m = media[lDrag.mid];
-    lDrag.pl = over && tl.contains(over) ? planFor(m.kind, over, e) : null;
-    if (lDrag.pl && m.kind === 'audio' && lDrag.pl.trk === 'music' && !(over.closest('.vs-trk') || {}).dataset) lDrag.pl = null;
-    dropPaint(lDrag.pl);
+    lDrag.e = { clientX: e.clientX, clientY: e.clientY };
+    const over = lPlan(e);
     if (over && tl.contains(over)) { const r = tl.getBoundingClientRect(); if (e.clientX > r.right - 30) tl.scrollLeft += 12; else if (e.clientX < r.left + LBL + 20) tl.scrollLeft -= 12; }
   });
   const lEnd = place => {
@@ -6182,12 +6236,15 @@
     const d = lDrag; lDrag = null;
     if (!d.on) return;
     lSwallow = true; setTimeout(() => { lSwallow = false; }, 0);
-    if (lGhost) { lGhost.remove(); lGhost = null; } delete document.body.dataset.ldrag; dropPaint(null);
+    if (lGhost) { lGhost.remove(); lGhost = null; } delete document.body.dataset.ldrag; dropPaint(null); tmPaint(null);
     if (place && d.pl) placeMid(d.mid, d.pl);
   };
   window.addEventListener('pointerup', () => lEnd(true));
   window.addEventListener('pointercancel', () => lEnd(false));
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && lDrag && lDrag.on) lEnd(false); });
+  ['keydown', 'keyup'].forEach(k => window.addEventListener(k, e => {     // ⌘ or ⌥ pressed or let go mid-drag: the mode follows
+    if (lDrag && lDrag.on && lDrag.e && /^(Meta|Control|Alt)$/.test(e.key)) lPlan(Object.assign({}, lDrag.e, { metaKey: e.metaKey, ctrlKey: e.ctrlKey, altKey: e.altKey }));
+  }));
   $('#lib').addEventListener('click', e => { if (lSwallow) { e.stopPropagation(); e.preventDefault(); } }, true);
   tl.addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; dropPaint(dropPlan(e)); });
   tl.addEventListener('dragleave', e => { if (!tl.contains(e.relatedTarget)) dropPaint(null); });

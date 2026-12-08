@@ -91,6 +91,13 @@ press for anything it cannot do itself.
   in the same place but shows other frames of its file. A photo has no frames to slip, so dragging it
   slides it. The tag says "no more footage" when a file has nothing left to give. The first clip's
   start and the last clip's end trim as usual. Texts, sounds and mographs aren't changed by Trim mode.
+- **Dropping a photo or video from Your media onto the Video track**: a plain drop **inserts**. Near a
+  cut it goes into that cut; anywhere else the clip under the pointer is cut there and the new one goes
+  between the halves. What follows moves later (with Ripple on, the texts and sounds too). Hold **⌘**
+  to **overwrite**: the new clip covers the track from the pointer on, for its own length, and the
+  video stays the same length. Hold **⌥** to **replace** the clip under the pointer: same place, same
+  length (shorter only if the new file is), and its transition stays. A tag by the pointer and the lit
+  marker show which. Files dropped from Finder still go into the nearest cut.
 - **Select with a box**: press on empty timeline space and drag. Everything the box touches is
   highlighted, on every track; hold Shift or ⌘ to add to what is already highlighted. Delete removes
   them all; dragging any highlighted text, sound or mograph moves those together (Video clips move as
