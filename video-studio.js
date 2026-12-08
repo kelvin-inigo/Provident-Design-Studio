@@ -1017,6 +1017,20 @@
       if (!el.seeking && Math.abs(el.currentTime - want) > .02) el.currentTime = want;
     }
   }
+  // AUDIO DUCKING (2026-12-08, pro edit tools; the user's pick: −12 dB, on by default). Music drops under a
+  // voiceover by `a.duck` dB (default −12; 0 = off), easing down over the 0.3 s before the voice starts and
+  // back up over the 0.3 s after it ends. A voiceover is a Sound-track piece with a caption script, heard
+  // words, or "voice" in its name; plain sound effects do not duck the music. In sync(), so the export
+  // (which records what plays) hears exactly the same.
+  const DUCK_EASE = .3;
+  function isVoice(a) { if (a.track !== 'sfx') return false; const m = media[a.mid] || {}; return !!(a.cap || (m.words && m.words.length) || /voice|narrat/i.test(m.name || '')); }
+  const duckDb = a => a.duck == null ? -12 : +a.duck;
+  function duckGain(a, t) {
+    const db = duckDb(a); if (a.track !== 'music' || !(db < 0)) return 1;
+    let w = 0;
+    P.audio.forEach(v => { if (v === a || !isVoice(v)) return; w = Math.max(w, clamp(Math.min((t - v.at + DUCK_EASE) / DUCK_EASE, (v.at + v.dur + DUCK_EASE - t) / DUCK_EASE), 0, 1)); });
+    return 1 - w * (1 - Math.pow(10, db / 20));
+  }
   function sync() {
     const st = clipStarts(); let hold = false;
     const live = {};
@@ -1059,6 +1073,7 @@
       let g = a.vol;
       if (a.fi > 0) g *= clamp(rel / a.fi, 0, 1);
       if (a.fo > 0) g *= clamp((a.dur - rel) / a.fo, 0, 1);
+      g *= duckGain(a, T);
       const r = a.rate || 1;                 // speed: the timeline length covers dur * rate seconds of the file, pitch kept
       if (el.playbackRate !== r * SPD) { el.playbackRate = r * SPD; try { el.preservesPitch = true; } catch (e) {} }
       drive(el, a.in + rel * r, on && playing, g);
@@ -1910,6 +1925,21 @@
     });
     return { map, n: Math.max(1, ends.length) };
   }
+  // LEVEL LINE AND FADE HANDLES (2026-12-08, pro edit tools): on every sound and music piece a line at its
+  // volume (0–150 %, drag it up or down) and a knob at each end of it (drag inward for the fade in / out,
+  // up to 5 s, never past the other fade). The shaded ramps are the fades. The same values as Selected.
+  const lvPct = v => clamp(100 - (v || 0) / 1.5 * 100, 3, 97);
+  function audKnobs(a) {
+    const fi = Math.min(a.fi || 0, a.dur), fo = Math.min(a.fo || 0, a.dur);
+    return '<i class="vs-fade l" style="--lv:' + lvPct(a.vol) + '%;width:' + fi * pps + 'px"></i><i class="vs-fade r" style="--lv:' + lvPct(a.vol) + '%;width:' + fo * pps + 'px"></i>' +
+      '<i class="vs-lvl" data-lv="1" style="top:' + lvPct(a.vol) + '%" title="Volume: drag up or down"></i>' +
+      '<i class="vs-fk l" data-fk="i" style="top:' + lvPct(a.vol) + '%;left:' + fi * pps + 'px" title="Fade in: drag"></i><i class="vs-fk r" data-fk="o" style="top:' + lvPct(a.vol) + '%;right:' + fo * pps + 'px" title="Fade out: drag"></i>';
+  }
+  function audPaint(a) {
+    const el = tlin.querySelector('.vs-it[data-id="' + a.id + '"]'); if (!el) return;
+    const lv = lvPct(a.vol) + '%', fi = Math.min(a.fi || 0, a.dur) * pps + 'px', fo = Math.min(a.fo || 0, a.dur) * pps + 'px';
+    el.querySelectorAll('.vs-fade,.vs-lvl,.vs-fk').forEach(k => { if (k.classList.contains('vs-fade')) { k.style.setProperty('--lv', lv); k.style.width = k.classList.contains('l') ? fi : fo; } else { k.style.top = lv; if (k.dataset.fk === 'i') k.style.left = fi; if (k.dataset.fk === 'o') k.style.right = fo; } });
+  }
   function renderTimeline() {
     const end = total(), W = LBL + Math.max(tl.clientWidth - LBL, (end + 4) * pps + 80);
     const step = [.5, 1, 2, 5, 10, 15, 30, 60].find(s => s * pps >= 64) || 60;
@@ -1938,7 +1968,7 @@
           const name = kind === 'text' ? (it.comp ? (COMP_TL[it.comp] || 'Component') + ' · ' + compWords(it) : it.call ? ({ ruler: 'Measure', count: 'Count', box: 'Box', cta: 'End card' }[it.call] + ' · ' + (it.value || it.label || it.head || '')) : plain(it.text || it.eyebrow || it.sub || 'Text').split('\n')[0]) : (m.name || kind);
           body += '<div class="vs-it" data-kind="' + kind + '" data-id="' + it.id + '" tabindex="0" role="button" aria-label="' + esc(name + ', ' + (kind === 'audio' ? 'sound' : kind === 'text' ? 'text' : 'graphic')) + '"' + on(kind, it.id) + (it.track === 'sfx' ? ' data-sfx="1"' : '') +
             ' style="left:' + (LBL + it.at * pps) + 'px;width:' + Math.max(6, it.dur * pps - 1) + 'px;top:' + (4 + ln.map[it.id] * (ih + 4)) + 'px">' +
-            (kind === 'audio' ? '<canvas data-wave="' + it.id + '"></canvas>' : '') + hd + '<span class="n">' + esc(name) + (kind === 'audio' || kind === 'logo' ? spdTag(it) : '') + '</span>' + lenTag(it.id, it.dur) + '</div>';
+            (kind === 'audio' ? '<canvas data-wave="' + it.id + '"></canvas>' + audKnobs(it) : '') + hd + '<span class="n">' + esc(name) + (kind === 'audio' || kind === 'logo' ? spdTag(it) : '') + '</span>' + lenTag(it.id, it.dur) + '</div>';
         });
       }
       h += '<div class="vs-trk" data-trk="' + tr.id + '" style="height:' + rowH + 'px"><div class="vs-trk-l">' + ico(tr.icon) + tr.name + '</div>' + body + '</div>';
@@ -1997,6 +2027,13 @@
     if (e.target.closest('.vs-ph')) { drag = { mode: 'seek' }; if (playing) pause(); }
     else if (itEl) {
       const kind = itEl.dataset.kind, id = itEl.dataset.id, h = e.target.closest('.vs-hd');
+      const ak = kind === 'audio' && !(e.shiftKey || e.metaKey) && e.target.closest('[data-fk],[data-lv]');
+      if (ak) {                                  // a fade knob or the level line
+        if (playing) pause(); multi.clear(); pick.clear(); sel = { kind, id };
+        const it0 = find(sel);
+        drag = { mode: ak.dataset.fk ? 'fade' : 'level', fk: ak.dataset.fk, au: 1, kind, id, x0: e.clientX, y0: e.clientY, h0: itEl.getBoundingClientRect().height, o: Object.assign({}, it0), moved: false, snap: JSON.stringify(P), t: xToT(e) };
+        renderAll(); tl.setPointerCapture(e.pointerId); e.preventDefault(); return;
+      }
       const z = TRIM && kind === 'clip' && !(e.shiftKey || e.metaKey) ? trimZone(itEl, e, h) : null;
       if (z) {                                   // TRIM MODE: roll, slip or slide this clip
         if (playing) pause();
@@ -2081,6 +2118,15 @@
       return;
     }
     snapFree = e.altKey && !drag.st;
+    if (drag.au) {                            // the level line or a fade knob of a sound
+      const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+      if (!drag.moved) { if (Math.hypot(dx, dy) < 3) return; drag.moved = true; undo.push(drag.snap); redo.length = 0; }
+      const it = find(drag), o = drag.o; if (!it) return;
+      if (drag.mode === 'level') { it.vol = Math.round(clamp(o.vol - dy / drag.h0 * 1.5, 0, 1.5) * 100) / 100; drag.tag = 'Volume ' + Math.round(it.vol * 100) + '%'; }
+      else if (drag.fk === 'i') { it.fi = Math.round(clamp((o.fi || 0) + dx / pps, 0, Math.min(5, it.dur - (it.fo || 0))) * 20) / 20; drag.tag = 'Fade in ' + it.fi.toFixed(2) + ' s'; }
+      else { it.fo = Math.round(clamp((o.fo || 0) - dx / pps, 0, Math.min(5, it.dur - (it.fi || 0))) * 20) / 20; drag.tag = 'Fade out ' + it.fo.toFixed(2) + ' s'; }
+      audPaint(it); tmPaint(e, drag.tag); dirty = true; return;
+    }
     const dx = e.clientX - drag.x0;
     if (!drag.moved) { if (Math.abs(dx) < 3) return; drag.moved = true; undo.push(drag.snap); redo.length = 0; }
     if (drag.tm) { trimMove(drag, dx / pps); tmPaint(e, drag.tag); dirty = true; tlGeomSoon(); return; }
@@ -2182,7 +2228,8 @@
   }
   const endDrag = () => {
     snapFree = false; ripSkip = null; tl.removeAttribute('data-snapped');
-    if (drag && drag.tm) tmPaint(null);
+    if (drag && (drag.tm || drag.au)) tmPaint(null);
+    if (drag && drag.au && drag.moved) { drag = null; save(); renderAll(); return; }
     if (drag && drag.mode === 'box') {
       const d = drag; drag = null; if (d.el) d.el.remove();
       if (d.moved) { setHi(d.keys || d.base, d.prim); renderAll(); return; }
@@ -2854,7 +2901,7 @@
   // the same track, a group of settings at a time. Never the words, the file or the timing.
   const ALLG = {
     clip: [['Sound', ['vol', 'mute']], ['Transition', ['tr', 'trD']], ['Fit and zoom', ['fit', 'z', 'fx', 'fy']]],
-    audio: [['Volume and fades', ['vol', 'fi', 'fo']], ['Caption style', ['capOn', 'capN', 'capStyle', 'capSize', 'capCase', 'capHi', 'capY']]],
+    audio: [['Volume and fades', ['vol', 'fi', 'fo', 'duck']], ['Caption style', ['capOn', 'capN', 'capStyle', 'capSize', 'capCase', 'capHi', 'capY']]],
     text: [['Size, place and effect', ['size', 'pos', 'align', 'anim', 'lead']], ['Wash behind it', ['washOn', 'washHex', 'wash']]],
     call: [['Size', ['scale']]],
     logo: [['Size, opacity and colour', ['w', 'op', 'tint', 'fade']]]
@@ -2947,6 +2994,7 @@
       h = cap('Audio', esc(m.name)) +
         '<div class="vs-sec">' + row('Track', seg('track', [['music', 'Music'], ['sfx', 'Sound']])) + rng('i', 'vol', 'Volume', Math.round(it.vol * 100), 0, 150, '%') +
         rng('i', 'fi', 'Fade in', it.fi, 0, 5, 's', .1) + rng('i', 'fo', 'Fade out', it.fo, 0, 5, 's', .1) +
+        (it.track === 'music' ? rng('i', 'duck', 'Drops under the voice', duckDb(it), -24, 0, ' dB') : '') +
         (it.track === 'sfx' ? '<div class="vs-acts">' + cutBtn('audio', voiceCuts(it).length, 'Cut at voice pauses', 1) + '</div>' : '') + '</div>' +
         sec('Speed', '', speedSec(it, it.dur, ARATE)) +
         sec('Captions', it.capOn ? '' : 'Off', row('Show', seg('capOn', [[true, 'On'], [false, 'Off']], 's')) +

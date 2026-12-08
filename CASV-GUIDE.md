@@ -187,6 +187,14 @@ press for anything it cannot do itself.
 - Voice and sounds go on the **Sound** track, music on the **Music** track (cut to the video's
   length). **Selected**: **Volume**, **Fade in**, **Fade out**, **Speed** (50–200%), **Captions**
   for a voiceover, **Cut at voice pauses · N**.
+- **On the timeline**, every sound and music piece has a **level line** (its volume, 0–150%): drag it up
+  or down. Drag the **knob** at either end of the line inward for the **fade in** or **fade out** (up
+  to 5 s); the shaded ramps show the fades. A tag by the pointer shows the value. These are the same
+  settings as in Selected.
+- **Ducking**: music drops under a voiceover by itself: 12 dB quieter, easing down 0.3 s before the
+  voice starts and back up 0.3 s after it ends. Music's Selected panel has **Drops under the voice**
+  (0 dB = off, down to −24 dB). A voiceover is a Sound piece with a captions script (or "voice" in its
+  name); sound effects don't duck the music. The export sounds the same as playback.
 
 ## Brand
 
