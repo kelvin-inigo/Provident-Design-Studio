@@ -178,7 +178,7 @@ press for anything it cannot do itself.
   Key facts, Tags, Bullets, Steps, Button, Divider, Spacer, each with CAS's **Style** tiles.
 - **Selected** for a text: the words (**double asterisks** make bold), size (Small, Medium, Large,
   Jumbo), **Place and effect** (Top, Centre, Bottom; Left or Centre), **Effect** how it arrives
-  (None, Fade, Rise, Line by line, Word by word, **Focus pull in**, **Focus pull out**, **Parallax push in**, **Parallax drift**, **Glued to a surface**, **Pinned to a point**), **Wash behind it** (a scrim at the top or bottom, an
+  (None, Fade, Rise, Line by line, Word by word, **Focus pull in**, **Focus pull out**, **Parallax push in**, **Parallax drift**, **Glued to a surface**, **Pinned to a point**, **3D swing in**, **3D tilt back**, **3D fly in**, **3D card turn**), **Wash behind it** (a scrim at the top or bottom, an
   overlay when centred; colour and intensity), **Apply to all**. Several texts can show at once, never
   in the same place.
 - **Focus pull** (a depth-of-field move, like a camera racking focus). **Focus pull in**: the text
@@ -206,6 +206,12 @@ press for anything it cannot do itself.
   or leaves and people passing in front make it slip. The wash stays flat on the screen. Needs
   OpenCV on the Mac once (`tools/video-dev/casv-track-install.sh`); without it the line says so
   and the text stays flat. Photos have nothing to follow: the text stays where it is.
+- **3D** (on anything). The text stays flat — no thickness — but moves through 3D space in
+  perspective: **3D swing in** turns in like a door opening, **3D tilt back** stands up from lying
+  flat, **3D fly in** comes from far away towards you, **3D card turn** spins round like a card.
+  **Moves by** (shown under Effect for these) picks **Line** or **Word**: each line or each word
+  arrives a moment after the one before. While the text is up it drifts very slightly, and as it
+  leaves it turns away again. Plain texts only; on a component it fades.
 
 ## Mograph
 

@@ -192,7 +192,7 @@
     const i = p.indexOf('\n\n'); return i > 0 ? p.slice(0, i) + '\n\n' + sec + p.slice(i) : sec + '\n\n' + p;
   }
   const promptOf = c => c.genPromptBy && c.genPrompt ? withNote(c.genPrompt, c) : promptFor(c);
-  const ANIMS = [['none', 'None'], ['fade', 'Fade'], ['rise', 'Rise'], ['lines', 'Line by line'], ['words', 'Word by word'], ['focus', 'Focus pull in'], ['defocus', 'Focus pull out'], ['parallax', 'Parallax push in'], ['pardrift', 'Parallax drift'], ['glue', 'Glued to a surface'], ['pin', 'Pinned to a point']];
+  const ANIMS = [['none', 'None'], ['fade', 'Fade'], ['rise', 'Rise'], ['lines', 'Line by line'], ['words', 'Word by word'], ['focus', 'Focus pull in'], ['defocus', 'Focus pull out'], ['parallax', 'Parallax push in'], ['pardrift', 'Parallax drift'], ['glue', 'Glued to a surface'], ['pin', 'Pinned to a point'], ['swing', '3D swing in'], ['tilt', '3D tilt back'], ['fly', '3D fly in'], ['card', '3D card turn']];
   const LBL = 112;
 
   // ── state ────────────────────────────────────────────────────────────────────────────
@@ -1444,30 +1444,105 @@
   // WebGL maps every pixel of the picture back through the inverse homography (exact, no seams), then
   // the result is drawn onto the picture like any other layer (preview and export alike)
   const warp = (() => {
-    let gl, c, uM, uS;
+    let gl, c, uM, uS, uD;
     function init() {
       c = document.createElement('canvas'); gl = c.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false }); if (!gl) return false;
       const sh = (ty, src) => { const o = gl.createShader(ty); gl.shaderSource(o, src); gl.compileShader(o); return o; }, pr = gl.createProgram();
       gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
-      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, 'precision highp float;uniform sampler2D t;uniform mat3 M;uniform vec2 S;void main(){vec2 p=vec2(gl_FragCoord.x,S.y-gl_FragCoord.y);vec3 q=M*vec3(p,1.);if(q.z<=0.)discard;vec2 uv=q.xy/q.z/S;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)discard;gl_FragColor=texture2D(t,uv);}'));
+      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, 'precision highp float;uniform sampler2D t;uniform mat3 M;uniform vec2 S;uniform vec2 D;void main(){vec2 p=vec2(gl_FragCoord.x,D.y-gl_FragCoord.y);vec3 q=M*vec3(p,1.);if(q.z<=0.)discard;vec2 uv=q.xy/q.z/S;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)discard;gl_FragColor=texture2D(t,uv);}'));
       gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { gl = null; return false; } gl.useProgram(pr);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
       [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(x => gl.texParameteri(gl.TEXTURE_2D, x[0], x[1]));
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      uM = gl.getUniformLocation(pr, 'M'); uS = gl.getUniformLocation(pr, 'S'); return true;
+      uM = gl.getUniformLocation(pr, 'M'); uS = gl.getUniformLocation(pr, 'S'); uD = gl.getUniformLocation(pr, 'D'); return true;
     }
-    return (src, Mi) => {              // Mi: canvas → src, row-major
+    // src: any canvas; Mi: picture → src pixels, row-major; W × H: the picture; clip [x, y, w, h]: only there
+    return (src, Mi, W, H, clip) => {
       if (!gl && !init()) return null;
-      if (c.width !== src.width || c.height !== src.height) { c.width = src.width; c.height = src.height; }
-      gl.viewport(0, 0, c.width, c.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      W = W || src.width; H = H || src.height;
+      if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+      gl.viewport(0, 0, W, H);
+      if (clip) { gl.enable(gl.SCISSOR_TEST); gl.scissor(clip[0], H - clip[1] - clip[3], clip[2], clip[3]); } else gl.disable(gl.SCISSOR_TEST);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
       gl.uniformMatrix3fv(uM, false, [Mi[0], Mi[3], Mi[6], Mi[1], Mi[4], Mi[7], Mi[2], Mi[5], Mi[8]]);
-      gl.uniform2f(uS, c.width, c.height); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.uniform2f(uS, src.width, src.height); gl.uniform2f(uD, W, H); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       return c;
     };
   })();
+  // 3D TEXT (2026-12-08, text motion; the user: "not really 3d with depth, i just want it moving in 3d
+  // space"). No extrusion, no thickness: each line (or word, `by3`) is a flat card that arrives through
+  // 3D space in perspective and stays flat once it lands. 'swing' turns in on Y from its left edge,
+  // 'tilt' stands up from lying back (on X, from its foot), 'fly' comes in from far away, 'card' turns
+  // in on Y about its own centre. The pieces go one after another, eased in and out over 1.1 s; while it is up, the whole text
+  // turns a few degrees on Y (`D3.drift`); it leaves by the same move, faster. The vanishing point is
+  // the text's centre, the focal length 1.2 × the width. Each card is drawn flat into its own canvas and
+  // carried onto the picture by `warp()` (the tracking's WebGL), its homography from the 4 projected
+  // corners (`homog`). No WebGL: drawn flat, as a fade.
+  const D3 = { in: 1.1, out: .5, gapL: .12, gapW: .07, drift: 4, f: 1.2, ang: { swing: 75, tilt: 72, card: 88 }, far: 3 };
+  const is3d = t => !!D3.ang[t.anim] || t.anim === 'fly';
+  const eio = p => { p = clamp(p, 0, 1); return p < .5 ? 4 * p * p * p : 1 - Math.pow(2 - 2 * p, 3) / 2; };   // a camera's move: eases in and out
+  function homog(s, d) {               // the 3×3 (row-major) that carries 4 points s onto 4 points d
+    const A = [], b = [];
+    for (let i = 0; i < 4; i++) { const [x, y] = s[i], [u, v] = d[i]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v); }
+    for (let c = 0; c < 8; c++) {
+      let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]];
+      for (let r = 0; r < 8; r++) { if (r === c) continue; const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+    }
+    return b.map((v, i) => v / A[i][i]).concat(1);
+  }
+  // a card's 4 corners on the picture: r = [x, y, w, h] at rest, a = 0 at rest … 1 fully away, dr the
+  // whole text's turn (degrees), V the vanishing point, f the focal length. null when it is behind or edge-on
+  function d3Corners(mode, r, a, dr, V, f) {
+    const rad = Math.PI / 180, ry = (p, deg, px) => { const c = Math.cos(deg * rad), s = Math.sin(deg * rad), dx = p[0] - px; return [px + dx * c, p[1], p[2] + dx * s]; };
+    let P3 = [[r[0], r[1], 0], [r[0] + r[2], r[1], 0], [r[0] + r[2], r[1] + r[3], 0], [r[0], r[1] + r[3], 0]];
+    if (mode === 'swing') P3 = P3.map(p => ry(p, D3.ang.swing * a, r[0]));
+    else if (mode === 'card') P3 = P3.map(p => ry(p, D3.ang.card * a, r[0] + r[2] / 2));
+    else if (mode === 'tilt') { const c = Math.cos(D3.ang.tilt * a * rad), s = Math.sin(D3.ang.tilt * a * rad), py = r[1] + r[3]; P3 = P3.map(p => { const dy = p[1] - py; return [p[0], py + dy * c, p[2] - dy * s]; }); }
+    else P3 = P3.map(p => [p[0], p[1], p[2] + a * D3.far * f]);
+    if (dr) P3 = P3.map(p => ry(p, dr, V[0]));
+    if (P3.some(p => f + p[2] < f * .05)) return null;
+    return P3.map(p => [V[0] + (p[0] - V[0]) * f / (f + p[2]), V[1] + (p[1] - V[1]) * f / (f + p[2])]);
+  }
+  function d3Draw(tx, L, rel, still) {
+    const g = G(), main = cx, pad = 6, f = D3.f * g.w, byW = tx.by3 === 'word';
+    const pc = d3Draw.pc || (d3Draw.pc = document.createElement('canvas'));
+    // the pieces as they rest: [x, baseline, w, row, word | null]
+    const ps = [];
+    L.rows.forEach(r => {
+      setFont(r.px, r.wt, r.tr, r.head);
+      const y = L.top + r.y, w = cx.measureText(r.s).width, x0 = tx.align === 'centre' ? L.x - w / 2 : L.x;
+      if (byW && r.words && r.words.length > 1) { const sp = cx.measureText(' ').width; let x = x0; r.words.forEach(wd => { const ww = wd.runs.reduce((s, q) => s + cx.measureText(q.s).width, 0); ps.push([x, y, ww, r, wd]); x += ww + sp; }); }
+      else ps.push([x0, y, w, r, null]);
+    });
+    const bx0 = Math.min(...ps.map(p => p[0])), bx1 = Math.max(...ps.map(p => p[0] + p[2])), V = [(bx0 + bx1) / 2, L.top + L.h / 2];
+    const dr = still ? 0 : D3.drift * (clamp(rel / tx.dur, 0, 1) * 2 - 1), q = still ? 1 : eio((tx.dur - rel) / D3.out), gap = byW ? D3.gapW : D3.gapL;
+    ps.forEach((p, i) => {
+      const r = p[3], pin = still ? 1 : eio((rel - i * gap) / D3.in), al = still ? 1 : Math.min(ease((rel - i * gap) / (D3.in * .45)), q);
+      if (al <= 0) return;
+      const a = Math.max(1 - pin, 1 - q), rect = [p[0] - pad, p[1] - r.px * .95 - pad, p[2] + pad * 2, r.px * 1.25 + pad * 2];
+      const pw = Math.ceil(rect[2]), ph = Math.ceil(rect[3]);
+      if (pc.width !== pw || pc.height !== ph) { pc.width = pw; pc.height = ph; } else pc.getContext('2d').clearRect(0, 0, pw, ph);
+      cx = pc.getContext('2d'); setFont(r.px, r.wt, r.tr, r.head); cx.textBaseline = 'alphabetic'; cx.textAlign = 'left'; cx.fillStyle = ART.ink;
+      const lx = p[0] - rect[0], ly = p[1] - rect[1];
+      if (p[4]) putWord(p[4], lx, ly, 0); else putRow(r, lx, ly);
+      cx = main;
+      const d = a < 1e-4 && !dr ? null : d3Corners(tx.anim, rect, a, dr, V, f);
+      cx.save(); cx.globalAlpha = al;
+      if (!d) { if (a < 1e-4 && !dr) cx.drawImage(pc, rect[0], rect[1]); cx.restore(); return; }
+      const H = homog([[0, 0], [pw, 0], [pw, ph], [0, ph]], d);
+      const xs = d.map(v => v[0]), ys = d.map(v => v[1]), cl = [Math.max(0, Math.floor(Math.min(...xs)) - 2), Math.max(0, Math.floor(Math.min(...ys)) - 2)];
+      cl.push(Math.min(g.w, Math.ceil(Math.max(...xs)) + 2) - cl[0], Math.min(g.h, Math.ceil(Math.max(...ys)) + 2) - cl[1]);
+      const wc = cl[2] > 0 && cl[3] > 0 ? warp(pc, inv3(H), g.w, g.h, cl) : null;
+      if (wc) cx.drawImage(wc, cl[0], cl[1], cl[2], cl[3], cl[0], cl[1], cl[2], cl[3]);
+      else if (!(cl[2] > 0 && cl[3] > 0)) {} else cx.drawImage(pc, rect[0], rect[1]);
+      cx.restore();
+    });
+    cx = main;
+  }
   function drawText(tx) {
     // paused on the selected item: show it finished, so what is being edited is never mid-effect
     const still = !playing && sel && sel.id === tx.id;
@@ -1497,7 +1572,8 @@
     } else if (tk) { const b = tk.box, cxy = [b[0] + b[2] / 2, b[1] + b[3] / 2], to = ap3(tk.M, cxy[0], cxy[1]); pin = [to[0] - cxy[0], to[1] - cxy[1]]; }
     cx.fillStyle = ART.ink; cx.textBaseline = 'alphabetic';
     let wi = 0;
-    L.rows.forEach((r, i) => {
+    if (is3d(tx)) d3Draw(tx, L, rel, still);
+    else L.rows.forEach((r, i) => {
       setFont(r.px, r.wt, r.tr, r.head);
       const y = L.top + r.y, w = cx.measureText(r.s).width, x0 = tx.align === 'centre' ? L.x - w / 2 : L.x;
       cx.textAlign = 'left';
@@ -1525,7 +1601,7 @@
     if (cx !== main) {
       try { cx.letterSpacing = '0px'; } catch (e) {}
       const oc = cx.canvas; cx = main;
-      const wc = warp(oc, inv3(tk.M));
+      const wc = warp(oc, inv3(tk.M), g.w, g.h);
       cx.drawImage(wc || oc, 0, 0);                             // no WebGL: flat, where it was set
     }
     try { cx.letterSpacing = '0px'; } catch (e) {}
@@ -2060,7 +2136,7 @@
     (each ? x.L.els.map(e => [e]) : [x.L.els]).forEach(gr => {
       const d = each ? clamp((gr[0].y || 0) / h, 0, 1) * (anim === 'words' ? .8 : .5) : 0;
       const inn = anim === 'none' || still ? 1 : ease((rel - d) / .45), a = Math.min(inn, out); if (a <= 0) return;
-      const ops = []; CKI.emitEls(ops, gr, x.box.x0, y + (anim === 'fade' || anim === 'none' || anim === 'parallax' || anim === 'pardrift' ? 0 : (1 - inn) * 40), t.m, A);
+      const ops = []; CKI.emitEls(ops, gr, x.box.x0, y + (anim === 'rise' || anim === 'lines' || anim === 'words' ? (1 - inn) * 40 : 0), t.m, A);
       cx.save(); cx.globalAlpha = a; CKI.paintOps(cx, cv, { W: g.w, H: g.h, ops }, 1); cx.restore();
     });
     hits[t.id] = { kind: 'text', x: x.box.x0, y, w: x.box.w, h };
@@ -3362,6 +3438,7 @@
         row('Position', seg('pos', [['top', 'Top'], ['centre', 'Centre'], ['bottom', 'Bottom']])) + row('Alignment', seg('align', [['left', 'Left'], ['centre', 'Centre']])) +
         washCtl(55, it.pos === 'centre' ? 'Centred: an overlay over the whole picture.' : 'At the ' + (it.pos === 'top' ? 'top' : 'bottom') + ': a scrim from that edge, past the text.')) +
         sec('Effect', 'how it arrives', '<select class="p-in" data-s="anim">' + ANIMS.map(a => '<option value="' + a[0] + '"' + (it.anim === a[0] ? ' selected' : '') + '>' + a[1] + '</option>').join('') + '</select>' +
+        (is3d(it) ? row('Moves by', segv('by3', it.by3 || 'line', [['line', 'Line'], ['word', 'Word']])) : '') +
         (isTrk(it) ? '<div class="vs-wn" id="trkNote">' + esc(trkLine(it)) + '</div><div class="vs-acts"><button class="p-ghost p-sm" id="trkAgain">Follow again</button></div>' : '') +
         '<div class="vs-acts"><button class="p-ghost p-sm" id="previewBtn">' + ico('play_arrow') + 'Play this text</button></div>') + timing();
     } else {
@@ -3733,6 +3810,7 @@
   insp.addEventListener('change', e => {
     const d = e.target.dataset || {};
     if (d.ir === 'genDur') renderInspector();   // the prompt's beats follow the new length
+    if (d.s === 'anim') renderInspector();      // an effect with its own controls (3D's Moves by, tracking's line)
     if (d.lkc != null) renderAll();             // the hex and the readability scores
     if (d.lkf) {                                // a font: only a family the catalog knows, with its weights
       const n = e.target.value.trim().toLowerCase(), f = lookFonts().find(x => x.n.toLowerCase() === n);

@@ -23,7 +23,8 @@ Started 2026-11-12 by request: a simple video editor beside CAS and OPS. Lives i
 - **Text** follows the Reel thumbnail (`RCV`): headline Regular 400 on Small–Jumbo (140/1.2 … 168×1.2),
   −0.046em, one lead; it steps DOWN the scale to stay under 42% of the canvas. Eyebrow tracked caps 500,
   sub line Light 300. Wash under the copy only. Effects: None, Fade, Rise, Line by line, Word by word,
-  Focus pull in, Focus pull out, Parallax push in, Parallax drift, Glued to a surface, Pinned to a point
+  Focus pull in, Focus pull out, Parallax push in, Parallax drift, Glued to a surface, Pinned to a point,
+  3D swing in, 3D tilt back, 3D fly in, 3D card turn
   (2026-12-08, see "Text motion: …").
 - **Collaboration logo** = CAS's co-brand lockup: `StudioBase.CO` ratios, laid out from the mark's ink
   box, Match canvas / Original. Logos added here are kept per computer in `provident-video-dev-logos`
@@ -1863,3 +1864,13 @@ From the full critique (27/40, `.impeccable/critique/2026-12-08T07-44-08Z__…`)
   - Inspector (plain text, Effect section): `#trkNote` (`.vs-wn`, `trkLine`) and **Follow again** (`#trkAgain`, existing `p-ghost p-sm`), no layout change. `matteWait()` also waits for tracks under way before an export.
 - **Proved on 8797**: `whkn3of` (barbecue, facade behind, slow camera move) put in clip `h1jgnms` (38.07–43.27) under a top-centred Large "The Canopies" (38.3–43.1); Effect set to Glued to a surface with the real select; after a reload it tracked on its own (122 frames, box 217,358 646×126 in source px). Crops at 38.5 / 41.0 / 43.05 s: the words stay on the same balcony band while the facade moves; pinned keeps them upright. `draw()` 13.7 ms glued, 8.5 ms pinned (read-back included). Recordings: `exports/casv-text-motion-2026-12-08/glued-to-a-surface.mp4`, `pinned-to-a-point.mp4` (5.3 s each, recorded live from `#cv`). Script checks on three clips: the facade held; `xvuuyra` (facade behind moving leaves) slipped upward over the clip; water (`627n6bf`) is not a surface. **Artwork unchanged:** with the effect off, canvas hashes at 1 / 10 / 13 / 27 / 40 / 51 s identical to `c1f3989` served as `_PRE`, same session state (both fresh loads).
 - Not done: corner handles to pick the plane by hand (the plane is the text's own box), tracking through a cut (held after the clip), components, a real export.
+
+## Text motion: 3D (2026-12-08, user: "Yes, do 3D text"; correction relayed earlier: "well not really 3d with depth, i just want it moving in 3d space")
+
+- **No extrusion.** Flat text moving in 3D: each piece is a card projected with focal length `D3.f` × canvas width (1.2), vanishing point at the text's centre, `V + (p − V)·f/(f + z)`.
+- **Page** (`video-studio.js`, beside `drawText`): `ANIMS` gain `swing` "3D swing in" (rotY about the piece's left edge, 75°), `tilt` "3D tilt back" (rotX about its foot, 72°), `fly` "3D fly in" (z = a·`D3.far`·f), `card` "3D card turn" (rotY about its centre, 88°); `is3d`. `D3` holds the timings: in 1.1 s (`eio`, cubic in-out), out 0.5 s, stagger 0.12 s per line / 0.07 s per word, a 4° drift while up.
+  - `d3Draw(tx, L, rel, still)` splits the rows into pieces (per line, or per word when `tx.by3 === 'word'` and the row has several words), draws each flat into the reused `d3Draw.pc` (pad 6) by swapping the module `cx`, takes the four projected corners from `d3Corners`, solves the 4-point homography (`homog`, 8×8 elimination) and draws through tracking's `warp()` with the scissor at the projected box. At rest with no drift a piece is drawn flat (pixel-for-pixel the plain text). No WebGL: drawn flat.
+  - Inspector: **Moves by** (`segv('by3', Line | Word)`) only for 3D effects; the inspector now re-renders when Effect changes (`d.s === 'anim'`), so effect-only rows appear at once.
+  - Components: `compPaint`'s 40 px offset now applies only for rise / lines / words (same as before for every old value); a 3D effect on a component fades.
+- **Proved on 8797** on text `qjsy4bv` "Waterfront living" over the Canopies photo (17.4 s, 4.8 s): demos rendered frame by frame (seek + `toBlob`, 30 fps, assembled with OpenCV, because the hidden pane throttles live recording to 13–20 fps): `exports/casv-text-motion-2026-12-08/3d-{swing,tilt,fly,card}.mp4`. **Artwork unchanged:** with the effect off, canvas hashes at 1 / 10 / 13 / 27 / 40 / 51 s identical to `c7c3a98` served as `_PRE` (fresh loads); at 17.6 / 19 s with the voiceover's captions off, 3–4 pixels differ by 1–2 levels (GPU rounding).
+- Not done: a real export; per-letter motion.
