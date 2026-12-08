@@ -1,4 +1,9 @@
-# Video Studio — prototype (branch `video-studio`, local only, never pushed)
+# Video Studio — prototype (branch `video-studio`; merged into main 2026-12-08 by request)
+
+Merged into `main` on 2026-12-08 ("merge video-studio into main"), so the page is on the site too.
+It still needs `tools/video-dev/serve.py` on the designer's Mac for generation, the outbox and the
+inbox; the installer (`casv-local.sh`) still follows the `video-studio` branch. Older lines below
+that say "local only" or "never pushed" describe the branch before the merge.
 
 Started 2026-11-12 by request: a simple video editor beside CAS and OPS. Lives in a worktree
 (`.claude/worktrees/video-studio`); nothing in CAS, OPS or the shared scripts was changed.

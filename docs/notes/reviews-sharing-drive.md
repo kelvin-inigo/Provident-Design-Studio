@@ -2168,7 +2168,7 @@ Phase Launch | Ad Fatigue 01*, and Local · Investor ENG joined as Ad Fatigue 01
 Agreed with the user: **the editor stays local, Drive is the meeting point.** CASV (branch
 `video-studio`, `http://localhost:8794`) has no Google sign-in and never talks to Drive. The site
 does: the designer's **Add video** in Status fetches the two recorded sizes from CASV's local server
-and uploads them. The CASV side (the editor, its local server and outbox) is on the local-only `video-studio` branch and is written up there, in `docs/notes/video-studio.md`; it is not on the website.
+and uploads them. The CASV side (the editor, its local server and outbox) came from the `video-studio` branch, merged into main on 2026-12-08, and is written up in `docs/notes/video-studio.md`.
 
 **Model.** NOT items. `rs.video = { on, list: [{ id, title, aud, dur, by, at, n (version),
 f: { '9x16', '1x1' } (Drive file ids in `<Main>/Video/<title>_9x16.mp4`), bytes, thumb (data URL),
