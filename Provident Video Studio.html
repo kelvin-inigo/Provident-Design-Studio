@@ -1385,6 +1385,25 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 .vs-sp-st{display:flex;flex-wrap:wrap;gap:6px;grid-column:2}
 .vs-sp-st .vs-gp-tag{padding:3px 8px;font-size:11px}
 
+/* ── SCRUB AND PLAY (2026-12-08): hover-scrub on video tiles; the Media preview's player bar ── */
+[data-th]{overflow:hidden}
+.vs-scrubv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;opacity:0;pointer-events:none}
+.vs-scrubv[data-on]{opacity:1}
+.vs-scrubl{position:absolute;top:0;bottom:0;width:1.5px;margin-left:-.75px;background:#fff;box-shadow:0 0 0 .5px rgba(10,11,13,.5);pointer-events:none;opacity:0;z-index:2}
+[data-scrub] > .vs-scrubl{opacity:1}
+[data-th] > :not(.vs-scrubv):not(.vs-scrubl){z-index:1}
+.vs-mpv{flex-direction:column;align-items:stretch}
+.vs-mppl{display:flex;align-items:center;gap:8px}
+.vs-mppl .vs-ib{width:var(--vs-hp,28px);height:var(--vs-hp,28px);border-radius:var(--ps-r-sm);flex:none}
+.vs-mppl .vs-ib .vs-i{width:18px;height:18px}
+.vs-mpbar{position:relative;flex:1;height:18px;cursor:pointer;touch-action:none;border-radius:9px}
+.vs-mpbar::before{content:"";position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;border-radius:2px;background:var(--ps-line)}
+.vs-mpbar > i{position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;border-radius:2px;background:var(--ps-ink);transform-origin:0 50%;transform:scaleX(0)}
+.vs-mpbar > b{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--ps-ink);box-shadow:0 0 0 2px var(--ps-sb)}
+.vs-mpbar:focus-visible{outline:2px solid var(--ps-focus);outline-offset:2px}
+.vs-mpt2{font:400 12px/1 var(--ps-font);color:var(--ps-ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.vs-mpt2 s{text-decoration:none;color:var(--ps-dim)}
+
 /* ── narrower windows ── */
 /* THE SETTINGS PANEL RUNS TO THE FOOT OF THE WINDOW (2026-11-26, by request: "more important than
    the timeline"). On a desktop the main grid's children join the page grid, so the right panel

@@ -105,8 +105,8 @@ press for anything it cannot do itself.
   when on Drive. Tick several (the box in a tile's corner) for **Add** (to the end of the Video track,
   in the order ticked), **Move to…**, Remove (moved aside, nothing deleted) and, for photos, **Reel 9:16
   / Square 1:1** and **Extend · about N Adobe credits** (Firefly Generative Expand, two at a time, runs
-  straight away; a photo already that shape is skipped). Double-click a tile to add it. On the right,
-  the chosen file: the original and its extended version side by side, folder, Drive and use,
+  straight away; a photo already that shape is skipped). Double-click a tile to add it. Move the pointer across a video tile to scrub through it (a thin line marks the spot); this works in Edit's library too. On the right,
+  the chosen file (a video plays with its own controls: play or pause, a bar to click or drag, the time, sound on or off; arrow keys on the bar step a frame, Shift a second): the original and its extended version side by side, folder, Drive and use,
   **Extend this photo…** (the Generative fill editor, Firefly or Nano Banana), **Add to the video**,
   star, rename, remove, and its folder.
 - **The Generate page** (page bar, 3): every photo on the Video track is a row (**Shots**), with its

@@ -4600,7 +4600,11 @@
     if (!m) { el.innerHTML = '<div class="vs-sec"><div class="vs-none"><b>No file chosen</b>Choose a photo or a video in the pool.</div></div>'; return; }
     const x = lm(m.id), u = libUses('media', m.id), src = x.from && media[x.from], kids = mpKids(m.id), after = kids[0];
     const pic = (r, lab) => '<figure class="vs-mpfig"><i style="background-image:url(\'' + esc(mpPic(r)) + '\');aspect-ratio:' + (r.w && r.h ? r.w + ' / ' + r.h : '1') + '"></i><figcaption>' + lab + '</figcaption></figure>';
-    const view = m.kind === 'video' ? '<div class="vs-mpbva"><video src="' + esc(m.url) + '" muted loop autoplay playsinline aria-label="' + esc(m.name) + '"></video></div>'
+    const view = m.kind === 'video' ? '<div class="vs-mpbva vs-mpv"><video id="mpVid" src="' + esc(m.url) + '" muted loop autoplay playsinline aria-label="' + esc(m.name) + '"></video>' +
+        '<div class="vs-mppl" role="group" aria-label="Play this clip"><button class="vs-ib" id="mpPlay" aria-label="Pause" title="Play or pause">' + ico('pause') + '</button>' +
+        '<div class="vs-mpbar" id="mpBar" role="slider" tabindex="0" aria-label="Position in the clip" aria-valuemin="0" aria-valuemax="' + Math.round((m.dur || 0) * 100) / 100 + '" aria-valuenow="0"><i id="mpFill"></i><b id="mpKnob"></b></div>' +
+        '<span class="vs-mpt2" id="mpTime">0:00.00 <s>/ ' + fmt(m.dur || 0) + '</s></span>' +
+        '<button class="vs-ib" id="mpMute" aria-label="Sound on" title="Sound on or off">' + ico('volume_off') + '</button></div></div>'
       : '<div class="vs-mpbva">' + (src ? pic(src, 'Original') + pic(m, 'Extended') : pic(m, after ? 'Original' : 'Photo') + (after ? pic(after, 'Extended' + (kids.length > 1 ? ' · ' + kids.length : '')) : '')) + '</div>';
     const fact = (k, v) => '<span>' + k + '</span><b>' + v + '</b>';
     let h = '<div class="vs-cap"><b title="' + esc(m.name) + '">' + esc(m.name) + '</b><s>' + (m.kind === 'video' ? 'Video · ' + fmt(m.dur).slice(0, -3) : 'Photo') + (m.w ? ' · ' + m.w + ' × ' + m.h : '') + '</s></div>' + view +
@@ -4615,7 +4619,55 @@
       '<button class="p-ghost p-sm vs-icb" data-mpren="1" title="Rename" aria-label="Rename">' + sico('edit') + '</button>' +
       '<button class="p-ghost p-sm vs-icb" data-mprm1="1" title="Remove from this video\'s media (moved aside, not deleted)" aria-label="Remove">' + ico('delete') + '</button></div>' +
       '<div class="vs-f"><label>Folder</label><select class="p-in" data-mpmv1="1"><option value="~"' + (x.dir ? '' : ' selected') + '>No folder</option>' + LIB.folders.map(d => '<option value="' + esc(d) + '"' + (x.dir === d ? ' selected' : '') + '>' + esc(d) + '</option>').join('') + '</select></div></div>';
-    el.innerHTML = h; labelFields(el);
+    if (el._h === h && el.querySelector('#mpVid,.vs-mpfig,.vs-none')) return;   // same file: keep the player where it is
+    el._h = h; el.innerHTML = h; labelFields(el);
+  }
+  // THE PREVIEW'S PLAYER (2026-12-08, by request: "in preview window give me a timeline control"): play or pause,
+  // a bar to click or drag (arrow keys step a frame, Shift a second), the time, and the sound
+  function mpTick() {
+    const v = $('#mpVid'); if (!v || !mpOn()) return;
+    const d = v.duration || 0, t = v.currentTime || 0, f = d ? t / d : 0;
+    $('#mpFill').style.transform = 'scaleX(' + f.toFixed(4) + ')'; $('#mpKnob').style.left = (f * 100).toFixed(2) + '%';
+    $('#mpTime').innerHTML = fmt(t) + ' <s>/ ' + fmt(d) + '</s>'; $('#mpBar').setAttribute('aria-valuenow', t.toFixed(2));
+    const pb = $('#mpPlay'), on = !v.paused; if (pb.dataset.on !== String(on)) { pb.dataset.on = on; pb.innerHTML = ico(on ? 'pause' : 'play_arrow'); pb.setAttribute('aria-label', on ? 'Pause' : 'Play'); }
+    const mb = $('#mpMute'), so = !v.muted; if (mb.dataset.on !== String(so)) { mb.dataset.on = so; mb.innerHTML = ico(so ? 'volume_up' : 'volume_off'); mb.setAttribute('aria-label', so ? 'Sound off' : 'Sound on'); }
+  }
+  (function loop() { mpTick(); requestAnimationFrame(loop); })();
+  { const R = $('#insp'); let drag = null;
+    const at = e => { const b = $('#mpBar').getBoundingClientRect(), v = $('#mpVid'); v.currentTime = clamp((e.clientX - b.left) / b.width, 0, 1) * (v.duration || 0); };
+    R.addEventListener('click', e => { if (!mpOn()) return; const v = $('#mpVid'); if (!v) return;
+      if (e.target.closest('#mpPlay')) { v.paused ? v.play().catch(() => {}) : v.pause(); }
+      else if (e.target.closest('#mpMute')) v.muted = !v.muted; });
+    R.addEventListener('pointerdown', e => { if (!mpOn() || !e.target.closest('#mpBar')) return; const v = $('#mpVid'); drag = { was: !v.paused }; v.pause(); e.target.closest('#mpBar').setPointerCapture(e.pointerId); at(e); });
+    R.addEventListener('pointermove', e => { if (drag) at(e); });
+    R.addEventListener('pointerup', () => { if (!drag) return; const v = $('#mpVid'); if (v && drag.was) v.play().catch(() => {}); drag = null; });
+    R.addEventListener('keydown', e => { if (!mpOn() || e.target.id !== 'mpBar') return; const v = $('#mpVid');
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); v.pause(); v.currentTime = clamp(v.currentTime + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 1 / 30), 0, v.duration || 0); }
+      else if (e.key === ' ') { e.preventDefault(); v.paused ? v.play().catch(() => {}) : v.pause(); } });
+  }
+  // HOVER SCRUB (2026-12-08, by request: "a scrubber that plays the video back and forth depending on the mouse
+  // scrub on the thumbnail"): over a video tile, the pointer's x is the clip's time; a thin line marks it.
+  // One hidden-until-ready video per hovered tile, removed on leave (Media page and Edit's library grid).
+  { let hv = null;
+    const off = () => { if (!hv) return; hv.v.removeAttribute('src'); hv.v.load(); hv.v.remove(); hv.ln.remove(); hv.i.removeAttribute('data-scrub'); hv = null; };
+    document.addEventListener('pointerover', e => {
+      const i = e.target.closest && e.target.closest('[data-th]'); if (!i || e.pointerType === 'touch') return;
+      const m = media[i.dataset.th]; if (!m || m.kind !== 'video' || (hv && hv.i === i)) return;
+      off();
+      const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.playsInline = true; v.src = m.url; v.className = 'vs-scrubv';
+      const ln = document.createElement('span'); ln.className = 'vs-scrubl';
+      i.append(v, ln); hv = { i, v, ln, m, want: null, busy: false };
+      v.addEventListener('seeked', () => { hv && hv.v === v && (hv.busy = false, v.dataset.on = '1', hv.want != null && go()); });
+    });
+    const go = () => { const h = hv; if (!h || h.busy || h.want == null || !(h.v.readyState >= 1)) return; h.busy = true; const t = h.want; h.want = null;
+      if (h.v.fastSeek && Math.abs(h.v.currentTime - t) > .5) h.v.fastSeek(t); else h.v.currentTime = t; };
+    document.addEventListener('pointermove', e => {
+      if (!hv) return; const r = hv.i.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return off();
+      const f = clamp((e.clientX - r.left) / r.width, 0, 1); hv.ln.style.left = (f * 100).toFixed(2) + '%'; hv.i.dataset.scrub = '1';
+      hv.want = f * (hv.m.dur || hv.v.duration || 0); if (hv.v.readyState >= 1) go(); else hv.v.addEventListener('loadedmetadata', go, { once: true });
+    });
+    document.addEventListener('pointerleave', off); window.addEventListener('blur', off);
   }
   const mpMove = (ids, d) => { ids.forEach(id => lset(id, 'dir', d === '~' ? 0 : d)); };
   function mpAdd(ids) { ids = ids.filter(id => media[id]); if (!ids.length) return; mark(); ids.forEach(id => addClip(id, true)); renderAll(); toast(ids.length === 1 ? 'Added to the end of the Video track.' : ids.length + ' added to the end of the Video track, in the order ticked.'); }
