@@ -23,7 +23,7 @@ Started 2026-11-12 by request: a simple video editor beside CAS and OPS. Lives i
 - **Text** follows the Reel thumbnail (`RCV`): headline Regular 400 on Small–Jumbo (140/1.2 … 168×1.2),
   −0.046em, one lead; it steps DOWN the scale to stay under 42% of the canvas. Eyebrow tracked caps 500,
   sub line Light 300. Wash under the copy only. Effects: None, Fade, Rise, Line by line, Word by word,
-  Focus pull in, Focus pull out, Parallax push in, Parallax drift, Glued to a surface, Pinned to a point,
+  Focus pull in, Focus pull out, Parallax push in, Parallax drift, Glued to a surface, Standing in the scene, Pinned to a point,
   3D swing in, 3D tilt back, 3D fly in, 3D card turn
   (2026-12-08, see "Text motion: …").
 - **Collaboration logo** = CAS's co-brand lockup: `StudioBase.CO` ratios, laid out from the mark's ink
@@ -1874,3 +1874,10 @@ From the full critique (27/40, `.impeccable/critique/2026-12-08T07-44-08Z__…`)
   - Components: `compPaint`'s 40 px offset now applies only for rise / lines / words (same as before for every old value); a 3D effect on a component fades.
 - **Proved on 8797** on text `qjsy4bv` "Waterfront living" over the Canopies photo (17.4 s, 4.8 s): demos rendered frame by frame (seek + `toBlob`, 30 fps, assembled with OpenCV, because the hidden pane throttles live recording to 13–20 fps): `exports/casv-text-motion-2026-12-08/3d-{swing,tilt,fly,card}.mp4`. **Artwork unchanged:** with the effect off, canvas hashes at 1 / 10 / 13 / 27 / 40 / 51 s identical to `c7c3a98` served as `_PRE` (fresh loads); at 17.6 / 19 s with the voiceover's captions off, 3–4 pixels differ by 1–2 levels (GPU rounding).
 - Not done: a real export; per-letter motion.
+
+## Text motion: standing in the scene (2026-12-08, user, after the 3D export: "what are these???? i want the 3d text tracking in the videos 3d motion....." → picked "Standing in the scene")
+
+- The 3D effects above are screen animations; this is the one that lives in the video's 3D space. `ANIMS` gains `stand` "Standing in the scene" (`isTrk`); the page sends `stand: true` with `/api/track` (key ends `|stand`, so a glued track and a standing one never stand in for each other) and draws the answer exactly like `glue` (same warp).
+- **`casv-track.py` `stand()`**: the tracked surface is the ground. Focal length unknown: for f = 0.5–2.0 × the long side, `decomposeHomographyMat` on the 8 frames that moved most, visible-point filter, the normal nearest "ground ahead and below"; the f whose normals agree best wins (spread > 0.35 rad, i.e. too little travel → f = 1.0 and the guessed normal). A 5×5 grid in the box is put on the plane nᵀX = 1 in the first camera; each frame's pose by `solvePnP` IPPE against the grid carried by that frame's homography; an upright card (the text's aspect, foot = the box's bottom edge on the ground, up = −n) is projected and the answer is the homography box → card. Answer gains `stand: {f, normal, spread}`.
+- **Proved on 8797** with video-04 (drone orbit over the lawn, text rjfi07k "Nad Al Sheba Gardens", 129 frames): f 0.5, normal (0.03, 0.97, 0.23), spread 0.002; the card stays planted on the same patch of lawn and turns with the orbit. Recording: `exports/casv-text-motion-2026-12-08/standing-in-the-scene.mp4` (live in Chrome). Artwork unchanged: hashes at 1 / 10 / 13 / 27 / 39 / 40 / 42 / 51 s identical to `659d966` served as `_PRE` (glued title and every 3D effect on screen); 19 s: 4 px at ≤ 3 levels (GPU rounding).
+- Limits: no occlusion (things in front of the sign do not cover it), no contact shadow, the f search hits its low end on video-04 (plausible for a wide drone lens, not measured), a camera that only pans gives no ground tilt (falls back to the guess).
