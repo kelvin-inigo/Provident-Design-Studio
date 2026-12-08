@@ -31,8 +31,11 @@ press for anything it cannot do itself.
   collaboration logo and the QR code, once for the whole video), **Voice & music** (voiceover and
   music; photos are animated on the Generate page).
 - **Assistant**: the floating window at the bottom right; minimised it is the **Assistant** pill.
-- **Page bar** at the foot: **Script** (1), **Media** (2), **Generate** (3), **Edit** (4), one stage of
-  the work each, over the same video. The stage you are on is lit; a finished stage shows a green
+- **Page bar** in the middle of the top bar: **Script** (1), **Media** (2), **Generate** (3), **Edit** (4), one stage of
+  the work each, over the same video. On a narrow window only the stage you are on shows its name.
+  Script, Media and Generate end in a **Next** button at the foot of the page (**Next: Media**,
+  **Media is in · Next: Generate** when a script import already laid the photos out, **Next: Generate**,
+  **Next: Edit**); **⌘→** does the same and **⌘←** goes back one stage. The stage you are on is lit; a finished stage shows a green
   check (Script: a script or a text is in; Media: a clip is on the Video track; Generate: the photos
   have become clips), and a yellow dot means a take is generating. Script, Media and Generate have
   their own pages; Edit is the screen described here.
@@ -149,7 +152,8 @@ press for anything it cannot do itself.
     people to this photo** paints them in first for about 2 credits; **Walk in**), **Or add it to
     the queue for Claude** (waits for **/animate-photos** in Claude).
   - **Generate this one · about N credits**.
-  Tick several shots (or **Tick all N ready**), **Copy settings to ticked** gives them the chosen
+  With nothing ticked the main button takes every ready shot: **Generate N ready · about N credits**.
+  Tick several shots (or **Tick all N ready**) to choose; **Copy settings to ticked** gives them the chosen
   shot's model, length and quality, and **Generate N** asks Higgsfield to quote each take, then one
   question lists every quote and the total (**Spend N credits**). Nothing is spent before that yes;
   **Cancel** takes them all off. The finished clip takes the photo's place and is added to Your media.
@@ -217,6 +221,9 @@ press for anything it cannot do itself.
   same name as the video (provident-video_9x16.srt), with the same groups of words at the same times
   as on screen, in the script's own capitals and punctuation. Upload it to Meta or YouTube as the
   captions track. Chrome may ask once to allow the page to download several files.
+- The **play bar** under the picture: the time, the play buttons, the size and length (1080 × 1920 · 0:30,
+  on a wide enough window), **Safe zones**, **Picture only** and **Save this frame**.
+- **Picture only** (**F**) folds the timeline away so the picture fills the screen; **F** again brings it back.
 - **Safe zones** shows the Reel interface over the picture (never exported). **Preview** shows it in
   the Facebook and Instagram feeds.
 - **Export › Export the video** records it and saves the MP4 to Downloads (the size the switch shows).

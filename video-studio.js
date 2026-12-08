@@ -29,7 +29,8 @@
     edit: '<path d="m5 19 1-4L16.5 4.5l3 3L9 18z"/>',
     script: '<path d="M7 3.5h7.5l3.5 3.5v13.5H7z"/><path d="M14.5 3.5V7H18M9.8 11h5.4M9.8 14h5.4M9.8 17h3.4"/>',
     trim: '<path d="M9 5H6.5v14H9M15 5h2.5v14H15"/><path d="M3.5 12h3M17.5 12h3"/>',
-    ripple: '<rect x="3.5" y="7.5" width="5" height="9" rx="1.2"/><rect x="15.5" y="7.5" width="5" height="9" rx="1.2"/><path d="m10.5 12h3M12.4 10.3l1.7 1.7-1.7 1.7"/>'
+    ripple: '<rect x="3.5" y="7.5" width="5" height="9" rx="1.2"/><rect x="15.5" y="7.5" width="5" height="9" rx="1.2"/><path d="m10.5 12h3M12.4 10.3l1.7 1.7-1.7 1.7"/>',
+    focus: '<path d="M4 8.5v-3A1.5 1.5 0 0 1 5.5 4h3M15.5 4h3A1.5 1.5 0 0 1 20 5.5v3M20 15.5v3a1.5 1.5 0 0 1-1.5 1.5h-3M8.5 20h-3A1.5 1.5 0 0 1 4 18.5v-3"/><rect x="9" y="7" width="6" height="10" rx="1.2"/>'
   };
   const sico = n => '<i class="vs-i vs-is"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICS[n] || '') + '</svg></i>';
   const CHEV = '<svg class="vs-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
@@ -1933,7 +1934,7 @@
   function fitCanvas() {
     const g = G(), box = $('#cvw');
     if (cv.width !== g.w || cv.height !== g.h) { cv.width = g.w; cv.height = g.h; }
-    const s = Math.min((box.clientWidth - 36) / g.w, (box.clientHeight - 36) / g.h);
+    const s = Math.min((box.clientWidth - 36) / g.w, (box.clientHeight - 24) / g.h);
     cv.style.width = Math.max(40, Math.floor(g.w * s)) + 'px'; cv.style.height = Math.max(40, Math.floor(g.h * s)) + 'px';
     if (showSafe) guideShow();
     dirty = true;
@@ -4585,6 +4586,8 @@
     return c.move ? 'set' : 'none';
   }
   const gpCanTick = c => { const s = gpState(c); return s === 'set' || s === 'fail'; };
+  const gpReady = () => P.clips.filter(c => (gpPhoto(c) || c.genDone) && gpCanTick(c));
+  const gpReadySum = () => +gpReady().reduce((a, c) => a + genCredits(c), 0).toFixed(2);
   function gpRow(c, i, st) {
     const m = media[c.mid] || {}, s = gpState(c), on = sel && sel.kind === 'clip' && sel.id === c.id, mv = MOVES.find(x => x[0] === (s === 'done' ? c.genDone : c.move));
     const j = c.job && JOBS.find(x => x.id === c.job.id), pic = m.poster || (m.kind === 'image' ? m.url : '') || '';
@@ -4620,9 +4623,11 @@
         '<div class="vs-gp-flt" role="group" aria-label="Show">' + [['all', 'All'], ['todo', 'To do'], ['run', 'Generating'], ['done', 'Done']].map(f => '<button data-gpf="' + f[0] + '" aria-pressed="' + (GP.filt === f[0]) + '">' + f[1] + '</button>').join('') + '</div></div>' +
       '<div class="vs-gp-list" role="list">' + (rows.length ? '<div class="vs-gp-gh"><span>On the Video track</span>' + (ready ? '<button class="vs-link" data-gpall="1">' + (GP.tick.size >= ready ? 'Untick all' : 'Tick all ' + ready + ' ready') + '</button>' : '') + '</div>' + shown.map(([c, i]) => gpRow(c, i, st)).join('') + (shown.length ? '' : '<p class="vs-gp-none">Nothing here.</p>')
         : '<div class="vs-none"><b>No photos on the Video track yet</b>Add photos on Edit (or bring a brochure in from a PDF), then set each one\'s take here.</div>') + '</div>' +
-      '<div class="vs-gp-ft"><span class="vs-gp-sum">' + (tk.length ? '<b>' + tk.length + ' ticked</b> · ' + Object.keys(models).map(k => k + (models[k] > 1 ? ' × ' + models[k] : '')).join(', ') + '' : 'Tick the shots to generate together') + '</span>' +
-        '<button class="p-ghost" data-gpcopy="1"' + (tk.length && barSel() ? '' : ' disabled') + ' title="Give every ticked shot this shot\'s model, length and quality">Copy settings to ticked</button>' +
-        '<button class="p-btn" data-gpgo="1" title="Higgsfield quotes each take first; nothing is spent until you say yes"' + (tk.length && !GP.busy ? '' : ' disabled') + '>' + (GP.busy ? 'Asking Higgsfield…' : 'Generate ' + (tk.length || '') + (tk.length ? ' · about ' + sum + ' credits' : '')) + '</button></div>';
+      '<div class="vs-gp-ft"><span class="vs-gp-sum">' + (tk.length ? '<b>' + tk.length + ' ticked</b> · ' + Object.keys(models).map(k => k + (models[k] > 1 ? ' × ' + models[k] : '')).join(', ') + '' : ready ? 'Every ready shot, or tick to choose' : 'Tick the shots to generate together') + '</span>' +
+        (tk.length ? '<button class="p-ghost" data-gpcopy="1"' + (barSel() ? '' : ' disabled') + ' title="Give every ticked shot this shot\'s model, length and quality">Copy settings to ticked</button>' : '') +
+        // NOTHING TICKED, SHOTS READY (2026-12-08, critique P1): the main button takes every ready shot, with its estimate
+        ((tk.length || ready) ? '<button class="p-btn" data-gpgo="1" title="Higgsfield quotes each take first; nothing is spent until you say yes"' + (GP.busy ? ' disabled' : '') + '>' + (GP.busy ? 'Asking Higgsfield…' : tk.length ? 'Generate ' + tk.length + ' · about ' + sum + ' credits' : 'Generate ' + ready + ' ready · about ' + gpReadySum() + ' credits') + '</button>' : '') +
+        pgNextBtn('gen', tk.length || ready ? 'p-ghost' : 'p-btn') + '</div>';
     const L = $('#gpL'); if (L._h !== list) { const sc = (L.querySelector('.vs-gp-list') || {}).scrollTop || 0; L._h = list; L.innerHTML = list; const nl = L.querySelector('.vs-gp-list'); if (nl) nl.scrollTop = sc; }
     gpPrev();
   }
@@ -4701,7 +4706,7 @@
       const t = e.target.closest('[data-gpt]'); if (t) { e.stopPropagation(); if (t.disabled) return; const id = t.dataset.gpt; GP.tick.has(id) ? GP.tick.delete(id) : GP.tick.add(id); gpRender(); return; }
       const f = e.target.closest('[data-gpf]'); if (f) { GP.filt = f.dataset.gpf; gpRender(); return; }
       if (e.target.closest('[data-gpall]')) { const r = P.clips.filter(gpCanTick); if (GP.tick.size >= r.length) GP.tick.clear(); else r.forEach(c => GP.tick.add(c.id)); gpRender(); return; }
-      if (e.target.closest('[data-gpgo]')) return gpGenerate(P.clips.filter(c => GP.tick.has(c.id)));
+      if (e.target.closest('[data-gpgo]')) return gpGenerate(GP.tick.size ? P.clips.filter(c => GP.tick.has(c.id)) : gpReady());
       if (e.target.closest('[data-gpcopy]')) { const s = barSel(); if (!s) return; mark(); P.clips.filter(c => GP.tick.has(c.id) && c !== s).forEach(c => { c.genModel = s.genModel; c.genDur = s.genDur; c.genMode = s.genMode; if (s.genRes) c.genRes = s.genRes; else delete c.genRes; if (s.genBit) c.genBit = s.genBit; else delete c.genBit; c.genDur = genDurOf(c); }); renderAll(); toast('The ticked shots take this shot\'s model, length and quality.'); return; }
       const r = e.target.closest('[data-gpc]'); if (r) pickRow(r.dataset.gpc);
     });
@@ -4723,6 +4728,21 @@
     const hov = e => { if (!gpOn()) return; const t = e.target.closest && e.target.closest('#gpMvs [data-mv]'), v = t ? t.dataset.mv : null; if (v !== GP.hover) { GP.hover = v; gpPrev(); } };
     R.addEventListener('pointerover', hov); R.addEventListener('focusin', hov);
   }
+  // NEXT STAGE (2026-12-08, critique P1: nothing moved you on from Script, Media or Generate). One main
+  // button at the foot of each of those pages, and ⌘→ does the same; it skips Media when the clips are
+  // already in (a script import lays them out) and Generate when there is no photo to animate.
+  function pgNext(cur) {
+    const ph = P.clips.some(c => gpPhoto(c) || c.genDone);
+    if (cur === 'script') return P.clips.length ? (ph ? ['gen', 'Media is in · Next: Generate'] : ['edit', 'Media is in · Next: Edit']) : ['media', 'Next: Media'];
+    if (cur === 'media') return ph ? ['gen', 'Next: Generate'] : ['edit', 'Next: Edit'];
+    if (cur === 'gen') return ['edit', 'Next: Edit'];
+    return null;
+  }
+  function pgNextBtn(cur, cls) {
+    const n = pgNext(cur); if (!n) return '';
+    return '<button class="' + (cls || 'p-btn') + ' vs-nx" data-pgnext="' + n[0] + '" title="Go on to ' + { media: 'Media', gen: 'Generate', edit: 'Edit' }[n[0]] + ' (⌘→)">' + esc(n[1]) + ico('chevron_right') + '</button>';
+  }
+  const pgNextBar = cur => '<div class="vs-pgnx">' + pgNextBtn(cur) + '</div>';
   // THE PAGE BAR'S STAGES (2026-12-07): done or in progress, from what the video holds. Script: a script
   // was brought in, or a text is on the timeline. Media: a clip is on the Video track. Generate: a take is
   // out (in progress), or clips came from takes and no photo is left waiting for one. Edit is never done.
@@ -4833,7 +4853,7 @@
         '<select class="p-in" id="mpSort" aria-label="Sort by">' + SORTS.filter(o => o[0] !== 'long' && o[0] !== 'short').map(o => '<option value="' + o[0] + '"' + ((LIB.sort || 'new') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
         '<label class="vs-mpzs" title="Thumbnail size">' + ico('zoom_out') + '<input type="range" class="p-range" id="mpSize" min="96" max="300" step="4" value="' + MPTILE + '" aria-label="Thumbnail size">' + ico('zoom_in') + '</label>' +
         (v.length ? '<button class="vs-link" data-mpall="1">' + (MP.tick.length >= v.length ? 'Untick all' : 'Tick all ' + v.length) + '</button>' : '') + '</div>' +
-      '<div class="vs-mp-g" id="mpG">' + grid + '</div>' + tray + '</div>';
+      '<div class="vs-mp-g" id="mpG">' + grid + '</div>' + tray + pgNextBar('media') + '</div>';
     const h = left + mid;
     if (box._h !== h) {
       const a = document.activeElement, keep = a && a.id === 'mpQ' && [a.selectionStart, a.selectionEnd], g = $('#mpG'), sc = g ? g.scrollTop : 0;
@@ -5039,6 +5059,7 @@
               '<span class="vs-gp-tag" data-k="' + (v ? 'ok' : 'set') + '">' + (v ? 'Voiced' : 'Not voiced') + '</span></span></div>';
         }).join('') + '</div>';
       }
+      h += pgNextBar('script');
     }
     if (box._h !== h) {
       const a = document.activeElement; if (a && box.contains(a) && a.matches('input,textarea')) return;   // not while a card is being typed in
@@ -6093,6 +6114,18 @@
     if (p !== 'gen') fitCanvas(); renderAll();
   }
   $('#pgBar').addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (b && !b.disabled) setPage(b.dataset.page); });
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-pgnext]'); if (b) setPage(b.dataset.pgnext); });
+  function stepPage(d) {                 // ⌘→ follows the page's Next button; ⌘← goes back one stage
+    const cur = document.documentElement.dataset.page, n = d > 0 ? pgNext(cur) : null;
+    const t = d > 0 ? (n && n[0]) : PG_ORDER[PG_ORDER.indexOf(cur) - 1]; if (t) setPage(t);
+  }
+  // PICTURE ONLY (2026-12-08, critique P1): F, or the button in the transport, folds the timeline and its bar away
+  let FOCUS = false;
+  function setFocus(on) {
+    FOCUS = !!on; const r = document.documentElement; if (FOCUS) r.dataset.focus = '1'; else delete r.dataset.focus;
+    $('#focusBtn').setAttribute('aria-pressed', FOCUS); fitCanvas(); renderTimeline();
+  }
+  $('#focusBtn').innerHTML = sico('focus'); $('#focusBtn').addEventListener('click', () => setFocus(!FOCUS));
   { let p0 = 'edit'; try { p0 = localStorage.getItem(PGKEY) || 'edit'; } catch (e) {} setPage(PG_BUILT[p0] ? p0 : 'edit'); }
   $('#homeBtn').addEventListener('click', () => { seek(0); tl.scrollLeft = 0; });
   $('#playBtn').addEventListener('click', () => (playing ? pause() : play()));
@@ -6151,6 +6184,7 @@
     const mod = e.metaKey || e.ctrlKey;
     if (mod && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); e.shiftKey ? restore(redo, undo) : restore(undo, redo); return; }
     if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); dup(); return; }
+    if (mod && !typing && !e.shiftKey && !e.altKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); stepPage(e.key === 'ArrowRight' ? 1 : -1); return; }
     if (typing || mod) return;
     if (/^[1-4]$/.test(e.key) && !e.altKey) { setPage(PG_ORDER[+e.key - 1]); return; }
     if (gpOn() || mpOn()) return;                                // Generate and Media have no timeline: no cut, delete or play from the keys
@@ -6164,6 +6198,7 @@
     else if (e.key.toLowerCase() === 'o' && !e.altKey) trimTo('out');
     else if (e.key.toLowerCase() === 'a' && !e.altKey) { if (TRIM) setTrim(false); }
     else if (e.key === 'R' && e.shiftKey) $('#ripBtn').click();
+    else if (e.key.toLowerCase() === 'f' && !e.altKey && !e.shiftKey) setFocus(!FOCUS);
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); del(); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (playing) pause(); seek(T + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 1 / 30)); landOn(); }
     else if (e.key === 'Home') seek(0);

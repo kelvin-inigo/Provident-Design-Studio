@@ -1438,6 +1438,33 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 .vs-it[data-kind=audio] .vs-lvl::after{content:"";position:absolute;left:0;right:0;top:4px;height:1.5px;background:rgba(255,255,255,.8)}
 .vs-it[data-kind=audio] .vs-fk{position:absolute;z-index:4;width:10px;height:10px;margin:-5px -5px 0;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(10,11,13,.6);cursor:ew-resize;opacity:0;transition:opacity var(--ps-motion) var(--ps-ease)}
 .vs-it[data-kind=audio]:hover .vs-fk,.vs-it[data-kind=audio][data-on] .vs-fk{opacity:1}
+/* PICTURE FIRST (2026-12-08, critique P1: the 9:16 picture was 4–5% of the window on Edit and
+   Script). The page tabs live in the top bar, the size row's numbers and Safe zones join the
+   transport, and the timeline's default height fits its five tracks; F folds the timeline away. */
+:root{--vs-tlh:clamp(176px,28vh,252px);--vs-pgh:0px}
+.vs-szh{display:none}
+.vs-cvw{padding:12px 18px}
+.p-top .vs-pg{flex:none;height:auto;padding:0;gap:2px;background:none;border:0}
+.p-top .vs-pg button{height:30px;padding:0 13px 0 6px;gap:7px}
+.vs-tp .vs-tpm{margin-left:auto;padding-right:4px;text-decoration:none;font:400 12px/1.3 var(--ps-font);color:var(--ps-dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.vs-tp #shotBtn,.vs-tp #safeBtn{margin-left:0}
+.vs-tp #focusBtn{color:var(--ps-ink-2)}
+.vs-tp #focusBtn:hover{color:var(--ps-ink)}
+.vs-tp #focusBtn[aria-pressed=true]{background:var(--ps-accent);color:var(--ps-accent-i)}
+:root[data-focus] .vs-tl,:root[data-focus] .vs-bar{display:none}
+@media (max-width:1440px){.p-top #sizeSeg .vs-l{display:none}.p-top{gap:10px}.p-top .vs-pg button{padding:0 11px 0 6px}}
+@media (max-width:1240px){.p-top .vs-pg button:not([aria-current]){padding:0 6px;gap:0;font-size:0}}
+.vs-stage{container-type:inline-size;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto}
+.vs-tp{min-width:0}
+@container (max-width:720px){.vs-tp .vs-tpm{display:none}.vs-tp #safeBtn{margin-left:auto}}
+@container (max-width:470px){.vs-tp #fbBtn,.vs-tp #ffBtn,.vs-tp #homeBtn,.vs-tp #endBtn{display:none}.vs-tp .vs-time{font-size:16px}}
+/* the next stage: one main button at the foot of Script, Media and Generate (⌘→) */
+.vs-pgnx{display:flex;justify-content:flex-end;flex:none;padding:12px 16px;border-top:1px solid var(--ps-hair);background:var(--ps-sb)}
+.vs-nx{gap:4px;padding:0 8px 0 16px;white-space:nowrap}
+.vs-pgnx .vs-nx{height:var(--vs-hb)}
+.vs-spg > .vs-pgnx{margin-top:auto}
+.vs-nx .vs-i{width:18px;height:18px}
+.vs-gp-ft .vs-nx.p-ghost{padding-right:6px}
 /* ── narrower windows ── */
 /* THE SETTINGS PANEL RUNS TO THE FOOT OF THE WINDOW (2026-11-26, by request: "more important than
    the timeline"). On a desktop the main grid's children join the page grid, so the right panel
@@ -1546,6 +1573,14 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
     <button data-size="1x1" role="radio"><i class="vs-rg" aria-hidden="true"></i><span class="vs-l">Square </span>1:1</button>
   </div>
   <span class="vs-sp"></span>
+  <!-- the workflow pages (2026-12-01; in the top bar since 2026-12-08, so the picture gets the row): keys 1–4, ⌘← ⌘→ -->
+  <nav class="vs-pg" id="pgBar" aria-label="Workflow pages">
+    <button data-page="script" title="Script, text and voice (1)"><kbd>1</kbd>Script</button>
+    <button data-page="media" title="Media: import, PDF photos, extend (2)"><kbd>2</kbd>Media</button>
+    <button data-page="gen" title="Image to video: every photo's take (3)"><kbd>3</kbd>Generate</button>
+    <button data-page="edit" title="Cut and refine (4)"><kbd>4</kbd>Edit</button>
+  </nav>
+  <span class="vs-sp"></span>
   <i class="vs-brk"></i>
   <div class="p-tgrp" id="histGrp">
     <button class="p-ghost p-ico-t" id="undoBtn" title="Undo (⌘Z)" aria-label="Undo"></button>
@@ -1568,9 +1603,7 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 
   <section class="vs-stage">
     <div class="vs-szh">
-      <b id="szName">Reel</b><i id="szRatio">9:16</i><s id="szMeta"></s>
-      <span class="vs-sp"></span>
-      <button class="vs-chipb" id="safeBtn" title="Show the safe area and the Reel interface over the picture. Never exported." aria-pressed="false"></button>
+      <b id="szName">Reel</b><i id="szRatio">9:16</i>
     </div>
     <div class="vs-cvw" id="cvw">
       <canvas id="cv" width="1080" height="1920"></canvas>
@@ -1597,6 +1630,9 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
         <button class="vs-ib" id="ffBtn" title="One frame on (→)" aria-label="One frame on"></button>
         <button class="vs-ib" id="endBtn" title="To the end" aria-label="To the end"></button>
       </div>
+      <s class="vs-tpm" id="szMeta"></s>
+      <button class="vs-chipb" id="safeBtn" title="Show the safe area and the Reel interface over the picture. Never exported." aria-pressed="false"></button>
+      <button class="vs-ib" id="focusBtn" aria-pressed="false" title="Picture only (F): fold the timeline away; F again brings it back" aria-label="Picture only"></button>
       <button class="vs-ib" id="shotBtn" title="Save this frame as a PNG" aria-label="Save this frame"></button>
     </div>
   </section>
@@ -1653,13 +1689,6 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 </div>
 
 <div class="vs-tl" id="tl"><div class="vs-tl-in" id="tlin"></div></div>
-<!-- the workflow pages (2026-12-01): one project, a page per stage of the work; keys 1–4 -->
-<nav class="vs-pg" id="pgBar" aria-label="Workflow pages">
-  <button data-page="script" title="Script, text and voice (1)"><kbd>1</kbd>Script</button>
-  <button data-page="media" title="Media: import, PDF photos, extend (2)"><kbd>2</kbd>Media</button>
-  <button data-page="gen" title="Image to video: every photo's take (3)"><kbd>3</kbd>Generate</button>
-  <button data-page="edit" title="Cut and refine (4)"><kbd>4</kbd>Edit</button>
-</nav>
 
 <div class="vs-pop vs-pop-mk" id="mkPop" popover></div>
 <div class="vs-pop vs-menu" id="filePop" popover>
@@ -1693,6 +1722,8 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
     <div><dt>Back to selecting</dt><dd><kbd>A</kbd></dd></div>
     <div><dt>Ripple on or off</dt><dd><kbd>⇧</kbd><kbd>R</kbd></dd></div>
     <div><dt>Duplicate</dt><dd><kbd>⌘</kbd><kbd>D</kbd></dd></div>
+    <div><dt>Picture only: fold the timeline away</dt><dd><kbd>F</kbd></dd></div>
+    <div><dt>Next or previous stage</dt><dd><kbd>⌘</kbd><kbd>→</kbd><kbd>←</kbd></dd></div>
     <div><dt>Undo</dt><dd><kbd>⌘</kbd><kbd>Z</kbd></dd></div>
     <div><dt>Redo</dt><dd><kbd>⇧</kbd><kbd>⌘</kbd><kbd>Z</kbd></dd></div>
     <div><dt>One frame back or on</dt><dd><kbd>←</kbd><kbd>→</kbd></dd></div>
