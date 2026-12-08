@@ -192,7 +192,7 @@
     const i = p.indexOf('\n\n'); return i > 0 ? p.slice(0, i) + '\n\n' + sec + p.slice(i) : sec + '\n\n' + p;
   }
   const promptOf = c => c.genPromptBy && c.genPrompt ? withNote(c.genPrompt, c) : promptFor(c);
-  const ANIMS = [['none', 'None'], ['fade', 'Fade'], ['rise', 'Rise'], ['lines', 'Line by line'], ['words', 'Word by word'], ['focus', 'Focus pull in'], ['defocus', 'Focus pull out']];
+  const ANIMS = [['none', 'None'], ['fade', 'Fade'], ['rise', 'Rise'], ['lines', 'Line by line'], ['words', 'Word by word'], ['focus', 'Focus pull in'], ['defocus', 'Focus pull out'], ['parallax', 'Parallax push in'], ['pardrift', 'Parallax drift']];
   const LBL = 112;
 
   // ── state ────────────────────────────────────────────────────────────────────────────
@@ -1326,6 +1326,47 @@
     return w * FPULL.pic * G().w / 1080;
   }
   const blurPx = v => 'blur(' + v.toFixed(2) + 'px)';
+  // PARALLAX (2026-12-08, text motion): the text goes between a photo's background and its foreground,
+  // and the three move at different rates while the text is up, like a camera moving through the scene.
+  // 'parallax' pushes in (the foreground grows fastest), 'pardrift' slides sideways (the foreground
+  // travels furthest). The foreground is the rembg cut-out of the photo, made once by the helper
+  // (/api/work/matte, kept as <id>.fg.png beside the photo). Photos only: on a video clip, or with the
+  // cut-out service off, the text simply fades in on top. `PAR`: each layer's share of the move.
+  const PAR = { bg: .05, txt: .08, fg: .14 };
+  const mattes = {};
+  function matteOf(mid) {
+    let m = mattes[mid]; if (m) return m.st === 'ok' ? m.im : null;
+    m = mattes[mid] = { st: 'wait' };
+    toast('Cutting the foreground out of the photo for the parallax…');
+    m.p = fetch('/api/work/matte?id=' + mid).then(async r => {
+      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'The photo could not be cut out.'); }
+      const im = new Image(); im.src = URL.createObjectURL(await r.blob()); await im.decode();
+      m.im = im; m.st = 'ok'; dirty = true;
+    }).catch(e => { m.st = 'no'; toast('Parallax: ' + e.message + ' The text sits on top of the photo.'); });
+    return null;
+  }
+  const isPar = t => (t.anim === 'parallax' || t.anim === 'pardrift') && !t.call && !t.comp;
+  // the photo under the playhead and the parallax text over it, and how far its camera has moved. The
+  // camera belongs to the whole clip: held at its start before the text arrives and at its end after
+  // the text has gone, so nothing jumps while the photo is up. Paused on the text: the end.
+  function parFor(c) {
+    const i = P.clips.indexOf(c), m = c && media[c.mid]; if (i < 0 || !m || m.kind === 'video') return null;
+    const s0 = clipStarts()[i], e = s0 + clipLen(c), t = P.texts.find(t => isPar(t) && t.at < e - 1e-6 && t.at + t.dur > s0 + 1e-6); if (!t) return null;
+    const on = T >= t.at && T < t.at + t.dur, still = on && !playing && sel && sel.id === t.id;
+    return { t, on, c, u: still ? 1 : clamp((T - t.at) / t.dur, 0, 1), fg: matteOf(m.id), drift: t.anim === 'pardrift' };
+  }
+  // one layer's camera: k is its share of the move. Push in: scale 1 → 1 + k about the centre. Drift:
+  // held at 1 + k (so the edges stay covered) and carried from +k/2 to −k/2 of the width.
+  function parCam(pz, k) {
+    const g = G(), s = 1 + (pz.drift ? k : k * pz.u), dx = pz.drift ? (.5 - pz.u) * k * g.w : 0;
+    cx.translate(g.w / 2 + dx, g.h / 2); cx.scale(s, s); cx.translate(-g.w / 2, -g.h / 2);
+  }
+  // every photo under a parallax text, cut out before an export starts (null: nothing to wait for)
+  function matteWait() {
+    const ps = [];
+    P.texts.forEach(t => { if (!isPar(t)) return; const a = clipAt(t.at + .01), m = a && media[a.c.mid]; if (!m || m.kind === 'video') return; matteOf(m.id); if (mattes[m.id].st === 'wait') ps.push(mattes[m.id].p); });
+    return ps.length ? Promise.race([Promise.all(ps), new Promise(r => setTimeout(r, 90000))]) : null;
+  }
   function drawText(tx) {
     // paused on the selected item: show it finished, so what is being edited is never mid-effect
     const still = !playing && sel && sel.id === tx.id;
@@ -1353,6 +1394,7 @@
       cx.textAlign = 'left';
       const p = ease((rel - i * .08) / .5);
       cx.save();
+      if (drawText.pz && drawText.pz.t === tx) parCam(drawText.pz, PAR.txt);
       if (tx.anim === 'rise') { cx.globalAlpha = p * out; putRow(r, x0, y + (1 - p) * 46); }
       else if (tx.anim === 'lines') {
         cx.globalAlpha = out; cx.beginPath(); cx.rect(0, y - r.px * .95, g.w, r.px * 1.25); cx.clip();
@@ -1902,7 +1944,7 @@
     (each ? x.L.els.map(e => [e]) : [x.L.els]).forEach(gr => {
       const d = each ? clamp((gr[0].y || 0) / h, 0, 1) * (anim === 'words' ? .8 : .5) : 0;
       const inn = anim === 'none' || still ? 1 : ease((rel - d) / .45), a = Math.min(inn, out); if (a <= 0) return;
-      const ops = []; CKI.emitEls(ops, gr, x.box.x0, y + (anim === 'fade' || anim === 'none' ? 0 : (1 - inn) * 40), t.m, A);
+      const ops = []; CKI.emitEls(ops, gr, x.box.x0, y + (anim === 'fade' || anim === 'none' || anim === 'parallax' || anim === 'pardrift' ? 0 : (1 - inn) * 40), t.m, A);
       cx.save(); cx.globalAlpha = a; CKI.paintOps(cx, cv, { W: g.w, H: g.h, ops }, 1); cx.restore();
     });
     hits[t.id] = { kind: 'text', x: x.box.x0, y, w: x.box.w, h };
@@ -1972,6 +2014,8 @@
     const a = clipAt(T) || (T > 0 && T >= videoEnd() - 1e-6 && P.clips.length ? { c: P.clips[P.clips.length - 1] } : null);
     // the picture: the clip under the playhead, and for the length of its transition the clip
     // before it underneath (held on its last frame; sync() parks that video there)
+    // parallax: the clip(s) on screen with a parallax text (both sides of a transition)
+    const X0 = trAt(T), pzs = (X0 ? [X0.from, X0.to] : a ? [a.c] : []).map(parFor).filter(Boolean), pzOf = c => pzs.find(z => z.c === c);
     const pic = a ? picOf(a.c) : null;
     if (a && !pic && media[a.c.mid] && media[a.c.mid].kind === 'video' && draw._had) return;   // nothing decoded yet: leave the last frame up; 'seeked' repaints
     cx.fillStyle = ART.ground; cx.fillRect(0, 0, g.w, g.h);
@@ -1979,7 +2023,7 @@
       // a transition straddles its cut (trAt): `was` is the clip going out, `to` the one coming in,
       // and the clip under the playhead is one of the two
       const X = trAt(T), was = X ? (X.from === a.c ? pic : picOf(X.from)) : null, to = X ? (X.to === a.c ? pic : picOf(X.to)) : null;
-      const put = q => drawCover(q.src, q.w, q.h, q.c);
+      const put = q => { const z = pzOf(q.c); if (z) { cx.save(); parCam(z, PAR.bg); drawCover(q.src, q.w, q.h, q.c); cx.restore(); } else drawCover(q.src, q.w, q.h, q.c); };
       if (!X || !to) put(pic);                                                  // no transition here, or the incoming clip has no frame yet
       else {
         const tr = X.tr, p = X.p, e = p * p * (3 - 2 * p);                      // smoothstep
@@ -2002,7 +2046,17 @@
     draw._had = !!a;
     // a motion graphic's navy wash sits on the picture only: under every text and graphic (2026-11-26, by request)
     P.logos.forEach(l => { if (T >= l.at && T < l.at + l.dur) drawWash(l); });
-    P.texts.forEach(t => { if (T >= t.at && T < t.at + t.dur && t.call !== 'cta' && !t.comp) (t.call ? drawCallout : drawText)(t); });
+    // a parallax text goes first and the photo's cut-out foreground over it (not while a transition runs)
+    // (through a transition each foreground fades with its own clip)
+    const pzT = pzs.filter(z => z.on).map(z => z.t);
+    const pzD = new Set(); pzs.forEach(z => { if (z.on && !pzD.has(z.t)) { pzD.add(z.t); drawText.pz = z; drawText(z.t); } });   // a text over both clips is drawn once
+    drawText.pz = null;
+    pzs.forEach(z => {
+      if (!z.fg) return;
+      const e = X0 ? X0.p * X0.p * (3 - 2 * X0.p) : 1, fa = !X0 ? 1 : X0.to === z.c ? e : 1 - e;
+      if (fa > 0) { cx.save(); cx.globalAlpha = fa; parCam(z, PAR.fg); drawCover(z.fg, z.fg.naturalWidth, z.fg.naturalHeight, z.c); cx.restore(); }
+    });
+    P.texts.forEach(t => { if (T >= t.at && T < t.at + t.dur && t.call !== 'cta' && !t.comp && pzT.indexOf(t) < 0) (t.call ? drawCallout : drawText)(t); });
     drawComps();
     P.logos.forEach(l => { if (T >= l.at && T < l.at + l.dur) drawLogo(l); });
     // the end card goes over everything and carries the wordmark itself, so the corner lockup rests
@@ -3642,6 +3696,7 @@
   // `cb` (Send to CAS): the recorded file is handed to it instead of being downloaded; null = nothing recorded.
   function exportVideo(cb) {
     if (typeof cb !== 'function') cb = null;
+    if (!exportVideo._mt) { const w = matteWait(); if (w) { exportVideo._mt = 1; w.then(() => { try { exportVideo(cb); } finally { exportVideo._mt = 0; } }); return; } }
     if (lookOn() && !exportVideo._ready) { lookReady().then(() => { exportVideo._ready = 1; try { exportVideo(cb); } finally { exportVideo._ready = 0; } }); return; }
     if (!total()) { toast('Add a video first.'); if (cb) cb(null); return; }
     if (!window.MediaRecorder || !cv.captureStream) { toast('This browser cannot record video. Use Chrome.'); if (cb) cb(null); return; }

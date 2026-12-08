@@ -175,7 +175,7 @@ press for anything it cannot do itself.
   Key facts, Tags, Bullets, Steps, Button, Divider, Spacer, each with CAS's **Style** tiles.
 - **Selected** for a text: the words (**double asterisks** make bold), size (Small, Medium, Large,
   Jumbo), **Place and effect** (Top, Centre, Bottom; Left or Centre), **Effect** how it arrives
-  (None, Fade, Rise, Line by line, Word by word, **Focus pull in**, **Focus pull out**), **Wash behind it** (a scrim at the top or bottom, an
+  (None, Fade, Rise, Line by line, Word by word, **Focus pull in**, **Focus pull out**, **Parallax push in**, **Parallax drift**), **Wash behind it** (a scrim at the top or bottom, an
   overlay when centred; colour and intensity), **Apply to all**. Several texts can show at once, never
   in the same place.
 - **Focus pull** (a depth-of-field move, like a camera racking focus). **Focus pull in**: the text
@@ -184,6 +184,15 @@ press for anything it cannot do itself.
   the focus racks back to the picture as the text blurs away. The whole picture softens (the logo,
   QR, mographs and other texts stay sharp). Paused with the text selected, you see it held: text
   sharp, picture soft. Works on components too. What you see is what Export records.
+- **Parallax** (on a photo). The text goes *between* the photo's background and its foreground: the
+  people, trees or furniture in front stay in front of the words. The three layers move at different
+  rates, like a camera moving through the scene: **Parallax push in** moves in (the foreground grows
+  fastest), **Parallax drift** slides sideways (the foreground travels furthest). The move runs for
+  the whole photo clip, so nothing jumps when the text leaves. The first time, CASV cuts the
+  foreground out with the cut-out service on this Mac (about 15–25 seconds; a message says so) and
+  keeps it beside the photo; after that it is instant, and Export waits for it. Works on photos only
+  for now: on a video clip, on a component, or with the cut-out service off, the text just fades in
+  on top. Put the text where the foreground can overlap it (centred is usually best).
 
 ## Mograph
 
