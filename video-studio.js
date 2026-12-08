@@ -1549,6 +1549,29 @@
     if (cur.length) groups.push(cur);
     return capCache[a.id] = { sig, groups: groups.map((g, i) => ({ ws: g, t0: g[0].t0, t1: g[g.length - 1].t1 })) };
   }
+  // CAPTIONS AS .SRT (2026-12-08, pro edit tools; the user's pick: with every export that has captions).
+  // The same groups and the same timing as the burned-in captions (a group stays up until the next one,
+  // or 0.35 s after its last word when a pause longer than 0.8 s follows), mapped through the piece's
+  // place, trim, speed and nudge, cut where an end card hides the captions. The words are the script's
+  // own (its case and punctuation), not the upper-case display.
+  function srtCues() {
+    const hide = P.texts.filter(t => t.call === 'cta' && t.capHide === 'hide').map(t => [t.at, t.at + t.dur]), cues = [];
+    P.audio.forEach(a => {
+      if (!a.capOn) return; const c = capTiming(a); if (!c) return;
+      const r = a.rate || 1, sh = +a.capShift || 0, toT = ft => a.at + (ft + sh - a.in) / r, end = a.at + a.dur;
+      c.groups.forEach((g, i) => {
+        const nx = c.groups[i + 1]; let s0 = Math.max(a.at, toT(g.t0)), e0 = Math.min(end, toT(nx && nx.t0 - g.t1 <= .8 ? nx.t0 : g.t1 + .35));
+        hide.forEach(([h0, h1]) => { if (s0 >= h0 && s0 < h1) s0 = h1; if (s0 < h0 && e0 > h0) e0 = h0; });
+        if (e0 - s0 >= .05) cues.push({ s: s0, e: e0, txt: g.ws.map(w => w.w).join(' ') });
+      });
+    });
+    return cues.sort((x, y) => x.s - y.s);
+  }
+  function srtText() {
+    const ts = t => { const ms = Math.max(0, Math.round(t * 1000)), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, sec = Math.floor(ms / 1000) % 60;
+      return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0') + ',' + String(ms % 1000).padStart(3, '0'); };
+    return srtCues().map((c, i) => (i + 1) + '\n' + ts(c.s) + ' --> ' + ts(c.e) + '\n' + c.txt + '\n').join('\n');
+  }
   function drawCaption(a) {
     if (!a.capOn || T < a.at || T >= a.at + a.dur) return;
     const c = capTiming(a); if (!c) return;
@@ -3542,7 +3565,10 @@
         // 2026-11-13: two exports of four came out 1.6 s and 2.9 s long from a 32 s video (the sound
         // engine was suspended; see ready() below). Never hand over a short file silently: measure it.
         const chk = document.createElement('video'); chk.muted = true; chk.preload = 'metadata';
-        const give = () => { if (cb) { URL.revokeObjectURL(a.href); return cb(blob); } document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('Saved ' + a.download + ' to Downloads.'); };
+        const give = () => { if (cb) { URL.revokeObjectURL(a.href); return cb(blob); } document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+          const srt = srtText();               // the captions as .srt, same name, when the video has any
+          if (srt) setTimeout(() => { const s = document.createElement('a'); s.href = URL.createObjectURL(new Blob([srt], { type: 'application/x-subrip' })); s.download = a.download.replace(/\.\w+$/, '.srt'); document.body.appendChild(s); s.click(); s.remove(); setTimeout(() => URL.revokeObjectURL(s.href), 60000); }, 400);
+          toast('Saved ' + a.download + (srt ? ' and its captions (.srt)' : '') + ' to Downloads.'); };
         let settled = false; const settle = ok => { if (settled) return; settled = true; chk.removeAttribute('src'); if (ok) give(); else { URL.revokeObjectURL(a.href); toast('That export came out short, so it was not saved. Press Export video again.'); if (cb) cb(null); } };
         chk.onloadedmetadata = () => settle(!isFinite(chk.duration) || chk.duration >= want * .9);
         chk.onerror = () => settle(true); setTimeout(() => settle(true), 5000);
@@ -6465,5 +6491,5 @@
     }
   };
   // a small handle for tests and the console
-  window.VideoStudio = { get project() { return P; }, get time() { return T; }, media, stats, bot, addFiles, cmDeliver, importScript, parseScript, seek, play, pause, split, total, draw: () => { sync(); draw(); } };
+  window.VideoStudio = { get project() { return P; }, get time() { return T; }, media, stats, bot, addFiles, cmDeliver, importScript, parseScript, seek, play, pause, split, total, srt: () => srtText(), draw: () => { sync(); draw(); } };
 })();

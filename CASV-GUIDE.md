@@ -213,6 +213,10 @@ press for anything it cannot do itself.
 
 ## Check, export and hand over
 
+- **Captions as a file**: when any voiceover has captions on, **Export** also saves an **.srt** with the
+  same name as the video (provident-video_9x16.srt), with the same groups of words at the same times
+  as on screen, in the script's own capitals and punctuation. Upload it to Meta or YouTube as the
+  captions track. Chrome may ask once to allow the page to download several files.
 - **Safe zones** shows the Reel interface over the picture (never exported). **Preview** shows it in
   the Facebook and Instagram feeds.
 - **Export › Export the video** records it and saves the MP4 to Downloads (the size the switch shows).
