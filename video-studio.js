@@ -27,7 +27,8 @@
     grid: '<rect x="4.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.5"/>',
     list: '<path d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/>',
     edit: '<path d="m5 19 1-4L16.5 4.5l3 3L9 18z"/>',
-    script: '<path d="M7 3.5h7.5l3.5 3.5v13.5H7z"/><path d="M14.5 3.5V7H18M9.8 11h5.4M9.8 14h5.4M9.8 17h3.4"/>'
+    script: '<path d="M7 3.5h7.5l3.5 3.5v13.5H7z"/><path d="M14.5 3.5V7H18M9.8 11h5.4M9.8 14h5.4M9.8 17h3.4"/>',
+    ripple: '<rect x="3.5" y="7.5" width="5" height="9" rx="1.2"/><rect x="15.5" y="7.5" width="5" height="9" rx="1.2"/><path d="m10.5 12h3M12.4 10.3l1.7 1.7-1.7 1.7"/>'
   };
   const sico = n => '<i class="vs-i vs-is"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICS[n] || '') + '</svg></i>';
   const CHEV = '<svg class="vs-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
@@ -513,6 +514,27 @@
   // toggle in the timeline bar is on (remembered per browser).
   const LENKEY = 'provident-video-lens';
   let LENS = false; try { LENS = localStorage.getItem(LENKEY) === '1'; } catch (e) {}
+  // RIPPLE (2026-12-08, pro edit tools, by request: DaVinci Resolve's Edit page). The Video track is
+  // end to end already; with Ripple on (the default, remembered per computer), a Video clip that gets
+  // longer, shorter or deleted also moves every text, sound and mograph that starts at or after its end,
+  // so they stay on the picture they were made for. On Sound, Text and Mograph, a trimmed END or a
+  // delete closes up that track (lane) only: Music and Sound are separate lanes. Head trims there
+  // behave as before. Things that start inside the changed clip stay where they are.
+  const RIPKEY = 'provident-video-ripple';
+  let RIPPLE = true; try { RIPPLE = localStorage.getItem(RIPKEY) !== '0'; } catch (e) {}
+  let ripSkip = null;                       // what a ripple is moving: never a snap target while it moves
+  const laneOf = (kind, it) => kind === 'audio' ? 'a:' + (it.track || 'music') : kind;
+  function ripPlan(t0, lane, skip) {
+    const out = [];
+    [['audio', P.audio], ['text', P.texts], ['logo', P.logos]].forEach(([k, L]) => L.forEach(i => {
+      if ((skip && skip.has(i.id)) || (lane && laneOf(k, i) !== lane)) return;
+      if (i.at >= t0 - 1e-3) out.push([i, i.at]);
+    }));
+    return out;
+  }
+  function ripApply(plan, d) { plan.forEach(([i, a0]) => { i.at = Math.max(0, +(a0 + d).toFixed(4)); }); }
+  // the end of a clip on the timeline, by id
+  const clipEndOf = id => { const st = clipStarts(), i = P.clips.findIndex(c => c.id === id); return i < 0 ? 0 : st[i] + clipLen(P.clips[i]); };
   const lenFmt = t => t < 60 ? (Math.round(t * 10) / 10).toFixed(1) + ' s' : fmt(t).replace(/\.\d+$/, '');
   const lenTag = (id, t) => LENS || (drag && drag.moved && !drag.done && drag.mode !== 'move' && drag.mode !== 'seek' && (drag.id === id || (drag.g && drag.g.some(x => x.id === id)))) ? '<em class="vs-len">' + lenFmt(t) + '</em>' : '';
   function clipStarts() { let t = 0; return P.clips.map(c => { const s = t; t += clipLen(c); return s; }); }
@@ -859,9 +881,25 @@
   }
   function del() {
     const it = find(sel); if (!it) return;
-    mark(); hiKeys().forEach(k => { const i = k.indexOf(':'), L = listOf(k.slice(0, i)), x = L.findIndex(q => q.id === k.slice(i + 1)); if (x >= 0) L.splice(x, 1); });
+    mark();
+    const gone = [...hiKeys()].map(k => { const i = k.indexOf(':'), kind = k.slice(0, i), x = find({ kind, id: k.slice(i + 1) }); return x && { kind, it: x, sp: span(kind, x) }; }).filter(Boolean);
+    gone.forEach(g => { const L = listOf(g.kind), x = L.indexOf(g.it); if (x >= 0) L.splice(x, 1); });
+    if (RIPPLE) ripDel(gone);
     multi.clear(); pick.clear(); sel = null;
     T = Math.min(T, total()); renderAll();
+  }
+  // RIPPLE DELETE: latest first, so each shift is measured where the earlier ones have not moved it.
+  // A Video clip pulls every track in behind it by its length; elsewhere only that lane's own hole
+  // closes, and only as much of it as nothing else on the lane still covers.
+  function ripDel(gone) {
+    gone.slice().sort((a, b) => b.sp[0] - a.sp[0]).forEach(g => {
+      const [a, b] = g.sp, len = b - a;
+      if (g.kind === 'clip') { ripApply(ripPlan(b, null), -len); return; }
+      const lane = laneOf(g.kind, g.it), later = ripPlan(a + 1e-3, lane); if (!later.length) return;
+      const next = Math.min(...later.map(x => x[1])), L = listOf(g.kind);
+      const cover = L.filter(i => laneOf(g.kind, i) === lane && i.at < a + 1e-3).reduce((m, i) => Math.max(m, i.at + i.dur), a);
+      const d = Math.min(next, b) - Math.max(a, Math.min(cover, next)); if (d > 1e-3) ripApply(later, -d);
+    });
   }
   function dup() {
     const it = find(sel); if (!it) return;
@@ -987,7 +1025,7 @@
   // Scrubbing lands on whole frames, and locks onto the start and end of whatever is near.
   function edges(skipId) {
     const c = [0]; let acc = 0; P.clips.forEach(k => { acc += clipLen(k); c.push(acc); });
-    [P.audio, P.texts, P.logos].forEach(L => L.forEach(i => { if (!(skipId instanceof Set ? skipId.has(i.id) : i.id === skipId)) c.push(i.at, i.at + i.dur); }));
+    [P.audio, P.texts, P.logos].forEach(L => L.forEach(i => { if (!(skipId instanceof Set ? skipId.has(i.id) : i.id === skipId) && !(ripSkip && ripSkip.has(i.id))) c.push(i.at, i.at + i.dur); }));
     markers().forEach(t => c.push(t));
     return c;
   }
@@ -1873,6 +1911,15 @@
       if (g && kind !== 'clip' && (g.length < 2 || (h && g.some(t => t.kind !== 'text')))) g = null;   // an end scales a group of texts only (a Video group's ends scale as ever)
       drag = { mode: h ? 'trim' + h.dataset.h : 'move', hi: inHi, kind, id, st: !!(h && e.altKey && (kind === 'audio' || ((kind === 'clip' || kind === 'logo') && (media[it.mid] || {}).kind === 'video'))), x0: e.clientX, o: Object.assign({}, it), moved: false, snap: JSON.stringify(P), t: xToT(e), add,
         g: g && g.map(t => ({ kind: t.kind || kind, id: t.id, at: t.at, dur: t.dur, in: t.in, out: t.out })) };
+      if (RIPPLE && h && !drag.add) {          // RIPPLE: what follows the end being changed
+        if (kind === 'clip') {
+          const ids = drag.g ? drag.g.map(x => x.id) : [id], last = P.clips.filter(c => ids.indexOf(c.id) >= 0).pop();
+          if (last) { const e0 = clipEndOf(last.id); drag.rip = { id: last.id, e0, plan: ripPlan(e0, null) }; }
+        } else if (!drag.g && h.dataset.h === 'r') {
+          const e0 = it.at + it.dur; drag.rip = { e0, plan: ripPlan(e0, laneOf(kind, it), new Set([id])) };
+        }
+        if (drag.rip) ripSkip = new Set(drag.rip.plan.map(x => x[0].id));
+      }
       renderAll();
     } else if (!e.target.closest('.vs-ruler')) {                 // empty space: a box on drag, the playhead on a click
       if (playing) pause();
@@ -1976,6 +2023,7 @@
         it.at = nat; it.dur = o.dur - (nat - o.at); if (isA) it.in = o.in + (nat - o.at) * rt;
       } else it.dur = clamp(snapT(o.at + o.dur + d, it.id) - o.at, .2, isA ? (lim - o.in) / (o.rate || 1) : lim);
     }
+    if (drag.rip) ripApply(drag.rip.plan, (drag.rip.id ? clipEndOf(drag.rip.id) : it.at + it.dur) - drag.rip.e0);
     dirty = true; tlGeomSoon();
     // ACROSS TRACKS (2026-11-26, by request): a photo or video clip dragged up onto Motion graphics
     // becomes a motion graphic there, and one dragged down onto Video becomes a clip in the gap
@@ -2009,7 +2057,7 @@
     paintPlayhead();
   }
   const endDrag = () => {
-    snapFree = false; tl.removeAttribute('data-snapped');
+    snapFree = false; ripSkip = null; tl.removeAttribute('data-snapped');
     if (drag && drag.mode === 'box') {
       const d = drag; drag = null; if (d.el) d.el.remove();
       if (d.moved) { setHi(d.keys || d.base, d.prim); renderAll(); return; }
@@ -5788,6 +5836,10 @@
   const lenBtn = $('#lenBtn');
   const lenPaint = () => { lenBtn.setAttribute('aria-pressed', LENS); if (LENS) lenBtn.dataset.on = '1'; else delete lenBtn.dataset.on; };
   lenBtn.innerHTML = sico('timer') + '<span>Lengths</span>'; lenPaint();
+  const ripBtn = $('#ripBtn');
+  const ripPaint = () => { ripBtn.setAttribute('aria-pressed', RIPPLE); if (RIPPLE) ripBtn.dataset.on = '1'; else delete ripBtn.dataset.on; };
+  ripBtn.innerHTML = sico('ripple') + '<span>Ripple</span>'; ripPaint();
+  ripBtn.addEventListener('click', () => { RIPPLE = !RIPPLE; try { localStorage.setItem(RIPKEY, RIPPLE ? '1' : '0'); } catch (e) {} ripPaint(); toast(RIPPLE ? 'Ripple on: what follows moves with a trim or delete.' : 'Ripple off: only the piece you edit changes.'); });
   lenBtn.addEventListener('click', () => { LENS = !LENS; try { localStorage.setItem(LENKEY, LENS ? '1' : '0'); } catch (e) {} lenPaint(); renderTimeline(); });
   $('#mkPop').addEventListener('toggle', e => { if (e.newState === 'open') mkPaint(); popAt($('#mkPop'), $('#mkBtn'))(e); });
   $('#mkPop').addEventListener('click', e => {

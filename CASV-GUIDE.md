@@ -23,7 +23,7 @@ press for anything it cannot do itself.
 - **Timeline**, top to bottom: Text, Mograph, Video (the clips), Music, Sound; each track's head has
   its colour on the left edge, and an empty Music or Sound track says "Drop music here" / "Drop a
   sound here". The playhead is the pink line with the time on its flag. The bar has **Cut at the
-  playhead** (S), **Duplicate** (⌘D), **Delete** (⌫), the lengths switch, **Markers**, the zoom
+  playhead** (S), **Duplicate** (⌘D), **Delete** (⌫), **Ripple**, the lengths switch, **Markers**, the zoom
   (⌘ scroll), **Shortcuts** and the height handle.
 - **Right rail**: **Selected** (settings for what you clicked), **Brand** (the wordmark, the
   collaboration logo and the QR code, once for the whole video), **Voice & music** (voiceover and
@@ -72,6 +72,12 @@ press for anything it cannot do itself.
 
 - Clips play one after another; the track is magnetic. Trim an edge, drag to reorder, **S** cuts at
   the playhead. Shift- or ⌘-click to pick several and change them together.
+- **Ripple** (the switch on the timeline bar, on unless you turn it off; this computer remembers it):
+  when a Video clip gets shorter, longer or is deleted, every text, sound and mograph that starts
+  at or after its end moves with it, so they stay on their pictures. Things that start inside that
+  clip stay put. On Music, Sound, Text and Mograph, dragging an item's **end** or deleting it closes
+  up that track only (Music and Sound separately); dragging its start works as before. Turn Ripple
+  off and only the piece you edit changes.
 - **Select with a box**: press on empty timeline space and drag. Everything the box touches is
   highlighted, on every track; hold Shift or ⌘ to add to what is already highlighted. Delete removes
   them all; dragging any highlighted text, sound or mograph moves those together (Video clips move as
