@@ -1810,3 +1810,10 @@ From the full critique (27/40, `.impeccable/critique/2026-12-08T07-44-08Z__…`)
 - `spGo` selects only the scene's text; a scene with none goes to Voice & music (it used to select the photo clip, which showed Edit's framing panel).
 - "Not voiced" is a `button.vs-gp-tag[data-spvo]`: seeks to the scene and opens Voice & music › Voiceover (`gtab = 'vo'`).
 - **Proved on 8797** with real clicks on the Palm Springs script: Script opens on Voice & music with tabs Selected | Voice & music; Scene 2's card → Selected shows its text; Scene 3's Not voiced → Voice & music at 10.05 s. Canvas hashes at 0.5/4/9/14/19 s identical to `92c64a1` served as `_PRE`.
+
+## Type floor, corners, targets (2026-12-08, critique P3)
+
+- CSS only (`video-studio.js` untouched, so no artwork path): ruler ticks, the playhead's time (now 20 px tall, still inside the 26 px ruler), clip names, lengths, media tile labels and Generate's caption tags at 12 px (were 10.5–11); page-bar discs, count badges and safe-zone labels at 11 (were 10–10.5).
+- Corners: 5 → 6 and 7 / 9 → 8 on chrome (`.vs-m .k`, queue tiles, `.vs-mr > i`, PDF size buttons, the library tabs, the playhead tag, clip-name and length tags). `.vs-mpbar`'s 9 px is half its 18 px height (a capsule) and stays.
+- Left as drawn on purpose: the Text library's template thumbnails (`.vs-m` 5.5 / 8.5 / 9 px): they are the artwork scaled down, which the detector flags as tiny text.
+- `.vs-gpck` keeps its 20 px look; `::before` inset −4 px gives a 28 px hit area. The right rail's segmented buttons are 24 px inside a 28 px track (the switch is 28) and stay.

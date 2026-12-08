@@ -1474,6 +1474,22 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 :root[data-page="script"] #rtabs [data-rtab="doc"]{display:none}
 button.vs-gp-tag{border:0;cursor:pointer}
 button.vs-gp-tag:hover{color:var(--ps-ink)}
+/* TYPE FLOOR, CORNERS, TARGETS (2026-12-08, critique P3). Timecodes and labels on the timeline and
+   the media tiles read at 12 px (were 10.5); small badges at 11. Chrome corners snap to the 6 / 8 scale
+   (5 → 6, 7 and 9 → 8). The template thumbnails in the Text library (.vs-m) stay as drawn: they are
+   the artwork scaled down. Tick boxes keep their 20 px look with a 28 px hit area. */
+.vs-tick{font-size:12px}
+.vs-ph > b{height:20px;font-size:12px;line-height:20px;border-radius:6px}
+.vs-mpt > i > s,.vs-mpt > i > u{font-size:12px;padding:3px 7px}
+.vs-gp-cap em{font-size:12px}
+.vs-it[data-kind=clip] .n,.vs-len{font-size:12px;border-radius:6px}
+.vs-pg kbd{font-size:11px}
+.vs-nt b{font-size:11px}
+.vs-g-safe b{font-size:11px}
+.vs-m .k,.vs-dk-queue .vs-dk-tile i{border-radius:6px}
+.vs-mr > i,.vs-px-sz button,#tabs button{border-radius:8px}
+.vs-gpck{position:relative}
+.vs-gpck::before{content:"";position:absolute;inset:-4px}
 /* ── narrower windows ── */
 /* THE SETTINGS PANEL RUNS TO THE FOOT OF THE WINDOW (2026-11-26, by request: "more important than
    the timeline"). On a desktop the main grid's children join the page grid, so the right panel
