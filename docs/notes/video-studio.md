@@ -1798,3 +1798,8 @@ From the full critique (27/40, `.impeccable/critique/2026-12-08T07-44-08Z__…`)
 - **Next:** `pgNext(cur)` → `[target, label]` (Script skips Media when clips are in; Media/Script skip Generate when no photo); `pgNextBar` at the foot of `#spg` (scenes tab) and `.vs-mp-c`; Generate's `.vs-gp-ft` gets `pgNextBtn('gen', …)` as ghost while shots are ready, main otherwise. One document click delegate `[data-pgnext]`; `stepPage(±1)` on ⌘→/⌘← (⌘→ follows `pgNext`).
 - **Generate:** with nothing ticked and `ready > 0` the main button reads "Generate N ready · about X credits" and sends `gpReady()`; Copy settings only shows while something is ticked.
 - **Artwork:** canvas SHA-256 at 0.5/3/10/20/29 s identical to the pre-change files (4a091a4) served as `_PRE` on 8797, same project, both warm.
+
+## Nothing under the Assistant or the toast (2026-12-08, critique P2)
+
+- `#insp::after,#gen::after` add a 56 px tail so the settings panel's last control scrolls clear of the Assistant pill (1440×900, Brand scrolled to the end: last control bottom 826, pill top 852).
+- `.vs-toast` bottom `calc(var(--vs-tlh) + 112px)` (was + 66, which put it over the play bar's Play); `76px` in Picture only. Measured: toast 496–536, play bar 547–598. CSS only; no artwork path touched.

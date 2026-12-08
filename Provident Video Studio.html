@@ -1465,6 +1465,12 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 .vs-spg > .vs-pgnx{margin-top:auto}
 .vs-nx .vs-i{width:18px;height:18px}
 .vs-gp-ft .vs-nx.p-ghost{padding-right:6px}
+/* NOTHING UNDER THE ASSISTANT OR THE TOAST (2026-12-08, critique P2). The settings panel ends with
+   room for the Assistant pill, so its last control can scroll clear of it; a message sits above the
+   play bar instead of over Play. */
+#insp::after,#gen::after{content:"";display:block;flex:none;height:56px}
+.vs-toast{bottom:calc(var(--vs-tlh) + 112px)}
+:root[data-focus] .vs-toast{bottom:76px}
 /* ── narrower windows ── */
 /* THE SETTINGS PANEL RUNS TO THE FOOT OF THE WINDOW (2026-11-26, by request: "more important than
    the timeline"). On a desktop the main grid's children join the page grid, so the right panel
