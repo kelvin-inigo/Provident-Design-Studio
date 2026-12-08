@@ -93,7 +93,13 @@ press for anything it cannot do itself.
   grows and the one after gives up the same. The **picture** **slips**: the clip stays the same length
   in the same place but shows other frames of its file. A photo has no frames to slip, so dragging it
   slides it. The tag says "no more footage" when a file has nothing left to give. The first clip's
-  start and the last clip's end trim as usual. Texts, sounds and mographs aren't changed by Trim mode.
+  start and the last clip's end trim as usual.
+  **It works on every track.** On Text, Mograph, Music and Sound, where two pieces **touch** you roll
+  the cut between them; dragging a piece **slides** it inside its gap (a touching neighbour gives or
+  takes the same time); on a sound or a video mograph, the picture below the name **slips** it inside
+  its file. While Trim mode is on the **Trim** chip is lit and the timeline has a coloured frame, and
+  every piece answers the pointer with a cursor and a tag (Roll, Slide, Slip, or Trim on an end with
+  nothing beside it).
 - **Dropping a photo or video from Your media onto the Video track**: a plain drop **inserts**. Near a
   cut it goes into that cut; anywhere else the clip under the pointer is cut there and the new one goes
   between the halves. What follows moves later (with Ripple on, the texts and sounds too). Hold **⌘**

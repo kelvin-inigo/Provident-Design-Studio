@@ -552,7 +552,7 @@
     if (strip || !vid) return i > 0 && i < P.clips.length - 1 ? { tm: 'slide', a: i - 1, b: i + 1 } : { tm: 'none' };
     return { tm: 'slip' };
   }
-  const TM_WORD = { roll: 'Roll', slip: 'Slip', slide: 'Slide', none: 'Slide needs a clip on each side' };
+  const TM_WORD = { roll: 'Roll', slip: 'Slip', slide: 'Slide', trim: 'Trim', none: 'Slide needs a clip on each side' };
   const clipLim = c => { const m = media[c.mid]; return m && m.kind === 'video' ? m.dur : 120; };
   // A grows at its end by x timeline seconds, B gives up the same at its head; x is held so both stay
   // at least 0.2 s and inside their files. Returns the x used.
@@ -584,6 +584,50 @@
     const want = x; x = rollPair(A, B, dg.oa, dg.ob, x);
     dg.tag = TM_WORD[dg.tm] + ' ' + sgn(x) + (Math.abs(want - x) > .02 ? ' · no more footage' : '');
   }
+  // TRIM MODE ON EVERY TRACK (2026-12-08, reported: "even hovering through clips, i dont see the icons
+  // changing"; that video had texts only, and the mode used to act on Video clips alone). On Text,
+  // Mograph, Music and Sound an end that TOUCHES a neighbour in the same lane rolls the cut between
+  // them; the item SLIDES inside its gap (a touching neighbour before grows or shrinks by the same
+  // time, one after gives up or takes back its head); the picture under the name strip of a sound or
+  // a video mograph SLIPS it inside its file. An end with nothing touching trims as ever.
+  const isSrc = (kind, it) => { const m = media[it.mid]; return (kind === 'audio' || (kind === 'logo' && m && m.kind === 'video')) && m ? m : null; };
+  const laneSorted = (kind, it) => { const ln = laneOf(kind, it); return listOf(kind).filter(i => laneOf(kind, i) === ln).sort((a, b) => a.at - b.at); };
+  function freeZone(itEl, e, h) {
+    const kind = itEl.dataset.kind, it = listOf(kind).find(i => i.id === itEl.dataset.id); if (!it) return null;
+    const L = laneSorted(kind, it), k = L.indexOf(it), pv = L[k - 1] || null, nx = L[k + 1] || null;
+    const pT = pv && Math.abs(pv.at + pv.dur - it.at) < .05 ? pv : null, nT = nx && Math.abs(it.at + it.dur - nx.at) < .05 ? nx : null;
+    if (h) { const l = h.dataset.h === 'l'; return l ? (pT ? { tm: 'roll', a: pT, b: it } : null) : (nT ? { tm: 'roll', a: it, b: nT } : null); }
+    if (e.clientY - itEl.getBoundingClientRect().top >= 22 && isSrc(kind, it)) return { tm: 'slip' };
+    return { tm: 'slide', pv, nx, pT, nT };
+  }
+  // how far an item may grow at its end (more of its file) and reach back at its head
+  const growEnd = (kind, o) => { const m = isSrc(kind, o); return m ? Math.max(0, (m.dur - (o.in || 0)) / (o.rate || 1) - o.dur) : 600; };
+  const reachBack = (kind, o) => isSrc(kind, o) ? (o.in || 0) / (o.rate || 1) : 600;
+  function freeMove(dg, d) {
+    const F = id => listOf(dg.kind).find(i => i.id === id), it = F(dg.id), o = dg.o, K = dg.kind; if (!it) return;
+    const end = (want, x) => (Math.abs(want - x) > .02 ? ' · ' + (dg.tm === 'slip' ? 'no more footage' : 'as far as it goes') : '');
+    if (dg.tm === 'slip') {
+      const m = isSrc(K, it), r = o.rate || 1, i0 = o.in || 0, want = -d * r, sl = clamp(want, -i0, Math.max(-i0, m.dur - i0 - o.dur * r));
+      it.in = i0 + sl; dg.tag = 'Slip ' + sgn(sl / r) + end(want, sl); return;
+    }
+    if (dg.tm === 'roll') {
+      const A = F(dg.ia), B = F(dg.ib), oa = dg.oa, ob = dg.ob; if (!A || !B) return;
+      const want = tmSnap(dg, dg.t0 + d) - dg.t0, lo = Math.max(-(oa.dur - .2), -reachBack(K, ob)), hi = Math.min(growEnd(K, oa), ob.dur - .2);
+      const x = clamp(want, lo, Math.max(lo, hi));
+      A.dur = oa.dur + x; B.at = ob.at + x; B.dur = ob.dur - x; if (isSrc(K, ob)) B.in = (ob.in || 0) + x * (ob.rate || 1);
+      dg.tag = 'Roll ' + sgn(x) + end(want, x); return;
+    }
+    const s1 = tmSnap(dg, o.at + d), s2 = tmSnap(dg, o.at + o.dur + d);
+    const want = s1 !== o.at + d ? s1 - o.at : s2 !== o.at + o.dur + d ? s2 - o.at - o.dur : d;
+    let lo = dg.op ? -(dg.op.dur - .2) : (dg.pvEnd || 0) - o.at, hi = dg.op ? growEnd(K, dg.op) : 600;
+    if (dg.on) { hi = Math.min(hi, dg.on.dur - .2); lo = Math.max(lo, -reachBack(K, dg.on)); }
+    else if (dg.nxAt != null) hi = Math.min(hi, dg.nxAt - o.at - o.dur);
+    const x = clamp(want, lo, Math.max(lo, hi));
+    it.at = Math.max(0, o.at + x);
+    if (dg.op) { const p = F(dg.op.id); if (p) p.dur = dg.op.dur + x; }
+    if (dg.on) { const n = F(dg.on.id); if (n) { n.at = dg.on.at + x; n.dur = dg.on.dur - x; if (isSrc(K, dg.on)) n.in = (dg.on.in || 0) + x * (dg.on.rate || 1); } }
+    dg.tag = 'Slide ' + sgn(x) + end(want, x);
+  }
   let tmTag = null;
   function tmPaint(e, word) {
     if (!word) { if (tmTag) { tmTag.remove(); tmTag = null; } return; }
@@ -595,7 +639,7 @@
   function setTrim(on) {
     TRIM = on; tl.toggleAttribute('data-trim', on); delete tl.dataset.tz; tmPaint(null);
     const b = $('#trimBtn'); if (b) { b.setAttribute('aria-pressed', on); if (on) b.dataset.on = '1'; else delete b.dataset.on; }
-    toast(on ? 'Trim: drag a cut to roll it, a clip to slip it, its name strip to slide it. T to leave.' : 'Trim off: drag to trim and reorder as before.');
+    toast(on ? 'Trim mode, on every track: drag where two pieces meet to roll the cut, a piece to slide it, the picture of a video or sound to slip it. T to leave.' : 'Trim mode off: drag to trim and move as before.');
   }
   const lenFmt = t => t < 60 ? (Math.round(t * 10) / 10).toFixed(1) + ' s' : fmt(t).replace(/\.\d+$/, '');
   const lenTag = (id, t) => LENS || (drag && drag.moved && !drag.done && drag.mode !== 'move' && drag.mode !== 'seek' && (drag.id === id || (drag.g && drag.g.some(x => x.id === id)))) ? '<em class="vs-len">' + lenFmt(t) + '</em>' : '';
@@ -2058,7 +2102,18 @@
         drag = { mode: ak.dataset.fk ? 'fade' : 'level', fk: ak.dataset.fk, au: 1, kind, id, x0: e.clientX, y0: e.clientY, h0: itEl.getBoundingClientRect().height, o: Object.assign({}, it0), moved: false, snap: JSON.stringify(P), t: xToT(e) };
         renderAll(); tl.setPointerCapture(e.pointerId); e.preventDefault(); return;
       }
-      const z = TRIM && kind === 'clip' && !(e.shiftKey || e.metaKey) ? trimZone(itEl, e, h) : null;
+      const z = TRIM && !(e.shiftKey || e.metaKey) ? (kind === 'clip' ? trimZone(itEl, e, h) : freeZone(itEl, e, h)) : null;
+      if (z && kind !== 'clip') {               // TRIM MODE on a text, mograph or sound: roll, slide or slip
+        if (playing) pause();
+        multi.clear(); pick.clear(); sel = { kind, id };
+        const it = find(sel), cp = x => x && Object.assign({}, x);
+        const dg = { mode: z.tm, tm: z.tm, free: 1, kind, id, x0: e.clientX, o: cp(it), moved: false, snap: JSON.stringify(P), t: xToT(e) };
+        if (z.tm === 'roll') { dg.ia = z.a.id; dg.ib = z.b.id; dg.oa = cp(z.a); dg.ob = cp(z.b); dg.t0 = z.b.at; }
+        if (z.tm === 'slide') { dg.op = cp(z.pT); dg.on = cp(z.nT); dg.pvEnd = z.pv ? z.pv.at + z.pv.dur : 0; dg.nxAt = z.nx ? z.nx.at : null; }
+        const skip = z.tm === 'roll' ? [z.b.at] : [it.at, it.at + it.dur];
+        dg.edges = edges().filter(v => !skip.some(k => Math.abs(k - v) < 1e-4));
+        drag = dg; tmPaint(e, TM_WORD[z.tm]); renderAll(); tl.setPointerCapture(e.pointerId); e.preventDefault(); return;
+      }
       if (z) {                                   // TRIM MODE: roll, slip or slide this clip
         if (playing) pause();
         multi.clear(); pick.clear(); sel = { kind, id };
@@ -2114,9 +2169,12 @@
   tl.addEventListener('pointermove', e => {
     if (!drag) {                          // Trim mode: the cursor and the tag say what a press here would do
       if (!TRIM) return;
-      const itEl = e.target.closest && e.target.closest('.vs-it[data-kind=clip]'), z = itEl && trimZone(itEl, e, e.target.closest('.vs-hd'));
-      if (z) tl.dataset.tz = z.tm; else delete tl.dataset.tz;
-      tmPaint(e, z && TM_WORD[z.tm]); return;
+      const itEl = e.target.closest && e.target.closest('.vs-it'), hd = itEl && e.target.closest('.vs-hd');
+      const z = itEl && !e.target.closest('[data-fk],[data-lv]') ? (itEl.dataset.kind === 'clip' ? trimZone(itEl, e, hd) : freeZone(itEl, e, hd)) : null;
+      // an end with nothing beside it still says what it does, so every piece answers the pointer
+      const tz = z ? z.tm : hd ? 'trim' : '';
+      if (tz) tl.dataset.tz = tz; else delete tl.dataset.tz;
+      tmPaint(e, tz && TM_WORD[tz]); return;
     }
     if (drag.mode === 'box') {
       const r = tlin.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
@@ -2153,7 +2211,7 @@
     }
     const dx = e.clientX - drag.x0;
     if (!drag.moved) { if (Math.abs(dx) < 3) return; drag.moved = true; undo.push(drag.snap); redo.length = 0; }
-    if (drag.tm) { trimMove(drag, dx / pps); tmPaint(e, drag.tag); dirty = true; tlGeomSoon(); return; }
+    if (drag.tm) { (drag.free ? freeMove : trimMove)(drag, dx / pps); tmPaint(e, drag.tag); dirty = true; tlGeomSoon(); return; }
     const it = find(drag), o = drag.o, d = dx / pps, m = media[it.mid];
     if (drag.st && !(drag.kind === 'clip' && drag.g)) {   // Option-drag an end: TIME STRETCH. The same stretch of the file, faster or slower
       const lim = drag.kind === 'audio' ? ARATE : VRATE, r0 = o.rate || 1, len0 = drag.kind === 'clip' ? (o.out - o.in) / r0 : o.dur, span = len0 * r0;
@@ -6062,7 +6120,7 @@
   const lenBtn = $('#lenBtn');
   const lenPaint = () => { lenBtn.setAttribute('aria-pressed', LENS); if (LENS) lenBtn.dataset.on = '1'; else delete lenBtn.dataset.on; };
   lenBtn.innerHTML = sico('timer') + '<span>Lengths</span>'; lenPaint();
-  $('#trimBtn').innerHTML = sico('trim'); $('#trimBtn').addEventListener('click', () => setTrim(!TRIM));
+  $('#trimBtn').innerHTML = sico('trim') + '<span>Trim</span>'; $('#trimBtn').addEventListener('click', () => setTrim(!TRIM));
   const ripBtn = $('#ripBtn');
   const ripPaint = () => { ripBtn.setAttribute('aria-pressed', RIPPLE); if (RIPPLE) ripBtn.dataset.on = '1'; else delete ripBtn.dataset.on; };
   ripBtn.innerHTML = sico('ripple') + '<span>Ripple</span>'; ripPaint();

@@ -1423,10 +1423,12 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 
 /* ── TRIM MODE (pro edit tools, 2026-12-08): the cursor and a tag say roll, slip or slide ── */
 .vs-bar #trimBtn[data-on]{background:var(--ps-accent);color:var(--ps-accent-i)}
-.vs-tl[data-trim] .vs-it[data-kind=clip]{cursor:ew-resize}
-.vs-tl[data-trim][data-tz=roll] .vs-it[data-kind=clip],.vs-tl[data-trim][data-tz=roll] .vs-hd{cursor:col-resize}
-.vs-tl[data-trim][data-tz=slide] .vs-it[data-kind=clip]{cursor:grab}
-.vs-tl[data-trim][data-tz=none] .vs-it[data-kind=clip]{cursor:not-allowed}
+.vs-tl[data-trim] .vs-it{cursor:ew-resize}
+.vs-tl[data-trim][data-tz=roll] .vs-it,.vs-tl[data-trim][data-tz=roll] .vs-hd{cursor:col-resize}
+.vs-tl[data-trim][data-tz=slide] .vs-it{cursor:grab}
+.vs-tl[data-trim][data-tz=none] .vs-it{cursor:not-allowed}
+/* the mode is on: the timeline is framed in the accent, so it never reads as the normal editor */
+.vs-tl[data-trim]{box-shadow:inset 0 0 0 2px var(--ps-accent)}
 .vs-tmtag{position:absolute;z-index:30;transform:translate(10px,-130%);padding:3px 7px;border-radius:var(--ps-r-sm);background:var(--ps-ink);color:var(--ps-sb);font:500 11px/1.2 var(--ps-font);font-style:normal;white-space:nowrap;pointer-events:none}
 .vs-shtag{margin-left:8px;padding:2px 6px;border-radius:var(--ps-r-sm);background:var(--ps-ink);color:var(--ps-sb);font:500 11px/1.2 var(--ps-font);font-variant-numeric:tabular-nums}
 .vs-shtag[hidden]{display:none}
@@ -1694,7 +1696,7 @@ button.vs-gp-tag:hover{color:var(--ps-ink)}
   <i class="vs-rz" id="tlRz" role="separator" aria-orientation="horizontal" aria-label="Timeline height" tabindex="0" title="Drag to make the timeline taller or shorter. Double-click to put it back."></i>
   <div>
     <div class="p-tgrp" role="group" aria-label="Edit the selection">
-      <button class="p-ghost p-ico-t" id="trimBtn" aria-pressed="false" title="Trim mode (T): drag a cut to roll it, a clip to slip it, its name strip to slide it" aria-label="Trim mode"></button>
+      <button class="vs-chipb" id="trimBtn" aria-pressed="false" title="Trim mode (T), every track: drag where two pieces meet to roll the cut, a piece to slide it, the picture of a video or sound to slip it" aria-label="Trim mode"></button>
       <button class="p-ghost p-ico-t" id="splitBtn" title="Cut at the playhead (S)" aria-label="Cut at the playhead"></button>
       <button class="p-ghost p-ico-t" id="dupBtn" title="Duplicate (⌘D)" aria-label="Duplicate"></button>
       <button class="p-ghost p-ico-t" id="delBtn" title="Delete (⌫)" aria-label="Delete"></button>
