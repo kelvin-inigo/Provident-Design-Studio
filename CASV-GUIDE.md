@@ -23,7 +23,7 @@ press for anything it cannot do itself.
 - **Timeline**, top to bottom: Text, Mograph, Video (the clips), Music, Sound; each track's head has
   its colour on the left edge, and an empty Music or Sound track says "Drop music here" / "Drop a
   sound here". The playhead is the pink line with the time on its flag. The bar has **Cut at the
-  playhead** (S), **Duplicate** (⌘D), **Delete** (⌫), **Ripple**, the lengths switch, **Markers**, the zoom
+  playhead** (S), **Trim** (T), **Duplicate** (⌘D), **Delete** (⌫), **Ripple** (⇧R), the lengths switch, **Markers**, the zoom
   (⌘ scroll), **Shortcuts** and the height handle.
 - **Right rail**: **Selected** (settings for what you clicked), **Brand** (the wordmark, the
   collaboration logo and the QR code, once for the whole video), **Voice & music** (voiceover and
@@ -78,6 +78,14 @@ press for anything it cannot do itself.
   clip stay put. On Music, Sound, Text and Mograph, dragging an item's **end** or deleting it closes
   up that track only (Music and Sound separately); dragging its start works as before. Turn Ripple
   off and only the piece you edit changes.
+- **Trim mode** (**T**, or the Trim button at the left of the timeline bar; **A** or **T** again to
+  leave): on a Video clip, where you grab decides, and a tag by the pointer says which. A **cut**
+  between two clips **rolls**: one gets longer and the other shorter, the video keeps its length. The
+  clip's **name strip** **slides** it between its neighbours: the clip keeps its frames, the one before
+  grows and the one after gives up the same. The **picture** **slips**: the clip stays the same length
+  in the same place but shows other frames of its file. A photo has no frames to slip, so dragging it
+  slides it. The tag says "no more footage" when a file has nothing left to give. The first clip's
+  start and the last clip's end trim as usual. Texts, sounds and mographs aren't changed by Trim mode.
 - **Select with a box**: press on empty timeline space and drag. Everything the box touches is
   highlighted, on every track; hold Shift or ⌘ to add to what is already highlighted. Delete removes
   them all; dragging any highlighted text, sound or mograph moves those together (Video clips move as

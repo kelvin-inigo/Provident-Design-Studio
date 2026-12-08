@@ -1421,6 +1421,13 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
 .vs-t{border-radius:var(--ps-r-sm)}
 .vs-t > i{border-radius:var(--ps-r-sm)}
 
+/* ── TRIM MODE (pro edit tools, 2026-12-08): the cursor and a tag say roll, slip or slide ── */
+.vs-bar #trimBtn[data-on]{background:var(--ps-accent);color:var(--ps-accent-i)}
+.vs-tl[data-trim] .vs-it[data-kind=clip]{cursor:ew-resize}
+.vs-tl[data-trim][data-tz=roll] .vs-it[data-kind=clip],.vs-tl[data-trim][data-tz=roll] .vs-hd{cursor:col-resize}
+.vs-tl[data-trim][data-tz=slide] .vs-it[data-kind=clip]{cursor:grab}
+.vs-tl[data-trim][data-tz=none] .vs-it[data-kind=clip]{cursor:not-allowed}
+.vs-tmtag{position:absolute;z-index:30;transform:translate(10px,-130%);padding:3px 7px;border-radius:var(--ps-r-sm);background:var(--ps-ink);color:var(--ps-sb);font:500 11px/1.2 var(--ps-font);font-style:normal;white-space:nowrap;pointer-events:none}
 /* ── narrower windows ── */
 /* THE SETTINGS PANEL RUNS TO THE FOOT OF THE WINDOW (2026-11-26, by request: "more important than
    the timeline"). On a desktop the main grid's children join the page grid, so the right panel
@@ -1616,6 +1623,7 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
   <i class="vs-rz" id="tlRz" role="separator" aria-orientation="horizontal" aria-label="Timeline height" tabindex="0" title="Drag to make the timeline taller or shorter. Double-click to put it back."></i>
   <div>
     <div class="p-tgrp" role="group" aria-label="Edit the selection">
+      <button class="p-ghost p-ico-t" id="trimBtn" aria-pressed="false" title="Trim mode (T): drag a cut to roll it, a clip to slip it, its name strip to slide it" aria-label="Trim mode"></button>
       <button class="p-ghost p-ico-t" id="splitBtn" title="Cut at the playhead (S)" aria-label="Cut at the playhead"></button>
       <button class="p-ghost p-ico-t" id="dupBtn" title="Duplicate (⌘D)" aria-label="Duplicate"></button>
       <button class="p-ghost p-ico-t" id="delBtn" title="Delete (⌫)" aria-label="Delete"></button>
@@ -1667,6 +1675,9 @@ dialog.vs-dlg::backdrop{background:rgba(10,11,13,.62)}
     <div><dt>Play or pause</dt><dd><kbd>Space</kbd></dd></div>
     <div><dt>Cut at the playhead</dt><dd><kbd>S</kbd></dd></div>
     <div><dt>Delete</dt><dd><kbd>⌫</kbd></dd></div>
+    <div><dt>Trim mode: roll, slip, slide</dt><dd><kbd>T</kbd></dd></div>
+    <div><dt>Back to selecting</dt><dd><kbd>A</kbd></dd></div>
+    <div><dt>Ripple on or off</dt><dd><kbd>⇧</kbd><kbd>R</kbd></dd></div>
     <div><dt>Duplicate</dt><dd><kbd>⌘</kbd><kbd>D</kbd></dd></div>
     <div><dt>Undo</dt><dd><kbd>⌘</kbd><kbd>Z</kbd></dd></div>
     <div><dt>Redo</dt><dd><kbd>⇧</kbd><kbd>⌘</kbd><kbd>Z</kbd></dd></div>

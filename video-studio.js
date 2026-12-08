@@ -28,6 +28,7 @@
     list: '<path d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/>',
     edit: '<path d="m5 19 1-4L16.5 4.5l3 3L9 18z"/>',
     script: '<path d="M7 3.5h7.5l3.5 3.5v13.5H7z"/><path d="M14.5 3.5V7H18M9.8 11h5.4M9.8 14h5.4M9.8 17h3.4"/>',
+    trim: '<path d="M9 5H6.5v14H9M15 5h2.5v14H15"/><path d="M3.5 12h3M17.5 12h3"/>',
     ripple: '<rect x="3.5" y="7.5" width="5" height="9" rx="1.2"/><rect x="15.5" y="7.5" width="5" height="9" rx="1.2"/><path d="m10.5 12h3M12.4 10.3l1.7 1.7-1.7 1.7"/>'
   };
   const sico = n => '<i class="vs-i vs-is"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICS[n] || '') + '</svg></i>';
@@ -535,6 +536,66 @@
   function ripApply(plan, d) { plan.forEach(([i, a0]) => { i.at = Math.max(0, +(a0 + d).toFixed(4)); }); }
   // the end of a clip on the timeline, by id
   const clipEndOf = id => { const st = clipStarts(), i = P.clips.findIndex(c => c.id === id); return i < 0 ? 0 : st[i] + clipLen(P.clips[i]); };
+  // TRIM MODE: ROLL, SLIP, SLIDE (2026-12-08, pro edit tools, the user's pick: "Trim mode, like Resolve").
+  // T (or the Trim button) turns it on for Video clips; where you grab decides, and the cursor and a tag
+  // say which: an end that has a clip beside it ROLLS the cut (one clip longer, the other shorter, the
+  // video the same length); the name strip SLIDES the clip between its neighbours (the one before grows,
+  // the one after gives up the same; the clip's own frames stay); the picture below SLIPS it (the same
+  // slot shows other frames of its file). A photo has no frames to slip, so its body slides. An end with
+  // no neighbour trims as ever. Texts, sounds and mographs are not affected by the mode.
+  let TRIM = false;
+  function trimZone(itEl, e, h) {
+    const i = P.clips.findIndex(c => c.id === itEl.dataset.id), c = P.clips[i]; if (!c) return null;
+    if (h) { const l = h.dataset.h === 'l'; return l ? (i > 0 ? { tm: 'roll', a: i - 1, b: i } : null) : (i < P.clips.length - 1 ? { tm: 'roll', a: i, b: i + 1 } : null); }
+    const strip = e.clientY - itEl.getBoundingClientRect().top < 22, vid = (media[c.mid] || {}).kind === 'video';
+    if (strip || !vid) return i > 0 && i < P.clips.length - 1 ? { tm: 'slide', a: i - 1, b: i + 1 } : { tm: 'none' };
+    return { tm: 'slip' };
+  }
+  const TM_WORD = { roll: 'Roll', slip: 'Slip', slide: 'Slide', none: 'Slide needs a clip on each side' };
+  const clipLim = c => { const m = media[c.mid]; return m && m.kind === 'video' ? m.dur : 120; };
+  // A grows at its end by x timeline seconds, B gives up the same at its head; x is held so both stay
+  // at least 0.2 s and inside their files. Returns the x used.
+  function rollPair(A, B, oa, ob, x) {
+    const ra = oa.rate || 1, rb = ob.rate || 1, la = (oa.out - oa.in) / ra, lb = (ob.out - ob.in) / rb, bV = (media[B.mid] || {}).kind === 'video';
+    const lo = Math.max(-(la - .2), bV ? -ob.in / rb : -(clipLim(B) - lb)), hi = Math.min((clipLim(A) - oa.out) / ra, lb - .2);
+    x = clamp(x, lo, Math.max(lo, hi));
+    A.out = oa.out + x * ra;
+    if (bV) B.in = ob.in + x * rb; else B.out = ob.out - x;
+    return x;
+  }
+  function tmSnap(dg, t) {             // the playhead first, then the edges as they were when the drag began
+    if (snapFree) return t;
+    if (Math.abs(T - t) * pps <= 14) return T;
+    let best = t, bd = 8 / pps; dg.edges.forEach(v => { const d = Math.abs(v - t); if (d < bd) { bd = d; best = v; } });
+    return best;
+  }
+  const sgn = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' s';
+  function trimMove(dg, d) {
+    const C = id => P.clips.find(c => c.id === id);
+    if (dg.tm === 'slip') {
+      const c = C(dg.id), o = dg.o, r = o.rate || 1; if (!c) return;
+      const want = -d * r, sl = clamp(want, -o.in, clipLim(c) - o.out); c.in = o.in + sl; c.out = o.out + sl;
+      dg.tag = 'Slip ' + sgn(sl / r) + (Math.abs(want - sl) > .02 ? ' · no more footage' : ''); return;
+    }
+    const A = C(dg.ia), B = C(dg.ib); if (!A || !B) return;
+    let x = dg.tm === 'roll' ? tmSnap(dg, dg.t0 + d) - dg.t0 : d;
+    if (dg.tm === 'slide') { const s1 = tmSnap(dg, dg.t0 + d), s2 = tmSnap(dg, dg.t1 + d); x = s1 !== dg.t0 + d ? s1 - dg.t0 : s2 !== dg.t1 + d ? s2 - dg.t1 : d; }
+    const want = x; x = rollPair(A, B, dg.oa, dg.ob, x);
+    dg.tag = TM_WORD[dg.tm] + ' ' + sgn(x) + (Math.abs(want - x) > .02 ? ' · no more footage' : '');
+  }
+  let tmTag = null;
+  function tmPaint(e, word) {
+    if (!word) { if (tmTag) { tmTag.remove(); tmTag = null; } return; }
+    if (!tmTag) { tmTag = document.createElement('i'); tmTag.className = 'vs-tmtag'; }
+    if (tmTag.parentNode !== tlin) tlin.appendChild(tmTag);
+    const r = tlin.getBoundingClientRect(); tmTag.textContent = word;
+    tmTag.style.left = (e.clientX - r.left) + 'px'; tmTag.style.top = (e.clientY - r.top) + 'px';
+  }
+  function setTrim(on) {
+    TRIM = on; tl.toggleAttribute('data-trim', on); delete tl.dataset.tz; tmPaint(null);
+    const b = $('#trimBtn'); if (b) { b.setAttribute('aria-pressed', on); if (on) b.dataset.on = '1'; else delete b.dataset.on; }
+    toast(on ? 'Trim: drag a cut to roll it, a clip to slip it, its name strip to slide it. T to leave.' : 'Trim off: drag to trim and reorder as before.');
+  }
   const lenFmt = t => t < 60 ? (Math.round(t * 10) / 10).toFixed(1) + ' s' : fmt(t).replace(/\.\d+$/, '');
   const lenTag = (id, t) => LENS || (drag && drag.moved && !drag.done && drag.mode !== 'move' && drag.mode !== 'seek' && (drag.id === id || (drag.g && drag.g.some(x => x.id === id)))) ? '<em class="vs-len">' + lenFmt(t) + '</em>' : '';
   function clipStarts() { let t = 0; return P.clips.map(c => { const s = t; t += clipLen(c); return s; }); }
@@ -1893,6 +1954,20 @@
     if (e.target.closest('.vs-ph')) { drag = { mode: 'seek' }; if (playing) pause(); }
     else if (itEl) {
       const kind = itEl.dataset.kind, id = itEl.dataset.id, h = e.target.closest('.vs-hd');
+      const z = TRIM && kind === 'clip' && !(e.shiftKey || e.metaKey) ? trimZone(itEl, e, h) : null;
+      if (z) {                                   // TRIM MODE: roll, slip or slide this clip
+        if (playing) pause();
+        multi.clear(); pick.clear(); sel = { kind, id };
+        if (z.tm === 'none') { toast('Slide needs a clip on each side.'); renderAll(); e.preventDefault(); return; }
+        const st = clipStarts(), i = P.clips.findIndex(c => c.id === id), dg = { mode: z.tm, tm: z.tm, kind, id, x0: e.clientX, o: Object.assign({}, P.clips[i]), moved: false, snap: JSON.stringify(P), t: xToT(e) };
+        if (z.tm !== 'slip') {
+          const A = P.clips[z.a], B = P.clips[z.b]; dg.ia = A.id; dg.ib = B.id; dg.oa = Object.assign({}, A); dg.ob = Object.assign({}, B);
+          dg.t0 = z.tm === 'roll' ? st[z.b] : st[i]; dg.t1 = st[i] + clipLen(P.clips[i]);
+          const skip = z.tm === 'roll' ? [st[z.b]] : [st[i], dg.t1];
+          dg.edges = edges().filter(v => !skip.some(k => Math.abs(k - v) < 1e-4));
+        }
+        drag = dg; tmPaint(e, TM_WORD[z.tm]); renderAll(); tl.setPointerCapture(e.pointerId); e.preventDefault(); return;
+      }
       const mod = e.shiftKey || e.metaKey, pk = kind + ':' + id, hi0 = hiKeys(), inHi = !mod && hi0.size > 1 && hi0.has(pk);
       if (inHi) setHi(hi0, pk);                                 // pressing one of a highlighted set keeps the set
       if (mod && pick.has(pk)) { pick.delete(pk); renderAll(); e.preventDefault(); return; }   // Shift-click again takes it back out
@@ -1933,7 +2008,12 @@
     tl.setPointerCapture(e.pointerId); e.preventDefault();
   });
   tl.addEventListener('pointermove', e => {
-    if (!drag) return;
+    if (!drag) {                          // Trim mode: the cursor and the tag say what a press here would do
+      if (!TRIM) return;
+      const itEl = e.target.closest && e.target.closest('.vs-it[data-kind=clip]'), z = itEl && trimZone(itEl, e, e.target.closest('.vs-hd'));
+      if (z) tl.dataset.tz = z.tm; else delete tl.dataset.tz;
+      tmPaint(e, z && TM_WORD[z.tm]); return;
+    }
     if (drag.mode === 'box') {
       const r = tlin.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       if (!drag.moved) { if (Math.hypot(x - drag.x0, y - drag.y0) < 4) return; drag.moved = true; drag.el = document.createElement('div'); drag.el.className = 'vs-box'; tlin.appendChild(drag.el); }
@@ -1960,6 +2040,7 @@
     snapFree = e.altKey && !drag.st;
     const dx = e.clientX - drag.x0;
     if (!drag.moved) { if (Math.abs(dx) < 3) return; drag.moved = true; undo.push(drag.snap); redo.length = 0; }
+    if (drag.tm) { trimMove(drag, dx / pps); tmPaint(e, drag.tag); dirty = true; tlGeomSoon(); return; }
     const it = find(drag), o = drag.o, d = dx / pps, m = media[it.mid];
     if (drag.st && !(drag.kind === 'clip' && drag.g)) {   // Option-drag an end: TIME STRETCH. The same stretch of the file, faster or slower
       const lim = drag.kind === 'audio' ? ARATE : VRATE, r0 = o.rate || 1, len0 = drag.kind === 'clip' ? (o.out - o.in) / r0 : o.dur, span = len0 * r0;
@@ -2058,6 +2139,7 @@
   }
   const endDrag = () => {
     snapFree = false; ripSkip = null; tl.removeAttribute('data-snapped');
+    if (drag && drag.tm) tmPaint(null);
     if (drag && drag.mode === 'box') {
       const d = drag; drag = null; if (d.el) d.el.remove();
       if (d.moved) { setHi(d.keys || d.base, d.prim); renderAll(); return; }
@@ -2094,6 +2176,7 @@
     }
     drag = null;
   };
+  tl.addEventListener('pointerleave', () => { if (!drag) { tmPaint(null); delete tl.dataset.tz; } });
   tl.addEventListener('pointerup', endDrag); tl.addEventListener('pointercancel', endDrag);
   tl.addEventListener('wheel', e => {
     if (!(e.ctrlKey || e.metaKey)) return;
@@ -5836,6 +5919,7 @@
   const lenBtn = $('#lenBtn');
   const lenPaint = () => { lenBtn.setAttribute('aria-pressed', LENS); if (LENS) lenBtn.dataset.on = '1'; else delete lenBtn.dataset.on; };
   lenBtn.innerHTML = sico('timer') + '<span>Lengths</span>'; lenPaint();
+  $('#trimBtn').innerHTML = sico('trim'); $('#trimBtn').addEventListener('click', () => setTrim(!TRIM));
   const ripBtn = $('#ripBtn');
   const ripPaint = () => { ripBtn.setAttribute('aria-pressed', RIPPLE); if (RIPPLE) ripBtn.dataset.on = '1'; else delete ripBtn.dataset.on; };
   ripBtn.innerHTML = sico('ripple') + '<span>Ripple</span>'; ripPaint();
@@ -5955,6 +6039,9 @@
     if (gpOn() || mpOn()) return;                                // Generate and Media have no timeline: no cut, delete or play from the keys
     if (e.code === 'Space') { e.preventDefault(); playing ? pause() : play(); }
     else if (e.key.toLowerCase() === 's') split();
+    else if (e.key.toLowerCase() === 't' && !e.altKey) setTrim(!TRIM);
+    else if (e.key.toLowerCase() === 'a' && !e.altKey) { if (TRIM) setTrim(false); }
+    else if (e.key === 'R' && e.shiftKey) $('#ripBtn').click();
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); del(); }
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (playing) pause(); seek(T + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 1 / 30)); landOn(); }
     else if (e.key === 'Home') seek(0);
