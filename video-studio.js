@@ -192,7 +192,7 @@
     const i = p.indexOf('\n\n'); return i > 0 ? p.slice(0, i) + '\n\n' + sec + p.slice(i) : sec + '\n\n' + p;
   }
   const promptOf = c => c.genPromptBy && c.genPrompt ? withNote(c.genPrompt, c) : promptFor(c);
-  const ANIMS = [['none', 'None'], ['fade', 'Fade'], ['rise', 'Rise'], ['lines', 'Line by line'], ['words', 'Word by word']];
+  const ANIMS = [['none', 'None'], ['fade', 'Fade'], ['rise', 'Rise'], ['lines', 'Line by line'], ['words', 'Word by word'], ['focus', 'Focus pull in'], ['defocus', 'Focus pull out']];
   const LBL = 112;
 
   // ── state ────────────────────────────────────────────────────────────────────────────
@@ -1302,13 +1302,37 @@
     L.top = top; L.x = tx.align === 'centre' ? g.w / 2 : g.l; L.maxW = maxW;
     return L;
   }
+  // FOCUS PULL (2026-12-08, text motion: depth of field). 'focus': the text comes out of a blur while the
+  // picture behind it softens, held while it is up, reversed as it leaves. 'defocus': the reverse; the
+  // text arrives sharp on a soft picture and at its end the focus racks back to the picture as the text
+  // blurs away. A lens blur on the whole picture (no depth model yet). tb: the text's blur 0–1, pw: the
+  // picture's 0–1, a: the text's opacity. Paused on the selected text: the held state (text sharp).
+  const FPULL = { in: .9, out: .6, rack: 1, text: 22, pic: 9 };   // seconds; blur px at 1080 wide
+  function focusAt(t, rel, still) {
+    const k = t.anim; if (k !== 'focus' && k !== 'defocus') return null;
+    if (still) return { tb: 0, pw: 1, a: 1 };
+    const d = t.dur;
+    if (k === 'focus') {
+      const ri = Math.min(FPULL.in, d / 3), ro = Math.min(FPULL.out, d / 3), w = Math.min(ease(rel / ri), ease((d - rel) / ro));
+      return { tb: 1 - w, pw: w, a: Math.min(ease(rel / (ri * .4)), ease((d - rel) / ro)) };
+    }
+    const rk = Math.min(FPULL.rack, d / 2), w = ease((d - rel) / rk), a0 = ease(rel / .45);
+    return { tb: 1 - w, pw: Math.min(a0, w), a: Math.min(a0, w) };
+  }
+  // the picture's blur in px: the strongest focus pull on screen (end cards and callouts have none)
+  function picBlur() {
+    let w = 0;
+    P.texts.forEach(t => { if (T >= t.at && T < t.at + t.dur && !t.call) { const f = focusAt(t, T - t.at, !playing && sel && sel.id === t.id); if (f && f.pw > w) w = f.pw; } });
+    return w * FPULL.pic * G().w / 1080;
+  }
+  const blurPx = v => 'blur(' + v.toFixed(2) + 'px)';
   function drawText(tx) {
     // paused on the selected item: show it finished, so what is being edited is never mid-effect
     const still = !playing && sel && sel.id === tx.id;
     const g = G(), rel = still ? 99 : T - tx.at, L = layoutText(tx);
     if (!L.rows.length) return;
     const out = tx.anim === 'none' || still ? 1 : ease((tx.dur - rel) / .3), inn = tx.anim === 'none' ? 1 : ease(rel / .45);
-    const env = Math.min(inn, out);
+    const fo = focusAt(tx, rel, still), env = fo ? fo.a : Math.min(inn, out);
     // THE WASH BEHIND A TEXT (2026-11-27, by request): the mograph's controls (on/off, CAS's scrim
     // colours or a hex, intensity). Centred copy gets an overlay over the whole picture; copy at the
     // top or bottom gets a scrim that runs from that edge to just past the text and fades out.
@@ -1339,6 +1363,10 @@
           const q = ease((rel - wi * .11) / .4); wi++;
           cx.globalAlpha = q * out; x = putWord(wd, x, y + (1 - q) * 18, sp);
         });
+      } else if (fo) {
+        cx.globalAlpha = fo.a; const b = fo.tb * FPULL.text * g.w / 1080;
+        if (b > .3) cx.filter = blurPx(b);
+        putRow(r, x0, y);
       } else { cx.globalAlpha = env; putRow(r, x0, y); }
       cx.restore();
     });
@@ -1863,7 +1891,13 @@
   function compPaint(x, y) {
     const t = x.t, g = G(), still = !playing && sel && sel.id === t.id, rel = still ? 99 : T - t.at, anim = t.anim || 'rise';
     const out = anim === 'none' || still ? 1 : ease((t.dur - rel) / .3), h = Math.max(1, x.L.h), A = compAssets(t);
-    const each = anim === 'lines' || anim === 'words';
+    const each = anim === 'lines' || anim === 'words', fo = focusAt(t, rel, still);
+    if (fo) {   // a focus pull: the whole component comes out of (or goes into) the blur, in place
+      if (fo.a <= 0) return;
+      const ops = [], b = fo.tb * FPULL.text * g.w / 1080; CKI.emitEls(ops, x.L.els, x.box.x0, y, t.m, A);
+      cx.save(); cx.globalAlpha = fo.a; if (b > .3) cx.filter = blurPx(b); CKI.paintOps(cx, cv, { W: g.w, H: g.h, ops }, 1); cx.restore();
+      hits[t.id] = { kind: 'text', x: x.box.x0, y, w: x.box.w, h }; return;
+    }
     // line by line / word by word: each piece of the component arrives in turn, top to bottom
     (each ? x.L.els.map(e => [e]) : [x.L.els]).forEach(gr => {
       const d = each ? clamp((gr[0].y || 0) / h, 0, 1) * (anim === 'words' ? .8 : .5) : 0;
@@ -1887,7 +1921,7 @@
       const w = ls.find(x => washOf(x.t).on);
       if (w) {
         const t = w.t, still = !playing && sel && sel.id === t.id, rel = still ? 99 : T - t.at;
-        const env = t.anim === 'none' || still ? 1 : Math.min(ease(rel / .45), ease((t.dur - rel) / .3));
+        const fo = focusAt(t, rel, still), env = fo ? fo.a : t.anim === 'none' || still ? 1 : Math.min(ease(rel / .45), ease((t.dur - rel) / .3));
         const a = washOf(t).a / 100 * env, WC = washRgb(t.washHex), f = 320, g = G();
         const y0 = y - 20, y1 = y + total + 20; let gr;
         if (pos === 'top') { gr = cx.createLinearGradient(0, 0, 0, y1 + f); gr.addColorStop(0, 'rgba(' + WC + ',' + a + ')'); gr.addColorStop(y1 / (y1 + f), 'rgba(' + WC + ',' + a * .8 + ')'); gr.addColorStop(1, 'rgba(' + WC + ',0)'); cx.fillStyle = gr; cx.fillRect(0, 0, g.w, y1 + f); }
@@ -1962,6 +1996,9 @@
         }
       }
     }
+    // a focus pull on a text softens the picture behind it: the picture drawn over itself through a blur
+    // (the sharp copy underneath fills the blur's soft rim at the edges)
+    if (pic) { const pb = picBlur(); if (pb > .05 && 'filter' in cx) { cx.save(); cx.filter = blurPx(pb); cx.drawImage(cv, 0, 0); cx.restore(); } }
     draw._had = !!a;
     // a motion graphic's navy wash sits on the picture only: under every text and graphic (2026-11-26, by request)
     P.logos.forEach(l => { if (T >= l.at && T < l.at + l.dur) drawWash(l); });

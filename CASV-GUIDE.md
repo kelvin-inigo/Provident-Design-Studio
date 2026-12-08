@@ -175,9 +175,15 @@ press for anything it cannot do itself.
   Key facts, Tags, Bullets, Steps, Button, Divider, Spacer, each with CAS's **Style** tiles.
 - **Selected** for a text: the words (**double asterisks** make bold), size (Small, Medium, Large,
   Jumbo), **Place and effect** (Top, Centre, Bottom; Left or Centre), **Effect** how it arrives
-  (None, Fade, Rise, Line by line, Word by word), **Wash behind it** (a scrim at the top or bottom, an
+  (None, Fade, Rise, Line by line, Word by word, **Focus pull in**, **Focus pull out**), **Wash behind it** (a scrim at the top or bottom, an
   overlay when centred; colour and intensity), **Apply to all**. Several texts can show at once, never
   in the same place.
+- **Focus pull** (a depth-of-field move, like a camera racking focus). **Focus pull in**: the text
+  comes out of a blur as the picture behind it softens; it stays that way while the text is up, and
+  reverses as it leaves. **Focus pull out**: the text arrives sharp on a soft picture, and at its end
+  the focus racks back to the picture as the text blurs away. The whole picture softens (the logo,
+  QR, mographs and other texts stay sharp). Paused with the text selected, you see it held: text
+  sharp, picture soft. Works on components too. What you see is what Export records.
 
 ## Mograph
 

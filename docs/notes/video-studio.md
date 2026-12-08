@@ -17,7 +17,8 @@ Started 2026-11-12 by request: a simple video editor beside CAS and OPS. Lives i
   playhead, and stack into lanes when they overlap.
 - **Text** follows the Reel thumbnail (`RCV`): headline Regular 400 on Small–Jumbo (140/1.2 … 168×1.2),
   −0.046em, one lead; it steps DOWN the scale to stay under 42% of the canvas. Eyebrow tracked caps 500,
-  sub line Light 300. Wash under the copy only. Effects: None, Fade, Rise, Line by line, Word by word.
+  sub line Light 300. Wash under the copy only. Effects: None, Fade, Rise, Line by line, Word by word,
+  Focus pull in, Focus pull out (2026-12-08, see "Text motion: focus pull").
 - **Collaboration logo** = CAS's co-brand lockup: `StudioBase.CO` ratios, laid out from the mark's ink
   box, Match canvas / Original. Logos added here are kept per computer in `provident-video-dev-logos`
   (localStorage on this origin — NOT CAS's `adstudio-dev-logos`, which a different origin cannot read).
@@ -1819,3 +1820,14 @@ From the full critique (27/40, `.impeccable/critique/2026-12-08T07-44-08Z__…`)
 - Corners: 5 → 6 and 7 / 9 → 8 on chrome (`.vs-m .k`, queue tiles, `.vs-mr > i`, PDF size buttons, the library tabs, the playhead tag, clip-name and length tags). `.vs-mpbar`'s 9 px is half its 18 px height (a capsule) and stays.
 - Left as drawn on purpose: the Text library's template thumbnails (`.vs-m` 5.5 / 8.5 / 9 px): they are the artwork scaled down, which the detector flags as tiny text.
 - `.vs-gpck` keeps its 20 px look; `::before` inset −4 px gives a 28 px hit area. The right rail's segmented buttons are 24 px inside a 28 px track (the switch is 28) and stay.
+
+## Text motion: focus pull (2026-12-08, by request via the Inbox: "add more text animation like parallax, tracking, DOF, perspective tracking, 3d"; the user ticked all four, built cheapest first in sub-chat "Features › CASV › Text motion")
+
+- Two new `ANIMS`: `focus` "Focus pull in", `defocus` "Focus pull out". Browser only: canvas `filter: blur()`; no depth model (a whole-picture lens blur; matching the scene's real depth would need a depth pass on the helper, later).
+- `focusAt(t, rel, still)` → `{ tb, pw, a }` (text blur 0–1, picture blur 0–1, text opacity); `FPULL` holds the timings (in .9 s, out .6 s, rack 1 s, each capped to a third / half of a short text) and sizes (text 22 px, picture 9 px at 1080 wide; scaled by `g.w / 1080`, so the Square matches). `FOCUS` was taken (Picture-first's F key), hence `FPULL`.
+  - `focus`: w = min(ease(rel/in), ease((dur−rel)/out)); text blur 1−w, picture w, opacity eases in over 40 % of `in`.
+  - `defocus`: picture softens with the text's 0.45 s fade-in (text sharp), and over the last `rack` s the text blurs and fades while the picture sharpens.
+  - Still (paused on the selected text) = the held state: text sharp, picture soft.
+- `picBlur()`: the strongest `pw` of the plain/component texts on screen (end cards and callouts never pull focus). In `draw()`, after the picture and its transitions, before washes and texts: the canvas is drawn over itself through `blur()` (as the end card's glass already does); the sharp copy underneath fills the blur's soft rim at the edges. Washes, mographs, texts, captions, wordmark and QR are drawn after it, so stay sharp.
+- `drawText`: a `fo` branch per row (`cx.filter` inside the row's save/restore), and the wash follows `fo.a`. `compPaint`: a component pulls focus as one piece (no rise offset); `drawComps`' shared scrim follows it too.
+- **Proved on 8797** (copy of `_work/8798-removed/pro-edit-2026-12-08`, 13 clips, 8 texts): canvas SHA-256 at 1 / 10 / 13 / 17 / 22 / 27 / 51 s identical between this build and `d3bcb9d` served as `_PRE`, both run twice warm (`d194d27f…` at 1 s as before). Effect set with the real Selected › Effect select on "700 metre waterfront promenade" (19.89–25.11): contact sheets at 19.85–25.08 s show the text coming out of the blur as the pool softens and the reverse at its end; Focus pull out shows the sharp text on a soft picture and the rack to the boardwalk in the last second. `draw()` with the blur on costs ~21 ms against ~9 ms without (forced read-back included), inside a 30 fps frame. Export records `#cv`, so it records the same pull; a real export was not run.
