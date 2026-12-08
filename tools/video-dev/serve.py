@@ -874,6 +874,32 @@ class H(SimpleHTTPRequestHandler):
                 return self._json(400, {'error': 'bad request'})
             DRIVE_PASS = {'at': at, 'exp': exp, 'base': str(body.get('base') or 'https://www.googleapis.com')}
             return self._json(200, {'ok': True})
+        if path == '/api/track':                  # follow a wall or a point through a clip (text motion: tracking)
+            # TRACKING (2026-12-08): casv-track.py, run with the OpenCV venv in
+            # ~/Library/Application Support/Provident/casv-track (casv-track-install.sh). The page keeps
+            # the answer with the text, so a clip is tracked once per place and start.
+            wid = str(body.get('id') or '')
+            fp = os.path.join(WORK, wid + '.bin')
+            box = body.get('box')
+            if not re.match(r'^[a-z0-9]{4,16}$', wid) or not os.path.exists(fp) or not (isinstance(box, list) and len(box) == 4):
+                return self._json(400, {'error': 'bad request'})
+            py = os.path.expanduser('~/Library/Application Support/Provident/casv-track/venv/bin/python')
+            if not os.path.exists(py):
+                return self._json(503, {'error': 'Tracking needs OpenCV on this Mac: run tools/video-dev/casv-track-install.sh once.'})
+            job = {'file': fp, 't0': float(body.get('t0') or 0), 't1': float(body.get('t1') or 0), 'box': [float(v) for v in box]}
+            try:
+                r = subprocess.run([py, os.path.join(ROOT, 'tools', 'video-dev', 'casv-track.py')], input=json.dumps(job),
+                                   capture_output=True, text=True, timeout=600)
+            except subprocess.TimeoutExpired:
+                return self._json(504, {'error': 'Tracking took too long.'})
+            if r.returncode:
+                msg = 'Tracking failed.'
+                try:
+                    msg = json.loads(r.stderr.strip().splitlines()[-1]).get('error') or msg
+                except Exception:
+                    pass
+                return self._json(422, {'error': msg})
+            return self._json(200, json.loads(r.stdout))
         if path == '/api/mograph':                # the voice cut into Downloads and the prompt for Claude
             name = re.sub(r'[^\w .,()–-]+', '', str(body.get('name') or 'Voice'))[:80].strip() or 'Voice'
             if not body.get('wav'):
