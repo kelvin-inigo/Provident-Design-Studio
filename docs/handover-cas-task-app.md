@@ -6,7 +6,7 @@ against the CAS repository's code and `CLAUDE.md`.
 
 ## Key facts
 
-- **CAS is hosted** at https://provident-design-studio.vercel.app. The repo,
+- **CAS is hosted** at https://design-studio.ngrok-free.dev. The repo,
   `github.com/kelvin-inigo/Provident-Design-Studio`, is **public**. CAS also opens straight
   from the disk. It has no sign-in and does not use the Provident OS login.
 - **CAS can already send an export to a server** (Share › Send, below), and it can already

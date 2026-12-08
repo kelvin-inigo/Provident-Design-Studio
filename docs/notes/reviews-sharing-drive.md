@@ -833,6 +833,49 @@ Vercel** (docs/google-drive-setup.md, Step 7); until then `/api/gauth?op=status`
   one request, an expired session opens a Drive link with no dialog, sign-out revokes and the
   next refresh is 401. **Google's real code popup and token endpoint were not exercised.**
 
+# iPHONE HOME-SCREEN SIGN-IN: THE REDIRECT FLOW (2026-12-07)
+
+Reported: PDS saved to the iPhone home screen (manifest `display: standalone`) showed Google's
+"400. That's an error … malformed" in an in-app sheet on sign-in; desktop was fine. Standalone,
+GIS's popup (`ux_mode: 'popup'`, code or token client) opens in a detached sheet with no way to
+report back to the page. Not reproduced on a device: the Simulator had no device and its panel
+access went unanswered, so the fix rests on that diagnosis.
+- **Replaces the 27 Nov flow** (by decision, 2026-12-08): `redirIn` / `appMode` and `gback.html`
+  are gone and `op=exchange` takes the popup's code only (`redirect_uri` 'postmessage'). The OAuth
+  client's redirect URI must be `…/api/gauth`, not `…/gback.html`. Landed as architecture Revision 1.103.
+- **Client** (`providentDrive`): `standalone()` = `navigator.standalone === true` (iOS only), or
+  `localStorage['provident-drive-redirect'] = '1'` for a desktop test. There `signIn()` skips GIS:
+  on a site with the secret, `codeRedirect()` POSTs `op=begin` {origin, back, hint} and
+  `location.assign`s Google's URL; without the secret it throws "Sign-in does not work in the
+  home-screen app on this site. Open PDS in Safari to sign in." `back()` (runs at load, before
+  `watch()` and before access.js boots) reads `?gauth=ok|cancel|fail&why=`, strips it with
+  `replaceState`, and on ok sets KEPT and `renew()`s — access.js's `ensure()` shares that renewal,
+  so the gate opens with no click. A failure is kept for `takeErr()`.
+- **Server** (`api/gauth.py`): `begin` checks origin (https, or http localhost) and back (a path
+  on this site: `/`, not `//`, no backslash or control characters), picks a state, and seals
+  {state, redirect_uri = origin + '/api/gauth', back, time} into cookie `pgs` (ten minutes,
+  **SameSite=Lax** — Google's redirect back is a cross-site top-level GET, which a Strict cookie
+  would miss; `pgr` stays Strict and is still stored, as a top-level navigation may set it).
+  Google's URL asks `access_type=offline`, `prompt=consent` (+ `select_account` with no hint),
+  so a refresh token always comes back. The callback is a GET on `/api/gauth` with no `op` and a
+  `state` (no new path, so neither the office server's router nor Vercel changed): state compared
+  in constant time, `pgs` cleared, the code exchanged with the stored redirect_uri, `pgr` set,
+  302 to `back?gauth=ok`. No refresh token, a bad state, a replay or Google's error all come back
+  as `fail` / `cancel`; no tokens are ever put in a URL.
+- **Shown to the user**: access.js `check(true)` and home-mode `boot()` put `takeErr()` into
+  `A.err`; `providentAccess.err()` exposes it and the home's own gate (`viewGate`, `.gt-err`,
+  `--ps-bad`) shows it — before this the home's gate showed no sign-in error at all.
+- **Google Cloud (admin step)**: `https://design-studio.ngrok-free.dev/api/gauth` under
+  Authorized redirect URIs (docs/google-drive-setup.md, step 5), or Google answers
+  redirect_uri_mismatch.
+- **Dev**: tools/share-dev sets `GAUTH_AUTH_URL=/gauth-mock/auth`, which 302s straight back with
+  `dev-code` (`&deny=1` in the URL: access_denied) and records what it was asked in `/gauth-mock`.
+  Verified there: begin refuses `//evil.com` and a non-http origin; tampered state, replay and a
+  missing cookie → `fail&why=state`; deny → `cancel`; the full page loop on Home, CAS (`?ws=`
+  kept) and OPS; the cancel and no-secret messages on the home's gate; desktop still calls
+  `initCodeClient({ux_mode:'popup'})`. **Not verified: a real iPhone / Simulator, Google's real
+  page, ngrok's door on the callback.**
+
 # REVIEW LINKS' LIST WAS REDESIGNED (2026-10-27)
 
 Same brief as the setup widget: less text, a clear hierarchy (share-link.js, `ArchView`).

@@ -938,6 +938,7 @@ body[data-gate] .uh-nav,body[data-gate] #newbtn,body[data-gate] #meav,body[data-
 .gt-n{margin:20px 0 0; padding-top:16px; box-shadow:0 -1px 0 var(--ps-hair); font:400 13px/1.5 var(--ps-font); color:var(--ps-ink-2)}
 .gt-n button{border:0; background:none; padding:0; color:var(--ps-link); font:500 13px/1.5 var(--ps-font); cursor:pointer; text-underline-offset:3px}
 .gt-n button:hover{text-decoration:underline}
+.gt-err{margin:16px 0 0; font:400 14px/1.5 var(--ps-font); color:var(--ps-bad)}
 .gt-busy{display:flex; align-items:center; gap:12px; margin-top:24px; font:400 14px/1.4 var(--ps-font); color:var(--ps-ink-2)}
 .gt-busy i{width:18px; height:18px; border-radius:50%; box-shadow:inset 0 0 0 2px var(--ps-line); border-top:2px solid var(--ps-ink); box-sizing:border-box; animation:gt-r 900ms linear infinite}
 @keyframes gt-r{to{transform:rotate(360deg)}}
@@ -2047,7 +2048,9 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
       declined: ['No access yet', 'The admin has not let this account in. Ask them, or sign in with another account.', 'other'],
       outside: ['That account can\u2019t sign in', 'Use your Provident Google account (@providentestate.com).', 'other']
     }[phase] || ['Sign in', '', 'in'];
+    var er = phase === 'signin' && acc && acc.err ? acc.err() : '';
     return '<div class="gt"><div class="gt-c"><h1 class="h1">' + m[0] + '</h1><p class="lede">' + m[1] + '</p>' +
+      (er ? '<p class="gt-err" role="alert">' + esc(er) + '</p>' : '') +
       (m[2] === 'in' ? '<div class="qk-a"><button class="b b-p b-lg" type="button" data-sign="in">Sign in with Google' + ico('r') + '</button></div>' : '') +
       (m[2] === 'busy' || phase === 'check' ? '<div class="gt-busy"><i></i>' + (phase === 'check' ? 'Checking\u2026' : 'Signing in\u2026') + '</div>' : '') +
       (m[2] === 'other' ? '<div class="qk-a"><button class="b b-p b-lg" type="button" data-sign="other">Use another account' + ico('r') + '</button></div>' : '') +

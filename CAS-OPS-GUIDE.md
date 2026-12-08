@@ -56,7 +56,7 @@ Do this once on each Mac that will use the studios, including a teammate's Cowor
 
 | | how | what you get |
 |---|---|---|
-| **Website** | open `https://provident-design-studio.vercel.app` in Chrome | the studios to click through. Nothing to install, but Claude can't drive them, and the helpers below don't work |
+| **Website** | open `https://design-studio.ngrok-free.dev` in Chrome and sign in with your Provident Google account | the studios to click through. Nothing to install, but Claude can't drive them, and the helpers below don't work |
 | **The folder** (recommended for Cowork) | in Terminal: `git clone https://github.com/kelvin-inigo/Provident-Design-Studio.git "$HOME/Documents/Provident Design Studio"`. Without git, use GitHub's **Code › Download ZIP** and unzip it in Documents | everything: the studios, this guide, the Claude tools and the helpers |
 
 Keep the folder as it is. The studios load their fonts and scripts from the folders next to them.
@@ -230,8 +230,10 @@ say so and point to the step above.
 - **On an iPhone's home screen.** In Safari open the site, tap **Share**, then **Add to Home
   Screen**. The **PDS** icon opens the site full screen, without Safari's bars, and it works like
   an app: links between Home and the studios stay inside it, and swiping from the left edge goes
-  back. The app keeps its own sign-in, so sign in with Google once inside it. If the Google
-  window will not come back to the app, sign in from Safari instead and tell the admin.
+  back. The app keeps its own sign-in, so sign in with Google once inside it: **Sign in with
+  Google** (or **Continue with Google**) opens Google's page in the app, and after you pick your
+  account and allow access it brings you back to where you were, signed in. If it says sign-in
+  does not work in the home-screen app on this site, open PDS in Safari and tell the admin.
 - **On a computer, as a Chrome app.** In Chrome on the site, click your photo (top right) ›
   **Install PDS as an app**, or the install icon at the right of Chrome's address bar. PDS then
   opens in its own window with its own icon in the Dock and Launchpad, and CAS and OPS open inside

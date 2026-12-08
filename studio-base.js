@@ -2080,21 +2080,47 @@ window.providentDrive = {
       cc.requestCode();
     });
   },
-  appMode() { try { return navigator.standalone === true; } catch (e) { return false; } },
-  BACK: 'provident-gback',
-  backUri() { return location.origin + '/gback.html'; },
-  redirUrl(id, w, n) {
-    const p = { client_id: id, redirect_uri: this.backUri(), response_type: 'code', scope: this.SCOPE, access_type: 'offline',
-      include_granted_scopes: 'true', state: n, prompt: this.kept() ? (w ? '' : 'select_account') : 'consent' };
-    if (w && w.email) p.login_hint = w.email;
-    return 'https://accounts.google.com/o/oauth2/v2/auth?' + Object.keys(p).filter(k => p[k]).map(k => k + '=' + encodeURIComponent(p[k])).join('&');
+  // THE REDIRECT FLOW (iPhone / iPad home-screen app). A web app opened from the home screen
+  // runs standalone, where Google's popup opens in a detached sheet that cannot report back to
+  // the page — Google shows "400 … malformed" there. So the whole page goes to Google instead,
+  // Google comes back to <site>/api/gauth (the server exchanges the code and keeps the refresh
+  // token in its cookie, as the popup does), and the server sends the page back where it was
+  // with ?gauth=ok, which back() turns into a silent renew(). Desktop and Safari keep the popup.
+  // localStorage['provident-drive-redirect'] = '1' forces it (tests on a desktop).
+  standalone() {
+    try { if (localStorage.getItem('provident-drive-redirect') === '1') return true; } catch (e) {}
+    return navigator.standalone === true;
   },
-  redirIn(id, w) {
-    const n = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
-    try { localStorage.setItem(this.BACK, JSON.stringify({ n, to: location.href, at: Date.now() })); } catch (e) {}
-    location.assign(this.redirUrl(id, w, n));
-    return new Promise(() => {});   // the page is leaving; nothing resolves here
+  async codeRedirect(w) {
+    const u = new URL(location.href); u.searchParams.delete('gauth'); u.searchParams.delete('why');
+    let x;
+    try { x = await this.gpost('begin', { origin: location.origin, back: u.pathname + u.search + u.hash, hint: w ? w.email : '' }); }
+    catch (e) { throw new Error('Google sign-in could not start — check the connection.'); }
+    if (!x.ok || !x.d.url) throw new Error(x.d.error || 'Google sign-in could not start — check the connection.');
+    location.assign(x.d.url);
+    return new Promise(() => {});   // the page is leaving for Google
   },
+  // Back from Google's page: read ?gauth= once, take it off the address, and renew.
+  back() {
+    let m = '', why = '';
+    try {
+      const u = new URL(location.href);
+      m = u.searchParams.get('gauth') || ''; why = u.searchParams.get('why') || '';
+      if (!m) return;
+      u.searchParams.delete('gauth'); u.searchParams.delete('why');
+      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    } catch (e) { return; }
+    if (m === 'ok') {
+      try { localStorage.setItem(this.KEPT, '1'); } catch (e) {}
+      this.renew().then(ok => { if (ok) this.whoFetch(); });
+    } else {
+      this.backErr = m === 'cancel' ? 'Google sign-in was cancelled.'
+        : why === 'state' ? 'Google sign-in took too long or started in another window — sign in again.'
+        : 'Google sign-in could not finish — sign in again.';
+    }
+  },
+  // the message a failed return left, once (the sign-in screen shows it)
+  takeErr() { const m = this.backErr || ''; this.backErr = ''; return m; },
   // Must be called from a click: Google opens its sign-in popup — unless the server can renew.
   async signIn() {
     // a token from an earlier sign-in, before the account was remembered: learn the account
@@ -2102,12 +2128,10 @@ window.providentDrive = {
     if (this.valid() || (await this.renew())) { if (!this.who()) await this.whoFetch(); return this.tok.at; }
     const id = this.clientId();
     if (!id) throw new Error('Google Drive is not set up on this computer yet — paste the OAuth client ID your admin gave you.');
-    // THE HOME-SCREEN APP ON AN iPHONE OR iPAD (2026-11-27, by request: "when saved on ios safari as
-    // webapp, then try to sign in ... i get this error", Google's "400. malformed"). There a popup
-    // opens in a separate in-app browser that cannot talk back to the page, so Google has nowhere
-    // to hand the code. The app goes to Google in the page itself and comes back to gback.html,
-    // which finishes the same exchange (redirect_uri = that page, not 'postmessage').
-    if (this.appMode() && (await this.srvOn())) return this.redirIn(id, this.who());
+    if (this.standalone()) {
+      if (await this.srvOn()) return this.codeRedirect(this.who());
+      throw new Error('Sign-in does not work in the home-screen app on this site. Open PDS in Safari to sign in.');
+    }
     await this.load();
     if (await this.srvOn()) return this.codeIn(id, this.who());
     return new Promise((res, rej) => {
@@ -2232,6 +2256,7 @@ window.providentDrive = {
       async getDirectoryHandle(n) { const f = (await list()).find(x => x.name === n && isDir(x)); if (!f) throw D.notFound(); return node(f); } };
   }
 };
+try { window.providentDrive.back(); } catch (e) {}
 try { window.providentDrive.watch(); } catch (e) {}
 // every page that loads this file gives back the room the old agent crop marks took (2026-11-04)
 try { StudioBase.lsRoom(); } catch (e) {}

@@ -51,14 +51,19 @@ which `serve.py` and `install.sh` read after `.env`. It needs the same names as 
 | `SHARE_ADMIN_KEY` | `share-admin.html` |
 | `ROAM_API_KEY`, `HUB_PUSH_KEY`, `HUB_DESIGN_KEY`, `ANTHROPIC_API_KEY`, `GITHUB_TOKEN` | Roam notes, hub tasks, Arabic copy, the Engine page |
 
-**The cut-over.** Until the server runs the new `serve.py` and the store is copied, the studios
-there keep using the Vercel store (`StudioBase.shareBase()` in `share-link.js`). The last step is
-one line in `shareBase()`: answer with `location.origin` on `design-studio.ngrok-free.dev` (as
-`linkBase()` already does), pushed only after `curl http://127.0.0.1:8800/api/share?op=health` on
-the server shows the copied keys. Run `pull-vercel.py` once more right before that push, so nothing
-written on Vercel in between is left behind. From then on the two addresses keep separate stores:
-a link made on one does not open on the other, and the Content Hub's `hubpush` still goes to Vercel
-(the hub is outside ngrok's door).
+**The office server is the live site (2026-11-26).** `StudioBase.shareBase()` answers with the
+page's own origin here, and with this address from a local file or localhost; nothing a studio does
+goes to the old Vercel app. The store started empty (the Vercel store was not copied, by decision),
+so links and ad sets made on Vercel open only there. `ACCESS_ADMIN` must be set in the server's
+`.env` (`bash tools/office-server/set-env.sh <email>` on the Mac writes it, copies `.env` and
+restarts): without it nobody has a role and both studios show "No projects for your role".
+The Engine's "In production" is this server's own record: `serve.py` replaces the deployments in
+the `engine` feed with the entries of `~/pds-deploy/logs/sync.log`.
+
+Still outside, because ngrok's Google door turns away anything that is not a signed-in browser on
+this address: the Content Hub's `hubpush` / `hubteam` (server to server), and a studio opened from
+a local file or localhost calling `/api/share`. Letting `/api/*` through the door (it has its own
+checks: the Google token, the link id, the hub key) is a change to `ngrok.yml` nobody has made.
 
 **Updating is automatic.** `pds-sync` (installed as `~/pds-deploy/pds-sync`, cron every minute)
 fetches `main` from the public repository, no keys, and resets the copy to it when it moved;
@@ -81,7 +86,7 @@ pushes `main` to both after each commit on it (log `.git/autopush.log`; `GIT_AUT
 
 **Links made here open here.** `StudioBase.linkBase()` (share-link.js) builds edit, ad set, review
 and post links from this address. Only Provident Google accounts pass the door, so a review link
-for someone outside is made on the Vercel site.
+does not open for someone outside the company.
 
 **Google sign-in inside the studios** needs `https://design-studio.ngrok-free.dev` in the OAuth
 client's Authorised JavaScript origins (`docs/google-drive-setup.md`, step 4).

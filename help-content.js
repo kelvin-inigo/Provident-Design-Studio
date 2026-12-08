@@ -137,7 +137,7 @@
         { t: 'Open **Engine** in the top bar. **In production** is the deployment the site runs now.', f: 'engine', s: 'prod' },
         { t: '**How it connects** maps every part of PDS and every outside service. Lines are green when working, amber when slow, red when down, grey when not set up.' },
         { t: '**Alerts** tell you when a connection stops working, on any page of the home. **Turn on desktop alerts** sends them to the desktop too.' },
-        { t: 'The **Timeline** lists every commit on main with its area and whether Vercel shipped it. **Find a commit** searches the messages.' }
+        { t: 'The **Timeline** lists every commit on main with its area and whether it went live. **Find a commit** searches the messages.' }
       ] },
 
     // ═════════════ CAS ═════════════

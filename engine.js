@@ -1,10 +1,10 @@
 /* THE ENGINE (2026-11-18, by request): PDS's own status page on the home, #/engine.
    For the admin and anyone whose role opens 'arch' (AI Engineers by default; Access › Roles).
    What it shows, live:
-   - what is in production now (the newest Vercel deployment GitHub reports, and its state);
+   - what is in production now (the commit the office server is serving; its own log of updates, tools/office-server/serve.py);
    - the services the studios lean on: the sign-in server, the share store, the GitHub feed;
    - every day since the first commit, as a strip, and every commit on main as a timeline with
-     its date and time, its area and, when Vercel shipped it, the deployment's state;
+     its date and time, its area and, when the office server took it live, the update's state;
    - how PDS is built: each area, its files, and when it last changed.
    The commits and deployments come from api/share.py op 'engine' (the public repository on
    GitHub, read by the server so one cache serves everyone). This page keeps what it has read in
@@ -65,7 +65,7 @@
     { k: 'ops', n: 'OPS · Organic Post Studio', f: 'Provident Organic Studio.dc.html · post-flow.js', d: 'Feed, story and carousel posts from locked templates; posts on Drive; Send to the Content Hub.' },
     { k: 'casv', n: 'CASV · Video Studio', f: 'video-studio branch, local only (:8794)', d: 'Reels and squares on a designer’s Mac; Higgsfield clips; hands videos to CAS.' },
     { k: 'home', n: 'Home', f: 'index.html · engine.js', d: 'Next up, Status, Projects, Access and this page. Runs no studio code.' },
-    { k: 'server', n: 'Server and sign-in', f: 'api/share.py · api/gauth.py · access.js', d: 'Google sign-in, roles, Roam notes, Arabic copy by Claude, the hub keys and this feed. Vercel Python.' },
+    { k: 'server', n: 'Server and sign-in', f: 'api/share.py · api/gauth.py · access.js', d: 'Google sign-in, roles, Roam notes, Arabic copy by Claude, the hub keys and this feed. Python, run by the office server.' },
     { k: 'kit', n: 'Shared runtime and design system', f: 'runtime.js · studio-base.js · share-link.js · ui-design-system/', d: 'Storage, workspaces, ad set reviews on Drive, the chrome tokens both studios mirror.' },
     { k: 'agents', n: 'Agents and helpers', f: 'tools/studio-mcp · .claude/skills · tools/rembg · tools/genfill', d: 'The studio tools for Claude and the Grok bot, the skills, cut-outs, Generative fill and the Photoshop round trip.' },
     { k: 'docs', n: 'Docs', f: 'docs/notes · docs/architecture · CAS-OPS-GUIDE.md', d: 'Every decision since August, the architecture reference, the guide the team reads.' }
@@ -176,13 +176,6 @@
       var pc = j.bytes && j.limit ? Math.round(100 * j.bytes / j.limit) : null;
       return { s: pc != null && pc >= 90 ? 'warn' : 'ok', t: (pc != null ? pc + '% full' : 'Answering') + ' · ' + (j.ms || 0) + ' ms' };
     });
-    // the office server's own store (tools/office-server, 2026-11-25): its /api answers on its own
-    // origin, behind ngrok's Google gate, so it is checked only from a page opened there
-    if (OFFICE.test(location.hostname)) probe('officestore', location.origin + '/api/share?op=health', function (r, j) {
-      if (r.status === 404) return { s: 'off', t: 'Not switched on yet (install.sh)' };
-      if (!r.ok || !j.ok) return { s: 'bad', t: (j && j.error) || 'HTTP ' + r.status };
-      return { s: 'ok', t: (j.keys || 0) + ' keys · ' + (j.bytes != null ? Math.round(j.bytes / 1e6) + ' MB' : 'answering') + ' · ' + (j.ms || 0) + ' ms' };
-    });
   }
   var OFFICE = /^design-studio\.ngrok-free\.dev$/;
 
@@ -201,7 +194,7 @@
         '<div class="eg-map" id="eg-map"><svg class="eg-wires" id="eg-wires" aria-hidden="true"></svg></div>' +
         '<p class="eg-key eg-map-key"><span><i class="eg-w" data-s="ok"></i>Working</span><span><i class="eg-w" data-s="warn"></i>Slow or partly working</span><span><i class="eg-w" data-s="bad"></i>Not working</span><span><i class="eg-w" data-s="off"></i>Not set up, or not running on this Mac</span><span class="eg-key-n">Hover a box to follow its lines.</span></p></section>' +
       '<section class="eg-days" aria-labelledby="eg-days-h"><div class="sh"><span id="eg-days-h">Every day since the first commit</span><small id="eg-days-n"></small></div><div class="eg-strip" id="eg-strip"></div><div class="eg-months" id="eg-months"></div>' +
-        '<p class="eg-key"><span><i data-k="c"></i>Commits that day</span><span><i data-k="d"></i>Shipped to Vercel that day</span><span class="eg-key-n">GitHub keeps the last 100 deployments; older days show commits only.</span></p></section>' +
+        '<p class="eg-key"><span><i data-k="c"></i>Commits that day</span><span><i data-k="d"></i>Went live that day</span><span class="eg-key-n">The office server lists its last 100 updates; older days show commits only.</span></p></section>' +
       '<div class="eg-cols"><section class="eg-tl" aria-labelledby="eg-tl-h">' +
         '<div class="eg-tb" id="eg-tb"><div class="eg-tb-r1"><h2 class="eg-h2" id="eg-tl-h">Timeline</h2><span class="eg-tb-n" id="eg-tl-n" aria-live="polite"></span><span class="sp"></span>' +
           '<label class="eg-q">' + ico('search') + '<input id="eg-q" type="search" placeholder="Find a commit" aria-label="Find a commit" autocomplete="off"></label></div>' +
@@ -223,7 +216,7 @@
     if (ld && E.commits.length) {
       var first = new Date(E.commits[E.commits.length - 1].at);
       ld.textContent = 'How PDS is built, and everything that changes in it, as it happens: ' + E.total.toLocaleString() + ' commits since ' +
-        first.toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' }) + ', and every Vercel deployment.';
+        first.toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' }) + ', and every time the live site updated.';
     }
   }
   function paintNow() {
@@ -252,7 +245,7 @@
   // THE ENDPOINTS THIS PAGE AND ACCESS USE (2026-11-18, by request): each path on this site, what
   // it is for, who may call it, and how it answered from here (the same probes as the services)
   var EPS = [
-    ['POST', '/api/share?op=engine', 'This page: commits on main and Vercel deployments, from GitHub', 'Admin, or a role with See the engine', 'gh'],
+    ['POST', '/api/share?op=engine', 'This page: commits on main from GitHub, and the office server’s own updates', 'Admin, or a role with See the engine', 'gh'],
     ['GET', '/api/share?op=accstatus', 'Whether sign-in is on, and for which domain', 'Anyone', 'server'],
     ['GET', '/api/gauth?op=status', 'Google sign-in that stays signed in', 'Anyone', 'gauth'],
     ['GET', '/api/share?op=health', 'The share store: answering, how full', 'Anyone', 'store'],
@@ -312,7 +305,6 @@
     if (k === 'hubkeys') { var ks = L.keys || {}; return L.keys ? (ks.HUB_PUSH_KEY ? { s: 'ok', t: 'Push key set' } : { s: 'off', t: 'HUB_PUSH_KEY not set' }) : { s: 'wait', t: 'Checking…' }; }
     if (k === 'grok') { var m = E.health.mcp; return m ? (m.s === 'ok' ? { s: 'ok', t: 'remote.py is running here' } : { s: 'off', t: 'Runs from the office Mac' }) : { s: 'off', t: 'Runs from the office Mac' }; }
     // PDS served from the office server through ngrok (tools/office-server): its Google gate stops a cross-origin check, so it is known only from inside
-    if (k === 'officestore') return OFFICE.test(location.hostname) ? (E.health.officestore || { s: 'wait', t: 'Checking…' }) : { s: 'off', t: 'On the office server; open its address to check' };
     if (k === 'office') return /^design-studio\.ngrok-free\.dev$/.test(location.hostname) ? { s: 'ok', t: 'You are on it' } : { s: 'off', t: 'Runs on the office server; open its address to check' };
     if (['rembg', 'ps', 'casv', 'mcp', 'genfill'].indexOf(k) >= 0 && !E.health[k]) return { s: 'off', t: 'Not checked: press Check this Mac' };
     return E.health[k] || { s: 'wait', t: 'Checking…' };
@@ -437,8 +429,8 @@
   // an email to them with the link. Nothing is sent from here: the mail opens in the admin's own
   // mail app.
   // the link opens on the site this page is running on (StudioBase.linkBase, share-link.js): the office
-  // server's Engine shares the office server's address, not the Vercel site's (2026-11-24)
-  function engLink() { return (typeof StudioBase !== 'undefined' && StudioBase.linkBase ? StudioBase.linkBase() : 'https://provident-design-studio.vercel.app') + '/#/engine'; }
+  // server's Engine shares the office server's address, which is the live site (2026-11-26)
+  function engLink() { return (typeof StudioBase !== 'undefined' && StudioBase.linkBase ? StudioBase.linkBase() : 'https://design-studio.ngrok-free.dev') + '/#/engine'; }
   function paintShare() {
     var P = document.getElementById('eg-share'); if (!P) return;
     var A = window.providentAccess, adm = !!(A && A.now && A.now().admin), sh = E.share || {};
@@ -583,7 +575,7 @@
         '<small>' + (lastC ? 'Changed ' + esc(ago(lastC.at)) + (w ? ' · ' + w + ' this week' : '') : E.commits.length ? 'No commit names it yet' : '&nbsp;') + '</small></button></li>';
     }).join('');
     var F = document.getElementById('eg-feed');
-    if (F) F.innerHTML = 'Read from the public repository on GitHub by the studio’s server (<code>/api/share?op=engine</code>)' + (E.rate && E.rate.left != null ? (E.rate.token ? ', with its token' : ', without a token: GitHub allows it 60 reads an hour. A read-only GITHUB_TOKEN in Vercel lifts that') : '') + '. Commits made on a Mac show here once they are pushed.';
+    if (F) F.innerHTML = 'Read from the public repository on GitHub by the studio’s server (<code>/api/share?op=engine</code>)' + (E.rate && E.rate.left != null ? (E.rate.token ? ', with its token' : ', without a token: GitHub allows it 60 reads an hour. A read-only GITHUB_TOKEN in the office server’s .env lifts that') : '') + '. Commits made on a Mac show here once they are pushed.';
   }
   function paint() { if (!E.root || !document.body.contains(E.root)) return; paintHead(); paintNow(); paintServices(); paintMap(); paintStrip(); paintFilters(); paintList(); paintBuilt(); }
 

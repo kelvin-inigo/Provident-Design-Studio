@@ -13,8 +13,8 @@
   },
   {
    "id": "srv",
-   "name": "PDS server · Vercel",
-   "about": "Two Python functions; keys live in Vercel’s environment"
+   "name": "PDS server · office server",
+   "about": "api/share.py and api/gauth.py, run by tools/office-server behind ngrok; keys live in the server’s .env"
   },
   {
    "id": "cloud",
@@ -76,15 +76,15 @@
    "id": "office",
    "lane": "mac",
    "name": "PDS on the office server",
-   "about": "design-studio.ngrok-free.dev · Google sign-in at ngrok · its own /api on ~/pds-data · tools/office-server",
+   "about": "design-studio.ngrok-free.dev · Google sign-in at ngrok · serves the site and its /api · follows main every minute (pds-sync)",
    "check": "office"
   },
   {
    "id": "officestore",
-   "lane": "mac",
+   "lane": "srv",
    "name": "Office store",
-   "about": "~/pds-data · store.db and images/ (photos, previews, links, view) · its own /api/share and /api/gauth",
-   "check": "officestore"
+   "about": "~/pds-data · store.db and images/ (photos, previews, links, view)",
+   "check": "store"
   },
   {
    "id": "home",
@@ -114,7 +114,7 @@
    "id": "share",
    "lane": "srv",
    "name": "/api/share",
-   "about": "Sign-in, roles, Roam, Arabic, Engine",
+   "about": "Sign-in, roles, links, Roam, Arabic, Engine",
    "check": "server",
    "own": true
   },
@@ -146,13 +146,6 @@
    "name": "Google Translate",
    "about": "Arabic fallback",
    "check": "translate"
-  },
-  {
-   "id": "store",
-   "lane": "cloud",
-   "name": "Upstash",
-   "about": "Access list, links, hub tasks",
-   "check": "store"
   },
   {
    "id": "anthropic",
@@ -231,13 +224,7 @@
    "from": "gauth",
    "to": "google",
    "check": "gauth",
-   "carries": "Refresh tokens"
-  },
-  {
-   "from": "share",
-   "to": "store",
-   "check": "store",
-   "carries": "Access list, links, hub tasks"
+   "carries": "Refresh tokens; the iPhone app’s sign-in"
   },
   {
    "from": "share",
@@ -393,25 +380,13 @@
    "from": "office",
    "to": "share",
    "check": "server",
-   "carries": "Until the cut-over: the site's store and sign-in"
+   "carries": "Runs both functions and serves the site (serve.py)"
   },
   {
-   "from": "office",
+   "from": "share",
    "to": "officestore",
-   "check": "officestore",
-   "carries": "Links, ad sets, photos, access list, hub tasks (after the cut-over)"
-  },
-  {
-   "from": "store",
-   "to": "officestore",
-   "check": "officestore",
-   "carries": "pull-vercel.py copies every key, photos into images/ folders"
-  },
-  {
-   "from": "officestore",
-   "to": "google",
-   "check": "officestore",
-   "carries": "Checks every token, refresh tokens (keys in the server .env)"
+   "check": "store",
+   "carries": "Access list, links, ad sets, hub tasks, photos"
   }
  ]
 }

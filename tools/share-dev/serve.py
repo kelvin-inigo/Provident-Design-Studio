@@ -46,6 +46,9 @@ if os.environ.get('GAUTH_REAL') != '1':
     os.environ.setdefault('GOOGLE_CLIENT_SECRET', 'dev-secret')
     os.environ['GAUTH_TOKEN_URL'] = 'http://127.0.0.1:%d/gauth-mock/token' % PORT
     os.environ['GAUTH_REVOKE_URL'] = 'http://127.0.0.1:%d/gauth-mock/revoke' % PORT
+    # the redirect flow (iPhone home-screen app): Google's page is a stand-in that sends the page
+    # straight back to redirect_uri with code 'dev-code' (or ?deny=1 in the auth URL: cancelled)
+    os.environ['GAUTH_AUTH_URL'] = '/gauth-mock/auth'
 # Sign-in to the studio (api/share.py, op=acc*): the dev admin is the Drive stand-in's fixed
 # account, and the server checks tokens against the stand-in's /drive/v3/about.
 os.environ.setdefault('ACCESS_ADMIN', 'kelvin.inigo@providentestate.com')
@@ -91,6 +94,13 @@ class H(SimpleHTTPRequestHandler):
             else:
                 code, d = 400, {'error': 'invalid_grant'}
             out, ctype, extra = _j.dumps(d).encode(), 'application/json', []
+        elif u.path == '/gauth-mock/auth':
+            f = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+            back = {'state': f.get('state', '')}
+            back.update({'error': 'access_denied'} if f.get('deny') else {'code': 'dev-code'})
+            GMOCK['auth'] = {k: f.get(k, '') for k in ('redirect_uri', 'prompt', 'login_hint', 'access_type', 'scope')}
+            code, ctype, out = 302, 'text/plain', b''
+            extra = [('Location', f.get('redirect_uri', '/') + '?' + urllib.parse.urlencode(back))]
         elif u.path == '/gauth-mock/revoke':
             GMOCK['revoked'] += 1
             code, ctype, out, extra = 200, 'application/json', b'{}', []

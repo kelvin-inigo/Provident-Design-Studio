@@ -17,7 +17,9 @@
 // what makes it impossible for a new project to be saved over a shared one.
 (function () {
   'use strict';
-  const PUBLIC = 'https://provident-design-studio.vercel.app';
+  // THE LIVE SITE IS THE OFFICE SERVER (2026-11-26, standing instruction: everything on ngrok, nothing
+  // to the old Vercel app). Its own /api/share and /api/gauth answer there (tools/office-server).
+  const PUBLIC = 'https://design-studio.ngrok-free.dev';
   const PART = 900000;              // characters per photo part — well under a request's 4.5 MB
   const POLL = 12000, DEBOUNCE = 2500, BURST = 90000;
   const NAME_KEY = 'provident-share-name';
@@ -32,6 +34,7 @@
   const localKeys = eng => eng && eng.constructor && typeof eng.constructor.storyShown === 'function' ? LOCAL.filter(k => k !== 'storyOn') : LOCAL;
   const SP = StudioBase.prototype;
 
+  const SITES = /(^|\.)vercel\.app$|^design-studio\.ngrok-free\.dev$/;
   // ---------- small helpers ----------
   // Key order is not a change: the studios' load and normalise steps rebuild objects, so the
   // same project can come back with its keys in another order. Every comparison is canonical.
@@ -106,21 +109,19 @@
     } catch (e) { return false; }
   }
 
-  // Where the share store answers. The Vercel site uses its own origin; a studio opened
-  // anywhere else (a local server, the iOS shell) talks to the public site, so the link it
-  // makes opens for everyone. localStorage['provident-share-base'] overrides both, which is
-  // how tools/share-dev/serve.py is tested.
+  // Where the share store answers: the page's own origin on the office server (and on the old
+  // Vercel copy while it exists, which keeps to itself); a studio opened anywhere else (a local
+  // file, localhost) talks to the office server. localStorage['provident-share-base'] overrides
+  // both, which is how tools/share-dev/serve.py is tested.
   StudioBase.shareBase = function () {
     const o = lsGet('provident-share-base');
     if (/^https?:\/\/[^/]+$/.test(o)) return o;
-    if (/\.vercel\.app$/.test(location.hostname)) return location.origin;
+    if (SITES.test(location.hostname)) return location.origin;
     return PUBLIC;
   };
   // WHERE A LINK OPENS (2026-11-24, by request): the site the studio is running on, so a link made
-  // on the office server (design-studio.ngrok-free.dev) opens there and not on the Vercel site. The
-  // share STORE still answers at shareBase(): the office server serves files only, it has no /api.
-  // Anywhere else (a local file, localhost) a link still opens on the public site.
-  const SITES = /(^|\.)vercel\.app$|^design-studio\.ngrok-free\.dev$/;
+  // on the office server (design-studio.ngrok-free.dev) opens there. Anywhere else (a local file,
+  // localhost) a link opens on the office server.
   StudioBase.linkBase = function () {
     const o = lsGet('provident-share-base');
     if (/^https?:\/\/[^/]+$/.test(o)) return o;

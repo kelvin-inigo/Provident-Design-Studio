@@ -9,11 +9,15 @@ needs the OAuth client SECRET, which cannot live in a page. So:
   POST /api/gauth?op=exchange  {code}               the code from Google's popup (redirect
                                                     'postmessage') -> an access token; the
                                                     refresh token goes into the cookie
-                               {code, redirect_uri} the same, for the home-screen app on an
-                                                    iPhone, which cannot use a popup: the code
-                                                    came back to <site>/gback.html (2026-11-27)
   POST /api/gauth?op=refresh                        the cookie -> a new access token, no popup
   POST /api/gauth?op=signout                        revoke and clear the cookie
+  POST /api/gauth?op=begin     {origin, back, hint}  the REDIRECT flow (iPhone home-screen app,
+                                                    where Google's popup cannot report back):
+                                                    -> {url} to send the whole page to Google
+  GET  /api/gauth?code=…&state=…                    Google's redirect back (redirect_uri is
+                                                    <origin>/api/gauth): checks the state,
+                                                    exchanges, sets the cookie and sends the
+                                                    page back to `back` with ?gauth=ok|cancel|fail
 
 The cookie (`pgr`) is HttpOnly, Secure, SameSite=Strict and scoped to /api/gauth, and its
 value is SEALED (encrypt-then-MAC, keyed from the client secret), so neither page scripts nor
@@ -21,9 +25,14 @@ anyone reading the cookie jar can use the refresh token outside this function. P
 `X-Provident: 1`, which a cross-site form cannot send; there are no CORS headers, so only the
 site itself can read an answer.
 
-Environment (Vercel, never the repo): GOOGLE_CLIENT_SECRET (required to switch it on),
-GOOGLE_CLIENT_ID (defaults to the studios' public client id). GAUTH_TOKEN_URL and
-GAUTH_REVOKE_URL exist only so tools/share-dev can stand in for Google. Admin steps:
+The redirect flow's state lives in cookie `pgs` (sealed: state, redirect_uri, back; ten minutes;
+SameSite=Lax, because Google's redirect is a cross-site top-level navigation and a Strict cookie
+would not come with it). `<origin>/api/gauth` must be listed under Authorized redirect URIs on the
+OAuth client, or Google refuses with redirect_uri_mismatch.
+
+Environment (the server's, never the repo): GOOGLE_CLIENT_SECRET (required to switch it on),
+GOOGLE_CLIENT_ID (defaults to the studios' public client id). GAUTH_TOKEN_URL, GAUTH_REVOKE_URL
+and GAUTH_AUTH_URL exist only so tools/share-dev can stand in for Google. Admin steps:
 docs/google-drive-setup.md.
 """
 import base64
@@ -42,6 +51,9 @@ from http.server import BaseHTTPRequestHandler
 CLIENT_DEFAULT = '210522580023-ajcrfmscqohgbdq36t6ph4mrhnk9u5s3.apps.googleusercontent.com'
 COOKIE = 'pgr'
 MAX_AGE = 180 * 24 * 3600   # Google keeps an unused refresh token for six months
+STATE = 'pgs'               # the redirect flow's state, for ten minutes
+STATE_AGE = 600
+SCOPE = 'https://www.googleapis.com/auth/drive'
 
 
 def client_id():
@@ -58,6 +70,10 @@ def token_url():
 
 def revoke_url():
     return os.environ.get('GAUTH_REVOKE_URL') or 'https://oauth2.googleapis.com/revoke'
+
+
+def auth_url():
+    return os.environ.get('GAUTH_AUTH_URL') or 'https://accounts.google.com/o/oauth2/v2/auth'
 
 
 # ---- sealing: SHA-256 counter-mode keystream, then HMAC-SHA256 over nonce + ciphertext ----
@@ -113,16 +129,67 @@ def google(url, form):
         return 502, {'error': 'unreachable', 'error_description': str(e)}
 
 
-def cookie_of(headers):
+def cookie_of(headers, name=COOKIE):
     for part in (headers.get('Cookie') or '').split(';'):
         k, _, v = part.strip().partition('=')
-        if k == COOKIE:
+        if k == name:
             return v
     return ''
 
 
 def set_cookie(value, age):
     return ('Set-Cookie', '%s=%s; Path=/api/gauth; Max-Age=%d; HttpOnly; Secure; SameSite=Strict' % (COOKIE, value, age))
+
+
+def set_state(value, age):
+    return ('Set-Cookie', '%s=%s; Path=/api/gauth; Max-Age=%d; HttpOnly; Secure; SameSite=Lax' % (STATE, value, age))
+
+
+# ---- the redirect flow ----
+def good_origin(o):
+    return bool(re.match(r'^https://[A-Za-z0-9.-]+(:\d{1,5})?$', o) or
+                re.match(r'^http://(localhost|127\.0\.0\.1)(:\d{1,5})?$', o))
+
+
+def good_back(b):
+    # a path on this site only: never another host, never a scheme
+    return bool(b) and len(b) < 2000 and b.startswith('/') and not b.startswith('//') and '\\' not in b \
+        and not any(ord(c) < 33 for c in b)
+
+
+def back_to(back, mark):
+    path, hsh, frag = back.partition('#')
+    path += ('&' if '?' in path else '?') + 'gauth=' + mark
+    return path + hsh + frag
+
+
+def go(location, extra):
+    body = b'Signing in...'
+    return 302, 'text/plain; charset=utf-8', body, [('Location', location)] + extra
+
+
+def callback(q, headers):
+    raw = unseal(cookie_of(headers, STATE)) if cookie_of(headers, STATE) else None
+    try:
+        st = json.loads(raw) if raw else None
+    except ValueError:
+        st = None
+    clear = [set_state('', 0)]
+    if not st or not isinstance(st, dict) or not good_back(str(st.get('b') or '')):
+        # no state of ours (expired, another browser, or not started here): home, signed out
+        return go('/?gauth=fail&why=state', clear)
+    back = st['b']
+    if time.time() - int(st.get('t') or 0) > STATE_AGE or \
+            not hmac.compare_digest(str(q.get('state') or ''), str(st.get('s') or '')):
+        return go(back_to(back, 'fail&why=state'), clear)
+    if q.get('error') or not q.get('code'):
+        return go(back_to(back, 'cancel' if q.get('error') == 'access_denied' else 'fail&why=google'), clear)
+    code, d = google(token_url(), {'code': q['code'], 'client_id': client_id(), 'client_secret': secret(),
+                                   'redirect_uri': st.get('r') or '', 'grant_type': 'authorization_code'})
+    if code != 200 or not d.get('refresh_token'):
+        return go(back_to(back, 'fail&why=exchange'), clear)
+    return go(back_to(back, 'ok'),
+              clear + [set_cookie(seal(json.dumps({'rt': d['refresh_token'], 'at': int(time.time())})), MAX_AGE)])
 
 
 def out(code, d, extra=None):
@@ -134,6 +201,8 @@ def route(method, query, headers, body):
     op = q.get('op', '')
     if method == 'GET' and op == 'status':
         return out(200, {'on': bool(secret()), 'client': client_id()})
+    if method == 'GET' and not op and 'state' in q and secret():
+        return callback(q, headers)
     if method != 'POST':
         return out(404, {'error': 'Unknown request.'})
     if headers.get('X-Provident') != '1':
@@ -149,14 +218,10 @@ def route(method, query, headers, body):
         code = str(b.get('code') or '')
         if not code:
             return out(400, {'error': 'No code.'})
-        # the popup's code is exchanged with 'postmessage'; a code that came back to gback.html is
-        # exchanged with that page's address, and nothing else is accepted (Google also refuses a
-        # redirect_uri that is not on the client's list, or not the one the code was issued for)
-        ru = str(b.get('redirect_uri') or '')
-        if ru and not re.match(r'^https://[A-Za-z0-9.-]+/gback\.html$', ru):
-            return out(400, {'error': 'Unknown return address.'})
+        # the popup's code is exchanged with 'postmessage' (the home-screen app's code comes back
+        # through the redirect flow below, never here; gback.html was retired 2026-12-08)
         st, d = google(token_url(), {'code': code, 'client_id': client_id(), 'client_secret': secret(),
-                                    'redirect_uri': ru or 'postmessage', 'grant_type': 'authorization_code'})
+                                    'redirect_uri': 'postmessage', 'grant_type': 'authorization_code'})
         if st != 200 or not d.get('access_token'):
             return out(400, {'error': 'Google refused the sign-in (%s).' % (d.get('error_description') or d.get('error') or st)})
         extra = []
@@ -164,6 +229,20 @@ def route(method, query, headers, body):
             extra.append(set_cookie(seal(json.dumps({'rt': d['refresh_token'], 'at': int(time.time())})), MAX_AGE))
         return out(200, {'access_token': d['access_token'], 'expires_in': d.get('expires_in', 3600),
                          'kept': bool(d.get('refresh_token'))}, extra)
+
+    if op == 'begin':
+        origin, back, hint = str(b.get('origin') or ''), str(b.get('back') or '/'), str(b.get('hint') or '')
+        if not good_origin(origin) or not good_back(back):
+            return out(400, {'error': 'That sign-in cannot start from here.'})
+        state = secrets.token_urlsafe(24)
+        redirect = origin + '/api/gauth'
+        form = {'client_id': client_id(), 'redirect_uri': redirect, 'response_type': 'code', 'scope': SCOPE,
+                'access_type': 'offline', 'include_granted_scopes': 'true', 'state': state,
+                'prompt': 'consent' if hint else 'consent select_account'}
+        if hint and '@' in hint and len(hint) < 320:
+            form['login_hint'] = hint
+        sealed = seal(json.dumps({'s': state, 'r': redirect, 'b': back, 't': int(time.time())}))
+        return out(200, {'url': auth_url() + '?' + urllib.parse.urlencode(form)}, [set_state(sealed, STATE_AGE)])
 
     if op == 'refresh':
         raw = unseal(cookie_of(headers)) if cookie_of(headers) else None

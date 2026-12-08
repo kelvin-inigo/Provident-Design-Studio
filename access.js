@@ -91,7 +91,7 @@
                set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const D = () => window.providentDrive;
-  // StudioBase is a class, so it is never on window: asked there, every address but the Vercel site sent these calls to its own origin (the office server has no /api, 2026-11-24)
+  // StudioBase is a class, so it is never on window: asked there, every address sent these calls to its own origin (2026-11-24). The office server answers them itself since 2026-11-26
   const base = () => (typeof StudioBase !== 'undefined' && StudioBase.shareBase ? StudioBase.shareBase() : '') + '/api/share?op=';
   const initials = (n, e) => { const w = String(n || '').trim().split(/\s+/).filter(Boolean); return ((w.length ? (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : '')) : String(e || '?')[0]) || '?').toUpperCase(); };
   // GOOGLE ACCOUNT PHOTOS (2026-11-11, by request): each person's photo where their initials were.
@@ -239,7 +239,7 @@
   async function check(tryQuiet) {
     const d = D();
     if (tryQuiet) {
-      if (!d || !(await d.ensure())) { A.phase = 'signin'; return draw(); }
+      if (!d || !(await d.ensure())) { A.phase = 'signin'; A.err = (d && d.takeErr && d.takeErr()) || A.err; return draw(); }
     }
     try {
       const me = await post('accme');
@@ -816,7 +816,7 @@
       A.on = on === true;
       if (!A.on) { A.phase = on === 'down' ? 'error' : 'off'; apply(); return; }
       const d = D();
-      if (d && d.valid && d.valid()) await check(false); else { A.phase = 'signin'; apply(); }
+      if (d && d.valid && d.valid()) await check(false); else { A.phase = 'signin'; A.err = (d && d.takeErr && d.takeErr()) || ''; apply(); }
       return;
     }
     if (!gated()) {
@@ -897,6 +897,8 @@
     signIn: () => signIn(false),
     preview: r => preview(r || null),
     phase: () => A.phase,
+    // the last sign-in failure's words (the home's own gate shows them)
+    err: () => A.err,
     signOut
   };
 
