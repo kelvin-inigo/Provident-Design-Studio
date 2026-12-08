@@ -753,3 +753,58 @@ Design. Test post deleted. **Not exercised:** an SMM account, real Drive.
   `hubLoad(true)`. The hub is not told; its next push of that post wins. Verified on the stand-in
   (pushed task 4242 in review, preview as cten): Copy approved → Ready, ok.by recorded.
 
+
+# OPS'S DESIGN KEY COMES FROM THE SERVER, NOT THE BROWSER (2026-11-17)
+
+By request: the **Design key** field is gone from **Share › Import hub**. `HUB_DESIGN_KEY` lives in
+the environment — Vercel env in production, `.env` locally (`tools/share-dev/serve.py` reads
+**only** `HUB_DESIGN_KEY` from `.env`, so Roam and the live store stay out of the dev server).
+`api/share.py` op **`hubkey`** (`hub_design_key`, in `ACC_OPS`) checks the Google token
+(`acc_who`) and answers `{key}` to the admin or any **active** account; 403 otherwise, 503 when the
+variable is unset. OPS's `epKey()` asks it through `providentAccess.call('hubkey')` the first time
+Send / From the hub needs it and caches it in memory (`_epKeyVal`, dropped on a hub 401/403).
+`epCfg()` carries only the URL and rewrites a stored record that still has a `key`;
+`StudioBase.hubCfg()` scrubs `key` from both studios' endpoint records once per tab, and
+`hubFetch` awaits `epKey()`. **Not a proxy, on purpose:** a delivery is up to 50 MB and a Vercel
+function takes 4.5 MB, so the browser still posts straight to the hub with the key in memory.
+Verified on share-dev with a dummy key: Send's POST and From the hub's GET carry it; signed out,
+Send stops with "Not sent — Sign in with Google first."; the field is gone and the stored key wiped.
+
+## Home's New opened the last project, not Start a post (2026-11-25, reported)
+"When I try to create new with existing template it goes on a carousel sent by CT." Home's **New**
+links to OPS `#view=new`; `StudioBase.homeHash` only set `splashView`, and OPS had resumed its last
+project (`smp-resume`) — a Content Hub carousel opened with `hubDraftOpen` — so the tab stayed in that
+carousel's editor (hub bar and all). Now a `#view=` link also closes a resumed project to the start
+screen (`upd(screen: 'splash')`, both studios): nothing is discarded, `markSaved` is NOT called, so
+picking a template still asks about unsaved work. Verified on share-dev: hub carousel resumed →
+`#view=new` → Start a post → Just listed opened with a new pid and no `hubCardId`; CAS `#view=tpl`
+lands on its start screen. Simulated the hub open by calling `hubDraftOpen` with a carousel doc.
+
+## 2026-11-27 · the post page, streamlined (branch `home/streamline`, not on main)
+
+`StatusView.detHtml` redrawn by request ("is this the best ux for this page?"). The header now
+carries one sentence saying whose turn it is and what they do (`.psd-now`), the four steps under
+it (the Progress card is gone), and at most two buttons: Open in the studio and the usual move
+on. The unusual moves (Send to SMM, Back to draft, the SMM's skips) are a quiet "Or" line of
+links. Brief leads the body; Activity shows the latest three with Show all (`this.logAll`).
+Drive folder, Hide on this computer (was "Take off this computer's Status") and Delete for
+everyone sit in a foot row. Copy link is removed: everyone opens the post in the app.
+## An export into the post's own Drive folder landed twice (2026-12-07, reported)
+
+"theres an error on OPS where it saves multiple files": every page PNG of a Top Agents post sat
+twice in its Drive folder (Finder: `…_3x4.png` and `…_3x4 (1).png`). Same bytes each pair. The
+Source folder was the post's own Drive folder, synced to the Mac by Google Drive for desktop. The
+export's local write went up through the sync (06:58:09, one burst with the `.smpstudio.json` and
+`Assets/`), then `exportsUp` uploaded the same renders over the API (06:58:13–19). Its listing ran
+before the synced files appeared, so it made a second file of each name. The PDF exports through
+`saveAs` and the json is never uploaded, so those were single.
+
+Fix in `post-flow.js` (`syncedBySource`): when the Source folder's name is the post's Drive folder's
+name, `exportsUp` polls that folder for up to ~30 s and leaves every render the sync has brought up
+since the export began (modified after `t0`, taken in the `deliver` wrapper) to it; only the rest
+is uploaded. Any other Source folder, or a zip, uploads as before. Tested on the Drive stand-in
+with a fake synced folder (6 pages: one copy each, no API upload) and a control folder (6 uploads).
+Not yet seen on real Drive. Delete the `(1)` copies already there: they are the API's, same bytes.
+
+The earlier "exports twice" report (2026-12-04) was the designed `_3x4` + `_9x16` pair with the
+story canvas on; no change was made for it.

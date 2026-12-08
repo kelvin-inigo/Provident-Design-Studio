@@ -22,7 +22,7 @@ The layouts are Provident's own: every component, template, margin and type step
 
 - A campaign starts as a ticket from performance marketing, is designed per audience and language (English, then Arabic), goes to the content team's copy check, and ends as a package performance marketing downloads.
 - Work is saved as session files in a Source folder; each studio remembers recent saved projects on the computer.
-- The site's landing page (index.html, provident-design-studio.vercel.app) is the door to both studios.
+- The site's landing page (index.html, design-studio.ngrok-free.dev) is the door to both studios.
 
 ## Capabilities and Constraints
 

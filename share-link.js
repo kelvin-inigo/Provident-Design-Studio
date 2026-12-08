@@ -17,15 +17,24 @@
 // what makes it impossible for a new project to be saved over a shared one.
 (function () {
   'use strict';
-  const PUBLIC = 'https://provident-design-studio.vercel.app';
+  // THE LIVE SITE IS THE OFFICE SERVER (2026-11-26, standing instruction: everything on ngrok, nothing
+  // to the old Vercel app). Its own /api/share and /api/gauth answer there (tools/office-server).
+  const PUBLIC = 'https://design-studio.ngrok-free.dev';
   const PART = 900000;              // characters per photo part — well under a request's 4.5 MB
   const POLL = 12000, DEBOUNCE = 2500, BURST = 90000;
   const NAME_KEY = 'provident-share-name';
   // Per-tab keys: never sent, never overwritten by someone else's save.
   const LOCAL = ['sel', 'focusSz', 'screen', 'exportStatus', 'activeVi', 'activeSi', 'exportMenuOpen', 'exportKind',
     'storyOn', 'rcvGuide', 'gdStep', 'gdAsk', 'hubPost', 'mockMode'];
+  // A HIDDEN CANVAS IS NOT EXPORTED, ON A LINK EITHER (2026-11-26, by request: "there were hidden
+  // design that was included in the package download"). In the Campaign studio `storyOn` is not a
+  // view setting: it is the carousel's Story 9:16 eye, and the export leaves a hidden Story out
+  // (sizesFor). Kept per tab, it never reached a link, so performance marketing's window drew every
+  // page's hidden 9:16 and zipped it. There it travels with the project; Organic's stays per tab.
+  const localKeys = eng => eng && eng.constructor && typeof eng.constructor.storyShown === 'function' ? LOCAL.filter(k => k !== 'storyOn') : LOCAL;
   const SP = StudioBase.prototype;
 
+  const SITES = /(^|\.)vercel\.app$|^design-studio\.ngrok-free\.dev$/;
   // ---------- small helpers ----------
   // Key order is not a change: the studios' load and normalise steps rebuild objects, so the
   // same project can come back with its keys in another order. Every comparison is canonical.
@@ -100,15 +109,23 @@
     } catch (e) { return false; }
   }
 
-  // Where the share store answers. The Vercel site uses its own origin; a studio opened
-  // anywhere else (a local server, the iOS shell) talks to the public site, so the link it
-  // makes opens for everyone. localStorage['provident-share-base'] overrides both, which is
-  // how tools/share-dev/serve.py is tested.
+  // Where the share store answers: the page's own origin on the office server (and on the old
+  // Vercel copy while it exists, which keeps to itself); a studio opened anywhere else (a local
+  // file, localhost) talks to the office server. localStorage['provident-share-base'] overrides
+  // both, which is how tools/share-dev/serve.py is tested.
   StudioBase.shareBase = function () {
     const o = lsGet('provident-share-base');
     if (/^https?:\/\/[^/]+$/.test(o)) return o;
-    if (/\.vercel\.app$/.test(location.hostname)) return location.origin;
+    if (SITES.test(location.hostname)) return location.origin;
     return PUBLIC;
+  };
+  // WHERE A LINK OPENS (2026-11-24, by request): the site the studio is running on, so a link made
+  // on the office server (design-studio.ngrok-free.dev) opens there. Anywhere else (a local file,
+  // localhost) a link opens on the office server.
+  StudioBase.linkBase = function () {
+    const o = lsGet('provident-share-base');
+    if (/^https?:\/\/[^/]+$/.test(o)) return o;
+    return SITES.test(location.hostname) ? location.origin : PUBLIC;
   };
   // a name typed once wins; otherwise the Google account this computer signed in with
   // WHO IS EDITING: the Google account signed in on this computer when there is one (every
@@ -127,10 +144,12 @@
   SP.shSpec = function () { return StudioBase.SESSIONS[this.shApp()]; };
   SP.shLink = function (id) {
     const sp = this.shSpec();
-    return StudioBase.shareBase() + '/' + encodeURIComponent(sp ? sp.file : '') + '#share=' + id;
+    return StudioBase.linkBase() + '/' + encodeURIComponent(sp ? sp.file : '') + '#share=' + id;
   };
   async function api(op, q, body, raw) {
     if (q && isDs(q.id)) return dsApi(op, q, body);
+    // an ad set from the old share store: the same refusal for a view-only role (posts are Drive-only)
+    if (/^rs(step|set|del|launch|video|grant|dl)$/.test(op) && viewOnly()) throw dsFail(403, RO_ERR);
     if (op === 'rsinfo' && q && q.ids && String(q.ids).split(',').some(isDs)) {
       // an archive holding both kinds: Drive ad sets from Drive, the rest from the share store
       const all = String(q.ids).split(','), dsIds = all.filter(isDs), up = all.filter(x => !isDs(x));
@@ -174,6 +193,12 @@
   const DS_SET = 'Ad set review', DS_FILE = 'Ad set.json', DS_ASSETS = 'Assets', DS_TAIL = '_Adset.json';
   const dsSetName = name => dsSafe(name || 'Ad set') + DS_TAIL;
   const DS_LANG = { ENG: 'English', ARB: 'Arabic' }, DS_FOLDER = 'application/vnd.google-apps.folder';
+  // A DESIGN MADE OUTSIDE CAS (op rsext): its four Meta shapes, named as CAS exports name them
+  // (CampaignStudio.EXPORT_NAME), so the Ad sets window's scan files them as Feed, Portrait, Story, Horizontal
+  const EXT_APP = 'provident-outside-design', EXT_SK = ['sq', 'pt', 'st', 'ls'];
+  const EXT_NAME = { sq: 'feed', pt: 'Portrait_3x4', st: 'Story', ls: 'Landscape_1.91x1' };
+  const EXT_LABEL = { sq: 'Feed 1:1', pt: 'Portrait 3:4', st: 'Story 9:16', ls: 'Horizontal 1.91:1' };
+  const EXT_RATIO = { sq: 1, pt: 3 / 4, st: 9 / 16, ls: 1.91 };
   // THE UNBRANDED VERSION OF AN AUDIENCE (2026-11-05). In a Mixed ad set every audience can also
   // run unbranded, with its own words: that version is an audience of its own, "Family ·
   // Unbranded", so it has its own steps, Arabic, copy check and Drive folder with no new keys
@@ -194,6 +219,16 @@
   const dsOn = () => !!(window.providentDrive && window.providentDrive.clientId && window.providentDrive.clientId());
   // a person's Google photo in an avatar circle, where access.js knows it (2026-11-11); else ini
   const avIn = (n, ini, em) => { const A = window.providentAccess; return A && A.avIn ? A.avIn(n, em, ini) : esc(ini); };
+  // the three ad set links, as people say them, and the account roles each one opens for
+  const LINK_WHO = { dd: 'designer', ct: 'content team', pm: 'performance marketing' };
+  const LINK_FOR = { dd: ['designer'], ct: ['designer', 'ct', 'cten', 'ctar'], pm: ['designer', 'pm', 'dmt'] };
+  // LIKENESS: the photo's fingerprint is only known in the designer's own tab; a summary sent from
+  // the ad set link or the Tracker carries none, so the one already stored is kept
+  function simKeepPh(nw, old) {
+    const o = old && old.sim, n = nw && nw.sim;
+    if (n && !n.ph && o && o.ph) nw.sim = Object.assign({}, n, { ph: o.ph });
+    return nw;
+  }
   function dsFail(code, msg) { const e = new Error(msg); e.code = code; return e; }
   function dsAuth() { const e = new Error('Sign in with Google to open this review — it is stored in the ad set’s Drive folder.'); e.gdAuth = true; return e; }
   async function dsFetch(path, opt) {
@@ -231,16 +266,21 @@
   }
   // every ad set record under the campaigns folder. It sits in its campaign's own folder, one
   // level down (an older one in that folder's 'Ad set review'), so the scan reads the campaigns
-  // folder, then every campaign folder in a few batched queries — never deeper into the work.
+  // folder, then every campaign folder, then every folder directly inside a campaign folder, in a
+  // few batched queries — never deeper into the work.
+  // ONE LEVEL DEEPER (2026-11-21, by request): The Vault by Imtiaz's record had been moved into its
+  // campaign's "Broad 1" folder, so a browser building its list fresh never found it and it left
+  // Tracker there. Every subfolder of a campaign is now read too ('Ad set review' among them);
+  // deleted records found there (old drafts) are skipped by dsDiscover as before.
   async function dsFindSets(root) {
     const found = []; let level = [root];
     for (let depth = 0; depth < 3 && level.length; depth++) {
-      const next = [];
+      const next = [], last = depth === 2;
       for (let i = 0; i < level.length; i += 30) {
         const par = level.slice(i, i + 30).map(id => dsQ(id) + ' in parents').join(' or ');
-        const files = await dsQuery('(' + par + ') and trashed=false and (mimeType=' + dsQ(DS_FOLDER) + " or name contains '" + DS_TAIL + "' or name=" + dsQ(DS_FILE) + ')');
+        const files = await dsQuery('(' + par + ') and trashed=false and (' + (last ? '' : 'mimeType=' + dsQ(DS_FOLDER) + ' or ') + "name contains '" + DS_TAIL + "' or name=" + dsQ(DS_FILE) + ')');
         files.forEach(f => {
-          if (f.mimeType === DS_FOLDER) { if (depth === 0 || f.name === DS_SET) next.push(f.id); }
+          if (f.mimeType === DS_FOLDER) { if (!last) next.push(f.id); }
           else if (f.name.endsWith(DS_TAIL) || f.name === DS_FILE) found.push(f);
         });
       }
@@ -377,10 +417,13 @@
     });
     return out.length ? { by: dsWho(by), at: dsNow(), burst: String(burst || '').slice(0, 24), changes: out } : null;
   }
+  // the review links a step's Roam note names (2026-11-23): the step's answer carries them, since
+  // the content team's own view of the ad set (dsPub) holds no tokens
+  const dsLinks = (rs, rid) => { const t = (rs && rs.tok) || {}; try { return { pm: t.pm ? rsLink(t.pm) : '', ct: t.ct ? rsLink(t.ct) : '', key: String(rs.rid || rid || '') }; } catch (e) { return { key: String(rid || '') }; } };
   const dsItemLabel = (it, rs) => (rs ? phPre(rs, it) : '') + ([it.market, it.aud, it.lang].filter(Boolean).join(' · ') || 'Project');
   function dsPub(rs, role) {
     if (!rs) return null;
-    const o = {}; ['rid', 'kind', 'folder', 'name', 'product', 'created', 'by', 'drive', 'eng_only', 'items', 'plan', 'ticket', 'picked', 'reply', 'tpl', 'phases', 'phase0', 'brand', 'live', 'posted', 'pending', 'video'].forEach(k => { o[k] = rs[k]; });
+    const o = {}; ['rid', 'kind', 'folder', 'name', 'product', 'created', 'by', 'drive', 'eng_only', 'items', 'plan', 'ticket', 'picked', 'reply', 'tpl', 'phases', 'phase0', 'brand', 'live', 'posted', 'pending', 'video', 'broad', 'dl', 'grant', 'areq', 'qr'].forEach(k => { o[k] = rs[k]; });
     o.hist = (rs.hist || []).slice(-60);
     if (role === 'dd') o.tok = rs.tok;
     return o;
@@ -400,7 +443,7 @@
     return d;
   }
   function dsLog(rs, by, changes) { const e = dsEntry(by, changes, ''); if (e) { e.rev = 0; rs.log = (rs.log || []).concat(e).slice(-500); } }
-  async function dsResolve(id, p, fresh, fast) {
+  async function dsResolve(id, p, fresh, fast, again) {
     if (id[0] === 'R') {
       const fid = id.slice(id.indexOf('.') + 1), rs = await dsRead(fid, fresh, fast);
       const role = Object.keys(rs.tok || {}).find(r => rs.tok[r] === id);
@@ -408,9 +451,15 @@
       if (p && !(rs.items || []).some(x => x.sid === p)) throw dsFail(404, 'That project is not in this ad set.');
       return { sid: p || null, role, rs, rid: fid };
     }
-    const d = await dsRead(id.slice(1), fresh), rv = d.review || {};
+    // A WRITE READS THE AD SET, NOT THE PROJECT AGAIN (2026-11-30, performance). The project file is
+    // read here only for the id of its ad set, which does not change: what this page read of it
+    // already says it, so a save or a setting no longer waits a Drive round trip for it. The ad set
+    // itself is read fresh, and if it no longer lists the project the file is read again below.
+    const c0 = DSC[id.slice(1)], hit = fresh === true && !again && c0 && c0.d && c0.d.review && c0.d.review.rid ? c0.d : null;
+    const d = hit || await dsRead(id.slice(1), fresh, fast), rv = d.review || {};
     let rs = null;
-    if (rv.rid) { try { rs = await dsRead(rv.rid, fresh); if (rs.deleted || !(rs.items || []).some(x => x.sid === id)) rs = null; } catch (e) { if (e.gdAuth) throw e; rs = null; } }
+    if (rv.rid) { try { rs = await dsRead(rv.rid, fresh, fast); if (rs.deleted || !(rs.items || []).some(x => x.sid === id)) rs = null; } catch (e) { if (e.gdAuth) throw e; rs = null; } }
+    if (hit && !rs) return dsResolve(id, p, fresh, fast, true);
     return { sid: id, role: rs ? 'dd' : null, rs, rid: rs ? rv.rid : null };
   }
   const DS_STEP = { 'design-done': [['dd'], 'design', true], 'design-open': [['dd'], 'design', false], 'copy-done': [['ct'], 'copy', true], 'copy-open': [['ct', 'dd'], 'copy', false],
@@ -422,14 +471,17 @@
   // 'dd'), so who may press which step is the signed-in role's (post-flow.js), not the link's.
   const isPost = rs => !!(rs && rs.kind === 'post');
   const POST_TEXT = { 'draft-done': 'Sent the draft to the designer', 'draft-open': 'Took it back to draft',
-    'design-done': 'Sent it to the copy check', 'design-open': 'Put the design back in progress',
+    'design-done': 'Sent it to the copy check', 'design-open': 'Sent it back to design',
     'copy-done': 'Approved the copy — ready to publish', 'copy-open': 'Reopened the copy check', approved: 'Marked it done — ready to publish' };
   // This page's Drive writes run one at a time: each is a read, a change and a write of a whole
   // file, and two overlapping on one file (a save and the preview writer) let the later one put
   // back what the earlier one replaced.
   let dsQueue = Promise.resolve();
   const field0 = act => (DS_STEP[act] || [])[1];
-  const DS_WRITES = { save: 1, rsstep: 1, rsset: 1, rsdel: 1, thumb: 1, relink: 1, rslaunch: 1, rsposted: 1, rsdl: 1, rsvideo: 1 };
+  // what a step can put back (it.undo.was), how long Undo stays offered, and a note's length
+  const UNDO_MS = 30 * 60 * 1000, NOTE_MAX = 300;
+  const undoWas = it => ({ design: it.design || null, copy: it.copy || null, task: it.task || null, to: it.to || null, note: it.note || null });
+  const DS_WRITES = { save: 1, rsstep: 1, rsset: 1, rsdel: 1, thumb: 1, relink: 1, rslaunch: 1, rsposted: 1, rsdl: 1, rsvideo: 1, rsreq: 1, rsgrant: 1, rsdup: 1, rsext: 1 };
   function dsApi(op, q, body) {
     if (!DS_WRITES[op]) return dsApi1(op, q, body);
     const run = dsQueue.then(() => dsApi1(op, q, body));
@@ -440,7 +492,15 @@
     q = q || {}; body = body || {};
     if (op === 'rsinfo') return dsInfo(String(q.ids || '').split(',').filter(Boolean), q.full === '1');
     const writes = DS_WRITES;
-    const R = await dsResolve(q.id, q.p, writes[op] ? true : q.warm ? 'warm' : false);
+    // OPENING A PROJECT (op 'get') asks for each file's metadata and content at once: one Drive
+    // round trip per file instead of two (dsRead1's `fast`). The page reloads into the project
+    // straight after, so nothing later trusts these entries; a save reads the careful way.
+    const R = await dsResolve(q.id, q.p, writes[op] ? true : q.warm ? 'warm' : false, op === 'get');
+    // VIEW ONLY (2026-11-18): such a role writes nothing to a CAMPAIGN ad set or a project in one.
+    // An OPS post is the same kind of record (isPost) and stays writable — social media drafts and
+    // closes posts through here — and so does a project that is in no ad set. rsreq, asking the
+    // designer for a view, is its own door.
+    if (writes[op] && op !== 'rsreq' && R.rs && !isPost(R.rs) && viewOnly()) throw dsFail(403, RO_ERR);
     const pub = () => dsPub(R.rs, R.role);
     if (op === 'rsget') {
       if (!R.rs) throw dsFail(404, 'This project is not in an ad set review.');
@@ -458,6 +518,49 @@
     }
     if (op === 'rsstep') {
       if (!R.rs) throw dsFail(404, 'This project is not in an ad set review.');
+      // PICK THE NEXT TASK (2026-11-16, by request): the designer sends a project to any task, in any
+      // order. Arabic, Animated, Video and Done land here; Copy check and Design are the steps below.
+      // It records where the work is (it.task) and who has it (it.to); no sign-off moves.
+      // UNDO A SEND (2026-11-21, by request): each step keeps what the project was before it
+      // (it.undo); the person who sent it can put it back within UNDO_MS, as long as nobody has moved
+      // it on since. The send leaves the history (hist) so receipts and counts read as before; the
+      // log keeps both lines.
+      if (body.act === 'undo') {
+        if (isPost(R.rs)) throw dsFail(400, 'Unknown step.');
+        const usid = body.p || R.sid, ui = (R.rs.items || []).find(x => x.sid === usid);
+        if (!ui) throw dsFail(404, 'That project is not in this ad set.');
+        const u = ui.undo, by = dsWho(body.by), now = dsNow();
+        if (!u || now - u.at > UNDO_MS) throw dsFail(409, 'It can no longer be undone. Use Send to… to move it instead.');
+        if (u.role !== R.role || u.by !== by || (u.em && body.em && u.em !== String(body.em).toLowerCase()) || (body.at && Number(body.at) !== u.at)) throw dsFail(409, 'It has moved on since it was sent, so it can’t be undone.');
+        ['design', 'copy'].forEach(f => { ui[f] = u.was[f] || null; });
+        ['task', 'to', 'note'].forEach(f => { if (u.was[f]) ui[f] = u.was[f]; else delete ui[f]; });
+        delete ui.undo;
+        const hs = R.rs.hist || [];
+        for (let i = hs.length - 1; i >= 0; i--) if (hs[i].sid === usid && hs[i].at === u.at && hs[i].act === u.act) { hs.splice(i, 1); break; }
+        dsLog(R.rs, by, [{ kind: 'step', page: dsItemLabel(ui, R.rs), text: 'Undid “' + u.text + '”' }]);
+        await dsWrite(R.rid, R.rs);
+        return { rs: pub() };
+      }
+      // A NOTE WITH THE HAND-OFF (2026-11-21, by request): what the next person should know, typed
+      // in the picker (or in Send to…'s Back to design row). It sits on the project (it.note) until
+      // the next step moves it, and rides in the history entry so the Chrome alert can say it.
+      const note = String(body.note || '').replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX);
+      if (body.act === 'task') {
+        if (isPost(R.rs) || R.role !== 'dd') throw dsFail(403, 'Your link cannot change that step.');
+        const k = String(body.k || ''), tsid = body.p || R.sid, ti = (R.rs.items || []).find(x => x.sid === tsid);
+        if (!TASK_L[k] || k === 'design' || k === 'copy') throw dsFail(400, 'Unknown task.');
+        if (!ti) throw dsFail(404, 'That project is not in this ad set.');
+        const by = dsWho(body.by), now = dsNow(), to = body.to && typeof body.to === 'object' && body.to.email ? body.to : null, was = undoWas(ti);
+        ti.task = { k, by, at: now };
+        ti.to = to ? { email: String(to.email).toLowerCase().slice(0, 120), name: String(to.name || '').slice(0, 80), by, at: now } : null;
+        if (note && k !== 'done') ti.note = { t: note, by, at: now }; else delete ti.note;
+        R.rs.hist = (R.rs.hist || []).concat(Object.assign({ act: 'task-' + k, by, at: now, sid: tsid }, ti.note ? { note } : {})).slice(-400);
+        const text = (k === 'done' ? 'Marked it done' : 'Sent it to ' + TASK_L[k]) + (ti.to ? ' → ' + (ti.to.name || ti.to.email) : '');
+        ti.undo = { act: 'task-' + k, by, em: String(body.em || '').toLowerCase().slice(0, 120), at: now, role: R.role, text, was };
+        dsLog(R.rs, by, [{ kind: 'step', page: dsItemLabel(ti, R.rs), text: text + (ti.note ? ' — “' + note + '”' : '') }]);
+        await dsWrite(R.rid, R.rs);
+        return { rs: pub(), links: dsLinks(R.rs, R.rid) };
+      }
       const st = DS_STEP[body.act]; if (!st) throw dsFail(400, 'Unknown step.');
       const sid = body.p || R.sid, it = (R.rs.items || []).find(x => x.sid === sid);
       if (!it) throw dsFail(404, 'That project is not in this ad set.');
@@ -466,11 +569,14 @@
       const by = dsWho(body.by), now = dsNow(), field = st[1], done = st[2], arb = it.lang === 'ARB';
       // WHO IT GOES TO (2026-10-30): a step sent on names the person who picks it up next
       // (body.to, chosen in the hand-off picker); a step sent back goes to whoever did it last
-      const em = String(body.em || '').trim().toLowerCase().slice(0, 120), prev = it[field];
+      const em = String(body.em || '').trim().toLowerCase().slice(0, 120), prev = it[field], was = undoWas(it);
       it[field] = done ? Object.assign({ by, at: now }, em ? { em } : {}) : null;
+      delete it.task;   // a step moves the work: the task picked before no longer says where it is
       const to = body.to && typeof body.to === 'object' && body.to.email ? body.to : null;
-      it.to = done ? (to ? { email: String(to.email).toLowerCase().slice(0, 120), name: String(to.name || '').slice(0, 80), by, at: now } : null)
-        : (prev && prev.em ? { email: prev.em, name: prev.by || '', by, at: now } : null);
+      // a copy check a designer reopens (2026-11-23) names its checker in the picker too (body.to);
+      // with nobody picked it still goes back to whoever approved it
+      it.to = to ? { email: String(to.email).toLowerCase().slice(0, 120), name: String(to.name || '').slice(0, 80), by, at: now }
+        : done ? null : (prev && prev.em ? { email: prev.em, name: prev.by || '', by, at: now } : null);
       const toLine = it.to && it.to.name ? ' → ' + it.to.name : it.to ? ' → ' + it.to.email : '';
       if (body.act === 'approved' && !it.design) it.design = { by, at: now };
       if (isPost(R.rs)) {
@@ -487,13 +593,15 @@
         await dsWrite(R.rid, R.rs);
         return { rs: pub() };
       }
-      R.rs.hist = (R.rs.hist || []).concat({ act: body.act, by, at: now, sid }).slice(-400);
-      const text = body.act === 'approved' ? (arb ? 'Marked the Arabic approved — signed off before the review' : 'Marked it approved — signed off before the review') : field === 'design' ? (done ? (arb ? 'Arabic laid out, ready for the translation check' : 'Marked the design done') : (arb ? 'Put the Arabic back in progress' : 'Put the design back in progress'))
+      if (note) it.note = { t: note, by, at: now }; else delete it.note;
+      R.rs.hist = (R.rs.hist || []).concat(Object.assign({ act: body.act, by, at: now, sid }, note ? { note } : {})).slice(-400);
+      const text = body.act === 'approved' ? (arb ? 'Marked the Arabic approved — signed off before the review' : 'Marked it approved — signed off before the review') : field === 'design' ? (done ? (arb ? 'Arabic laid out, ready for the translation check' : 'Marked the design done') : (arb ? 'Sent the Arabic back to design' : 'Sent it back to design'))
         : (done ? (arb ? 'Approved the translation' : 'Approved the English copy') : (arb ? 'Reopened the translation check' : 'Reopened the copy check'));
-      dsLog(R.rs, by, [{ kind: 'step', page: dsItemLabel(it, R.rs), text: text + toLine }]);
+      it.undo = { act: body.act, by, em, at: now, role: R.role, text: text + toLine, was };
+      dsLog(R.rs, by, [{ kind: 'step', page: dsItemLabel(it, R.rs), text: text + toLine + (note ? ' — “' + note + '”' : '') }]);
       if (typeof body.thumb === 'string' && body.thumb.indexOf('data:image/') === 0 && body.thumb.length < 120000) R.rs.thumb = body.thumb;
       await dsWrite(R.rid, R.rs);
-      return { rs: pub() };
+      return { rs: pub(), links: dsLinks(R.rs, R.rid) };
     }
     if (op === 'rsset') {
       if (!R.rs) throw dsFail(404, 'This project is not in an ad set review.');
@@ -505,7 +613,8 @@
         if (rs.name && nm !== rs.name) chg.push('Renamed the campaign to “' + nm + '”');
         rs.name = nm;
         // the file in the Main folder follows the ad set's name (an older one in its subfolder keeps 'Ad set.json')
-        try { const m = await dsMeta(R.rid); if (m.name.endsWith(DS_TAIL) && m.name !== dsSetName(rs.name)) await dsFetch('/drive/v3/files/' + R.rid + '?supportsAllDrives=true&fields=' + DS_F, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: dsSetName(rs.name) }) }); } catch (e) {}
+        // the metadata the fresh read of the ad set just fetched names the file: no second trip
+        try { const m0 = DSC[R.rid] && DSC[R.rid].meta, m = m0 && m0.name ? m0 : await dsMeta(R.rid); if (m.name.endsWith(DS_TAIL) && m.name !== dsSetName(rs.name)) await dsFetch('/drive/v3/files/' + R.rid + '?supportsAllDrives=true&fields=' + DS_F, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: dsSetName(rs.name) }) }); } catch (e) {}
       }
       if (body.eng_only && typeof body.eng_only === 'object') { rs.eng_only = rs.eng_only || {}; Object.keys(body.eng_only).slice(0, 40).forEach(k => { if (body.eng_only[k]) rs.eng_only[k] = true; else delete rs.eng_only[k]; }); }
       // the designer's settings, from the Ad set tab: the planned audiences and their Arabic
@@ -547,6 +656,26 @@
         rs.phases = want;
         want.filter(k => was.indexOf(k) < 0).forEach(k => chg.push('Added the ' + phN(k) + ' phase'));
         was.filter(k => want.indexOf(k) < 0).forEach(k => chg.push('Dropped the ' + phN(k) + ' phase'));
+        // a phase added after a broad one starts broad too (the first waves of a campaign run broad)
+        const bw = Array.isArray(rs.broad) ? rs.broad.slice() : [];
+        if (was.length && bw.indexOf(was[was.length - 1]) >= 0) want.filter(k => was.indexOf(k) < 0).forEach(k => bw.push(k));
+        if (bw.length || rs.broad) rs.broad = bw.filter(k => want.indexOf(k) >= 0);
+      }
+      // REACH, PER PHASE (2026-11-16, by request): a broad phase runs one Broad audience per market,
+      // in English and Arabic, and plans no audience-based designs; the others run the plan's audiences
+      if (Array.isArray(body.broad)) {
+        const have = phList(rs), was = (rs.broad || []).filter(k => have.indexOf(k) >= 0), set = [...new Set(body.broad.filter(k => have.indexOf(k) >= 0))];
+        set.filter(k => was.indexOf(k) < 0).forEach(k => chg.push(phN(k) + ' runs broad — no audience-based designs'));
+        was.filter(k => set.indexOf(k) < 0).forEach(k => chg.push(phN(k) + ' runs audience-based'));
+        rs.broad = set;
+      }
+      // THE DELIVERABLES' TICKS (2026-11-16): { key: 'phase|market|aud', id: 'anim-ENG'…, on }
+      if (body.dl && typeof body.dl === 'object' && DL_IDS.indexOf(body.dl.id) >= 0 && typeof body.dl.key === 'string') {
+        const k = body.dl.key.slice(0, 200), all = rs.dl = rs.dl || {}, row = all[k] = all[k] || {};
+        if (body.dl.on) row[body.dl.id] = { by, at: dsNow() }; else delete row[body.dl.id];
+        if (!Object.keys(row).length) delete all[k];
+        const dp = body.dl.id.split('-');
+        chg.push((body.dl.on ? 'Ticked ' : 'Unticked ') + DL_L[dp[0]] + ' · ' + (dp[1] === 'ARB' ? 'Arabic' : 'English') + ' for ' + k.split('|').slice(1).join(' · '));
       }
       // RENAMING A PHASE (2026-11-06, by request): [[key, new name]…]. The phase takes the new
       // name's key in its list, its projects, the plan's Arabic and its launch; a phase after the
@@ -563,6 +692,8 @@
           const sw = k => k === from ? to : k;
           (rs.items || []).forEach(x => { if (phOf(rs, x) === from) x.phase = to; });
           rs.phases = have.map(sw);
+          if (Array.isArray(rs.broad)) rs.broad = rs.broad.map(sw);
+          if (rs.dl) Object.keys(rs.dl).forEach(k => { if (k.split('|')[0] === from) { rs.dl[to + k.slice(from.length)] = rs.dl[k]; delete rs.dl[k]; } });
           if (base === from) rs.phase0 = to;
           if (Array.isArray(rs.plan)) rs.plan.forEach(c => { if (Array.isArray(c.arbOff)) c.arbOff = c.arbOff.map(sw); });
           if (rs.live && rs.live[from]) { rs.live[to] = rs.live[from]; delete rs.live[from]; }
@@ -572,6 +703,18 @@
       if (body.brand === 'provident' || body.brand === 'unbranded' || body.brand === 'mixed') {
         if ((rs.brand || 'provident') !== body.brand) chg.push(body.brand === 'unbranded' ? 'Made the ad set unbranded — new projects open without the Provident brand' : body.brand === 'mixed' ? 'Mixed the ad set’s brand — every audience can also run unbranded' : 'Made the ad set branded — new projects open with the Provident brand');
         rs.brand = body.brand;
+      }
+      // THE AD SET'S QR CODE (2026-11-20, by request): uploaded once in Ad set settings; every CAS
+      // design in the ad set fills its QR from it when opened (rsQrApply) and a new CASV video
+      // starts with it. `rs.qr = { u (PNG data URL, at most 600 px), name, id, by, at }`; null clears
+      // it (the designs keep the copy they took). `id` is the version each design remembers.
+      if ('qr' in body) {
+        const q = body.qr;
+        if (q === null) { if (rs.qr) chg.push('Removed the ad set’s QR code'); delete rs.qr; }
+        else if (q && typeof q.u === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(q.u) && q.u.length < 400000) {
+          chg.push(rs.qr ? 'Replaced the ad set’s QR code — every design takes the new one when opened' : 'Added the ad set’s QR code — every design takes it when opened');
+          rs.qr = { u: q.u, name: String(q.name || 'QR code').replace(/\s+/g, ' ').trim().slice(0, 80), id: dsRand(8), by, at: dsNow() };
+        } else throw dsFail(400, 'The QR code must be a PNG or JPEG picture under 300 KB.');
       }
       // Claude's reply, kept on the ad set so every audience (and every designer) fills from it
       if (typeof body.reply === 'string') rs.reply = body.reply.slice(0, 200000);
@@ -626,14 +769,176 @@
         const gone = (rs.items || []).find(x => x.sid === body.remove);
         rs.items = (rs.items || []).filter(x => x.sid !== body.remove);
         try { const d = await dsRead(body.remove.slice(1), true); if (d.review) { delete d.review.rid; await dsWrite(body.remove.slice(1), d); } } catch (e) { if (e.gdAuth) throw e; }
-        if (gone) dsLog(rs, by, [{ kind: 'step', text: 'Removed ' + dsItemLabel(gone, rs) + ' from the ad set' }]);
+        // its folder goes to Drive's trash with it (see dsTrash)
+        if (gone) await dsTrashProject(rs, gone.sid);
+        if (gone) dsLog(rs, by, [{ kind: 'step', text: 'Removed ' + dsItemLabel(gone, rs) + ' from the ad set — its Drive folder is in the trash' }]);
+        // the last project of a further design takes the design out of the plan, every market (rsCells)
+        if (gone && dsgOf(gone.aud) > 1 && Array.isArray(rs.plan) && !(rs.items || []).some(x => x.aud === gone.aud)) rs.plan = rs.plan.filter(c => c.aud !== gone.aud);
       }
       if (chg.length) dsLog(rs, by, chg.map(text => ({ kind: 'step', text })));
       await dsWrite(R.rid, rs);
       return { rs: pub() };
     }
+    // A NEW MARKET STARTS FROM THE DESIGNS ALREADY MADE (2026-11-23, by request: "when these are
+    // activated … this should duplicate the designs from here, as well as animated"). Every project
+    // of market `from` in phase `phase` is copied into each market of `to` that plans the same
+    // audience there: its file (state with a new pid), its pictures and its video backgrounds,
+    // each copied on Drive into the new project's own Assets folder, so the copy owns its files and
+    // removing the source later takes nothing from it. Arabic only where the target cell has Arabic
+    // in that phase; a cell that already holds a project is left alone. The copies start in design
+    // (their words, prices and currency are the new market's to check). `onProg(text, 0..1)`.
+    if (op === 'rsdup') {
+      if (!R.rs) throw dsFail(404, 'This project is not in an ad set review.');
+      if (R.role !== 'dd') throw dsFail(403, 'Only the designer copies designs into a market.');
+      const rs = R.rs, by = dsWho(body.by), ph = phList(rs).indexOf(body.phase) >= 0 ? body.phase : phBase(rs);
+      const from = String(body.from || ''), tos = (Array.isArray(body.to) ? body.to : [body.to]).map(String).filter(m => m && m !== from);
+      const prog = typeof body.onProg === 'function' ? body.onProg : () => {};
+      const jobs = dupJobs(rs, ph, from, tos, body.root ? String(body.root) : '');
+      const copyTo = async (fid, parent) => {
+        const m = await dsMeta(fid);
+        return (await (await dsFetch('/drive/v3/files/' + fid + '/copy?supportsAllDrives=true&fields=' + DS_F, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: m.name, parents: [parent] }) })).json()).id;
+      };
+      const made = [];
+      for (let j = 0; j < jobs.length; j++) {
+        const { it, to } = jobs[j], lab = dsItemLabel(to, rs);
+        prog('Copying ' + dsItemLabel(it, rs) + ' to ' + to.market + ' · ' + (j + 1) + ' of ' + jobs.length + '…', j / jobs.length);
+        const d = await dsRead(it.sid.slice(1), true), rv = d.review || {};
+        const lang = await dsPath(rs.folder, to, rs), name = (rv.meta && rv.meta.name) || dsSafe(lab);
+        const fname = dsSafe(name) + '.adstudio.json';
+        // A COPY AN INTERRUPTED RUN LEFT (2026-11-23, live case): its file is complete (it is written
+        // after its pictures and clips), only the ad set never recorded it — adopt it, never skip it
+        const left = (await dsList(lang, fname)).find(x => x.mimeType !== DS_FOLDER);
+        if (left) {
+          if ((rs.items || []).some(x => x.sid === 'D' + left.id)) continue;
+          let mine = false; try { mine = ((await dsRead(left.id, true)).review || {}).rid === R.rid; } catch (er) { if (er.gdAuth) throw er; }
+          if (!mine) continue;
+          const now = dsNow(), item = Object.assign({ sid: 'D' + left.id, added: now, by, design: null, copy: null, from: it.sid }, to);
+          rs.items = (rs.items || []).concat(item);
+          rs.hist = (rs.hist || []).concat({ act: 'add', by, at: now, sid: item.sid }).slice(-400);
+          made.push(item); await dsWrite(R.rid, rs);
+          continue;
+        }
+        const assets = await dsFolder(lang, DS_ASSETS), st = JSON.parse(JSON.stringify(d.state || {})), imgs = {}, now = dsNow();
+        st.pid = StudioBase.newPid();
+        for (const sl of Object.keys(rv.imgs || {})) {
+          const e = rv.imgs[sl]; if (!e) continue;
+          imgs[sl] = Object.assign({}, e);
+          if (e.f) try { imgs[sl].f = await copyTo(e.f, assets); } catch (er) { if (er.gdAuth) throw er; }
+        }
+        // the animated version: each variant's video background, copied beside the pictures
+        for (const v of st.variants || []) {
+          if (v && v.bgClip && v.bgClip.f) try { v.bgClip = Object.assign({}, v.bgClip, { f: await copyTo(v.bgClip.f, assets) }); } catch (er) { if (er.gdAuth) throw er; delete v.bgClip; }
+        }
+        const doc = { app: d.app, state: st, images: d.images || {}, review: { meta: { app: d.app, name, by, created: now }, rev: 1, imgs, rid: R.rid,
+          sum: Object.assign({}, rv.sum || {}, { pid: st.pid, updated: Date.now() }), thumb: rv.thumb || '', thumbAt: rv.thumb ? now : 0,
+          log: [{ by, at: now, burst: '', changes: [{ kind: 'note', text: 'Copied from ' + dsItemLabel(it, rs) }], rev: 1 }] } };
+        const f = await dsCreate(lang, fname, dsJson(doc));
+        DSC[f.id] = { v: f.version, d: doc, at: now, meta: f };
+        const item = Object.assign({ sid: 'D' + f.id, added: now, by, design: null, copy: null, from: it.sid }, to);
+        rs.items = (rs.items || []).concat(item);
+        rs.hist = (rs.hist || []).concat({ act: 'add', by, at: now, sid: item.sid }).slice(-400);
+        // recorded at once: a run cut short (a reload, a closed tab) keeps every copy it made
+        made.push(item); await dsWrite(R.rid, rs);
+      }
+      if (made.length) {
+        const ms = [...new Set(made.map(x => x.market))];
+        dsLog(rs, by, [{ kind: 'step', text: 'Copied ' + made.length + ' design' + (made.length === 1 ? '' : 's') + ' from ' + phPre(rs, { phase: ph }) + from + ' to ' + ms.join(' and ') }]);
+        await dsWrite(R.rid, rs);
+      }
+      prog('Done', 1);
+      return { rs: pub(), n: made.length };
+    }
     // A DOWNLOAD, IN THE LOG (2026-11-09, by request): performance marketing zipped the package or
     // one audience (the bar's Download, or the Ad sets window's); the ad set's Activity says so
+    // A DESIGN MADE OUTSIDE CAS (2026-12-04, by request: "on CAS, give option to upload on an adset a
+    // design created from outisde CAS"). It is an ad set ITEM like a CAS project — same cell
+    // (phase, market, audience, language), same steps, copy check and approval — whose file is a
+    // stand-in: `<name>.outside.json` in the cell's own folder (<Market>/<Audience>/<Language>, as
+    // a project's), holding `ext: { name, files: { sq|pt|st|ls: { f, name, w, h, bytes, type, mp4?,
+    // mp4Bytes? } } }` and a review block (rid, sum, thumb, log) so every read of a project file works
+    // on it. The images sit beside it, named the way CAS exports are (<name>_Variant A_feed.jpg …), so
+    // the Ad sets window, performance marketing's package and a synced folder all read them as
+    // exports. The item carries `ext: 1`. A replace (body.sid) overwrites by name and keeps the steps.
+    // body: { by, name, cell: { market, aud, lang, phase } | sid, files: { sk: { img: Blob, w, h,
+    // mp4?: Blob } }, drop: [sk…], thumb, onProg(text, 0..1) }
+    if (op === 'rsext') {
+      if (!R.rs) throw dsFail(404, 'This project is not in an ad set review.');
+      if (R.role !== 'dd') throw dsFail(403, 'Only the designer adds designs to the ad set.');
+      const rs = R.rs, by = dsWho(body.by), now = dsNow(), prog = typeof body.onProg === 'function' ? body.onProg : () => {};
+      const name = String(body.name || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Outside design', base = dsSafe(name);
+      const got = body.files && typeof body.files === 'object' ? body.files : {}, sks = EXT_SK.filter(k => got[k] && got[k].img);
+      let it = null, folder = '', d = null, fid = '';
+      if (body.sid) {
+        it = (rs.items || []).find(x => x.sid === body.sid);
+        if (!it || !it.ext) throw dsFail(404, 'That design is no longer in this ad set.');
+        fid = it.sid.slice(1); d = await dsRead(fid, true);
+        folder = ((await dsMeta(fid)).parents || [])[0];
+        if (!folder) throw dsFail(404, 'Its Drive folder is gone.');
+      } else {
+        const c = body.cell || {};
+        it = { market: String(c.market || ''), aud: String(c.aud || ''), lang: c.lang === 'ARB' ? 'ARB' : 'ENG', phase: phList(rs).indexOf(c.phase) >= 0 ? c.phase : phBase(rs) };
+        if (!it.market || !it.aud) throw dsFail(400, 'Pick the audience first.');
+        if ((rs.items || []).some(x => phOf(rs, x) === it.phase && x.market === it.market && x.aud === it.aud && (x.lang || 'ENG') === it.lang)) throw dsFail(409, dsItemLabel(it, rs) + ' already has a design.');
+        if (!sks.length) throw dsFail(400, 'Add at least one image.');
+        prog('Opening the audience’s Drive folder…', .02);
+        folder = await dsPath(rs.folder, it, rs);
+      }
+      const was = (d && d.ext && d.ext.files) || {}, files = Object.assign({}, was), all = sks.length + sks.filter(k => got[k].mp4).length;
+      let n = 0;
+      (Array.isArray(body.drop) ? body.drop : []).forEach(k => { delete files[k]; });
+      for (const k of sks) {
+        const g = got[k], ext = /png/.test(g.img.type || '') ? 'png' : 'jpg', fn = base + '_Variant A_' + EXT_NAME[k];
+        prog(EXT_LABEL[k] + ' · uploading', n / Math.max(1, all));
+        const f = await dsUpsert(folder, fn + '.' + ext, g.img);
+        const o = { f: f.id, name: fn + '.' + ext, w: +g.w || 0, h: +g.h || 0, bytes: g.img.size || 0, type: g.img.type || 'image/jpeg' };
+        // the other format's file a replace leaves behind (a .png for a new .jpg) goes to the trash
+        if (was[k] && was[k].f && was[k].f !== f.id) await dsTrash(was[k].f);
+        n++;
+        if (g.mp4) {
+          prog(EXT_LABEL[k] + ' animated · uploading', n / Math.max(1, all));
+          o.mp4 = (await dsUpsert(folder, fn + '_animated.mp4', new Blob([g.mp4], { type: 'video/mp4' }))).id; o.mp4Bytes = g.mp4.size || 0; n++;
+        } else if (was[k] && was[k].mp4 && !g.dropMp4) { o.mp4 = was[k].mp4; o.mp4Bytes = was[k].mp4Bytes || 0; }
+        else if (was[k] && was[k].mp4) await dsTrash(was[k].mp4);
+        files[k] = o;
+      }
+      // an animated file added on its own, to a shape already on Drive
+      for (const k of EXT_SK) if (!got[k] || !got[k].img) {
+        const g = got[k]; if (!g || !files[k]) continue;
+        if (g.mp4) { prog(EXT_LABEL[k] + ' animated · uploading', n / Math.max(1, all)); files[k] = Object.assign({}, files[k], { mp4: (await dsUpsert(folder, base + '_Variant A_' + EXT_NAME[k] + '_animated.mp4', new Blob([g.mp4], { type: 'video/mp4' }))).id, mp4Bytes: g.mp4.size || 0 }); }
+        else if (g.dropMp4 && files[k].mp4) { await dsTrash(files[k].mp4); files[k] = Object.assign({}, files[k]); delete files[k].mp4; delete files[k].mp4Bytes; }
+      }
+      (Array.isArray(body.drop) ? body.drop : []).forEach(k => { const w = was[k]; if (w && !got[k]) { dsTrash(w.f); if (w.mp4) dsTrash(w.mp4); } });
+      if (!Object.keys(files).length) throw dsFail(400, 'Keep at least one image.');
+      prog('Saving…', .96);
+      const thumb = typeof body.thumb === 'string' && body.thumb.indexOf('data:image/') === 0 && body.thumb.length < 120000 ? body.thumb : '';
+      const sum = { campaign: name, ext: 1, anim: EXT_SK.some(k => files[k] && files[k].mp4), sizes: EXT_SK.filter(k => files[k]), updated: now };
+      const line = d ? 'Replaced the files of the outside design “' + name + '”' : 'Uploaded “' + name + '”, a design made outside CAS';
+      if (d) {
+        d.ext = { name, files }; d.state = Object.assign({}, d.state || {}, { campaign: name });
+        const rv = d.review = d.review || {};
+        rv.rev = (rv.rev || 0) + 1; rv.sum = sum; if (thumb) { rv.thumb = thumb; rv.thumbAt = now; }
+        rv.log = (rv.log || []).concat({ by, at: now, burst: '', changes: [{ kind: 'note', text: line }], rev: rv.rev }).slice(-500);
+        if (rv.meta) rv.meta.name = name;
+        await dsWrite(fid, d);
+        // a new name moves the stand-in file with it
+        try { const m = await dsMeta(fid), want = base + '.outside.json'; if (m.name !== want) await dsFetch('/drive/v3/files/' + fid + '?supportsAllDrives=true&fields=' + DS_F, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: want }) }); } catch (e) { if (e.gdAuth) throw e; }
+      } else {
+        const doc = { app: EXT_APP, state: { campaign: name, outside: 1 }, images: {}, ext: { name, files },
+          review: { meta: { app: EXT_APP, name, by, created: now }, rev: 1, imgs: {}, rid: R.rid, sum, thumb, thumbAt: thumb ? now : 0,
+            log: [{ by, at: now, burst: '', changes: [{ kind: 'note', text: line }], rev: 1 }] } };
+        const f = await dsCreate(folder, base + '.outside.json', dsJson(doc));
+        DSC[f.id] = { v: f.version, d: doc, at: now, meta: f };
+        const item = Object.assign({ sid: 'D' + f.id, added: now, by, design: null, copy: null, ext: 1 }, it);
+        if (!(rs.items || []).length && rs.ticket && !rs.picked) { rs.picked = { by, at: now }; dsLog(rs, by, [{ kind: 'step', text: 'Picked up the ticket' }]); }
+        rs.items = (rs.items || []).concat(item);
+        rs.hist = (rs.hist || []).concat({ act: 'add', by, at: now, sid: item.sid }).slice(-400);
+        it = item;
+      }
+      dsLog(rs, by, [{ kind: 'step', page: dsItemLabel(it, rs), text: line }]);
+      if (thumb && !rs.thumb) rs.thumb = thumb;
+      await dsWrite(R.rid, rs);
+      return { rs: pub(), sid: it.sid };
+    }
     // VIDEO (2026-11-13, CASV): an ad set can carry videos made in the Video Studio, which runs on
     // the designer's own computer. They are NOT items: nothing in rsAuds, the steps or the image
     // scan knows them. `rs.video = { on, list: [{ id, title, aud, dur, by, at, f: { '9x16', '1x1' }
@@ -657,7 +962,16 @@
         if (was) V.list[V.list.indexOf(was)] = rec; else V.list.push(rec);
         V.on = true;
         dsLog(R.rs, by, [{ kind: 'step', text: (was ? 'Replaced the video “' : 'Added the video “') + rec.title + '”' + (was ? ' (version ' + rec.n + ')' : '') }]);
-      } else if (body.act === 'rm') { const v = one(); V.list = V.list.filter(x => x !== v); dsLog(R.rs, by, [{ kind: 'step', text: 'Removed the video “' + v.title + '”' }]); }
+      } else if (body.act === 'rm') {
+        // the two sizes and the CASV project go to Drive's trash, then the Video folder if empty
+        const v = one(); V.list = V.list.filter(x => x !== v);
+        const ids = [v.f && v.f['9x16'], v.f && v.f['1x1'], v.proj].filter(Boolean), held = new Set();
+        V.list.forEach(x => [x.f && x.f['9x16'], x.f && x.f['1x1'], x.proj].forEach(k => k && held.add(k)));
+        let dir = '';
+        for (const k of ids) { if (held.has(k)) continue; if (!dir) try { dir = ((await dsMeta(k)).parents || [])[0] || ''; } catch (e) { if (e.gdAuth) throw e; } await dsTrash(k); }
+        if (dir) try { await dsPrune(dir, R.rs.folder); } catch (e) { if (e.gdAuth) throw e; }
+        dsLog(R.rs, by, [{ kind: 'step', text: 'Removed the video “' + v.title + '” — its files are in Drive’s trash' }]);
+      }
       else if (body.act === 'note') {
         const v = one(), text = String(body.text || '').trim().slice(0, 600); if (!text) throw dsFail(400, 'Write the comment first.');
         v.notes = (v.notes || []).concat({ id: dsRand(6), t: Math.max(0, Math.round((+body.t || 0) * 100) / 100), text, by, em: txt(body.em, 120), at: dsNow(), done: false }).sort((a, b) => a.t - b.t).slice(0, 200);
@@ -665,8 +979,36 @@
       } else if (body.act === 'notedone' || body.act === 'noterm') {
         const v = one(), k = (v.notes || []).find(x => x.id === body.nid); if (!k) throw dsFail(404, 'That comment is gone.');
         if (body.act === 'noterm') v.notes = v.notes.filter(x => x !== k); else { k.done = !!body.done; k.doneBy = k.done ? by : ''; }
-      } else if (body.act === 'dl') { const v = one(); dsLog(R.rs, by, [{ kind: 'step', text: 'Downloaded the video “' + v.title + '” · ' + (body.size === '1x1' ? 'Square 1:1' : 'Reel 9:16') }]); }
+      } else if (body.act === 'dl') { const v = one(); dsLog(R.rs, by, [{ kind: 'step', text: 'Downloaded the video “' + v.title + '” · ' + (body.size === 'both' ? 'Reel 9:16 and Square 1:1' : body.size === '1x1' ? 'Square 1:1' : 'Reel 9:16') }]); }
       else throw dsFail(400, 'Unknown video action.');
+      await dsWrite(R.rid, R.rs);
+      return { rs: pub() };
+    }
+    // ACCESS PER AD SET (2026-11-16, by request): an ad set link opens for the account role it was
+    // made for (linkGate, in the page). Anyone else may ask for that view of THIS ad set:
+    // `rs.areq = [{ em, name, have (their account role), role (the link's: ct | pm | dd), at }]`;
+    // the designer (Status) allows it into `rs.grant = { ct: [em…], pm: [em…], dd: [em…] }`,
+    // declines it, or takes an allowed person off again. Nothing carries to another ad set.
+    if (op === 'rsreq') {
+      if (!R.rs) throw dsFail(404, 'This ad set is no longer there.');
+      const em = String(body.em || '').trim().toLowerCase().slice(0, 120), role = R.role;
+      if (!em || !/^(dd|ct|pm)$/.test(role)) throw dsFail(400, 'Sign in with Google to ask for access.');
+      const nm = String(body.name || '').replace(/\s+/g, ' ').trim().slice(0, 80) || em;
+      R.rs.areq = (R.rs.areq || []).filter(x => !(x.em === em && x.role === role)).concat({ em, name: nm, have: String(body.have || '').slice(0, 20), role, at: dsNow() }).slice(-50);
+      dsLog(R.rs, nm, [{ kind: 'step', text: 'Asked to open the ' + LINK_WHO[role] + ' view' }]);
+      await dsWrite(R.rid, R.rs);
+      return { rs: pub() };
+    }
+    if (op === 'rsgrant') {
+      if (!R.rs || R.role !== 'dd') throw dsFail(403, 'Only the designer lets people into an ad set’s views.');
+      const em = String(body.em || '').trim().toLowerCase(), role = String(body.role || ''), by = dsWho(body.by);
+      if (!em || !LINK_WHO[role]) throw dsFail(400, 'Unknown request.');
+      const q0 = (R.rs.areq || []).find(x => x.em === em && x.role === role), nm = (q0 && q0.name) || em;
+      R.rs.areq = (R.rs.areq || []).filter(x => x !== q0);
+      const G = R.rs.grant = R.rs.grant || {}, l = G[role] = (G[role] || []).filter(x => x !== em);
+      if (body.act === 'allow') l.push(em);
+      if (!l.length) delete G[role];
+      dsLog(R.rs, by, [{ kind: 'step', text: (body.act === 'allow' ? 'Let ' + nm + ' open the ' : body.act === 'revoke' ? 'Took ' + nm + ' off the ' : 'Declined ' + nm + '’s request for the ') + LINK_WHO[role] + ' view' }]);
       await dsWrite(R.rid, R.rs);
       return { rs: pub() };
     }
@@ -708,9 +1050,26 @@
     }
     if (op === 'rsdel') {
       if (!R.rs || R.role !== 'dd') throw dsFail(403, 'Only the designer deletes an ad set.');
-      for (const it of R.rs.items || []) { try { const d = await dsRead(it.sid.slice(1), true); if (d.review) { delete d.review.rid; await dsWrite(it.sid.slice(1), d); } } catch (e) { if (e.gdAuth) throw e; } }
-      R.rs.deleted = dsNow(); R.rs.items = []; R.rs.tok = {};
-      await dsWrite(R.rid, R.rs);
+      // DELETE FOR EVERYONE (2026-11-16, by request) empties the ad set on Drive too: every
+      // project's folder, the Video folder and the Ad set.json go to Drive's trash, then the
+      // campaign folder if nothing else is left in it. The record is marked deleted first, so a
+      // computer still holding its link reads it as deleted rather than as missing.
+      const rs = R.rs, items = rs.items || [];
+      rs.deleted = dsNow(); rs.items = []; rs.tok = {};
+      await dsWrite(R.rid, rs);
+      await dsTrash(R.rid);
+      for (const it of items) await dsTrashProject(rs, it.sid);
+      if (rs.folder) {
+        try {
+          for (const f of await dsList(rs.folder)) {
+            if (f.mimeType !== DS_FOLDER) continue;
+            if (f.name === 'Video') { await dsTrash(f.id); continue; }
+            // a phase folder (or a market folder) nothing else uses any more
+            await dsPrune(f.id, rs.folder);
+          }
+        } catch (e) { if (e.gdAuth) throw e; }
+      }
+      if (rs.folder) try { await dsPrune(rs.folder, ''); } catch (e) { if (e.gdAuth) throw e; }
       return { deleted: true };
     }
     // Put a project that lost its link back in its ad set (see dsKeepReview): the designer's
@@ -733,11 +1092,13 @@
     if (!R.sid) throw dsFail(400, 'Name the project (p=) — this is an ad set link.');
     const fid = R.sid.slice(1);
     if (op === 'get' || op === 'sync' || op === 'rev') {
-      const d = await dsRead(fid, op === 'get' && q.warm ? 'warm' : op !== 'rev'), rv = d.review || {}, log = rv.log || [], n = log.length;
+      // 'get' takes the read dsResolve has just made (a link naming another project reads it here)
+      const d = await (op === 'get' ? dsRead(fid, q.warm ? 'warm' : false, true) : dsRead(fid, op !== 'rev')), rv = d.review || {}, log = rv.log || [], n = log.length;
       if (op === 'rev') return { rev: rv.rev || 0, n, role: R.role, rs: pub() };
       const from = op === 'get' ? Math.max(0, n - 200) : Math.min(n, Math.max(0, Number(q.from) || 0));
       const out = { state: d.state, rev: rv.rev || 0, imgs: rv.imgs || {}, log: log.slice(from), from, n, role: R.role, rs: pub() };
       if (op === 'get') out.meta = rv.meta || { app: d.app, name: '' };
+      if (d.ext) out.ext = d.ext;
       return out;
     }
     // performance marketing changes the words too (2026-11-06, by request): Edit text saves here
@@ -756,7 +1117,7 @@
         if (e.burst && last && last.burst === e.burst) log[log.length - 1] = e; else log.push(e);
         rv.log = log.slice(-500);
       }
-      if (R.rs && body.sum && typeof body.sum === 'object') rv.sum = body.sum;
+      if (R.rs && body.sum && typeof body.sum === 'object') rv.sum = simKeepPh(body.sum, rv.sum);
       await dsWrite(fid, d);
       return { rev: rv.rev };
     }
@@ -766,8 +1127,8 @@
       const d = dsKeepReview(await dsRead(fid, true), was, body.rid), rv = d.review;
       // drawn from another revision than the file holds now: not this preview's to write
       if (body.rev != null && (rv.rev || 0) !== Number(body.rev)) return { ok: true, skipped: true };
-      rv.thumb = body.thumb; rv.thumbAt = dsNow();
-      if (body.sum && typeof body.sum === 'object') rv.sum = body.sum;
+      rv.thumb = body.thumb; rv.thumbAt = dsNow(); rv.thumbV = Number(body.v) || 0;
+      if (body.sum && typeof body.sum === 'object') rv.sum = simKeepPh(body.sum, rv.sum);
       await dsWrite(fid, d);
       return { ok: true };
     }
@@ -795,6 +1156,10 @@
             const d = await dsRead(it.sid.slice(1), false, true), rv = d.review || {};
             e.live[it.sid] = true;
             proj[it.sid] = { sum: rv.sum || {}, thumb: rv.thumb || '' };
+            // LIKENESS for a design saved before it: the layout and headline from its own state, no write
+            if (!proj[it.sid].sum.sim && d.state) { const sl = simLite(d.state); if (sl) proj[it.sid].sum = Object.assign({}, proj[it.sid].sum, { sim: sl }); }
+            // the design's Animated badge (a video behind it), for the Tracker's Animated column (2026-11-21)
+            if (rv.sum && rv.sum.anim) (e.anim = e.anim || {})[it.sid] = true;
             // which project is which (by pid): a project opened elsewhere finds its ad set by it
             (e.pids = e.pids || {})[it.sid] = (d.state && d.state.pid) || (rv.sum || {}).pid || '';
             const br = d.state && d.state.look && d.state.look.on ? 'unbranded' : 'provident';
@@ -806,12 +1171,17 @@
             (e.pmod = e.pmod || {})[it.sid] = pm;
             // a preview older than the project's last change is redrawn by Review links itself
             // (AV.heal) — the designer's tab may never have sent one
-            if (!rv.thumb || (rv.thumbAt || 0) < pm - 2000) (e.stale = e.stale || []).push({ sid: it.sid, rev: rv.rev || 0, mod: pm });
+            // (never a design made outside CAS: its preview is its own uploaded image, there is nothing to draw)
+            if (!d.ext && (!rv.thumb || (rv.thumbAt || 0) < pm - 2000 || (rv.sum && rv.sum.anim && (rv.thumbV || 0) < THUMB_V))) (e.stale = e.stale || []).push({ sid: it.sid, rev: rv.rev || 0, mod: pm });
             if (pm >= (e.leadMod || 0)) { e.leadMod = pm; e.lead = it.sid; }
             if (full) (rv.log || []).slice(-100).forEach(x => plog.push(Object.assign({}, x, { page: dsItemLabel(it, R.rs) })));
           } catch (er) { if (er.gdAuth) throw er; e.live[it.sid] = false; }
         }));
-        if (full) { e.log = (R.rs.log || []).slice(-300); e.rs.hist = R.rs.hist || []; e.plog = plog; e.proj = proj; }
+        if (full) { e.log = (R.rs.log || []).slice(-300); e.rs.hist = R.rs.hist || []; e.plog = plog; }
+        // every read keeps the designs' previews (2026-11-24, "make the Tracker previews load faster"):
+        // the list has already read each project file, so an ad set's page draws its previews from
+        // the list's copy at once instead of waiting for its own full read. In memory only (listKeep drops it).
+        e.proj = proj;
         // the card shows the project changed last, so its preview is the one that must be current
         if (e.lead && proj[e.lead] && proj[e.lead].thumb) e.thumb = proj[e.lead].thumb;
         return e;
@@ -836,6 +1206,33 @@
     await dsFetch('/drive/v3/files/' + lang + '?addParents=' + a2 + '&removeParents=' + ((lm.parents || [])[0] || '') + '&supportsAllDrives=true&fields=' + DS_F,
       { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: DS_LANG[to.lang] || to.lang }) });
     delete DSP[sid];
+  }
+  // DRIVE FOLLOWS STATUS (2026-11-16, by request): what leaves an ad set on Status leaves its Drive
+  // folder too — to Drive's trash, never a hard delete, so it can be restored for 30 days.
+  // `dsTrash` moves one file or folder there (a file already gone is fine); `dsPrune` then trashes
+  // the folders above it that are left empty, stopping at `stop` (the ad set's own folder).
+  async function dsTrash(id) {
+    if (!id) return;
+    try { await dsFetch('/drive/v3/files/' + id + '?supportsAllDrives=true&fields=' + DS_F, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) }); }
+    catch (e) { if (e.gdAuth) throw e; }
+  }
+  async function dsPrune(folder, stop) {
+    for (let i = 0; i < 4 && folder && folder !== stop && folder !== dsHome(); i++) {
+      if ((await dsList(folder)).length) return;
+      const up = ((await dsMeta(folder)).parents || [])[0];
+      await dsTrash(folder); folder = up;
+    }
+  }
+  // a project's own folder (<Market>/<Audience>/<Language>: its file, Assets, its exports), then
+  // the audience, market and phase folders it leaves empty
+  async function dsTrashProject(rs, sid) {
+    try {
+      const lang = ((await dsMeta(sid.slice(1))).parents || [])[0];
+      if (!lang || lang === (rs && rs.folder)) return dsTrash(sid.slice(1));
+      const up = ((await dsMeta(lang)).parents || [])[0];
+      await dsTrash(lang); delete DSP[sid];
+      await dsPrune(up, rs && rs.folder);
+    } catch (e) { if (e.gdAuth) throw e; }
   }
   // A picture's file name in Assets/: what it is, then which variant.
   function dsAssetName(sl) {
@@ -864,6 +1261,38 @@
     const m = Object.assign({}, rec); delete m.u;
     return { h, n: 1, f: f.id, m };
   }
+  // VIDEO BACKGROUNDS ON DRIVE (2026-11-17). A variant's background clip goes into the project's
+  // own Assets folder beside its pictures (video-background-variant-a.mp4) and the variant keeps
+  // the file id (`v.bgClip.f`), so Status, the PM view and the placement preview — which all
+  // draw the design from the project on Drive — can play it, and another computer gets it back.
+  // Created empty, then its bytes as a media upload (a clip is bigger than a multipart body).
+  async function dsClipPut(sid, vi, blob) {
+    const parent = await dsAssets(sid), name = 'video-background-variant-' + String.fromCharCode(97 + (Number(vi) || 0)) + (/webm/.test(blob.type || '') ? '.webm' : '.mp4');
+    let f = (await dsList(parent, name)).find(x => x.mimeType !== DS_FOLDER);
+    if (!f) f = await (await dsFetch('/drive/v3/files?supportsAllDrives=true&fields=' + DS_F, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, parents: [parent], mimeType: blob.type || 'video/mp4' }) })).json();
+    return dsPut(f.id, blob);
+  }
+  // A BIG FILE TO DRIVE, BY NAME (2026-12-04): created empty, then its bytes as a media upload, as
+  // dsClipPut does (a multipart body that size is not something to rely on); an existing file of the
+  // same name is overwritten. `body`: a File, Blob or Uint8Array.
+  async function dsPutBig(parent, name, body, type) {
+    let f = (await dsList(parent, name)).find(x => x.mimeType !== DS_FOLDER);
+    if (!f) f = await (await dsFetch('/drive/v3/files?supportsAllDrives=true&fields=' + DS_F, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, parents: [parent], mimeType: type }) })).json();
+    return (await dsFetch('/upload/drive/v3/files/' + f.id + '?uploadType=media&supportsAllDrives=true&fields=' + DS_F, { method: 'PATCH', headers: { 'Content-Type': type }, body })).json();
+  }
+  const DS_CLIPS = {};
+  function dsClipGet(fid) {
+    return DS_CLIPS[fid] || (DS_CLIPS[fid] = dsFetch('/drive/v3/files/' + fid + '?alt=media&supportsAllDrives=true')
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+      .catch(e => { delete DS_CLIPS[fid]; throw e; }));
+  }
+  StudioBase.clipGet = fid => dsClipGet(fid);
+  // the open project's clip for variant `vi`, up to Drive; null when this project is not on Drive
+  SP.clipUp = async function (vi, blob) {
+    const S = this._sh; if (!S || !isDs(S.id) || S.role === 'pm') return null;
+    const f = await dsClipPut(S.id, vi, blob);
+    return f && f.id ? f.id : null;
+  };
   async function dsFetchRec(e) {
     const b = await (await dsFetch('/drive/v3/files/' + e.f + '?alt=media&supportsAllDrives=true')).blob();
     const u = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
@@ -907,6 +1336,7 @@
       if (ans.mode === 'new') {
         if (ans.plan) { rs.plan = planCells(ans.plan); rs.plan.forEach(c => { if (!c.arb) rs.eng_only[c.market + '|' + c.aud] = true; }); }
         if (ans.plan && phN(ans.plan.phase) && !(rs.items || []).length) { rs.phase0 = ans.plan.phase; rs.phases = [ans.plan.phase]; }
+        if (ans.plan && ans.plan.reach === 'broad' && !(rs.items || []).length) rs.broad = [phBase(rs)];
         if (ans.plan && ans.plan.brand && !(rs.items || []).length) rs.brand = ans.plan.brand === 'unbranded' ? 'unbranded' : 'provident';
         const same = files.find(x => x.name === dsSetName(ans.name));
         const f = same ? { id: same.id } : await dsCreate(folder.id, dsSetName(ans.name), dsJson(rs));
@@ -974,6 +1404,7 @@
     cells.forEach(c => { if (!c.arb) rs.eng_only[c.market + '|' + c.aud] = true; });
     // the package the ad set starts with; more phases are added later
     rs.phase0 = phN(plan.phase) ? plan.phase : 'launch'; rs.phases = [rs.phase0];
+    if (plan.reach === 'broad') rs.broad = [rs.phase0];
     // BRANDED OR UNBRANDED: every project made in the ad set opens with the Provident look or the unbranded one
     rs.brand = plan.brand === 'unbranded' ? 'unbranded' : 'provident';
     busy('Filing the ticket…', .12);
@@ -1129,7 +1560,7 @@
   // ---------- what is shared ----------
   SP.shPub = function (st) {
     const o = Object.assign({}, st || this.state);
-    LOCAL.forEach(k => { delete o[k]; });
+    localKeys(this).forEach(k => { delete o[k]; });
     delete o.share;
     return JSON.parse(JSON.stringify(o));
   };
@@ -1147,7 +1578,7 @@
   };
   SP.shLocal = function () {
     const st = this.state, out = {};
-    LOCAL.forEach(k => { if (k in st) out[k] = st[k]; });
+    localKeys(this).forEach(k => { if (k in st) out[k] = st[k]; });
     return out;
   };
   SP.shSlots = function () {
@@ -1251,9 +1682,12 @@
   SP.shareInit = function () {
     injectCss();
     if (this.shApp() !== 'provident-ad-studio' && this.postInit) this.postInit();   // OPS: posts on Drive (post-flow.js)
-    const m = /^#share=([\w.-]{8,140})$/.exec(location.hash || '');
+    // a link may name the project to open on (&p=<sid>, 2026-11-25): the check a Roam note sent,
+    // or the audience whose English is ready — the content team and performance marketing land on it
+    const m = /^#share=([\w.-]{8,140})(?:&p=([\w.-]{8,140}))?$/.exec(location.hash || '');
     if (m && SHARE_ID.test(m[1])) {
       history.replaceState(null, '', location.pathname + location.search);
+      this._shP = m[2] || '';
       if (isRsId(m[1])) { this.shareOpenLink(m[1]); return true; }
       const b = ssGet(this.shKey());
       if (b && b.id === m[1] && b.pid && b.pid === this.state.pid) { this.shareStart(); return true; }
@@ -1414,14 +1848,64 @@
     }
     go();
   };
+  // NOT YOUR VIEW (2026-11-16, by request): an ad set link opens only for the account role it was
+  // made for — the content team's for the content team, performance marketing's for performance
+  // marketing (and the Digital Marketing Team), the designer's for designers; designers and the
+  // admin open all three (Status's Team links open each view "as that team sees it"). Anyone else
+  // gets a page saying so, with Request access: asked of THIS ad set only (rsreq), allowed by its
+  // designer on Status (rsgrant). Open when the access check is off or unreachable, as before,
+  // and for OPS posts. It is a door sign, not a lock: Drive's own sharing is the lock.
+  async function linkGate(id, d) {
+    const A = window.providentAccess;
+    if (!d || !d.rs || isPost(d.rs) || !LINK_FOR[d.role] || !A || !A.who) return true;
+    let w; try { w = await A.who(); } catch (e) { return true; }
+    if (!w || w.on !== true) return true;
+    if (w.admin) return true;
+    const mine = w.email && w.status === 'active' && w.role;
+    if (mine && LINK_FOR[d.role].indexOf(w.role) >= 0) return true;
+    if (w.email && ((d.rs.grant || {})[d.role] || []).indexOf(w.email) >= 0) return true;
+    notYourView(id, d, w);
+    return false;
+  }
+  function notYourView(id, d, w) {
+    injectCss();
+    const A = window.providentAccess, rs = d.rs, view = LINK_WHO[d.role];
+    const asked = w.email && (rs.areq || []).find(x => x.em === w.email && x.role === d.role);
+    const why = w.out ? 'Sign in with your Google account to see whether this view is yours.'
+      : w.err ? w.err
+      : w.status && w.status !== 'active' ? 'Your account is waiting for the admin to let you in.'
+      : 'You’re signed in as ' + (w.name || w.email) + (w.role ? ' (' + A.roleName(w.role) + ')' : '') + ', so it doesn’t open for you.';
+    const el = document.createElement('div'); el.className = 'nyv';
+    el.innerHTML = '<main class="nyv-c" role="main" aria-labelledby="nyv-t"><p class="nyv-k">404 · Not your view</p>' +
+      '<h1 id="nyv-t">This isn’t your view</h1>' +
+      '<p class="nyv-l">This link opens the <b>' + esc(view) + '</b> view of <b>' + esc(rs.name || 'this ad set') + '</b>. ' + esc(why) + '</p>' +
+      '<div class="nyv-a">' + (w.email && w.status === 'active' && isDs(id)
+        ? '<button type="button" class="p-btn" data-req="1"' + (asked ? ' disabled' : '') + '>' + (asked ? 'Access requested' : 'Request access') + '</button>' : '') +
+        '<a class="p-ghost" href="index.html#status">Go to Status</a></div>' +
+      '<p class="nyv-s" aria-live="polite">' + (asked ? 'You asked on ' + esc(day(asked.at)) + '. The designer lets you in from the ad set’s page in Status; open this link again then.' : w.email && w.status === 'active' && isDs(id) ? 'Access is asked for this ad set only. Its designer allows or declines it.' : '') + '</p></main>';
+    document.body.appendChild(el);
+    document.documentElement.classList.remove('lnk-wait');
+    const b = el.querySelector('[data-req]');
+    if (b) b.addEventListener('click', async () => {
+      b.disabled = true; b.textContent = 'Asking…';
+      try {
+        await api('rsreq', { id }, { em: w.email, name: w.name, have: w.role || '' });
+        b.textContent = 'Access requested';
+        el.querySelector('.nyv-s').textContent = 'Asked. The designer lets you in from the ad set’s page in Status; open this link again then.';
+      } catch (e) { b.disabled = false; b.textContent = 'Request access'; el.querySelector('.nyv-s').textContent = e.message || String(e); }
+    });
+    const h = el.querySelector('h1'); h.tabIndex = -1; h.focus();
+  }
   SP.shareOpenLink = async function (id) {
     if (isDs(id) && !(await dsGate(isRsId(id) ? 'Open the ad set' : 'Open a shared project'))) return;
     // an ad set link: the content team, performance marketing or the designer's overview
     if (isRsId(id)) {
-      if (this.shApp() !== 'provident-ad-studio') { goCas(id); return; }
+      if (this.shApp() !== 'provident-ad-studio') { goCas(id, this._shP); return; }
       const dl = nameDialog({ title: 'Open the ad set', lead: 'Loading the ad set…', btn: 'Open', busy: true });
       try {
-        const d = await api('rsget', { id, full: '1' }); dl.close();
+        const d = await api('rsget', { id, full: '1' });
+        if (!(await linkGate(id, d))) { dl.close(); return; }
+        dl.close();
         // THE DESIGNER'S LINK OPENS THE AD SET'S STATUS PAGE (2026-10-29). It used to open the old
         // "Designer overview" window, which the Status page and each project's Ad set tab replaced.
         if (d.role === 'dd') { ssSet(RS_KEY, null); this.rsShowStatus(id, d.rs); return; }
@@ -1443,6 +1927,7 @@
       dlg.close(); AdSets.join(this.host, id, d); return;
     }
     const T = StudioBase.SESSIONS, spec = T[meta.app];
+    if (meta.app === EXT_APP || d.ext) { dlg.fail('This is a design made outside CAS: it has no project to open here. Open its ad set on Tracker to see or replace its files.', 'Close'); return; }
     if (!spec || !d.state) { dlg.fail('This link does not hold a studio project.', 'Close'); return; }
     const role = d.role || 'edit', rs = d.rs || null;
     const nPics = Object.keys(d.imgs || {}).length;
@@ -1462,7 +1947,8 @@
     dlg.busy('');
     dlg.step(1, slots.length ? '0 of ' + slots.length : 'None', slots.length ? 0 : undefined);
     try {
-      await pool(slots, 3, async sl => {
+      // all of a project's pictures at once (were 3 at a time: two or three waves of Drive trips)
+      await pool(slots, 8, async sl => {
         if (dlg.gone()) return;   // Cancel stops the open, not just the dialog
         const rec = await fetchRec(id, d.imgs[sl]);
         if (rec) images[sl] = rec;
@@ -1694,6 +2180,9 @@
     this.shRender();
     this.shPoll(true);
     S.healT = Date.now(); setTimeout(() => this.shHeal(), 1500);
+    // an animated design's preview is drawn again once it opens, with its video in it (THUMB_V): one
+    // drawn before that showed the words on black, and the home page cannot draw a design itself
+    if (this.shApp() === 'provident-ad-studio' && S.role === 'dd' && S.rs && ((this.state.variants || [])[0] || {}).bgVid) setTimeout(() => { if (this._sh === S) this.shThumb(true); }, 6000);
     if (Object.keys(S.pv).length) setTimeout(() => this.shFlash(Object.keys(S.pv).length + ' full-size photo' + (Object.keys(S.pv).length > 1 ? 's have' : ' has') + ' expired — showing previews. Restore them from the Changes panel.'), 800);
     this.forceUpdate();
   };
@@ -1708,7 +2197,7 @@
     S.thumbBusy = true; S.thumbDue = false; S.thumbAt = Date.now();
     try {
       const th = await this.rvThumb();
-      if (th && this._sh === S) await api('thumb', { id: S.id }, { thumb: th, sum: this.rvSum(this.shPub()) });
+      if (th && this._sh === S) await api('thumb', { id: S.id }, { thumb: th, v: THUMB_V, sum: this.rvSum(this.shPub()) });
     } catch (e) { S.thumbDue = true; }
     S.thumbBusy = false;
   };
@@ -1898,6 +2387,7 @@
       // the file from before the last save, and pulling it would undo that save here
       if (r.rev > S.rev) await this.shPull();
       else if (r.rev === S.rev && r.n !== S.n) await this.shPull(true);
+      this.rsQrApply();
     } catch (e) {
       if (/expired|never made/.test(e.message || '')) { S.err = e.message; if (S.ui) S.ui.status('error', e.message); }
     } finally { if (this._sh) this._sh.polling = false; }
@@ -2148,9 +2638,10 @@
     let fwd = null, back = null;
     if (!it.design) fwd = { act: 'design-done', label: arb ? 'Send for translation check' : 'Send to copy check',
       tip: arb ? 'Hands the Arabic version to the content team to check the translation.' : 'Hands the design to the content team to check the English copy.' };
-    else if (!it.copy) back = { act: 'design-open', label: arb ? 'Arabic back in progress' : 'Back to design', tip: 'Takes the project back from the content team while you change it.' };
+    else if (!it.copy) back = { act: 'design-open', label: arb ? 'Arabic back to design' : 'Back to design', tip: 'Takes the project back from the content team while you change it.' };
     else back = { act: 'copy-open', label: arb ? 'Reopen translation check' : 'Reopen copy check', tip: 'Sends the words back to the content team to check again.' };
-    const st = !it.design ? (arb ? 'Arabic being laid out' : 'Design in progress')
+    const tkS = taskOf(it);
+    const st = tkS && tkS !== 'done' ? TASK_L[tkS] + ' · ' + withWho(it, 'designers') : !it.design ? (arb ? 'Arabic being laid out' : 'Design in progress')
       : !it.copy ? (arb ? 'Translation ' : 'English copy ') + withWho(it, 'content team').replace(/^With/, 'with')
         : mine && mine.done ? 'Done — ready to run' : (now ? now.label + ' · ' + now.sub : 'Approved');
     const note = !it.design ? (arb ? 'Lay out the Arabic words, then mark it laid out — the content team checks the translation from their link.'
@@ -2171,15 +2662,15 @@
       // THE MAIN SCREEN'S ONE ACTION: Design done, then Create next audience — the Ad set tab's own
       ...(() => { const nx = this.adtNext(), b = this._rvBusy || this._rsNextBusy;
         return { rsFlowOn: !!nx, rsFlowLabel: nx ? (b && (b === nx.act || b === nx.next) ? 'Saving…' : nx.label) : '', rsFlowTip: nx ? nx.tip : '',
-          rsFlow: nx ? () => (nx.act ? this.rvStep(nx.act) : this.rsNext(nx.next)) : () => {} }; })(),
+          rsFlow: nx ? () => (nx.send ? this.sendTo(nx.send) : nx.open ? window.open(rsLink(nx.open), '_blank', 'noopener') : nx.act ? this.rvStep(nx.act) : this.rsNext(nx.next)) : () => {} }; })(),
       cvAdTip: 'In the ad set ' + (rs.name || '') + ' as ' + where + '. Opens the ad set overview: every audience and language, rendered from the latest work.',
       // THE TOP BAR'S FLOW: this audience's four steps as segments, the step it is on, and (beside
       // it, rsFlow) the designer's one action — always in view, on both workspaces
       rsBarOn: '1',
-      rsBarState: mine && mine.done ? 'done' : !it.design ? 'design' : !it.copy ? 'ct' : 'next',
-      rsBarSegs: (mine ? mine.steps : []).map(x => ({ s: x.s === 'pend' ? 'todo' : x.s, t: x.label + (x.sub ? ' · ' + x.sub : '') })),
-      rsBarStep: mine && mine.done ? 'Done' : !it.design ? (arb ? 'Arabic layout' : 'Design') : !it.copy ? (arb ? 'Translation check' : 'Copy check') : now ? now.label : 'Approved',
-      rsBarWhere: [it.market, it.aud].filter(Boolean).join(' · ') + ' · ' + (arb ? 'AR' : 'EN') + (it.design && !it.copy && it.to ? ' · ' + withWho(it, '') : ''),
+      rsBarState: mine && mine.done ? 'done' : tkS || !it.design ? 'design' : !it.copy ? 'ct' : 'next',
+      rsBarSegs: stepsOf(mine).map(x => ({ s: x.s === 'pend' ? 'todo' : x.s, t: x.label + (x.sub ? ' · ' + x.sub : '') })),
+      rsBarStep: mine && mine.done ? 'Done' : tkS ? TASK_L[tkS] : !it.design ? (arb ? 'Arabic layout' : 'Design') : !it.copy ? (arb ? 'Translation check' : 'Copy check') : now ? now.label : 'Approved',
+      rsBarWhere: [it.market, it.aud].filter(Boolean).join(' · ') + ' · ' + (arb ? 'AR' : 'EN') + (((it.design && !it.copy) || (tkS && tkS !== 'done')) && it.to ? ' · ' + withWho(it, '') : ''),
       rsBarTip: (rs.name || 'Ad set') + ' · ' + where + ' — ' + st + '. Opens the Ad set tab.',
       rsBarGo: () => this.upd(x => { x.screen = 'copy'; x.sel = null; return x; }),
     };
@@ -2203,6 +2694,13 @@
   const MARKETS = ['Local', 'International', 'International EUR'];
   const AUDS = { residential: ['Family', 'Investor'], commercial: ['Investor', 'Hybrid'] };
   const PRODUCT_NAME = { residential: 'Residential', commercial: 'Commercial' };
+  // BROAD REACH (2026-11-16, by request): a campaign's first waves tell the key facts to everyone,
+  // so a phase can run BROAD (rs.broad lists those phases): one audience called Broad per market,
+  // in English and Arabic, and none of the plan's audience-based designs. Broad is an audience like
+  // any other everywhere else (its own projects, folder, steps, Design 2, unbranded twin).
+  const BROAD = 'Broad';
+  const isBroad = a => audRoot(String(a || '')) === BROAD;
+  const broadIn = (rs, ph) => ((rs && rs.broad) || []).indexOf(phN(ph) ? ph : phBase(rs)) >= 0;
   // ---- PHASES (2026-10-30): an ad set runs in phases, each its own package of audiences ----
   // An ad set starts with ONE phase (rs.phases, default Launch) and the designer can add more at
   // any time (Ad set settings, or the + tab on its Status page). Each phase holds its own project
@@ -2263,15 +2761,35 @@
   // audience, and `arbOff` the phases that skip it (2026-11-04: a fatigue round may need no Arabic).
   function rsCells(rs) {
     const items = ((rs && rs.items) || []).filter(x => x.market && x.aud), eo = (rs && rs.eng_only) || {};
-    const cells = planCells(planOf(rs)).map(c => ({ market: c.market, aud: c.aud, arb: !!c.arb, arbOff: c.arb ? arbOffOf(c) : [], brand: c.brand === 'unbranded' ? 'unbranded' : 'provident' }));
+    // A FURTHER DESIGN LIVES ONLY WHILE A PROJECT HOLDS IT (2026-11-23, by request: "if it doesn't have
+    // anything, remove these whole placeholders … they can just press Add a design"). Design 2+ cells
+    // reach the plan when the settings are saved with a project in them; once no market holds a
+    // project of that design, its Start placeholders go (Add a design makes it again).
+    const cells = planCells(planOf(rs)).filter(c => dsgOf(c.aud) < 2 || items.some(x => x.aud === c.aud))
+      .map(c => ({ market: c.market, aud: c.aud, arb: !!c.arb, arbOff: c.arb ? arbOffOf(c) : [], brand: c.brand === 'unbranded' ? 'unbranded' : 'provident' }));
     items.forEach(x => { if (!cells.some(c => c.market === x.market && c.aud === x.aud)) {
       // an unbranded version gets the Arabic its branded audience gets; a further design, its audience's
       const bc = x.aud !== audRoot(x.aud) && (cells.find(c => c.market === x.market && c.aud === ubBase(x.aud) && c.aud !== x.aud) || cells.find(c => c.market === x.market && c.aud === audRoot(x.aud)));
       cells.push(bc ? { market: x.market, aud: x.aud, arb: bc.arb, arbOff: bc.arbOff.slice() } : { market: x.market, aud: x.aud, arb: !eo[x.market + '|' + x.aud], arbOff: [] });
     } });
     items.forEach(x => { if (x.lang === 'ARB') { const c = cells.find(y => y.market === x.market && y.aud === x.aud), p = phOf(rs, x); if (c) { c.arb = true; c.arbOff = c.arbOff.filter(k => k !== p); } } });
-    const as = (AUDS[rs && rs.product] || AUDS.residential).concat(['Family', 'Investor', 'Hybrid']), at = m => { const i = MARKETS.indexOf(m); return i < 0 ? 99 : i; };
+    const as = [BROAD].concat(AUDS[rs && rs.product] || AUDS.residential, ['Family', 'Investor', 'Hybrid']), at = m => { const i = MARKETS.indexOf(m); return i < 0 ? 99 : i; };
     return cells.sort((x, y) => (at(x.market) - at(y.market)) || (audOrd(as, x.aud) - audOrd(as, y.aud)));
+  }
+  // ONE PHASE'S AUDIENCES: a broad phase takes the Broad cells, any other the audience-based ones;
+  // a cell that already holds a project in the phase always stays. A broad phase with no Broad
+  // cell planned (reach switched on an older ad set) gets one per planned market, with Arabic.
+  function rsCellsIn(rs, ph) {
+    ph = phN(ph) ? ph : phBase(rs);
+    const b = broadIn(rs, ph), all = rsCells(rs), held = c => ((rs && rs.items) || []).some(x => phOf(rs, x) === ph && x.market === c.market && x.aud === c.aud);
+    const out = all.filter(c => isBroad(c.aud) === b || held(c));
+    if (b && !out.some(c => c.aud === BROAD)) {
+      const ms = MARKETS.filter(m => all.some(c => c.market === m)), mi = m => { const i = MARKETS.indexOf(m); return i < 0 ? 99 : i; };
+      if (!ms.length) ms.push(MARKETS[0]);
+      ms.forEach(m => out.push({ market: m, aud: BROAD, arb: true, arbOff: [], brand: 'provident' }));
+      out.sort((x, y) => (mi(x.market) - mi(y.market)) || ((isBroad(y.aud) ? 1 : 0) - (isBroad(x.aud) ? 1 : 0)));
+    }
+    return out;
   }
   // an audience's place in the list: its product order, its unbranded version straight after it,
   // then its further designs (each with its own unbranded version)
@@ -2293,7 +2811,7 @@
     ph = phN(ph) ? ph : phBase(rs);
     const items = ((rs && rs.items) || []).filter(x => phOf(rs, x) === ph), has = (c, l) => items.some(x => x.market === c.market && x.aud === c.aud && (x.lang || 'ENG') === l);
     // every English version first, then the Arabic ones — the order the review runs in
-    const cells = rsCells(rs);
+    const cells = rsCellsIn(rs, ph);
     return cells.filter(c => !has(c, 'ENG')).map(c => ({ market: c.market, aud: c.aud, lang: 'ENG', phase: ph }))
       .concat(cells.filter(c => arbIn(c, ph) && !has(c, 'ARB')).map(c => ({ market: c.market, aud: c.aud, lang: 'ARB', phase: ph })));
   }
@@ -2324,68 +2842,131 @@
   // has a project stays (move the project with Change audience, or remove it, first), and its
   // Arabic stays on while it has an Arabic project. Opened from Status (an ad set's page and an
   // open ticket) and from the Ad set tab. Resolves to the saved ad set, or null on Cancel.
+  // a QR picture as a PNG data URL, at most 600 px on its long side, drawn on white (no smoothing)
+  function qrPng(f) {
+    return new Promise((ok, no) => {
+      const url = URL.createObjectURL(f), im = new Image();
+      im.onload = () => { try {
+        const w = im.naturalWidth || 600, h = im.naturalHeight || 600, k = Math.min(1, 600 / Math.max(w, h)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+        const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = k < 1; x.drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); ok(c.toDataURL('image/png'));
+      } catch (e) { URL.revokeObjectURL(url); no(e); } };
+      im.onerror = () => { URL.revokeObjectURL(url); no(new Error('unreadable')); };
+      im.src = url;
+    });
+  }
+  // the ad set's QR as a JPEG data URL on white — what CASV's local inbox takes
+  function qrJpeg(u) {
+    return new Promise((ok, no) => {
+      const im = new Image();
+      im.onload = () => { try { const c = document.createElement('canvas'); c.width = im.naturalWidth || 600; c.height = im.naturalHeight || 600;
+        const x = c.getContext('2d'); x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0); ok(c.toDataURL('image/jpeg', 0.95)); } catch (e) { no(e); } };
+      im.onerror = () => no(new Error('unreadable'));
+      im.src = u;
+    });
+  }
   function rsSettings(rs, save, o) {
     injectCss();
     o = o || {};
     const items = (rs.items || []).filter(x => x.market && x.aud), tk = rs.ticket || {}, ticket = o.ticket !== false;
     const has = (m, a, l, ph) => items.some(x => x.market === m && x.aud === a && (!l || (x.lang || 'ENG') === l) && (!ph || phOf(rs, x) === ph));
     let cells = rsCells(rs);
-    const d = { name: rs.name || '', product: AUDS[rs.product] ? rs.product : 'residential', deadline: tk.deadline || '', brief: tk.brief || '', phases: phList(rs), brand: rs.brand === 'unbranded' || rs.brand === 'mixed' ? rs.brand : 'provident', video: !!(rs.video && rs.video.on) };
+    const mWas = new Set(cells.map(c => c.market));
+    const d = { name: rs.name || '', product: AUDS[rs.product] ? rs.product : 'residential', deadline: tk.deadline || '', brief: tk.brief || '', phases: phList(rs), brand: rs.brand === 'unbranded' || rs.brand === 'mixed' ? rs.brand : 'provident', video: true, broad: (rs.broad || []).slice(), dup: true, qr: rs.qr && rs.qr.u ? { u: rs.qr.u, name: rs.qr.name || 'QR code' } : null, qrv: 0 };
     // phases live on Drive ad sets (the old share store keeps none); a phase with projects stays
     const phOk = isDs((rs.tok || {}).dd), phBusy = k => (rs.items || []).some(x => phOf(rs, x) === k);
     // each phase is a field holding its name; what is typed there renames it on Save (d.phn)
     d.phn = {}; const phL = k => k in d.phn ? phClean(d.phn[k]) : phN(k);
-    const sig = () => JSON.stringify([d.name.trim(), d.product, d.deadline, d.brief, cells.map(c => [c.market, c.aud, c.arb, c.arb ? arbOffOf(c).filter(k => d.phases.indexOf(k) >= 0).sort() : []]), d.phases, d.phases.map(phL), d.brand, d.video]);
-    const ord = () => { const as = AUDS[d.product].concat(['Family', 'Investor', 'Hybrid']); cells.sort((x, y) => (MARKETS.indexOf(x.market) - MARKETS.indexOf(y.market)) || (audOrd(as, x.aud) - audOrd(as, y.aud))); };
+    const sig = () => JSON.stringify([d.name.trim(), d.product, d.deadline, d.brief, cells.map(c => [c.market, c.aud, c.arb, c.arb ? arbOffOf(c).filter(k => d.phases.indexOf(k) >= 0).sort() : []]), d.phases, d.phases.map(phL), d.brand, d.video, d.broad.slice().sort(), d.qrv]);
+    const ord = () => { const as = [BROAD].concat(AUDS[d.product], ['Family', 'Investor', 'Hybrid']); cells.sort((x, y) => (MARKETS.indexOf(x.market) - MARKETS.indexOf(y.market)) || (audOrd(as, x.aud) - audOrd(as, y.aud))); };
     ord();
     const was = sig();
     const el = document.createElement('div');
     el.className = 'shl-dlg';
     el.innerHTML = '<div class="shl-dlg-c rss" role="dialog" aria-modal="true" aria-labelledby="rss-t">' +
-      '<h2 id="rss-t">Ad set settings</h2><p class="shl-lead">Saved on the ad set, for everyone who has its links.</p>' +
+      '<h2 id="rss-t">Ad set settings</h2><p class="shl-lead">For the whole campaign, and everyone working on it.</p>' +
+      // TWO PARTS (2026-11-21, /impeccable critique): what the campaign is, and what it plans to make
+      '<div class="p-tabs rss-tabs" role="tablist" aria-label="Settings"><button type="button" role="tab" id="rss-tc" aria-controls="rss-pc" data-pane="c" aria-selected="true" data-on="1">Campaign</button>' +
+      '<button type="button" role="tab" id="rss-tp" aria-controls="rss-pp" data-pane="p" aria-selected="false" tabindex="-1">Plan</button></div>' +
+      '<div class="rss-pane" id="rss-pc" role="tabpanel" aria-labelledby="rss-tc" data-pane-c>' +
       '<div class="rss-q"><label class="rsp-f"><span>Name</span><input class="p-in" data-f="name" maxlength="120" autocomplete="off"></label>' +
       '<div class="rsp-f"><span id="rss-prod-l">Product</span><div class="p-tabs rsp-prod" role="radiogroup" aria-labelledby="rss-prod-l"></div></div>' +
-      (phOk ? '<div class="rsp-f"><span id="rss-br-l" title="New projects open with the Provident brand, or on the unbranded look (no wordmark, no QR, their own colours and fonts). Mixed: every audience is branded and can also run unbranded, with its own words — Start the unbranded on Status copies its branded design. Projects already made keep their own.">Brand</span><div class="p-tabs rsp-brand" role="radiogroup" aria-labelledby="rss-br-l"></div></div>' : '') +
+      (phOk ? '<div class="rsp-f"><span id="rss-br-l" title="New projects open with the Provident brand, or on the unbranded look (no wordmark, no QR, their own colours and fonts). Mixed: every audience is branded and can also run unbranded, with its own words — Start the unbranded on Status copies its branded design. Projects already made keep their own.">Brand</span><div class="p-tabs rsp-brand" role="radiogroup" aria-labelledby="rss-br-l"></div><p class="rss-help" data-brhelp></p></div>' : '') +
       (ticket ? '<label class="rsp-f"><span>Deadline</span><input class="p-in" type="date" data-f="deadline"></label>' : '') + '</div>' +
       (ticket ? '<label class="rsp-f"><span>Brief</span><textarea class="p-in" data-f="brief" rows="3" placeholder="The script, fact sheet or brief"></textarea></label>' : '') +
-      // VIDEO (2026-11-13): the ad set also delivers a video, made in the Video Studio; Status then shows an Add video placeholder
-      (phOk ? '<div class="rsp-f"><span id="rss-vid-l" title="The ad set also delivers a video, made in the Video Studio (CASV). Status shows an Add video placeholder until it is added.">Video</span><div class="p-tabs rsp-vid" role="radiogroup" aria-labelledby="rss-vid-l"></div></div>' : '') +
-      (phOk ? '<div class="rsp-g rss-phs"><span title="Each phase is its own package of every planned audience, with its own projects and its own tab on Status">Phases</span><div class="rsp-tg" data-g="ph"></div>' +
-        '<div class="rss-phx"><input class="p-in" data-phx-in maxlength="40" placeholder="Name a phase, e.g. Ad Fatigue 03" aria-label="A phase of your own" autocomplete="off" spellcheck="false"><button type="button" class="p-ghost" data-phx="">Add phase</button></div></div>' : '') +
+      // VIDEO: no switch any more (2026-11-27). The MVP video is in every campaign's minimum, so the
+      // ad set always carries its Video section; d.video is true and a save writes it.
+      // QR CODE (2026-11-20): one for the whole ad set — every design and a new CASV video take it
+      (phOk ? '<div class="rsp-f rss-qrf"><span id="rss-qr-l" title="One QR code for the whole ad set. Every design in it takes this QR when it is opened, and a new video made in CASV starts with it. A design keeps the last one it took if this is removed.">QR code</span><div class="rss-qr" role="group" aria-labelledby="rss-qr-l"></div>' +
+        '<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-qrin hidden></div>' : '') +
+      '</div>' +
+      '<div class="rss-pane" id="rss-pp" role="tabpanel" aria-labelledby="rss-tp" data-pane-p hidden>' +
+      (phOk ? '<div class="rsp-g rss-phs"><span title="Each phase is its own package of every planned audience, with its own projects and its own tab on the ad set page">Phases</span><div class="rsp-tg" data-g="ph"></div>' +
+        '<div class="rss-phx"><input class="p-in" data-phx-in maxlength="40" placeholder="Name a phase, e.g. Ad Fatigue 03" aria-label="A phase of your own" autocomplete="off" spellcheck="false"><button type="button" class="p-ghost" data-phx="">Add phase</button></div>' +
+        '<p class="rss-help"><b>Broad</b> on a phase: one design per market for everyone, no audience designs.</p></div>' : '') +
       '<div class="rss-plan"><div class="rss-ph"><b>Audiences</b><span class="rsp-n"></span></div>' +
       '<div class="rsp-more"><div class="rsp-g"><span>Markets</span><div class="rsp-tg" data-g="m"></div></div><div class="rsp-g"><span>Audiences</span><div class="rsp-tg" data-g="a"></div></div></div>' +
-      '<div class="rsp-tiles" role="list"></div></div>' +
-      '<p class="shl-st" aria-live="polite"></p>' +
-      '<div class="shl-acts"><button type="button" class="p-ghost" data-x="1">Cancel</button><button type="button" class="p-btn" data-go="1">Save changes</button></div></div>';
+      // A NEW MARKET: COPY OR BLANK (2026-11-23, by request) — shown only when a market switched on here could be copied into
+      '<div class="rsp-f rss-dup" hidden><span id="rss-dup-l">New market</span><div class="p-tabs rsp-dupt" role="radiogroup" aria-labelledby="rss-dup-l"></div><p class="rss-help" data-duphelp></p></div>' +
+      '<div class="rsp-tiles" role="list"></div></div></div>' +
+      '<div class="rss-foot"><p class="shl-st" aria-live="polite"></p>' +
+      '<div class="shl-acts"><button type="button" class="p-ghost" data-x="1">Cancel</button><button type="button" class="p-btn" data-go="1">Save changes</button></div></div></div>';
     document.body.appendChild(el);
     const $ = q => el.querySelector(q), st = (t, bad) => { const p = $('.shl-st'); p.textContent = t || ''; p.classList.toggle('bad', !!t && bad !== false); };
     ['name', 'deadline', 'brief'].forEach(f => { const i = $('[data-f="' + f + '"]'); if (i) { i.value = d[f] || ''; i.addEventListener('input', () => { d[f] = i.value; st(''); }); } });
+    // which audiences have their Arabic-by-phase open, kept across the dialog's redraws
+    const arOpen = {};
+    el.addEventListener('toggle', e => { const t = e.target; if (t && t.dataset && t.dataset.arpd) arOpen[t.dataset.arpd] = t.open; }, true);
     const draw = () => {
       const tab = (k, l) => '<button type="button" role="radio" aria-checked="' + (d.product === k) + '" data-prod="' + k + '"' + (d.product === k ? ' data-on="1"' : '') + '>' + l + '</button>';
       $('.rsp-prod').innerHTML = tab('residential', 'Residential') + tab('commercial', 'Commercial');
       const bt = (k, l) => '<button type="button" role="radio" aria-checked="' + (d.brand === k) + '" data-brand="' + k + '"' + (d.brand === k ? ' data-on="1"' : '') + '>' + l + '</button>';
       if ($('.rsp-brand')) $('.rsp-brand').innerHTML = bt('provident', 'Branded') + bt('unbranded', 'Unbranded') + bt('mixed', 'Mixed');
+      // what the chosen brand means, in view (it lived only in a tooltip)
+      if ($('[data-brhelp]')) $('[data-brhelp]').textContent = ({ provident: 'New designs carry the Provident brand.', unbranded: 'New designs have no wordmark and no QR code.',
+        mixed: 'Each audience gets a branded design and can also get an unbranded one.' })[d.brand];
       const vt = (k, l) => '<button type="button" role="radio" aria-checked="' + (d.video === k) + '" data-vidon="' + (k ? '1' : '0') + '"' + (d.video === k ? ' data-on="1"' : '') + '>' + l + '</button>';
       if ($('.rsp-vid')) $('.rsp-vid').innerHTML = vt(false, 'No video') + vt(true, 'Includes a video');
+      if ($('.rss-qr')) $('.rss-qr').innerHTML = d.qr
+        ? '<img class="rss-qri" alt="" src="' + esc(d.qr.u) + '"><span class="rss-qrt"><b>' + esc(d.qr.name) + '</b><s>Every design takes it</s></span>' +
+          '<button type="button" class="p-ghost" data-qr="up">Replace</button><button type="button" class="p-ghost" data-qr="rm">Remove</button>'
+        : '<span class="rss-qrt rss-qr0"><s>One for the whole campaign. Every design takes it.</s></span><button type="button" class="p-ghost" data-qr="up">Upload a QR code</button>';
       const ms = new Set(cells.map(c => c.market)), as = new Set(cells.map(c => c.aud).filter(a => a === audRoot(a)));
       const tg = (g, v, on, tip) => '<button type="button" class="rsp-t" aria-pressed="' + on + '" data-tg="' + g + '" data-v="' + esc(v) + '" title="' + esc(tip || '') + '">' + (on ? PICO.tick : '') + esc(v) + '</button>';
       $('[data-g="m"]').innerHTML = MARKETS.map(m => tg('m', m, ms.has(m), MKT_TIP[m])).join('');
-      $('[data-g="a"]').innerHTML = AUDS[d.product].concat([...as].filter(a => AUDS[d.product].indexOf(a) < 0)).map(a => tg('a', a, as.has(a), AUD_TIP[a])).join('');
+      // the markets switched on in this dialog, and the market their designs would be copied from
+      const mNew = [...ms].filter(m => !mWas.has(m)), dsrc = mNew.length && isDs((rs.tok || {}).dd) ? dupFrom(rs, phBase(rs), mNew) || d.phases.map(k => dupFrom(rs, k, mNew)).find(Boolean) || '' : '';
+      const dupBox = $('.rss-dup');
+      if (dupBox) {
+        dupBox.hidden = !dsrc;
+        if (dsrc) {
+          const dt = (k, l) => '<button type="button" role="radio" aria-checked="' + (d.dup === k) + '" data-dup="' + (k ? '1' : '0') + '"' + (d.dup === k ? ' data-on="1"' : '') + '>' + l + '</button>';
+          $('.rsp-dupt').innerHTML = dt(true, 'Copy the ' + esc(dsrc) + ' designs') + dt(false, 'Start from scratch');
+          const sv = mNew.length > 1 ? ' start' : ' starts';
+          $('[data-duphelp]').textContent = d.dup ? mNew.join(' and ') + sv + ' with a copy of every ' + dsrc + ' design, in the same languages, its pictures and video background too. Check the words, prices and currency.'
+            : mNew.join(' and ') + sv + ' empty: each design is started on the ad set page and made from scratch.';
+        }
+      }
+      $('[data-g="a"]').innerHTML = [BROAD].concat(AUDS[d.product], [...as].filter(a => a !== BROAD && AUDS[d.product].indexOf(a) < 0)).map(a => tg('a', a, as.has(a), AUD_TIP[a])).join('');
       if (phOk) $('[data-g="ph"]').innerHTML = d.phases.map(k => { const l = phL(k), lock = phBusy(k);
         return '<span class="rss-pc"><input class="rss-pn" data-phn="' + esc(k) + '" maxlength="40" value="' + esc(k in d.phn ? d.phn[k] : l) + '" size="' + Math.max(6, (l || '').length + 1) + '" aria-label="Phase name — type to rename it" title="Type to rename the phase" autocomplete="off" spellcheck="false">' +
+          '<button type="button" data-reach="' + esc(k) + '" aria-pressed="' + (d.broad.indexOf(k) >= 0) + '" title="' + esc(d.broad.indexOf(k) >= 0 ? l + ' runs broad: one Broad audience per market, in English and Arabic, and no audience-based designs. Click for audience-based.' : l + ' is audience-based. Click to run it broad, with no audience-based designs.') + '">Broad</button>' +
           '<button type="button" data-ph="' + esc(k) + '" aria-label="' + esc('Drop the ' + l + ' phase') + '" title="' + esc(lock ? l + ' has projects — remove them first to drop it' : 'Drop the ' + l + ' phase') + '"' + (lock || d.phases.length === 1 ? ' data-lock="1"' : '') + '>' + PICO.x + '</button></span>'; }).join('');
       const phs = phOk ? d.phases : [null], multi = phOk && d.phases.length > 1;
-      const n = phs.reduce((t, k) => t + cells.length + cells.filter(c => k ? arbIn(c, k) : c.arb).length, 0);
-      $('.rsp-n').textContent = n + (n === 1 ? ' project' : ' projects') + (phOk && d.phases.length > 1 ? ' · ' + d.phases.length + ' phases' : '');
+      // a broad phase makes only the Broad audience; any other, only the audience-based ones
+      const inPh = (c, k) => !k || isBroad(c.aud) === (d.broad.indexOf(k) >= 0) || has(c.market, c.aud, null, k);
+      const n = phs.reduce((t, k) => { const cs = cells.filter(c => inPh(c, k)); return t + cs.length + cs.filter(c => k ? arbIn(c, k) : c.arb).length; }, 0);
+      $('.rsp-n').textContent = n + (n === 1 ? ' design to make' : ' designs to make') + (phOk && d.phases.length > 1 ? ' across ' + d.phases.length + ' phases' : '') + ', each with its Animated version and MVP video';
       $('.rsp-tiles').innerHTML = cells.map(c => {
         const k = c.market + '|' + c.aud, busy = has(c.market, c.aud), arLock = has(c.market, c.aud, 'ARB');
         return '<div class="rsp-tile" role="listitem"' + (c.arb ? ' data-ar="1"' : '') + '><div class="rsp-tt"><s>' + esc(c.market) + '</s><b>' + esc(c.aud) + '</b>' + (busy ? '<i class="rss-has">Has a project</i>' : '') + '</div>' +
           '<div class="rsp-lg"><span class="rsp-l" title="English — always made">EN</span>' +
           '<button type="button" class="rsp-l rsp-ar" aria-pressed="' + c.arb + '" data-arb="' + esc(k) + '" title="' + (arLock ? 'Has an Arabic project — remove it first to make this English only' : c.arb ? 'Arabic version on — click for English only' : 'English only — click to add an Arabic version') + '" aria-label="Arabic version for ' + esc(c.market + ' ' + c.aud) + '">AR</button></div>' +
           // more than one phase: which of them get the Arabic (a fatigue round may not)
-          (multi && c.arb ? '<div class="rss-arp" role="group" aria-label="' + esc('Arabic for ' + c.market + ' ' + c.aud + ', by phase') + '"><span>Arabic in</span>' + phSort(d.phases).map(pk => {
+          (multi && c.arb ? (() => { const nOn = d.phases.filter(pk => arbIn(c, pk)).length; return '<details class="rss-arpd" data-arpd="' + esc(k) + '"' + (arOpen[k] ? ' open' : '') + '><summary>' + (nOn === d.phases.length ? 'Arabic in every phase' : 'Arabic in ' + nOn + ' of ' + d.phases.length + ' phases') + '</summary>'; })() + '<div class="rss-arp" role="group" aria-label="' + esc('Arabic for ' + c.market + ' ' + c.aud + ', by phase') + '">' + phSort(d.phases).map(pk => {
             const pl = phL(pk), on = arbIn(c, pk), lock = on && has(c.market, c.aud, 'ARB', pk);
-            return '<button type="button" class="rsp-t" aria-pressed="' + on + '" data-arbph="' + esc(k + '|' + pk) + '" title="' + esc(lock ? pl + ' has an Arabic project — remove it first' : on ? 'Click: no Arabic in ' + pl : 'Click: make the Arabic in ' + pl) + '">' + (on ? PICO.tick : '') + esc(pl) + '</button>'; }).join('') + '</div>' : '') +
+            return '<button type="button" class="rsp-t" aria-pressed="' + on + '" data-arbph="' + esc(k + '|' + pk) + '" title="' + esc(lock ? pl + ' has an Arabic project — remove it first' : on ? 'Click: no Arabic in ' + pl : 'Click: make the Arabic in ' + pl) + '">' + (on ? PICO.tick : '') + esc(pl) + '</button>'; }).join('') + '</div></details>' : '') +
           '</div>';
       }).join('');
     };
@@ -2397,12 +2978,20 @@
       if (!k) { inp.focus(); return st('Type the phase’s name first.'); }
       if (same) { inp.focus(); return st('There is already a phase called ' + phL(same) + '.'); }
       if (d.phases.indexOf(k) >= 0) { inp.focus(); return st('Save first — a phase you renamed still holds ' + phN(k) + ' until then.'); }
+      // a phase added after a broad one starts broad too
+      if (d.phases.length && d.broad.indexOf(d.phases[d.phases.length - 1]) >= 0) d.broad = d.broad.concat(k);
       d.phases = d.phases.concat(k);
       inp.value = ''; st(''); draw(); inp.focus();
     };
     el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-phx-in]')) { e.preventDefault(); phAdd(); } });
     el.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.phn; if (k) { d.phn[k] = e.target.value; e.target.size = Math.max(6, e.target.value.length + 1); st(''); } });
     el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.phn) { e.preventDefault(); e.target.blur(); } });
+    // the QR picture, kept as a PNG of at most 600 px on the ad set itself (like CASV's own QR)
+    el.addEventListener('change', async e => {
+      const f = e.target.matches && e.target.matches('[data-qrin]') && e.target.files && e.target.files[0]; if (!f) return;
+      try { d.qr = { u: await qrPng(f), name: f.name.replace(/\.[^.]+$/, '').slice(0, 80) || 'QR code' }; d.qrv++; st(''); draw(); }
+      catch (er) { st('That picture could not be read. Upload a PNG, JPEG or SVG of the QR code.'); }
+    });
     const toggle = (g, v) => {
       const ms = [...new Set(cells.map(c => c.market))], as = [...new Set(cells.map(c => c.aud))], list = g === 'm' ? ms : as, on = list.indexOf(v) >= 0;
       if (on) {
@@ -2412,35 +3001,73 @@
         cells = cells.filter(c => drop.indexOf(c) < 0);
       } else {
         const nm = g === 'm' ? [v] : ms, na = g === 'a' ? [v] : as;
-        nm.forEach(m => na.forEach(a => { if (!cells.some(c => c.market === m && c.aud === a)) cells.push({ market: m, aud: a, arb: false }); }));
+        // A MARKET SWITCHED ON TAKES EACH AUDIENCE'S ARABIC FROM A MARKET ALREADY PLANNED (2026-11-23,
+        // live case): it was on for Broad and off for Design 2–4, so a copy of Local left out their Arabic
+        nm.forEach(m => na.forEach(a => { if (cells.some(c => c.market === m && c.aud === a)) return;
+          const tw = g === 'm' && cells.find(c => c.aud === a && c.market !== m);
+          cells.push(tw ? { market: m, aud: a, arb: !!tw.arb, arbOff: tw.arb ? arbOffOf(tw).slice() : [] } : { market: m, aud: a, arb: a === BROAD }); }));
       }
       st(''); ord(); draw();
     };
     const setProd = p => {
       if (p === d.product) return;
-      const na = AUDS[p], busy = cells.find(c => na.indexOf(audRoot(c.aud)) < 0 && has(c.market, c.aud));
+      const na = AUDS[p], ok = c => isBroad(c.aud) || na.indexOf(audRoot(c.aud)) >= 0, busy = cells.find(c => !ok(c) && has(c.market, c.aud));
       if (busy) return st(busyMsg(busy) + ' ' + (PRODUCT_NAME[p] || p) + ' has no ' + busy.aud + ' audience.');
       const ms = [...new Set(cells.map(c => c.market))];
-      cells = cells.filter(c => na.indexOf(audRoot(c.aud)) >= 0);
+      cells = cells.filter(ok);
       if (!cells.length) ms.forEach(m => na.forEach(a => cells.push({ market: m, aud: a, arb: false })));
       d.product = p; st(''); ord(); draw();
     };
+    const pane = (k, foc) => {
+      el.querySelectorAll('.rss-tabs [role=tab]').forEach(t => { const on = t.dataset.pane === k; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on) t.dataset.on = '1'; else delete t.dataset.on; });
+      $('[data-pane-c]').hidden = k !== 'c'; $('[data-pane-p]').hidden = k !== 'p';
+      if (foc) { const t = el.querySelector('.rss-tabs [data-pane="' + k + '"]'); if (t) t.focus(); }
+    };
+    // CLOSING WITH CHANGES ASKS FIRST (2026-11-21, /impeccable critique): Escape, a click outside and
+    // Cancel used to drop every edit without a word; now the footer asks, Keep editing first
+    let asking = false;
+    const acts = () => {
+      const f = $('.shl-acts');
+      f.innerHTML = asking ? '<span class="rss-ask">Discard your changes?</span><button type="button" class="p-ghost rss-dis" data-discard="1">Discard</button><button type="button" class="p-btn" data-keep="1">Keep editing</button>'
+        : '<button type="button" class="p-ghost" data-x="1">Cancel</button><button type="button" class="p-btn" data-go="1">Save changes</button>';
+      const b = f.querySelector(asking ? '[data-keep]' : '[data-go]'); if (b && asking) b.focus();
+    };
+    const from = document.activeElement;
     return new Promise(res => {
-      const close = v => { document.removeEventListener('keydown', key, true); el.remove(); res(v); };
-      const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(null); } };
+      const unfit = vvFit(el);
+      const close = v => { unfit(); document.removeEventListener('keydown', key, true); el.remove(); try { if (from && from.isConnected) from.focus(); } catch (x) {} res(v); };
+      const leave = () => { if (sig() === was || asking) return close(null); asking = true; acts(); };
+      const key = e => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (asking) { asking = false; acts(); const g = $('[data-go]'); if (g) g.focus(); } else leave(); return; }
+        if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.closest && e.target.closest('.rss-tabs')) { e.preventDefault(); pane(e.target.dataset.pane === 'c' ? 'p' : 'c', true); return; }
+        dlgTrap(el, e);
+      };
       document.addEventListener('keydown', key, true);
       el.addEventListener('click', async e => {
-        if (e.target === el) return close(null);
+        if (e.target === el) return leave();
         const b = e.target.closest('button'); if (!b) return;
-        if (b.dataset.x) return close(null);
+        if (b.dataset.pane) return pane(b.dataset.pane);
+        if (b.dataset.keep) { asking = false; acts(); const g = $('[data-go]'); if (g) g.focus(); return; }
+        if (b.dataset.discard) return close(null);
+        if (b.dataset.x) return leave();
         if (b.dataset.prod) return setProd(b.dataset.prod);
         if (b.dataset.brand) { d.brand = b.dataset.brand; st(''); draw(); return; }
+        if (b.dataset.reach) {
+          const k = b.dataset.reach, on = d.broad.indexOf(k) < 0;
+          d.broad = on ? d.broad.concat(k) : d.broad.filter(x => x !== k);
+          // a broad phase needs its Broad audience: one per market, with Arabic, unless planned already
+          if (on && !cells.some(c => c.aud === BROAD)) { [...new Set(cells.map(c => c.market))].forEach(m => cells.push({ market: m, aud: BROAD, arb: true })); ord(); }
+          st(''); draw(); return;
+        }
         if (b.dataset.vidon) { d.video = b.dataset.vidon === '1'; st(''); draw(); return; }
+        if (b.dataset.dup) { d.dup = b.dataset.dup === '1'; st(''); draw(); return; }
+        if (b.dataset.qr === 'up') { $('[data-qrin]').value = ''; $('[data-qrin]').click(); return; }
+        if (b.dataset.qr === 'rm') { d.qr = null; d.qrv++; st(''); draw(); return; }
         if (b.dataset.ph) {
           const k = b.dataset.ph;
           if (d.phases.length === 1) return st('Keep at least one phase.');
           if (phBusy(k)) return st(phL(k) + ' has projects. Remove them first to drop the phase.');
-          d.phases = d.phases.filter(x => x !== k); delete d.phn[k];
+          d.phases = d.phases.filter(x => x !== k); delete d.phn[k]; d.broad = d.broad.filter(x => x !== k);
           st(''); draw(); return;
         }
         if (b.dataset.phx !== undefined) return phAdd();
@@ -2461,34 +3088,77 @@
         }
         if (b.dataset.go) {
           d.name = d.name.replace(/\s+/g, ' ').trim();
-          if (!d.name) { st('Name the campaign.'); $('[data-f="name"]').focus(); return; }
+          if (!d.name) { pane('c'); st('Name the campaign.'); $('[data-f="name"]').focus(); return; }
           if (sig() === was) return close(null);
           if (phOk) {
             const bad = d.phases.find(k => !phL(k)), fin = d.phases.map(k => phL(k).toLowerCase()), dup = d.phases.find((k, i) => fin.indexOf(fin[i]) !== i);
-            if (bad) { st('Name every phase.'); const i = el.querySelector('[data-phn="' + CSS.escape(bad) + '"]'); if (i) i.focus(); return; }
-            if (dup) return st('Two phases are called ' + phL(dup) + '. Give each its own name.');
+            if (bad) { pane('p'); st('Name every phase.'); const i = el.querySelector('[data-phn="' + CSS.escape(bad) + '"]'); if (i) i.focus(); return; }
+            if (dup) { pane('p'); return st('Two phases are called ' + phL(dup) + '. Give each its own name.'); }
           }
           const btns = el.querySelectorAll('.shl-acts button'); btns.forEach(x => { x.disabled = true; }); b.textContent = 'Saving…'; st('');
           try {
             const p = { name: d.name, product: d.product, plan: cells.map(c => { const o = { market: c.market, aud: c.aud, arb: c.arb }, off = c.arb && phOk ? arbOffOf(c).filter(k => d.phases.indexOf(k) >= 0) : [];
               if (off.length) o.arbOff = off; return o; }) };
             if (ticket) p.ticket = { deadline: d.deadline || '', brief: d.brief || '' };
-            if (phOk) { p.phases = d.phases.slice(); p.brand = d.brand; const rn = d.phases.filter(k => phKey(phL(k)) !== k).map(k => [k, phL(k)]); if (rn.length) p.rename = rn; if (d.video !== !!(rs.video && rs.video.on)) p.video = d.video; }
+            if (!d.dup) p.dup = false;
+            if (phOk) { p.phases = d.phases.slice(); p.brand = d.brand; p.broad = d.broad.filter(k => d.phases.indexOf(k) >= 0); const rn = d.phases.filter(k => phKey(phL(k)) !== k).map(k => [k, phL(k)]); if (rn.length) p.rename = rn; if (d.video !== !!(rs.video && rs.video.on)) p.video = d.video; if (d.qrv) p.qr = d.qr ? { u: d.qr.u, name: d.qr.name } : null; }
             close(await save(p));
           } catch (er) { btns.forEach(x => { x.disabled = false; }); b.textContent = 'Save changes'; st(er.message || String(er)); }
         }
       });
       draw();
-      setTimeout(() => { const i = $('[data-f="name"]'); if (i) i.focus(); }, 0);
+      // A FINGER, NOT A KEYBOARD (2026-11-21, phone critique): on a touch screen the keyboard does not
+      // rise on its own; focus starts on the dialog's first tab instead of the Name field
+      setTimeout(() => { const i = coarse() ? el.querySelector('.rss-tabs [data-pane]') : $('[data-f="name"]'); if (i) i.focus(); }, 0);
     });
   }
   // Drive keeps the whole plan on the ad set; the old share store keeps the name and product, the
   // Arabic as eng_only, and the plan on this computer (PLAN_LOCAL), as it did when it was made
+  // COPY A MARKET'S DESIGNS INTO ANOTHER (2026-11-23): the market a phase's designs are copied from
+  // is the first in MARKETS order, not among `to`, that holds a project there (Local, usually)
+  function dupFrom(rs, ph, to, root) {
+    return MARKETS.concat(((rs && rs.items) || []).map(x => x.market)).find(m => to.indexOf(m) < 0 &&
+      ((rs && rs.items) || []).some(x => phOf(rs, x) === ph && x.market === m && (!root || audRoot(x.aud) === root))) || '';
+  }
+  // WHAT A COPY WOULD MAKE: each project of `from` in phase ph (of audience `root` when given) that
+  // a market of `to` plans and does not hold yet. The design's OWN cell decides its Arabic (live case
+  // 2026-11-23: International EUR · Broad had Arabic, its Design 2–4 did not, and the base cell's
+  // answer copied their Arabic); the audience's cell only when the design has none of its own.
+  function dupJobs(rs, ph, from, to, root) {
+    const items = (rs && rs.items) || [], cells = rsCellsIn(rs, ph), jobs = [];
+    const src = items.filter(x => !x.ext && phOf(rs, x) === ph && x.market === from && (!root || audRoot(x.aud) === root));
+    to.forEach(m => src.forEach(it => {
+      const c = cells.find(y => y.market === m && y.aud === it.aud) || cells.find(y => y.market === m && y.aud === audRoot(it.aud));
+      if (!c) return;
+      const lang = it.lang || 'ENG';
+      if (lang === 'ARB' && !arbIn(c, ph)) return;
+      if (items.some(x => phOf(rs, x) === ph && x.market === m && x.aud === it.aud && (x.lang || 'ENG') === lang)) return;
+      jobs.push({ it, to: { market: m, aud: it.aud, lang, phase: ph } });
+    }));
+    return jobs;
+  }
+  // runs rsdup under a progress dialog; resolves to the ad set as saved, or null when it failed
+  async function dupMarket(id, rs, ph, from, to, by, root) {
+    const what = (root ? from + ' · ' + root : from), dlg = busyDlg('Copying the ' + what + ' designs',
+      'Each ' + what + ' design, with its pictures and video background, is copied into ' + to.join(' and ') + ' as its own project. The copies start in design: check their words, prices and currency.');
+    try {
+      const r = await api('rsdup', { id }, { by, phase: ph, from, to, root: root || '', onProg: (t, pr) => dlg.busy(t, pr) });
+      dlg.done(r.n ? 'Copied ' + r.n + ' design' + (r.n === 1 ? '' : 's') + ' into ' + to.join(' and ') + '.' : 'Nothing to copy: every planned ' + to.join(' and ') + ' design already has a project.');
+      return r.rs;
+    } catch (e) { dlg.fail(e.message || String(e)); return null; }
+  }
   async function rsSettingsSave(id, rs, p, by) {
     if (isDs(id) || isDs((rs.tok || {}).dd) || Array.isArray(rs.plan)) {
-      const vid = p.video; p = Object.assign({}, p); delete p.video;
+      const vid = p.video, dup = p.dup !== false; p = Object.assign({}, p); delete p.video; delete p.dup;
       let out = (await api('rsset', { id }, Object.assign({ by }, p))).rs;
       if (vid !== undefined) out = (await api('rsvideo', { id }, { by, act: 'on', on: vid })).rs;
+      // a market just switched on starts from the designs another market already has (dupMarket)
+      if (isDs(id) && dup) for (const ph of phList(out)) {
+        const was = new Set(rsCellsIn(rs, ph).map(c => c.market)), now = [...new Set(rsCellsIn(out, ph).map(c => c.market))];
+        const to = now.filter(m => !was.has(m) && !(out.items || []).some(x => phOf(out, x) === ph && x.market === m));
+        const from = to.length && dupFrom(out, ph, to);
+        if (from) out = (await dupMarket(id, out, ph, from, to, by)) || out;
+      }
       return out;
     }
     const eo = {}; p.plan.forEach(c => { eo[c.market + '|' + c.aud] = !c.arb; });
@@ -2716,6 +3386,246 @@
     run.then(done, done);
     return run;
   };
+  // ══ CARRY THE DESIGN TO THE OTHER LANGUAGE (2026-11-30, by request) ═══════════════════════════
+  // "the english revised design to be carried over to arabic without touching the approved copy …
+  // or vice versa". The English and the Arabic of one audience (same market, audience and phase)
+  // are a pair: Make the Arabic copied the whole design, so their components share ids. Carrying
+  // takes THIS project's design onto the other one and keeps every word the other one has.
+  // - DESIGN is everything but the words: the components and their order, style variants, sizes,
+  //   clusters, hidden, spacing, floating graphics, Scaling, every size's own layout, the look,
+  //   QR placement, co-brand, photos and graphics (re-uploaded into the target's own Assets).
+  // - WORDS are the component fields CARRY_WORDS, matched by page (a carousel) and component id,
+  //   when the kind is the same. The target keeps its pid, campaign name, typeface, copy history
+  //   and the Arabic face of its look; its review status is not touched.
+  // - A component only the source has (added, or Turned into another kind) comes with the
+  //   source's words and is listed as needing the other language; an Arabic target can have
+  //   Claude write those lines only. A component the source removed goes from the target too.
+  // Both projects are stored in the Latin frame (Arabic is mirrored when drawn), so no direction
+  // needs anything flipped. One save on the target, logged there; Undo puts it back.
+  const CARRY_WORDS = ['text', 'sub', 'chips', 'cols', 'f', 'serif'];
+  const CARRY_KEEP = ['pid', 'campaign', 'font', 'copyStatus', 'copyLog'];
+  const cjs = o => JSON.parse(JSON.stringify(o));
+  // the other language of this project's audience, in this phase
+  function carryTwin(rs, it) {
+    if (!rs || !it) return null;
+    const lang = it.lang || 'ENG', ph = phOf(rs, it);
+    return (rs.items || []).find(x => x !== it && x.sid && x.market === it.market && x.aud === it.aud && (x.lang || 'ENG') !== lang && phOf(rs, x) === ph) || null;
+  }
+  // `src` design + `tgt` words. Returns the new state and what happened, part by part.
+  function carryMerge(C, src, tgt) {
+    const out = cjs(src), car = s => !!(C.isCarousel && C.isCarousel(s));
+    CARRY_KEEP.forEach(k => { if (tgt[k] !== undefined) out[k] = cjs(tgt[k]); else delete out[k]; });
+    // the look's Arabic face is the Arabic project's choice
+    if (out.look && tgt.look) ['fA', 'wA'].forEach(k => { if (tgt.look[k] !== undefined) out.look[k] = tgt.look[k]; });
+    // the ad set's QR stamp belongs to the project that took it (rsQrApply)
+    if (out.qr && tgt.qr) { if (tgt.qr.rsq !== undefined) out.qr.rsq = tgt.qr.rsq; else delete out.qr.rsq; }
+    const wordy = m => m && (C.COPY_TYPES.indexOf(m.type) >= 0 || m.type === 'cust');
+    const nameOf = m => m.type === 'cust' ? ((m.spec && (m.spec.name || m.spec.title)) || 'Custom component') : (C.COPY_NAME[m.type] || m.type);
+    const specK = m => m.type === 'cust' ? JSON.stringify(((m.spec && m.spec.fields) || []).map(f => f.key)) : '';
+    const nTgt = car(tgt) ? (tgt.variants || []).length : 1;
+    const tgtList = vi => car(tgt) ? (vi < nTgt ? C.modulesFor(tgt, vi) : []) : (tgt.modules || []);
+    const pageL = vi => car(out) ? 'Page ' + (vi + 1) : '';
+    const kept = [], added = [], dropped = [], counts = [], done = new Set();
+    const fill = (list, tl, vi) => {
+      if (!Array.isArray(list) || done.has(list)) return;
+      done.add(list);
+      const by = {}; (tl || []).forEach(m => { if (m && m.id) by[m.id] = m; });
+      list.forEach(m => {
+        if (!wordy(m)) return;
+        const t = by[m.id];
+        if (t && t.type === m.type && specK(t) === specK(m)) {
+          const n = k => Array.isArray(m[k]) && Array.isArray(t[k]) && m[k].length !== t[k].length ? k : '';
+          const dk = n('chips') || n('cols');
+          if (dk) counts.push({ page: pageL(vi), label: nameOf(m), src: m[dk].length, tgt: t[dk].length });
+          CARRY_WORDS.forEach(k => { if (t[k] !== undefined) m[k] = cjs(t[k]); else delete m[k]; });
+          kept.push({ page: pageL(vi), label: nameOf(m), id: m.id });
+        } else added.push({ page: pageL(vi), label: nameOf(m), id: m.id, vi, m });
+      });
+    };
+    if (car(out)) {
+      (out.variants || []).forEach((v, vi) => { if (Array.isArray(v.mods)) fill(v.mods, tgtList(vi), vi); });
+      // pages with no list of their own draw the shared one
+      fill(out.modules || [], (tgt.modules && tgt.modules.length) ? tgt.modules : tgtList(0), 0);
+    } else fill(out.modules || [], tgt.modules && !car(tgt) ? tgt.modules : tgtList(0), 0);
+    // what the target had that the design no longer draws
+    const nOut = car(out) ? (out.variants || []).length : 1;
+    for (let vi = 0; vi < Math.max(nTgt, 1); vi++) {
+      const ids = new Set((vi < nOut ? (car(out) ? C.modulesFor(out, vi) : out.modules || []) : []).map(m => m.id));
+      tgtList(vi).forEach(m => { if (wordy(m) && !ids.has(m.id)) dropped.push({ page: car(tgt) ? 'Page ' + (vi + 1) : '', label: nameOf(m), id: m.id }); });
+      if (!car(tgt)) break;
+    }
+    return { st: out, kept, added, dropped, counts };
+  }
+  // only the new parts get the other language: Claude first, Google Translate if Claude cannot
+  async function carryWriteAr(added, ctx, say) {
+    const sub = { adMode: 'single', modules: added.map(a => a.m) };
+    let n = 0, by = 'Claude', why = '';
+    const cl = arClaude(ctx);
+    if (cl) {
+      say && say('Claude is writing the Arabic for the new parts…');
+      try { n = await arTranslateState(sub, cl, null); }
+      catch (e) { why = (e && e.message) || String(e); }
+    }
+    if (!cl || why) {
+      const tr = await arTranslator(null);
+      n = await arTranslateState(sub, tr, p => say && say('Google Translate · ' + Math.round(p * 100) + '%'));
+      try { tr.destroy && tr.destroy(); } catch (e) {}
+      by = 'Google Translate';
+    }
+    return { n, by, why };
+  }
+  function carryDlg(o) {
+    injectCss();
+    const el = document.createElement('div');
+    el.className = 'shl-dlg';
+    const row = (b, t, bad) => '<div class="rnx-row"><b>' + esc(b) + '</b><span class="rnx-st' + (bad ? ' bad' : '') + '">' + esc(t) + '</span></div>';
+    const names = l => l.map(x => (x.page ? x.page + ' · ' : '') + x.label).join(', ');
+    el.innerHTML = '<div class="shl-dlg-c" role="dialog" aria-modal="true" aria-labelledby="cry-t"><h2 id="cry-t">' + esc(o.title) + '</h2>' +
+      '<p class="shl-lead">' + esc(o.lead) + '</p>' +
+      row('Words kept', o.r.kept.length + (o.r.kept.length === 1 ? ' part keeps its ' : ' parts keep their ') + o.tl + ' words, unchanged.') +
+      (o.r.added.length ? row('New, no ' + o.tl + ' yet', names(o.r.added) + (o.arb ? '. Claude can write the Arabic for these only.' : '. They come with the Arabic words; write the English for them.')) : '') +
+      (o.r.dropped.length ? row('Removed', names(o.r.dropped) + ' — not in this design any more, so taken out of the ' + o.tl + ' too.') : '') +
+      (o.r.counts.length ? row('Check', o.r.counts.map(c => (c.page ? c.page + ' · ' : '') + c.label + ': this design has ' + c.src + ', the ' + o.tl + ' keeps its ' + c.tgt).join('; ') + '.') : '') +
+      row('Review', o.copy ? 'The ' + o.tl + ' stays approved' + (o.r.added.length ? ' — reopen its check afterwards for the new parts.' : '.') : 'Its step stays where it is.') +
+      (o.arb && o.r.added.length ? '<label class="cry-w" style="display:flex;gap:8px;align-items:center;padding:12px 0 0;font:400 13px/1.5 var(--ps-font);color:var(--ps-ink)"><input type="checkbox" checked> Write the Arabic for the new parts</label>' : '') +
+      '<p class="shl-st" aria-live="polite"></p>' +
+      '<div class="shl-acts"><button class="p-ghost" type="button" data-a="no">Cancel</button><button class="p-btn shl-go" type="button" data-a="go">' + esc(o.btn) + '</button></div></div>';
+    document.body.appendChild(el);
+    const $ = q => el.querySelector(q);
+    let res;
+    const p = new Promise(r => { res = r; });
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button[data-a]'); if (!b || b.disabled) return;
+      if (b.dataset.a === 'no') { el.remove(); res(null); }
+      else if (b.dataset.a === 'go') { const w = $('.cry-w input'); res({ write: !!(w && w.checked) }); }
+    });
+    el.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('.shl-go').disabled) { el.remove(); res(null); } });
+    setTimeout(() => { const g = $('.shl-go'); if (g) g.focus(); }, 0);
+    return {
+      answer: p,
+      busy: t => { $('.shl-st').textContent = t; el.querySelectorAll('.shl-acts button').forEach(b => { b.disabled = true; }); },
+      done: (t, acts) => {
+        $('.shl-st').textContent = t; $('.shl-st').classList.remove('bad');
+        const f = $('.shl-acts');
+        f.innerHTML = (acts || []).map((a, i) => '<button type="button" class="p-ghost" data-x="' + i + '">' + esc(a.label) + '</button>').join('') + '<button type="button" class="p-btn" data-x="close">Done</button>';
+        f.onclick = async e => {
+          const b = e.target.closest('button'); if (!b) return;
+          if (b.dataset.x === 'close') { el.remove(); return; }
+          const a = acts[+b.dataset.x]; if (!a) return;
+          if (a.close) el.remove();
+          await a.run(b);
+        };
+        f.querySelector('.p-btn').focus();
+      },
+      fail: t => { $('.shl-st').textContent = t; $('.shl-st').classList.add('bad'); const f = $('.shl-acts'); f.innerHTML = '<button type="button" class="p-btn">Close</button>'; f.querySelector('button').onclick = () => el.remove(); },
+      close: () => el.remove()
+    };
+  }
+  // put the target's photos in step with this tab's: a slot whose picture differs is uploaded into
+  // the target's own store; a slot the design no longer uses is cleared. The ad set's QR stays the
+  // target's. Returns the save's `imgs` map, and the target's old pictures (for Undo).
+  async function carryPhotos(eng, tsid, timgs, say) {
+    const C = IS(), map = {}, old = {}, mine = {};
+    (eng.shSlots ? eng.shSlots() : []).forEach(sl => { const r = C && C.getRec ? C.getRec(sl) : null; if (r && r.u) mine[sl] = r; });
+    const skip = sl => sl === 'adstudio-qr';
+    // the same picture is known by the hash its own project stored it under (a picture pulled from
+    // the store serialises differently here, so hashing this tab's copy would call it new)
+    const own = (eng._sh && eng._sh.imgs) || {}, same = sl => timgs[sl] && (timgs[sl].h === own[sl] || timgs[sl].h === fnv(JSON.stringify(mine[sl])));
+    const up = Object.keys(mine).filter(sl => !skip(sl) && !same(sl));
+    const gone = Object.keys(timgs).filter(sl => !skip(sl) && !mine[sl]);
+    // the target's own pictures are kept in memory first: uploading reuses its file names
+    await pool(up.concat(gone).filter(sl => timgs[sl]), 3, async sl => { try { const r = await fetchRec(tsid, timgs[sl]); if (r) old[sl] = r; } catch (e) {} });
+    let k = 0;
+    for (const sl of up) { say && say('Copying the pictures · ' + (++k) + ' of ' + up.length); map[sl] = await putRec(tsid, sl, mine[sl]); }
+    gone.forEach(sl => { map[sl] = null; });
+    return { map, old, n: up.length + gone.length };
+  }
+  // a variant's video background is a file in the source project's Assets: the target gets its own
+  async function carryClips(src, tgt, tsid, say) {
+    if (!isDs(tsid)) return;
+    const tv = tgt.variants || [];
+    for (let vi = 0; vi < (src.variants || []).length; vi++) {
+      const v = src.variants[vi], f = v && v.bgClip && v.bgClip.f;
+      if (!f || (tv[vi] && tv[vi].bgClip && tv[vi].bgClip.f === f)) continue;
+      say && say('Copying the video background…');
+      const blob = await dsClipGet(f), m = await dsClipPut(tsid, vi, blob);
+      if (m && m.id) v.bgClip = Object.assign({}, v.bgClip, { f: m.id });
+    }
+  }
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__carryMerge = carryMerge;   // a test handle, local only (as __rv)
+  SP.carryOn = function () {
+    const S = this._sh, rs = S && S.rs, it = rs ? this.rsItem() : null;
+    return this.shApp() === 'provident-ad-studio' && rs && rs.tok && rs.tok.dd && it && !isPost(rs) ? carryTwin(rs, it) : null;
+  };
+  SP.carryDesign = async function () {
+    const S = this._sh, rs = S && S.rs, it = rs ? this.rsItem() : null, tw = this.carryOn();
+    if (!tw || this._carryBusy) return;
+    const C = this.constructor, arb = (tw.lang || 'ENG') === 'ARB', tl = arb ? 'Arabic' : 'English', fl = arb ? 'English' : 'Arabic';
+    const title = 'Carry this design to the ' + tl;
+    this._carryBusy = true; this.adtRender && this.adtRender();
+    let dlg = null;
+    try {
+      // the design that goes is the latest one: anything waiting to save goes first
+      const pend = () => S.busy || canon(this.shPub()) !== S.baseS || S.dirty.size > 0;
+      for (let i = 0; i < 40 && pend(); i++) { if (!S.busy) await this.shSave(); else await new Promise(r => setTimeout(r, 250)); if (pend()) await new Promise(r => setTimeout(r, 250)); }
+      if (isDs(tw.sid)) await window.providentDrive.signIn();
+      let d = await api('get', { id: tw.sid });
+      if (!d || !d.state) throw new Error('The ' + tl + ' project could not be read.');
+      const prev = cjs(d.state), src = this.shPub();
+      let r = carryMerge(C, src, this.shNorm(d.state));
+      dlg = carryDlg({ title, tl, arb, r, copy: !!tw.copy, btn: 'Carry the design',
+        lead: 'The ' + tl + ' project (' + [tw.market, tw.aud].filter(Boolean).join(' · ') + ') takes this ' + fl + ' design: layout, styles, sizes, Scaling and pictures. Its own words are not touched.' });
+      const ans = await dlg.answer;
+      if (!ans) return;
+      const say = t => dlg.busy(t);
+      say('Reading the ' + tl + '…');
+      let pics = null, wrote = null;
+      const wroteW = {};
+      for (let tries = 0; tries < 4; tries++) {
+        if (tries) { d = await api('get', { id: tw.sid }); r = carryMerge(C, src, this.shNorm(d.state)); }
+        if (!pics) pics = await carryPhotos(this, tw.sid, d.imgs || {}, say);
+        await carryClips(r.st, d.state, tw.sid, say);
+        // the new parts' Arabic is written once; a retry after someone else's save reuses it
+        if (arb && ans.write && r.added.length && !wrote) {
+          wrote = await carryWriteAr(r.added, { aud: audRoot(tw.aud || ''), market: tw.market || '', project: rs.name || src.campaign || '' }, say);
+          r.added.forEach(a => { wroteW[a.id] = {}; CARRY_WORDS.forEach(k => { if (a.m[k] !== undefined) wroteW[a.id][k] = cjs(a.m[k]); }); });
+        } else r.added.forEach(a => { if (wroteW[a.id]) Object.assign(a.m, cjs(wroteW[a.id])); });
+        say('Saving the ' + tl + '…');
+        const by = StudioBase.shareName() || 'Designer';
+        const text = 'Carried the design from the ' + fl + ' (' + r.kept.length + ' kept' + (r.added.length ? ', ' + r.added.length + ' new' : '') + (r.dropped.length ? ', ' + r.dropped.length + ' removed' : '') + ')';
+        try {
+          const sv = await api('save', { id: tw.sid }, { base: d.rev || 0, state: r.st, by, changes: [{ kind: 'design', page: '', text }], imgs: pics.map, sum: this.rvSum(r.st), rid: rs.rid });
+          d.rev = sv.rev;
+          break;
+        } catch (e) { if (!e.stale || tries === 3) throw e; }
+      }
+      // the target's preview on Status and the PM link, drawn from its new state and pictures
+      try {
+        const own = {}, C2 = IS(), q = rs.qr;
+        (this.shSlots ? this.shSlots() : []).forEach(sl => { const x = C2 && C2.getRec ? C2.getRec(sl) : null; if (x && x.u && sl !== 'adstudio-qr') own[sl] = x; });
+        if (q && q.u) own['adstudio-qr'] = { u: q.u, s: 1, x: 0, y: 0 };
+        const th = await this.rvThumb(r.st, own);
+        if (th) await api('thumb', { id: tw.sid }, { thumb: th, v: THUMB_V, sum: this.rvSum(r.st) });
+      } catch (e) {}
+      const acts = [{ label: 'Open the ' + tl, run: () => { window.open(rsLink(tw.sid), '_blank', 'noopener'); } }];
+      if (r.added.length && tw.copy) acts.push({ label: arb ? 'Reopen translation check' : 'Reopen copy check', close: true, run: () => this.rvStep('copy-open:' + tw.sid) });
+      acts.push({ label: 'Undo', run: async b => {
+        b.disabled = true; dlg.busy('Putting the ' + tl + ' back…');
+        try {
+          const cur = await api('get', { id: tw.sid }), back = {};
+          for (const sl of Object.keys(pics.map)) back[sl] = pics.old[sl] ? await putRec(tw.sid, sl, pics.old[sl]) : null;
+          await api('save', { id: tw.sid }, { base: cur.rev || 0, state: prev, by: StudioBase.shareName() || 'Designer', changes: [{ kind: 'design', page: '', text: 'Undid the design carried from the ' + fl }], imgs: back, sum: this.rvSum(prev), rid: rs.rid });
+          dlg.done('The ' + tl + ' is back as it was.', []);
+        } catch (e) { dlg.fail('Could not put it back: ' + (e.message || e)); }
+      } });
+      dlg.done('Done. The ' + tl + ' has this design' + (pics.n ? ', and ' + pics.n + (pics.n === 1 ? ' picture' : ' pictures') + ' changed' : '') + '.' +
+        (wrote ? ' ' + wrote.by + ' wrote the Arabic for ' + r.added.length + (r.added.length === 1 ? ' new part' : ' new parts') + (wrote.why ? ' — Claude could not (' + wrote.why + ')' : '') + '. Check it before the translation check.' : r.added.length ? ' ' + r.added.length + (r.added.length === 1 ? ' new part needs' : ' new parts need') + ' its ' + tl + '.' : ''), acts);
+      this.shPoll(true);
+    } catch (e) {
+      const m = (e && e.message) || String(e);
+      if (dlg) dlg.fail(m); else busyDlg(title, '').fail(m);
+    } finally { this._carryBusy = false; this.adtRender && this.adtRender(); }
+  };
   SP.rsNextDlg = function (o) {
     injectCss();
     const FO = window.providentFolder, el = document.createElement('div');
@@ -2791,11 +3701,48 @@
     setTimeout(() => this.reviewCreate({ plan: g.plan }), 600);
   };
   const STEP_LABELS = ['Design', 'ENG copy check', 'Translation', 'Done'];
+  // THE TASKS A PROJECT CAN BE SENT TO (2026-11-16): design and copy are the review's own steps
+  // (it.design / it.copy); the others are kept as it.task = { k, by, at }, read through taskOf
+  const TASK_L = { design: 'Design', copy: 'Copy check', arabic: 'Arabic', animated: 'Animated', video: 'MVP video', done: 'Done' };
+  const taskOf = it => it && it.task && TASK_L[it.task.k] && it.task.k !== 'design' && it.task.k !== 'copy' ? it.task.k : '';
+  // THE MINIMUM DELIVERABLES of a design: the Static and the Animated version, in English and in
+  // Arabic where the audience has Arabic. Static is read off the projects.
+  // COUNTED, NOT TICKED (2026-12-04, by request: "shouldnt it be included here? then it auto updates
+  // what deliverables are ready on this adset?"). Animated is read off the design's Animated badge
+  // (`an`: sid → true, from each project's sum.anim); a hand mark (rs.dl[audience key]['anim-ENG'])
+  // is kept only for a design animated outside PDS, set from the tile's ⋯ menu. The MVP video is NOT
+  // a design's deliverable any more: there is one per campaign, in English only (the rule of
+  // 2026-11-21), done once a video is in the ad set's MVP video section (dlVid). Old video ticks
+  // in rs.dl are left where they are and read by nothing.
+  const DL_L = { 'static': 'Static', anim: 'Animated' }, DL_IDS = ['anim-ENG', 'anim-ARB'];
+  function dlRows(rs, a, an) {
+    const tick = ((rs && rs.dl) || {})[a.key] || {}, sent = it => !!it && (!!it.design || taskOf(it) === 'done');
+    const anOf = l => !!an && (a.items || []).some(it => an[it.sid] && (l === 'ARB' ? it.lang === 'ARB' : it.lang !== 'ARB'));
+    return ['static', 'anim'].map(k => ({ k, label: DL_L[k], cells: ['ENG', 'ARB'].map(l => {
+      if (l === 'ARB' && a.engOnly) return { na: true };
+      if (k === 'static') return { auto: true, on: sent(l === 'ARB' ? a.arb : a.eng) };
+      const t = tick[k + '-' + l], au = anOf(l);
+      return { id: k + '-' + l, on: au || !!t, auto: au, hand: !!t, by: t && t.by };
+    }) }));
+  }
+  // the campaign's one MVP video (English only): done once the MVP video section holds a video
+  const dlVid = rs => vidList(rs).length > 0;
+  // the audience's checklist: what is delivered and what is still missing (it blocks nothing)
+  function dlCardHtml(rs, a, can) {
+    const rows = dlRows(rs, a), c = dlCount(rows);
+    const cell = x => x.na ? '<span class="dlv-c" data-na="1">Not needed</span>'
+      : x.auto || !can ? '<span class="dlv-c"' + (x.on ? ' data-on="1"' : '') + '>' + (x.on ? PICO.tick + 'Done' : 'Missing') + '</span>'
+        : '<button type="button" class="dlv-c" aria-pressed="' + x.on + '"' + (x.on ? ' data-on="1"' : '') + ' data-dl="' + x.id + '" data-dlk="' + esc(a.key) + '" title="' + esc(x.on ? 'Ticked by ' + (x.by || 'someone') + '. Click to untick.' : 'Click when it is delivered') + '">' + (x.on ? PICO.tick + 'Done' : 'Missing') + '</button>';
+    return '<section class="adt-card adt-dl"><div class="adt-ch"><h3>Deliverables <s>' + c.on + ' of ' + c.n + '</s></h3></div>' +
+      '<div class="dlv"><div class="dlv-r dlv-h"><span></span><span>English</span><span>Arabic</span></div>' +
+      rows.map(r => '<div class="dlv-r"><b>' + r.label + '</b>' + r.cells.map(cell).join('') + '</div>').join('') + '</div></section>';
+  }
+  const dlCount = rows => { const c = rows.flatMap(r => r.cells).filter(x => !x.na); return { on: c.filter(x => x.on).length, n: c.length }; };
   const day = ms => ms ? new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const dayS = ms => ms ? new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'short' }) : '';
   const itemLabel = (it, rs) => (rs ? phPre(rs, it) : '') + ([it.market, it.aud, it.lang].filter(Boolean).join(' · ') || 'Project');
   const casFile = () => encodeURIComponent(StudioBase.SESSIONS['provident-ad-studio'].file);
-  const rsLink = id => StudioBase.shareBase() + '/' + casFile() + '#share=' + id;
+  const rsLink = id => StudioBase.linkBase() + '/' + casFile() + '#share=' + id;
 
   // Each audience, its ENG and ARB projects and its four steps — the one derivation every
   // surface reads, so the panel, the header and the archive cannot disagree.
@@ -2820,7 +3767,10 @@
       a.phOff = a.engOnly && !!(cl && cl.arb);
       const e = a.eng, r = a.arb;
       const d1 = !!(e && e.design), d2 = !!(e && e.copy), d3 = a.engOnly || !!(r && r.design && r.copy);
-      a.done = d1 && d2 && d3;
+      // THE TASK THE DESIGNER PICKED says where the work is, over the derived steps: an audience is
+      // done when its sign-offs are and nothing was sent on since, or when every project was sent to Done
+      const tks = a.items.filter(x => taskOf(x) && taskOf(x) !== 'done');
+      a.done = (d1 && d2 && d3 && !tks.length) || (!!e && a.items.every(x => taskOf(x) === 'done'));
       a.steps = [
         { label: STEP_LABELS[0], s: d1 ? 'done' : 'cur', sub: !e ? 'No English project yet' : d1 ? 'Done · ' + e.design.by + ' · ' + dayS(e.design.at) : 'In progress' },
         { label: STEP_LABELS[1], s: d2 ? 'done' : d1 ? 'cur' : 'pend', sub: d2 ? 'Approved · ' + e.copy.by + ' · ' + dayS(e.copy.at) : d1 ? withWho(e, 'content team') : 'After the design' },
@@ -2828,8 +3778,10 @@
           sub: a.engOnly ? 'Not needed' : d3 ? 'Approved · ' + r.copy.by + ' · ' + dayS(r.copy.at) : !r ? 'Waiting for the Arabic version' : !r.design ? 'Arabic being laid out' : 'Arabic ' + withWho(r, 'content team').replace(/^With/, 'with') },
         { label: STEP_LABELS[3], s: a.done ? 'done' : 'pend', sub: a.done ? 'Ready to run' : 'Not yet' }
       ];
-      a.at = a.done ? Math.max(e.design.at, e.copy.at, r && r.design ? r.design.at : 0, r && r.copy ? r.copy.at : 0) : 0;
-      a.now = !a.done ? a.steps.find(x => x.s !== 'done') : null;
+      a.at = a.done ? Math.max(0, ...a.items.flatMap(x => [x.design, x.copy, x.task]).filter(Boolean).map(v => v.at || 0)) : 0;
+      a.now = !a.done ? a.steps.find(x => x.s !== 'done') || a.steps[3] : null;
+      const tk = !a.done && tks.sort((x, y) => y.task.at - x.task.at)[0];
+      if (tk) a.now = { label: TASK_L[taskOf(tk)], s: 'cur', sub: withWho(tk, 'designers'), task: taskOf(tk) };
     });
     return out;
   }
@@ -2851,6 +3803,11 @@
     return phs.map(k => lv[k]).sort((a, b) => b.at - a.at)[0];
   }
   // A row of steps, each centred over its own label (compact: a vertical list for the panel).
+  // THE STEPS AN AUDIENCE REALLY HAS (2026-11-27, branch home/streamline; the user, on CAS's Ad set
+  // tab: "I feel it's not working as intended"). rsAuds marks Translation 'done' for an audience
+  // with no Arabic, so the tab drew it with a tick before anything had happened. Where a person
+  // reads the steps (the tab's stepper and tiles, the top bar's segments) that step is left out.
+  const stepsOf = a => a ? a.steps.filter((x, i) => !(i === 2 && a.engOnly)) : [];
   function stepperHtml(steps, compact, bare) {
     const tick = '<svg viewBox="0 -960 960 960"><path d="M382-354 734-706q12-12 28-12t28 12q12 12 12 28t-12 28L410-270q-12 12-28 12t-28-12L170-454q-12-12-11.5-28t12.5-28q12-12 28-12t28 12l155 156Z"/></svg>';
     return '<ol class="rv-st' + (compact ? ' rv-st-c' : '') + (bare ? ' rv-st-b' : '') + '" style="--n:' + steps.length + '" aria-label="Review progress">' + steps.map(x =>
@@ -2873,11 +3830,16 @@
     ['ct', 'Content team', 'The words of every project beside its images. Approve the English copy and the translation.'],
     ['pm', 'Performance marketing', 'Every project’s images, always the latest. Download each audience when it is done.']
   ];
-  function linkRows(tok) {
-    return LINK_ROWS.map(([r, who, what]) => {
-      const link = rsLink((tok || {})[r] || '');
-      return '<div class="rv-lk"><div class="rv-lk-t"><b>' + who + '</b><s>' + what + '</s></div><div class="rv-lk-r"><input class="p-in" readonly value="' + esc(link) + '" aria-label="' + who + ' link"><button type="button" class="p-ghost" data-copy="' + esc(link) + '">Copy</button></div></div>';
-    }).join('');
+  // ONE ADDRESS, THE APP (2026-11-27, branch home/streamline, by request: "team links is what made
+  // them confused, I want them to go to my app and see everything there, no more needing to send
+  // them multiple links"). The three per-team links are not shown or copied anywhere any more.
+  // Each person signs in to the home and finds the ad set under My work; the buttons there (Check
+  // the copy, Open the package) still carry their team's token. Where a panel used to list the
+  // three links it says so, with the app's address to copy once.
+  const appLink = () => StudioBase.linkBase() + '/index.html';
+  function linkRows() {
+    const link = appLink();
+    return '<div class="rv-lk"><div class="rv-lk-t"><b>Everyone opens it in the app</b><s>They sign in and find this ad set under My work. There are no separate links to send.</s></div><div class="rv-lk-r"><input class="p-in" readonly value="' + esc(link) + '" aria-label="The app’s address"><button type="button" class="p-ghost" data-copy="' + esc(link) + '">Copy</button></div></div>';
   }
   // the designer's bypass, asked once: it skips the content team, so it says so
   const POST_SEND_Q = 'Send this post to the social media manager?\n\nIt skips the copy check: the post is ready to download and publish. The log says you sent it.';
@@ -2893,9 +3855,9 @@
       title: arb ? 'Translation approved' : 'English copy approved', sub: 'Approved by ' + it.copy.by + ' · ' + dayS(it.copy.at) + '. Reopen it to change the words again.' };
     if (it.design) return { k: 'todo', dot: 'prog', word: 'To check', when: '',
       title: arb ? 'Check the Arabic translation' : 'Check the English copy',
-      sub: 'Sent by ' + it.design.by + (it.to ? ' to ' + (toMine(it) ? 'you' : toName(it)) : '') + ' · ' + dayS(it.design.at) + '. Change the words below — the previews follow as you type — then approve.' };
+      sub: 'Sent by ' + it.design.by + (it.to ? ' to ' + (toMine(it) ? 'you' : toName(it)) : '') + ' · ' + dayS(it.design.at) + (it.ext ? '. Made outside CAS: read the words in the images below, then approve or send it back.' : '. Change the words below — the previews follow as you type — then approve.') };
     return { k: 'wait', dot: 'wait', word: 'With the designer', when: '', title: 'With the designer',
-      sub: arb ? 'The Arabic is still being laid out. You can edit the words now, and approve once it is sent to you.' : 'The design is still in progress. You can edit the words now, and approve once it is sent to you.' };
+      sub: it.ext ? 'Made outside CAS. You can approve once the designer sends it to you.' : arb ? 'The Arabic is still being laid out. You can edit the words now, and approve once it is sent to you.' : 'The design is still in progress. You can edit the words now, and approve once it is sent to you.' };
   }
   // A signed-in content team member checks one language (access.js: cten / ctar); a link opened
   // with no sign-in, or the older 'ct' role, approves either.
@@ -2906,28 +3868,93 @@
   // WHO A STEP IS WITH (2026-10-30): it.to is the person the last hand-off named (access.js's
   // picker). Unassigned, it is with the whole team.
   function myEmail() { try { const n = window.providentAccess && window.providentAccess.now(); if (n && n.email) return n.email; } catch (e) {} const w = StudioBase.shareWho && StudioBase.shareWho(); return w && w.email ? String(w.email).toLowerCase() : ''; }
-  const toName = it => it && it.to ? (it.to.name || String(it.to.email || '').split('@')[0]) : '';
+  // FIRST NAMES ON EVERY HAND-OFF (2026-11-23, by request: "just mention their first names, the same
+  // site wide"): who a project or ticket is with reads "with Fatemaelzahraa", not the full name. The
+  // Activity log keeps full names: it is the record of who did what.
+  const firstName = (name, email) => String(name || '').trim().split(/\s+/)[0] || String(email || '').split('@')[0];
+  const toName = it => it && it.to ? firstName(it.to.name, it.to.email) : '';
   const toMine = it => !it || !it.to || !it.to.email || !myEmail() || it.to.email === myEmail();
   const withWho = (it, team) => it && it.to ? 'With ' + (it.to.email === myEmail() ? 'you' : toName(it)) : 'With the ' + team;
-  async function handOffFor(rs, it, act) {
+  async function handOffFor(rs, it, act, opt) {
     const A = window.providentAccess;
     if (!A || !A.handOff) return { em: myEmail() || undefined };
-    return A.handOff(rs, it, act);
+    return A.handOff(rs, it, act, opt);
+  }
+  // THE RECEIPT OF A HAND-OFF (2026-11-21, /impeccable critique): the last step this project was
+  // sent on — what, by whom, when and who has it — read from the ad set's history, so it stays in
+  // view after the flash is gone, on the Ad set tab and on the ad set page alike
+  function lastSend(rs, it) {
+    if (!rs || !it) return null;
+    const h = (rs.hist || []).filter(x => x.sid === it.sid && (x.act === 'design-done' || x.act === 'design-open' || /^task-/.test(x.act))).sort((x, y) => (x.at || 0) - (y.at || 0)).pop();
+    if (!h) return null;
+    const k = h.act === 'design-done' ? 'copy' : h.act === 'design-open' ? 'design' : h.act.slice(5);
+    if (k !== 'copy' && k !== 'design' && taskOf(it) !== k) return null;
+    const t = new Date(h.at || 0), today = new Date().toDateString() === t.toDateString();
+    const when = today ? t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : dayS(h.at) + ', ' + t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const what = k === 'copy' ? (it.lang === 'ARB' ? 'Translation check' : 'Copy check') : TASK_L[k] || 'the next step';
+    return { k, what, by: h.by || '', when, who: k === 'done' ? '' : it.to ? (it.to.email === myEmail() ? 'you' : toName(it)) : '',
+      note: it.note && it.note.at === h.at ? it.note.t : '', undo: canUndo(it, h) ? h.at : 0 };
+  }
+  // UNDO IS OFFERED (2026-11-21, by request) to the person who sent it, while the project has not
+  // moved on and the store's window (UNDO_MS) has a minute left; the store checks again
+  function canUndo(it, h) {
+    const u = it && it.undo;
+    if (!u || (h && (u.at !== h.at || u.act !== h.act))) return false;
+    return u.by === dsWho(StudioBase.shareName() || 'Someone') && Date.now() - u.at < UNDO_MS - 60000;
   }
   window.providentHandOff = handOffFor;
   // SEND TO COPY CHECK TELLS ROAM (2026-11-09): a CAS ad set project sent to the content team
   // posts to Paid Ads Hub through the server (api/share.py op roamnote, which holds the key).
   // After the step has saved, and never in its way: a note that fails only says so.
-  function roamNote(rs, sid, ho, flash, pic) {
-    const A = window.providentAccess, it = ((rs || {}).items || []).find(x => x.sid === sid);
-    if (!A || !A.call || !it || isPost(rs)) return;
-    const tk = rs.tok || {};
-    A.call('roamnote', { name: rs.name || '', label: [it.market, it.aud].filter(Boolean).join(' · '), lang: it.lang, to: ho && ho.to,
-                         by: StudioBase.shareName() || '', link: tk.pm ? rsLink(tk.pm) : '', ctlink: tk.ct ? rsLink(tk.ct) : '', pic: pic || '' })
+  // A REOPENED CHECK TELLS ROAM TOO (2026-11-23, by request): a designer's Send to… › Translation
+  // (or Copy) check on an approved project posts the same note, marked reopened, with what to check
+  // again. The content team reopening their own check (no person picked) posts nothing.
+  // ONE THREAD PER AD SET (2026-11-23, by request): filing the ticket (or Start designing) posts the
+  // ad set's name; from then on each note replies in that message's thread (the key is the ad
+  // set's id, rs.rid): the check (Translation / Copy Check, its checker tagged, with the picture),
+  // Done (the package ready for download, performance marketing tagged) and back to design.
+  const roamKind = (a, ho) => a === 'design-done' ? 'send' : a === 'copy-open' ? (ho && ho.to ? 'reopen' : '')
+    : a === 'copy-done' || a === 'approved' || a === 'task-done' ? 'done' : a === 'design-open' ? 'back' : '';
+  const roamWorthy = (a, ho) => !!roamKind(a, ho);
+  const roamPicWorthy = (a, ho) => roamKind(a, ho) === 'send' || roamKind(a, ho) === 'reopen';
+  const roamKey = rs => String((rs && (rs.rid || (rs.tok && rs.tok.pm))) || '');
+  // links: the review links the step's answer carries (dsApi rsstep) — the content team's own
+  // view of the ad set holds none, and its approval is the one that names the package link
+  function roamNote(rs, sid, ho, flash, pic, act, links) {
+    const A = window.providentAccess, it = ((rs || {}).items || []).find(x => x.sid === sid), kind = roamKind(act, ho);
+    if (!A || !A.call || !it || isPost(rs) || !kind) return;
+    const tk = rs.tok || {}, L = links || {};
+    // WHAT IS READY, NOT "THE PACKAGE" (2026-11-25, /impeccable critique, by request: performance
+    // marketing downloads an audience's English as soon as it is approved and sets it up on Meta
+    // while the rest is made). A done note names the audience, what is ready, what is still to come
+    // and how many audiences are complete; each link opens on the project (&p=).
+    const auds = kind === 'done' ? rsAuds(rs) : [], au = auds.find(z => z.items.indexOf(it) >= 0);
+    const rw = au ? readyWords(au) : null;
+    const goTo = (u, sid) => u && sid ? u + '&p=' + sid : u;
+    const pmL = tk.pm ? rsLink(tk.pm) : L.pm || '', ctL = tk.ct ? rsLink(tk.ct) : L.ct || '';
+    const pmAt = au ? (lgDone(au.eng) ? au.eng : au.arb || it).sid : it.sid;
+    A.call('roamnote', { name: rs.name || '', label: au ? au.label : [it.market, it.aud, it.lang === 'ARB' ? 'Arabic' : ''].filter(Boolean).join(' · '), lang: it.lang, to: ho && ho.to,
+                         by: StudioBase.shareName() || '', link: appLink(), ctlink: appLink(),
+                         ready: rw ? rw.ready : '', left: rw ? rw.left : '', tally: auds.length && auds.every(z => z.done) ? 'The whole package is ready' : auds.length > 1 ? auds.filter(z => z.done).length + ' of ' + auds.length + ' audiences complete' : '',
+                         pic: roamPicWorthy(act, ho) ? pic || '' : '', key: L.key || roamKey(rs), kind, note: (ho && ho.note) || '' })
       .then(r => { if (r && r.pic === false && flash) flash('Sent — Roam was told, without the picture: ' + (r.why || '')); })
       .catch(e => flash && flash('Sent — but Roam was not told: ' + (e.message || e)));
   }
+  // the thread's first message: the ad set's name, as the ticket is filed or the design starts
+  function roamStart(rs, how, to) {
+    const A = window.providentAccess, tk = (rs && rs.tok) || {};
+    if (!A || !A.call || !rs || isPost(rs)) return;
+    A.call('roamnote', { kind: 'start', how, name: rs.name || '', key: roamKey(rs), to: to || null, by: StudioBase.shareName() || '',
+                         link: appLink() }).catch(() => {});
+  }
   function accRole() { try { return window.providentAccess && window.providentAccess.now().role; } catch (e) { return null; } }
+  // VIEW AD SETS (2026-11-18, by request): a role outside the campaign process (access.js viewOnly)
+  // reads an ad set and changes nothing. The pages draw no control for it, AV.click drops whatever
+  // is not a view control, and dsApi refuses every write (RO_ERR) — the last one is the guard.
+  // a role Roles gives no campaigns at all (no View ad sets, tickets or design) reads none here either
+  function seesAds() { try { const A = window.providentAccess; return !A || !A.sees || A.sees('cas'); } catch (e) { return true; } }
+  function viewOnly() { try { const A = window.providentAccess; return !!(A && A.viewOnly && A.viewOnly()); } catch (e) { return false; } }
+  const RO_ERR = 'Your role can view ad sets, not change or download them. Ask the admin if your work needs more.';
   // is anything in this ad set the signed-in person's to do? A designer: a ticket for them (or
   // for nobody yet), or a project sent back to them. The content team: a project sent to them
   // (or to nobody) in their language.
@@ -2935,18 +3962,34 @@
     let r = null; try { r = window.providentAccess && window.providentAccess.now().role; } catch (e) {}
     if (!rs || !r) return false;
     const em = myEmail();
-    if (r === 'admin') return isOpen(rs) ? !!(rs.ticket && rs.ticket.to && rs.ticket.to.email === em) : (rs.items || []).some(it => !it.copy && it.to && it.to.email === em);
+    if (r === 'admin') return isOpen(rs) ? !!(rs.ticket && rs.ticket.to && rs.ticket.to.email === em) : (rs.items || []).some(it => (!it.copy || (taskOf(it) && taskOf(it) !== 'done')) && it.to && it.to.email === em);
     if (r === 'designer') {
       if (isOpen(rs)) return !rs.ticket || !rs.ticket.to || rs.ticket.to.email === em;
-      return (rs.items || []).some(it => !it.design && it.to && it.to.email === em);
+      return (rs.items || []).some(it => (!it.design || (taskOf(it) && taskOf(it) !== 'done')) && it.to && it.to.email === em);
     }
     if (r === 'ct') return (rs.items || []).some(it => it.design && !it.copy && ctLangOk(it) && toMine(it));
+    // PERFORMANCE MARKETING TAKES WHAT IS READY (2026-11-25, by request: "PM can download any if ENG
+    // is ready so he can set up on his meta while waiting for the rest"): an audience whose English
+    // is approved waits on them until the ad set is launched
+    if (r === 'pm') return !isOpen(rs) && !rsLive(rs) && pmReady(rsAuds(rs)).length > 0;
     return false;
+  }
+  // the audiences with something approved to download: English signed off (or sent to Done), or
+  // Arabic, for an audience that has one; and how much of each is in
+  const lgDone = it => !!(it && (it.copy || taskOf(it) === 'done'));
+  const pmReady = auds => auds.filter(a => lgDone(a.eng) || lgDone(a.arb));
+  // what an audience has ready and what is still to come, in words (Home, the Roam note)
+  function readyWords(a) {
+    const en = lgDone(a.eng), ar = !a.engOnly && lgDone(a.arb);
+    const ready = en && ar ? 'English and Arabic' : en ? 'English' : ar ? 'Arabic' : '';
+    const left = a.done || (en && a.engOnly) ? '' : !en ? (!a.eng ? 'English not started' : !a.eng.design ? 'English in design' : 'English in copy check')
+      : !a.arb ? 'Arabic not started' : !a.arb.design ? 'Arabic being laid out' : 'Arabic in translation check';
+    return { ready, left, done: !left };
   }
   // the buttons a role has on one project
   function itemActs(it, role, busy) {
     const arb = it.lang === 'ARB', out = [];
-    if (role === 'dd') out.push(it.design ? ['design-open', arb ? 'Arabic back in progress' : 'Back to in process', 'p-ghost']
+    if (role === 'dd') out.push(it.design ? ['design-open', arb ? 'Arabic back to design' : 'Back to design', 'p-ghost']
       : ['design-done', arb ? 'Send for translation check' : 'Send to copy check', 'p-btn']);
     if (role === 'ct' && (it.design || it.copy) && ctLangOk(it)) out.push(it.copy ? ['copy-open', arb ? 'Reopen translation check' : 'Reopen copy check', 'p-ghost']
       : ['copy-done', arb ? 'Approve translation' : 'Approve English copy', 'p-btn']);
@@ -2957,22 +4000,242 @@
     return out.map(a => '<button type="button" class="' + a[2] + '" data-act="' + a[0] + ':' + esc(it.sid) + '"' + (busy ? ' disabled' : '') + '>' + (busy === a[0] + ':' + it.sid ? 'Saving…' : esc(a[1])) + '</button>').join('');
   }
 
+  // ---- LIKENESS (2026-11-25, branch cas-similarity; spec docs/cas-similarity-check-spec.md) ----
+  // Meta's Creative Insights report (Nov 2026) found 12 identical pairs on our account: the same
+  // design in light and dark, the same tower in two near-identical layouts, scored 79–84% similar.
+  // Above 65% Meta shows both ads to the same people, so the second one buys no reach. LIKENESS is
+  // our own estimate (0–100, never called Meta's number) of how alike two designs that run in ONE
+  // Meta ad set are: the same phase, market and audience root (Design 1, Design 2…, Unbranded),
+  // English only, plus a later phase against the one before it. Four parts:
+  //   picture — the preview Status already shows (rv.thumb): its edges (light vs dark of one layout
+  //             still matches) and, lightly, its colours
+  //   photo   — the background photo's own bytes (fnv of the slot's data), so a recrop is the same photo
+  //   layout  — the visible components of the first variant, each with the cluster it sits in
+  //   message — the angle Ad sets › Details reads (Component.adRead, handed over as StudioBase.adRead) and the headline's words
+  // The three state parts ride the summary (`sum.sim`), written with every save and preview; the
+  // picture is read from the preview where it is compared. Nothing blocks on it: it is a line in
+  // Send to copy check and a Variety row on Status.
+  const SIM_V = 1, SIM_LINE = 65;
+  let simLastU = '', simLastH = '';
+  // the state's own parts, with no studio needed: the layout and the headline from the saved
+  // design, the angle only where CAS is loaded (StudioBase.adRead; undefined elsewhere: not known)
+  function simLite(st) {
+    if (!st || typeof st !== 'object') return null;
+    const v = (st.variants || [])[0] || {}, hid = v.hidden || {}, cl = v.clusters || {};
+    const mods = (st.adMode === 'carousel' && Array.isArray(v.mods) ? v.mods : st.modules || []).filter(m => m && !hid[m.id]);
+    let an;
+    try { if (StudioBase.adRead) { an = StudioBase.adRead(st, 0, '').angle || ''; if (an === 'No clear angle') an = ''; } } catch (e) {}
+    const hero = mods.filter(m => m.type === 'hero').map(m => String(m.text || '')).join(' ');
+    return { v: SIM_V, ly: mods.map(m => m.type + ':' + (cl[m.id] || '')), an, hw: simWords(hero) };
+  }
+  SP.simSum = function (st) {
+    st = st || this.state;
+    const out = simLite(st); if (!out) return undefined;
+    // the photo is only known where it is: this tab's own project (the ad set link and the
+    // Tracker send no photo, and the store keeps the one it had — simKeepPh)
+    try {
+      const own = st === this.state || (st.pid && this.state && st.pid === this.state.pid);
+      const r = own && IS() && IS().getRec ? IS().getRec('adstudio-bg-0') : null;
+      if (r && typeof r.u === 'string' && r.u) { if (r.u !== simLastU) { simLastU = r.u; simLastH = fnv(r.u); } out.ph = simLastH; }
+    } catch (e) {}
+    return out;
+  };
+  function simWords(t) { return [...new Set(String(t || '').replace(/\*\*/g, '').toLowerCase().split(/[^a-z0-9؀-ۿ]+/).filter(w => w.length > 2))].slice(0, 16); }
+  function simJac(a, b) {
+    if (!a || !b || (!a.length && !b.length)) return null;
+    const A = new Set(a), B = new Set(b); let n = 0; A.forEach(x => { if (B.has(x)) n++; });
+    return n / (A.size + B.size - n || 1);
+  }
+  // the layout as a MULTISET: two prices in one design are not one price
+  function simLay(a, b) {
+    if (!a || !b || (!a.length && !b.length)) return null;
+    const ct = l => l.reduce((m, k) => (m[k] = (m[k] || 0) + 1, m), {}), A = ct(a), B = ct(b);
+    let i = 0, u = 0; new Set(Object.keys(A).concat(Object.keys(B))).forEach(k => { i += Math.min(A[k] || 0, B[k] || 0); u += Math.max(A[k] || 0, B[k] || 0); });
+    return u ? i / u : null;
+  }
+  // THE PICTURE'S FINGERPRINT: the preview at 32 x 32. Edges are the gradient's size (not its sign,
+  // so a navy and a white version of one layout keep the same edges), kept as the 256 strongest of
+  // 1024; colours a 4 x 4 x 4 histogram. One per preview, kept for this page's life.
+  const SIMPIC = new Map();
+  function simPic(src) {
+    if (!src || typeof src !== 'string') return Promise.resolve(null);
+    const k = fnv(src); if (SIMPIC.has(k)) return SIMPIC.get(k);
+    const p = new Promise(res => {
+      const im = new Image();
+      im.onload = () => {
+        try {
+          const N = 32, cv = document.createElement('canvas'); cv.width = N; cv.height = N;
+          const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, N, N);
+          const d = x.getImageData(0, 0, N, N).data, L = new Float32Array(N * N), hist = new Float32Array(64);
+          for (let i = 0; i < N * N; i++) {
+            const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+            L[i] = .299 * r + .587 * g + .114 * b;
+            hist[(r >> 6) * 16 + (g >> 6) * 4 + (b >> 6)] += 1 / (N * N);
+          }
+          const E = new Float32Array(N * N);
+          for (let y = 0; y < N; y++) for (let xx = 0; xx < N; xx++) {
+            const i = y * N + xx, gx = (xx < N - 1 ? L[i + 1] : L[i]) - (xx ? L[i - 1] : L[i]), gy = (y < N - 1 ? L[i + N] : L[i]) - (y ? L[i - N] : L[i]);
+            E[i] = Math.abs(gx) + Math.abs(gy);
+          }
+          const cut = Array.from(E).sort((a, b) => b - a)[255];
+          const ed = new Uint8Array(N * N); for (let i = 0; i < N * N; i++) ed[i] = E[i] >= cut && E[i] > 0 ? 1 : 0;
+          res({ ed, hist });
+        } catch (e) { res(null); }
+      };
+      im.onerror = () => res(null);
+      im.src = src;
+    });
+    SIMPIC.set(k, p);
+    return p;
+  }
+  // edges: the share of strong-edge cells the two have in common, a 3 x 3 neighbourhood counting
+  // (a component nudged a few pixels is the same layout), as overlap over union
+  function simPicScore(a, b) {
+    if (!a || !b) return null;
+    const N = 32, near = (ed, i) => { const y = (i / N) | 0, x = i % N; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < N && xx >= 0 && xx < N && ed[yy * N + xx]) return true; } return false; };
+    let hit = 0, tot = 0;
+    for (let i = 0; i < N * N; i++) { if (a.ed[i]) { tot++; if (near(b.ed, i)) hit++; } if (b.ed[i]) { tot++; if (near(a.ed, i)) hit++; } }
+    const edge = tot ? hit / tot : 0;
+    let col = 0; for (let i = 0; i < 64; i++) col += Math.min(a.hist[i], b.hist[i]);
+    return { edge, col, s: .75 * edge + .25 * col };
+  }
+  // two designs, 0–100, with the reasons that carried it (strongest first)
+  // CALIBRATED (2026-11-25) on the eight pairs in Meta's report (slides 27–30): the picture alone
+  // could not tell them apart (its 79–84% pairs scored .46–.61 on it, its 47–48% pairs .49–.61), so
+  // it only nudges; what Meta's near-duplicates share is the photo, the layout and the message.
+  // With these, the light/dark Open House pair scores ~66 and the recropped beach ~90 (flagged), the
+  // Investor Day against a bare house photo ~6. Not caught: the Rockefeller pairs (Meta 79%), two
+  // different photos of the same tower under different headlines; that needs to see what a photo
+  // shows, which this does not try to do.
+  const SIM_W = { pic: .1, ph: .3, ly: .35, msg: .25 };
+  function simScore(A, B) {
+    const a = A.sim || {}, b = B.sim || {}, parts = [], why = [];
+    const add = (w, s, r) => { if (s == null || isNaN(s)) return; parts.push([w, s]); if (r && s >= .75) why.push([w * s, r]); };
+    const pp = simPicScore(A.pic, B.pic);
+    add(SIM_W.pic, pp && pp.s, 'looks the same');
+    if (a.ph && b.ph) add(SIM_W.ph, a.ph === b.ph ? 1 : 0, 'same photo');
+    add(SIM_W.ly, simLay(a.ly, b.ly), 'same layout');
+    const hw = simJac(a.hw, b.hw), sameA = !!(a.an && a.an === b.an);
+    // the message: the angle and the headline's words, half each (the words alone when neither has an angle)
+    const anK = a.an !== undefined && b.an !== undefined;
+    add(SIM_W.msg, anK && (a.an || b.an) ? .5 * (sameA ? 1 : 0) + .5 * (hw || 0) : hw);
+    if (sameA) why.push([SIM_W.msg * .6, 'same angle (' + a.an + ')']);
+    if (hw != null && hw >= .6) why.push([SIM_W.msg * hw, 'same headline']);
+    const W = parts.reduce((t, p) => t + p[0], 0);
+    if (W < .35) return null;   // too little known to say (the photo and the picture are enough)
+    return { n: Math.round(100 * parts.reduce((t, p) => t + p[0] * p[1], 0) / W), why: why.sort((x, y) => y[0] - x[0]).map(x => x[1]), pic: pp };
+  }
+  // the name of a design inside its market · audience card: "Design 2 · Unbranded"
+  const simName = (rs, it, other) => (other && phOf(rs, it) !== phOf(rs, other) ? phN(phOf(rs, it)) + ' · ' : '') + 'Design ' + dsgOf(it.aud) + (isUb(it.aud) ? ' · Unbranded' : '');
+  // EVERY PAIR THAT RUNS TOGETHER, for one ad set: `proj` is {sid: {sum, thumb}} (dsInfo's).
+  // Returns { groups: {'phase|market|root': {items, pairs}}, pairs } — pairs sorted most alike first.
+  async function simPairs(rs, proj) {
+    const items = ((rs && rs.items) || []).filter(it => it && it.market && it.aud && it.lang !== 'ARB' && proj[it.sid] && proj[it.sid].sum && proj[it.sid].sum.sim);
+    const phs = phList(rs), G = {};
+    items.forEach(it => { const k = phOf(rs, it) + '|' + it.market + '|' + audRoot(it.aud); (G[k] = G[k] || { items: [], pairs: [], prev: [] }).items.push(it); });
+    const pics = {}; await Promise.all(items.map(async it => { pics[it.sid] = await simPic(proj[it.sid].thumb); }));
+    const rec = it => ({ sim: proj[it.sid].sum.sim, pic: pics[it.sid] });
+    const all = [];
+    const pair = (g, x, y, cross) => { const s = simScore(rec(x), rec(y)); if (!s) return; const p = Object.assign({ a: x, b: y, cross }, s); g.pairs.push(p); all.push(p); };
+    Object.keys(G).forEach(k => {
+      const g = G[k], [ph, market, root] = k.split('|');
+      for (let i = 0; i < g.items.length; i++) for (let j = i + 1; j < g.items.length; j++) pair(g, g.items[i], g.items[j], false);
+      // a later phase against the one before it: a refresh that looks like Launch is no refresh
+      const pi = phs.indexOf(ph), prev = pi > 0 && G[phs[pi - 1] + '|' + market + '|' + root];
+      if (prev) g.items.forEach(x => prev.items.forEach(y => pair(g, x, y, true)));
+      g.pairs.sort((p, q) => q.n - p.n);
+    });
+    all.sort((p, q) => q.n - p.n);
+    return { groups: G, pairs: all };
+  }
+  // how many genuinely different designs a group holds: designs joined by a pair over the line count once
+  function simDistinct(g) {
+    const up = {}, f = s => up[s] && up[s] !== s ? (up[s] = f(up[s])) : s;
+    g.items.forEach(it => { up[it.sid] = it.sid; });
+    g.pairs.forEach(p => { if (!p.cross && p.n >= SIM_LINE) up[f(p.a.sid)] = f(p.b.sid); });
+    return new Set(g.items.map(it => f(it.sid))).size;
+  }
+  const simLine = (rs, p) => simName(rs, p.a, p.b) + ' and ' + simName(rs, p.b, p.a) + ' look ' + p.n + '% alike' + (p.why.length ? ': ' + p.why.join(', ') : '');
+  // for the fixtures and the console: StudioBase.sim.pic(dataUrl), .score({sim, pic}, {sim, pic})
+  StudioBase.sim = { pic: simPic, picScore: simPicScore, score: simScore, pairs: simPairs, LINE: SIM_LINE, W: SIM_W };
+
   SP.rvSum = function (st) {
     if (this.shApp() !== 'provident-ad-studio') return this.postSum ? this.postSum(st) : undefined;
     const C = this.constructor; st = st || this.state;
     try {
       const sz = []; (st.variants || []).forEach(v => C.sizesFor(st, v).forEach(k => { if (sz.indexOf(k) < 0) sz.push(k); }));
+      let sim; try { sim = this.simSum(st); } catch (e) {}
       return { campaign: String(st.campaign || ''), mode: C.isCarousel(st) ? 'carousel' : 'single', variants: (st.variants || []).length,
         sizes: sz.map(k => SIZE_LAB[k] || k), comps: C.allMods(st).length, updated: Date.now(), pid: st.pid || '',
-        brand: st.look && st.look.on ? 'unbranded' : 'provident' };
+        brand: st.look && st.look.on ? 'unbranded' : 'provident',
+        // variants with a video background on Drive: Status marks the design Animated
+        anim: (st.variants || []).filter(v => v && v.bgVid && v.bgClip && v.bgClip.f).length || undefined,
+        // what Likeness compares (above)
+        sim };
     } catch (e) { return undefined; }
   };
   // a small picture of a project's first design, for the archive
+  // AN ANIMATED DESIGN'S PREVIEW SHOWS ITS VIDEO (2026-11-23, by request: "why these thumbnail
+  // previews are disappearing"). A design with Video chosen (bgVid) and a clip plays it where its
+  // photo would be; the thumbnail drew the photo slot, which such a design often leaves empty, so
+  // Status showed the words on black. As anRecord does, a frame of the clip (half a second in)
+  // becomes the 1:1's photo, framed by the 1:1's own video framing (bgVidV.sq) when it has one.
+  // The clip: this tab's own when it is this project, else the copy on Drive (bgClip.f).
+  // THUMB_V: a preview drawn before this counts as stale for an animated design (dsInfo1, so a
+  // studio's own Status heals it), and CAS draws an animated design's preview again when it opens.
+  // 3 (2026-11-23): previews saved before the never-without-its-video fix (b56b747) could carry
+  // version 2 with no frame; they are redrawn once more
+  const THUMB_V = 3;
+  // NEVER WITHOUT ITS VIDEO (2026-11-23, by request: "animated thumbnail previews keep on
+  // disappearing"). When the frame could not be had — the clip still downloading, a slow decode,
+  // a tab in the background — the preview used to be drawn anyway, words on black, and saved over
+  // the good one; the Tracker painted its own such redraw at once. Now an animated design with no
+  // frame is drawn on its photo when it has one, and gets NO preview when it has none (null here,
+  // undefined from rvThumb): the last good one stays. One frame
+  // per clip is kept (VFRAME, by Drive file id, else by the blob), so a designer saving every few
+  // seconds decodes the clip once, not on every save.
+  const VFRAME = new Map(), VFRAME_B = new WeakMap();
+  async function vidFrame(blob) {
+    const url = URL.createObjectURL(blob);
+    try {
+      const vid = document.createElement('video'); vid.muted = true; vid.playsInline = true; vid.preload = 'auto'; vid.src = url;
+      await new Promise((res, rej) => { vid.onloadeddata = res; vid.onerror = () => rej(new Error('clip')); setTimeout(() => rej(new Error('slow')), 20000); });
+      const t = Math.min(.5, (isFinite(vid.duration) && vid.duration ? vid.duration : 1) / 2);
+      if (t > 0) await new Promise(res => { vid.onseeked = res; vid.currentTime = t; setTimeout(res, 3000); });
+      if (!vid.videoWidth) return null;
+      const fc = document.createElement('canvas'); fc.width = vid.videoWidth; fc.height = vid.videoHeight;
+      fc.naturalWidth = fc.width; fc.naturalHeight = fc.height;
+      fc.getContext('2d').drawImage(vid, 0, 0, fc.width, fc.height);
+      return fc;
+    } catch (e) { return null; }
+    finally { URL.revokeObjectURL(url); }
+  }
+  SP.thumbVid = async function (st, a) {
+    const v = ((st && st.variants) || [])[0];
+    if (!v || !v.bgVid) return a;
+    const fid = v.bgClip && v.bgClip.f, mine = this._clips && this._clips[0] && this.state && st.pid && st.pid === this.state.pid ? this._clips[0].blob : null;
+    // with no frame: the design's photo when it has one (never black); null only when the frame is
+    // all there would be — a design with Video chosen and no clip anywhere (not on Drive, not in
+    // this tab) is drawn as it is, with its photo if any
+    const photo = !!(a && a.bg0 && a.bg0.img);
+    let fc = (fid && VFRAME.get(fid)) || (mine && VFRAME_B.get(mine)) || null;
+    if (!fc) {
+      let blob = mine;
+      if (!blob && fid) try { blob = await dsClipGet(fid); } catch (e) {}
+      if (!blob) return fid && !photo ? null : a;
+      fc = await vidFrame(blob);
+      if (!fc) return photo ? a : null;
+      if (fid) VFRAME.set(fid, fc); else VFRAME_B.set(blob, fc);
+    }
+    const own = v.bgVidV && v.bgVidV.sq;
+    return Object.assign({}, a, { bg0: Object.assign({ s: 1, x: 0, y: 0 }, a.bg0 || {}, own || {}, { img: fc, u: 'clip' }) });
+  };
   SP.rvThumb = async function (st, own) {
     if (this.shApp() !== 'provident-ad-studio') return this.postThumb ? this.postThumb(st, own) : undefined;
     try {
       st = st || this.state;
-      const a = await this.loadAssets(st, own);
+      const a = await this.thumbVid(st, await this.loadAssets(st, own));
+      if (!a) return undefined;   // an animated design whose frame could not be had: keep the last preview
       await projFonts(st);
       const cv = this.renderOpsToCanvas(this.buildOps(st, 0, 'sq', a), .2);
       StudioBase.applyFont(this.state);
@@ -2986,7 +4249,7 @@
     if (this.shApp() !== 'provident-ad-studio') return undefined;
     try {
       st = st || this.state;
-      const a = await this.loadAssets(st, own);
+      const a0 = await this.loadAssets(st, own), a = (await this.thumbVid(st, a0)) || a0;
       await projFonts(st);
       const cv = this.renderOpsToCanvas(this.buildOps(st, 0, 'sq', a), .5);
       StudioBase.applyFont(this.state);
@@ -2996,6 +4259,23 @@
   };
 
   // ---- the studio: a project that is in an ad set ----
+  // THE AD SET'S QR, IN EVERY DESIGN (2026-11-20, by request): a CAS design in an ad set with a
+  // QR (Ad set settings) takes it into its own QR slot once per version, after a poll has settled
+  // the design's own pictures — so it is saved with the design, exported, and seen on Status. The
+  // version taken is kept in the design (`qr.rsq`); a QR replaced by hand in one design stays
+  // until the ad set's QR changes again.
+  SP.rsQrApply = function () {
+    const S = this._sh, q = S && S.rs && S.rs.qr, C = IS();
+    if (!q || !q.u || !q.id || isPost(S.rs) || this.shApp() !== 'provident-ad-studio' || !this.upd || S.busy || S.applying) return;
+    if (S.role !== 'dd' && S.role !== 'edit') return;
+    if (!C || !C.ready || !C.ready() || !C.putUrl) return;
+    const cur = C.getRec('adstudio-qr'), had = (this.state.qr || {}).rsq;
+    if (S.qrDone === q.id || (had === q.id && cur && cur.u)) return;
+    S.qrDone = q.id;
+    if (!(cur && cur.u === q.u)) C.putUrl('adstudio-qr', q.u);
+    this.upd(x => { x.qr = Object.assign({}, x.qr, { rsq: q.id }); return x; });
+    if (had !== q.id && S.ui) S.ui.flash('QR code filled from ' + (S.rs.name || 'the ad set'));
+  };
   SP.rsItem = function () { const S = this._sh; return S && S.rs ? (S.rs.items || []).find(x => x.sid === S.id) || null : null; };
   SP.rsSet = function (rs, role) {
     const S = this._sh; if (!S || rs === undefined) return;
@@ -3032,9 +4312,10 @@
         return;
       }
       const it = (now.items || []).find(x => x.sid === h.sid), lab = it ? itemLabel(it) : '';
-      const what = { 'design-done': it && it.lang === 'ARB' ? 'laid out the Arabic' : 'marked the design done', 'design-open': 'put the design back in progress',
-        'copy-done': it && it.lang === 'ARB' ? 'approved the translation' : 'approved the English copy', 'copy-open': 'reopened the copy check', approved: 'marked it approved (signed off before the review)', add: 'added a project', start: 'started the ad set' }[h.act] || 'changed a step';
-      const t = h.by + ' ' + what + (lab ? ' · ' + lab : '');
+      const what = { 'design-done': it && it.lang === 'ARB' ? 'laid out the Arabic' : 'marked the design done', 'design-open': 'sent it back to design',
+        'copy-done': it && it.lang === 'ARB' ? 'approved the translation' : 'approved the English copy', 'copy-open': 'reopened the copy check', approved: 'marked it approved (signed off before the review)', add: 'added a project', start: 'started the ad set' }[h.act]
+        || (/^task-/.test(h.act) && TASK_L[h.act.slice(5)] ? (h.act === 'task-done' ? 'marked it done' : 'sent it to ' + TASK_L[h.act.slice(5)]) : 'changed a step');
+      const t = h.by + ' ' + what + (lab ? ' · ' + lab : '') + (h.note ? ' — “' + h.note + '”' : '');
       if (ui) ui.flash(t);
       sysNotify((now.name || 'Ad set') + ' · review', t, 'rs-' + h.at);
     });
@@ -3074,7 +4355,9 @@
     } catch (e) {}
     const noPic = s.variants.map((v, vi) => vi).filter(vi => !has('adstudio-bg-' + vi));
     if (noPic.length) out.push(noPic.length === s.variants.length && s.variants.length === 1 ? 'no background photo' : 'no background photo on ' + noPic.map(lab).join(', '));
-    if (s.qr && s.qr.show && !has('adstudio-qr')) out.push('the QR code is switched on but none has been added');
+    // ADM & CN in place of the QR (CAS, 2026-11-18): the permit is what can be missing then
+    if (s.qr && s.qr.show && s.qr.mode === 'adm') { if (!String(s.qr.adm || '').replace(/\D/g, '')) out.push('ADM & CN is chosen but the ADM permit number is empty'); }
+    else if (s.qr && s.qr.show && !has('adstudio-qr')) out.push('the QR code is switched on but none has been added');
     try {
       const max = C.COVER_MAX || 40, over = [], names = { sq: '1:1', pt: '3:4', st: '9:16' };
       (this.renderVals().variantViews || []).forEach((vv, vi) => ['sq', 'pt', 'st'].forEach(k => {
@@ -3084,34 +4367,206 @@
     } catch (e) {}
     return out;
   };
-  SP.rvStep = async function (act) {
+  // LIKENESS AT THE HAND-OFF: this design, as it is now, against every design it runs with (the
+  // ad set as Drive holds it). A line per pair over the line; nothing when the read is slow (8 s),
+  // fails, or the design is an Arabic one (it runs in its own ad set). It never blocks.
+  SP.simCheck = async function () {
+    const S = this._sh, rs = S && S.rs;
+    if (!rs || isPost(rs) || this.shApp() !== 'provident-ad-studio' || !(rs.tok || {}).dd) return [];
+    const me = (rs.items || []).find(x => x.sid === S.id);
+    if (!me || me.lang === 'ARB') return [];
+    try {
+      const r = await Promise.race([api('rsinfo', { ids: rs.tok.dd }), new Promise(res => setTimeout(() => res(null), 8000))]);
+      const x = r && (r.items || [])[0]; if (!x || !x.proj) return [];
+      const was = x.proj[S.id] || {};
+      const now = this.rvSum(this.shPub());
+      x.proj[S.id] = { sum: now ? simKeepPh(now, was.sum) : was.sum, thumb: (await this.rvThumb()) || was.thumb };
+      const R = x.rs && x.rs.items ? x.rs : rs, res = await simPairs(R, x.proj);
+      const out = res.pairs.filter(p => p.n >= SIM_LINE && (p.a.sid === S.id || p.b.sid === S.id))
+        .map(p => { const o = p.a.sid === S.id ? p : Object.assign({}, p, { a: p.b, b: p.a });
+          return 'it looks ' + o.n + '% like ' + simName(R, o.b, o.a) + (o.why.length ? ': ' + o.why.join(', ') : ''); });
+      // the reason once, after the pairs
+      return out.length ? out.concat('Meta shows ads over ' + SIM_LINE + '% alike to the same people, so one of them buys no new reach') : out;
+    } catch (e) { return []; }
+  };
+  // what the flash says once a step has saved: the step, and the person it is with now
+  function stepFlash(a, tkk, ho, post) {
+    const who = ho && ho.to ? ' · with ' + String(ho.to.name || ho.to.email || '').split(/[ @]/)[0] : '';
+    if (tkk) return tkk === 'done' ? 'Marked done' : 'Sent to ' + TASK_L[tkk] + who;
+    if (post) return POST_TEXT[a] || 'Saved';
+    return a === 'design-done' ? 'Sent to the content team' + who : a === 'copy-done' ? 'Approved' : a === 'approved' ? 'Marked approved' : a === 'design-open' ? 'Back to design' + who : 'Copy check reopened';
+  }
+  SP.rvStep = async function (act, pre) {
     const S = this._sh; if (!S || this._rvBusy) return;
-    const [a, sid] = String(act).split(':');
+    const [a, sid] = String(act).split(':'), tkk = /^task-/.test(a) ? a.slice(5) : '';
     if (a === 'approved') { const it = ((S.rs || {}).items || []).find(x => x.sid === (sid || S.id)); if (!window.confirm(isPost(S.rs) ? (accRole() === 'smm' ? POST_DONE_Q : POST_SEND_Q) : APPROVE_Q(it && itemLabel(it)))) return; }
     // A HAND-OFF CHECKS FIRST: what would make the content team send it straight back. It never
     // blocks — the designer can send anyway — it only says what is missing before it goes.
-    if (a === 'design-done' && (!sid || sid === S.id) && this.rsPrecheck) {
-      const miss = this.rsPrecheck();
+    if (!pre && a === 'design-done' && (!sid || sid === S.id) && this.rsPrecheck) {
+      const miss = this.rsPrecheck().concat(await this.simCheck());
       if (miss.length && !window.confirm('Before it goes to the content team:\n\n' + miss.map(m => '•  ' + m).join('\n') + '\n\nSend anyway?')) return;
     }
     // WHO PICKS IT UP (access.js): the person on the next team, chosen here
-    const ho = await handOffFor(S.rs, ((S.rs || {}).items || []).find(x => x.sid === (sid || S.id)), a);
-    if (!ho) return;
+    const ho = pre || await handOffFor(S.rs, ((S.rs || {}).items || []).find(x => x.sid === (sid || S.id)), a);
+    if (!ho || ho === 'back') return;
     askNotify();
     this._rvBusy = act; this.rvRender(); this.forceUpdate();
     try {
       // the sign-off covers the latest work: whatever is waiting to save goes first
       const pend = () => S.busy || canon(this.shPub()) !== S.baseS || S.dirty.size > 0;
       for (let i = 0; i < 40 && pend(); i++) { if (!S.busy) await this.shSave(); else await new Promise(r => setTimeout(r, 250)); if (pend()) await new Promise(r => setTimeout(r, 250)); }
-      const body = Object.assign({ act: a, p: sid || S.id, by: StudioBase.shareName() || 'Someone' }, ho);
+      const body = Object.assign({ act: tkk ? 'task' : a, p: sid || S.id, by: StudioBase.shareName() || 'Someone' }, tkk ? { k: tkk } : {}, ho);
       if (a === 'design-done' || (isPost(S.rs) && /-done$/.test(a))) body.thumb = await this.rvThumb();
+      // the Roam note's picture is drawn BEFORE the step saves (2026-11-23): drawn after, an
+      // Arabic design spent seconds loading its font while "Sent" was already showing, and a
+      // designer who left the page then lost the note without a word
+      const pic = roamPicWorthy(a, ho) && !isPost(S.rs) ? await this.roamPic().catch(() => undefined) : undefined;
       const r = await api('rsstep', { id: S.id }, body);
       this.rsSet(r.rs);
-      if (a === 'design-done') this.roamPic().then(pic => roamNote(r.rs, sid || S.id, ho, m => S.ui.flash(m), pic));
+      if (roamWorthy(a, ho)) roamNote(r.rs, sid || S.id, ho, m => S.ui.flash(m), pic, a, r.links);
       if (isPost(r.rs) && this.postAfterStep) this.postAfterStep(a);
-      S.ui.flash(isPost(r.rs) ? (POST_TEXT[a] || 'Saved') : a === 'design-done' ? 'Sent to the content team' : a === 'copy-done' ? 'Approved' : a === 'approved' ? 'Marked approved' : 'Back in progress');
+      S.ui.flash(stepFlash(a, tkk, ho, isPost(r.rs)));
     } catch (e) { S.ui.flash(e.message || String(e)); }
     finally { this._rvBusy = null; this.rvRender(); this.forceUpdate(); }
+  };
+  // SEND TO… (2026-11-16, by request): the hand-off is no longer one fixed next step. The designer
+  // picks the task this project goes to — in any order, back included — then who gets it (the
+  // picker of access.js). Copy check and Design are the review's own steps; the rest are it.task.
+  // ONE DIALOG (2026-11-21, /impeccable critique): the tasks grouped Next · Back · Finish; Done asks
+  // in its own row; a copy check with something missing says what in the dialog (no browser
+  // confirm); then the person in the same place, with Back to the tasks. Keyboard: arrows move
+  // through the tasks, Tab stays inside, focus goes back where it came from. Shared by the
+  // editor's Ad set tab and the ad set page on Status. Resolves { act, ho, k } or null.
+  // THE USUAL NEXT STEP (2026-11-27, branch home/streamline): a design in the designer's hands goes
+  // to its check; a designer's task on an approved project ends in Done. The button is named for
+  // it and opens on it; every other task is one press behind it ("Something else"). '' = no usual
+  // step, so the button stays Send to… and opens the list.
+  const usualTask = it => { const tk = taskOf(it); return !it ? '' : !it.design ? (it.copy ? '' : 'copy') : tk && tk !== 'done' && it.copy ? 'done' : ''; };
+  const usualLabel = (it, k) => k === 'copy' ? (it.lang === 'ARB' ? 'Send for translation check' : 'Send to copy check') : k === 'done' ? 'Mark done' : 'Send to…';
+  const stoAct = (it, k) => k === 'copy' ? (it.copy ? 'copy-open' : 'design-done') : k === 'design' ? 'design-open' : 'task-' + k;
+  function dlgTrap(box, e) {
+    if (e.key !== 'Tab') return;
+    const f = [...box.querySelectorAll('button:not([disabled]),input:not([disabled]):not([type=hidden]),textarea,select,a[href],[tabindex="0"]')].filter(x => x.offsetParent !== null);
+    if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && (i < 0 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+  }
+  // ON A PHONE (2026-11-21, phone critique): a dialog sits on the visible part of the screen, so the
+  // on-screen keyboard never hides its buttons (iOS shrinks the visual viewport, not the layout one)
+  const coarse = () => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return false; } };
+  function vvFit(el) {
+    const vv = window.visualViewport; if (!vv) return () => {};
+    const fit = () => { if (innerWidth > 640) { el.style.top = el.style.height = el.style.bottom = ''; return; } el.style.top = vv.offsetTop + 'px'; el.style.height = vv.height + 'px'; el.style.bottom = 'auto'; };
+    vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit();
+    return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); };
+  }
+  window.providentVvFit = vvFit;
+  function sendToDlg(rs, it, miss, opt) {
+    injectCss();
+    const arb = it.lang === 'ARB', tk = taskOf(it), cur = tk || (!it.design ? 'design' : !it.copy ? 'copy' : ''), from = document.activeElement;
+    const R = {
+      copy: [arb ? 'Translation check' : 'Copy check', it.copy ? 'Reopens it: the content team checks the words again' : 'The content team checks the words'],
+      arabic: ['Arabic', 'A designer lays out the Arabic version'],
+      animated: ['Animated', 'A designer makes the animated version in CAS: this design over a video background'],
+      video: ['MVP video', 'A designer makes the MVP video in the Video Studio (CASV) and adds it to the ad set’s Video section'],
+      design: ['Design', 'Back to design, to change the ad'],
+      done: ['Done', 'Nothing is left on this project']
+    };
+    const groups = [['Next', ['copy', 'arabic', 'animated', 'video'].filter(k => !(arb && k === 'arabic'))], ['Back', ['design']], ['Finish', ['done']]];
+    miss = miss || [];
+    return new Promise(res => {
+      const el = document.createElement('div'); el.className = 'shl-dlg shl-sheet';
+      let ask = '', away = false, focusK = '', noteV = '';
+      // BACK HAS NO PICKER (it goes to whoever did it last), so its note is asked in its own row
+      const noteRow = k => k === 'design' || (k === 'copy' && !!it.copy);
+      const askHtml = k => noteRow(k)
+        ? '<div class="sto-ask" role="group" aria-label="' + esc(R[k][0]) + '"><label for="sto-nt">' + (k === 'design' ? 'What needs changing?' : 'What should they check again?') + ' <s>optional</s></label>' +
+          '<textarea id="sto-nt" rows="2" maxlength="300" placeholder="' + (k === 'design' ? 'The headline is too long on the 9:16' : 'The price changed to AED 1.2M') + '">' + esc(noteV) + '</textarea>' +
+          '<div><button type="button" class="p-ghost" data-ask="no">Cancel</button><button type="button" class="p-btn" data-ask="go">' + (k === 'design' ? 'Send back' : 'Reopen it') + '</button></div></div>'
+        : k === 'done'
+        ? '<div class="sto-ask" role="group" aria-label="Mark it done?"><p>Mark it done? Nothing will be left to do on ' + esc(itemLabel(it)) + '.</p><div><button type="button" class="p-ghost" data-ask="no">Not yet</button><button type="button" class="p-btn" data-ask="go">Mark done</button></div></div>'
+        : '<div class="sto-ask" data-warn="1" role="group" aria-label="Before it goes to the content team"><p>' + (miss.every(m => /^it looks \d+% like /.test(m) || /^Meta shows ads/.test(m)) ? 'Before it goes to the content team:' : 'Before it goes to the content team, this is missing:') + '</p><ul>' + miss.map(m => '<li>' + esc(m) + '</li>').join('') +
+          '</ul><div><button type="button" class="p-ghost" data-ask="no">Fix it first</button><button type="button" class="p-btn" data-ask="go">Send anyway</button></div></div>';
+      const draw = () => {
+        el.innerHTML = '<div class="shl-dlg-c sto" role="dialog" aria-modal="true" aria-labelledby="sto-t"><h2 id="sto-t">Send to…</h2>' +
+          '<p class="shl-lead">' + esc(itemLabel(it, rs)) + '. Pick where it goes next.</p>' +
+          groups.map(g => '<div class="sto-g" role="group" aria-labelledby="sto-g-' + g[0] + '"><h3 id="sto-g-' + g[0] + '">' + g[0] + '</h3><div class="sto-l">' + g[1].map(k => {
+            const here = k === cur;
+            return '<button type="button" class="sto-o" data-k="' + k + '"' + (here ? ' disabled aria-current="true"' : '') + (ask === k ? ' aria-expanded="true"' : '') + '><b>' + R[k][0] + '</b><s>' + R[k][1] + '</s>' + (here ? '<i>Here now</i>' : '') + '</button>' + (ask === k ? askHtml(k) : '');
+          }).join('') + '</div></div>').join('') +
+          '<div class="shl-acts"><button type="button" class="p-ghost" data-x="1">Cancel</button></div></div>';
+        const f = (focusK && el.querySelector(ask ? '#sto-nt,[data-ask="go"]' : '[data-k="' + focusK + '"]')) || el.querySelector('.sto-o:not([disabled])');
+        if (f) f.focus();
+      };
+      const unfit = vvFit(el);
+      const close = v => { unfit(); document.removeEventListener('keydown', key, true); el.remove(); try { if (from && from.isConnected) from.focus(); } catch (e) {} res(v); };
+      const key = e => {
+        if (away) return;
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (ask) { const k = ask; ask = ''; focusK = k; draw(); } else close(null); return; }
+        if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.classList && e.target.classList.contains('sto-o')) {
+          const all = [...el.querySelectorAll('.sto-o:not([disabled])')], i = all.indexOf(e.target), n = all[(i + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length];
+          if (n) { e.preventDefault(); n.focus(); }
+          return;
+        }
+        dlgTrap(el, e);
+      };
+      document.addEventListener('keydown', key, true);
+      el.addEventListener('input', e => { if (e.target.id === 'sto-nt') noteV = e.target.value; });
+      const go = async (k, direct) => {
+        const act = stoAct(it, k), warn = k === 'copy' && !it.copy ? miss : [];
+        // the person, in the same place: the task list steps aside until the picker answers
+        away = true; el.classList.add('sto-away');
+        const ho = await handOffFor(rs, it, act, direct
+          ? { back: true, backLabel: 'Something else', note: true, noteV, title: usualLabel(it, k), lead: itemLabel(it, rs) + '. It waits in their queue on Home.', warn, go: warn.length ? 'Send anyway' : 'Send',
+              warnHead: warn.every(m => /^it looks \d+% like /.test(m) || /^Meta shows ads/.test(m)) ? 'Before it goes to the content team:' : 'Before it goes to the content team, this is missing:' }
+          : { back: true, note: k !== 'done' && !noteRow(k), noteV, lead: 'Send to ' + R[k][0] + ' · ' + itemLabel(it) + '. They get a Chrome alert if they have this ad set open; either way it waits in their queue on Home.' });
+        away = false; el.classList.remove('sto-away');
+        if (ho === 'back') { ask = ''; focusK = k; draw(); return; }
+        if (!ho) return close(null);
+        if (noteRow(k) && noteV.trim()) ho.note = noteV.trim();
+        close({ act, ho, k });
+      };
+      el.addEventListener('click', e => {
+        // a tap beside the sheet never throws away a note being written
+        if (e.target === el) { if (noteV.trim()) { const t = el.querySelector('#sto-nt'); if (t) t.focus(); return; } return close(null); }
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.x) return close(null);
+        if (b.dataset.ask === 'no') { const k = ask; ask = ''; focusK = k; return draw(); }
+        if (b.dataset.ask === 'go') return go(ask);
+        const k = b.dataset.k; if (!k) return;
+        // Done, and a copy check with something missing, ask in their own row first
+        if ((k === 'done' || noteRow(k) || (k === 'copy' && !it.copy && miss.length)) && ask !== k) { ask = k; focusK = k; return draw(); }
+        go(k);
+      });
+      document.body.appendChild(el);
+      // OPENED ON THE USUAL STEP: straight to the one sheet (person, what is missing, note) when a
+      // picker will open; otherwise the list, with that step's own question already open
+      const pre = opt && opt.pre && R[opt.pre] && opt.pre !== cur ? opt.pre : '', A = window.providentAccess;
+      if (pre && pre !== 'done' && !noteRow(pre) && A && A.willAsk && A.willAsk(rs, it, stoAct(it, pre))) { focusK = pre; draw(); go(pre, true); }
+      else { if (pre) { focusK = pre; if (pre === 'done' || noteRow(pre) || (pre === 'copy' && miss.length)) ask = pre; } draw(); }
+    });
+  }
+  window.providentSendTo = sendToDlg;
+  // UNDO A SEND from the Ad set tab: the project goes back to where it was; the flash says so
+  SP.rvUndo = async function (sid, at) {
+    const S = this._sh; if (!S || this._rvBusy) return;
+    const it = ((S.rs || {}).items || []).find(x => x.sid === sid), roam = it && it.undo && it.undo.act === 'design-done';
+    this._rvBusy = 'undo:' + sid; this.adtRender(); this.forceUpdate();
+    try {
+      const r = await api('rsstep', { id: S.id }, { act: 'undo', p: sid, at: Number(at) || undefined, by: StudioBase.shareName() || 'Someone', em: myEmail() || undefined });
+      this.rsSet(r.rs);
+      S.ui.flash('Undone · ' + (it ? itemLabel(it) : 'the project') + ' is back where it was' + (roam ? '. The Paid Ads Hub message stays' : ''));
+    } catch (e) { S.ui.flash(e.message || String(e)); }
+    finally { this._rvBusy = null; this.adtRender(); this.forceUpdate(); const f = document.querySelector('.adt [data-send],.adt .adt-go'); if (f) f.focus(); }
+  };
+  SP.sendTo = async function (sid) {
+    const S = this._sh, rs = S && S.rs, it = rs && (rs.items || []).find(x => x.sid === (sid || S.id));
+    if (!it || this._rvBusy) return;
+    // what would make the content team send it straight back: only this editor's own project can say
+    const miss = it.sid === S.id && this.rsPrecheck ? this.rsPrecheck().concat(await this.simCheck()) : [];
+    const r = await sendToDlg(rs, it, miss, { pre: usualTask(it) });
+    if (r) this.rvStep(r.act + ':' + it.sid, r.ho);
   };
   SP.rvDrive = async function (v) {
     const S = this._sh; if (!S || !S.rs) return;
@@ -3215,9 +4670,17 @@
     const S = this._sh, rs = S && S.rs, it = rs ? this.rsItem() : null;
     if (!it) return null;
     const arb = it.lang === 'ARB', ph = phOf(rs, it), todo = rs.tok ? planTodo(rs, ph) : [];
-    if (!it.design) return { act: 'design-done:' + it.sid, label: arb ? 'Send for translation check' : 'Send to copy check', tip: arb ? 'Design done: sends the Arabic to the content team to check the translation' : 'Design done: sends this audience to the content team to check the English copy' };
-    const eng = todo.find(t => t.lang === 'ENG'), ar = todo.find(t => t.lang === 'ARB' && t.market === it.market && t.aud === it.aud);
+    const eng = todo.find(t => t.lang === 'ENG'), ar = todo.find(t => t.lang === 'ARB' && t.market === it.market && t.aud === it.aud), tk = taskOf(it);
+    // sent to Arabic, and the Arabic is not made yet: making it is the task
+    if (tk === 'arabic' && !arb && ar) return { next: [ar.market, ar.aud, 'ARB', ph].join('|'), label: 'Make the Arabic', tip: 'A copy of this design for ' + ar.market + ' · ' + ar.aud + ', in Arabic, to translate' };
+    // WITH THE DESIGNER: the hand-off opens the list of tasks, and the designer picks where it goes
+    if (!it.design || (tk && tk !== 'done')) { const u = usualTask(it); return { send: it.sid, label: usualLabel(it, u), tip: u === 'copy' ? 'Hands it to the content team: pick who checks it and add a note. Something else lists the other tasks' : u === 'done' ? 'Nothing is left on this project. Something else lists the other tasks' : 'Pick the task this project goes to next — copy check, Arabic, animated, video or done — and who gets it' }; }
     if (!arb && ar && it.copy) return { next: [ar.market, ar.aud, 'ARB', ph].join('|'), label: 'Make the Arabic', tip: 'A copy of this design for ' + ar.market + ' · ' + ar.aud + ', in Arabic, to translate' };
+    // THE NEXT DESIGN ALREADY STARTED (2026-11-27, branch home/streamline): once this one is sent,
+    // the button offers another project of this phase that is still in the designer's hands and
+    // theirs, before offering to create a new one. It opens in its own tab, as from the ad set page.
+    const nd = (rs.items || []).find(x => x !== it && x.sid && phOf(rs, x) === ph && !x.design && !x.copy && taskOf(x) !== 'done' && toMine(x));
+    if (nd) return { open: nd.sid, label: 'Next: ' + [nd.aud || nd.market, nd.lang === 'ARB' ? 'AR' : 'EN'].filter(Boolean).join(' · '), tip: 'Opens ' + itemLabel(nd) + ', which has not been sent yet, in a new tab' };
     if (eng) return { next: [eng.market, eng.aud, 'ENG', ph].join('|'), label: 'Create next audience', tip: 'A blank project for ' + eng.market + ' · ' + eng.aud + ', filled from the pasted copy' };
     if (ar) return { next: [ar.market, ar.aud, 'ARB', ph].join('|'), label: 'Make the Arabic', tip: 'A copy of this design for ' + ar.market + ' · ' + ar.aud + ', in Arabic, to translate' };
     return null;
@@ -3240,19 +4703,43 @@
       const ph = phOf(rs, it), auds = rsAuds(rs).filter(a => a.phase === ph), mine = auds.find(a => a.items.indexOf(it) >= 0), arb = it.lang === 'ARB';
       const nx = this.adtNext(), done = mine && mine.done;
       const back = !it.design ? null : !it.copy ? { act: 'design-open', label: 'Back to design' } : { act: 'copy-open', label: arb ? 'Reopen translation check' : 'Reopen copy check' };
-      const btn = nx ? '<button type="button" class="p-btn adt-go" ' + (nx.act ? 'data-act="' + esc(nx.act) + '"' : 'data-next="' + esc(nx.next) + '"') + ' title="' + esc(nx.tip) + '"' + (busy ? ' disabled' : '') + '>' +
+      const btn = nx ? '<button type="button" class="p-btn adt-go" ' + (nx.send ? 'data-send="' + esc(nx.send) + '"' : nx.open ? 'data-opn="' + esc(nx.open) + '"' : nx.act ? 'data-act="' + esc(nx.act) + '"' : 'data-next="' + esc(nx.next) + '"') + ' title="' + esc(nx.tip) + '"' + (busy ? ' disabled' : '') + '>' +
         '<span>' + esc(busy && (busy === nx.act || busy === nx.next) ? 'Saving…' : nx.label) + '</span>' + PICO.go + '</button>' : '';
-      const now = done ? 'Done — ready to run' : mine && mine.now ? mine.now.sub : '';
+      const now = done ? 'Done — ready to run' : mine && mine.now ? (mine.now.task ? mine.now.label + ' · ' : '') + mine.now.sub : '';
+      // WHAT THIS AUDIENCE DELIVERS, where the designer already looks (the Deliverables card further
+      // down said "Missing" for a design being made and drew a column of "Not needed"). Chips, as on
+      // the ad set page: the Static follows the project (ready once it is sent for its check); the
+      // Animated version and the MVP video are ticked by the designer; what is not needed is not drawn.
+      const ddT = !!(rs.tok && rs.tok.dd);
+      const dlc = (() => {
+        if (!mine) return '';
+        // this project's own Animated badge counts at once; the audience's other projects by their hand mark
+        const anMe = {}; if ((this.rvSum() || {}).anim) anMe[it.sid] = true;
+        const cs = dlRows(rs, mine, anMe).flatMap(r => r.cells.map((x, i) => x.na ? null : Object.assign({ label: r.label + (i ? ' AR' : ' EN'), st: r.k === 'static' || x.auto }, x))).filter(Boolean);
+        if (!cs.length) return '';
+        return '<div class="adt-dl" role="group" aria-label="What this audience delivers"><span class="rvd-dlk">To deliver <b>' + cs.filter(x => x.on).length + ' of ' + cs.length + '</b></span><div class="rvd-dl">' + cs.map(x => x.st || !ddT
+          ? '<span class="rvd-dlc"' + (x.on ? ' data-on="1"' : '') + ' title="' + (x.on ? (x.auto ? 'Ready: it has its Animated badge' : 'Ready') : x.st ? 'Pending: ready once it is sent for its check' : 'Pending') + '">' + (x.on ? PICO.tick : '<i></i>') + esc(x.label) + '</span>'
+          : '<button type="button" class="rvd-dlc" data-dl="' + x.id + '" data-dlk="' + esc(mine.key) + '" aria-pressed="' + x.on + '"' + (busy ? ' disabled' : '') + ' title="' + esc(x.on ? 'Ready, ticked by ' + (x.by || 'someone') + '. Click to untick.' : 'Pending. Click when it is delivered.') + '">' + (x.on ? PICO.tick : '<i></i>') + esc(x.label) + '</button>').join('') + '</div></div>';
+      })();
       top = '<section class="adt"><div class="adt-h"><div class="adt-ht">' +
         '<span class="adt-k">' + esc([rs.name, PRODUCT_NAME[rs.product], phMulti(rs) ? phN(ph) + ' phase' : ''].filter(Boolean).join(' · ')) + '</span>' +
         '<h2>' + esc([it.market, it.aud].filter(Boolean).join(' · ') || 'This project') + ' <s>' + (arb ? 'Arabic' : 'English') + '</s></h2>' +
-        '<p class="adt-now" data-s="' + (done ? 'done' : 'prog') + '"><i></i>' + esc(now) + '</p></div>' +
+        '<p class="adt-now" data-s="' + (done ? 'done' : 'prog') + '"><i></i>' + esc(now) + '</p>' + (() => {
+          // the receipt of the last hand-off: it stays here after the flash has gone
+          const rc = lastSend(rs, it); if (!rc) return '';
+          return '<p class="adt-rc">' + esc((rc.k === 'design' ? 'Sent back to design' : rc.k === 'done' ? 'Marked done' : 'Sent to ' + rc.what) + (rc.by ? ' by ' + rc.by : '') + ' · ' + rc.when + (rc.who ? ' · with ' + rc.who : '')) +
+            (rc.undo && !busy ? ' <button type="button" class="adt-undo" data-undo="' + esc(it.sid) + '" data-at="' + rc.undo + '">Undo</button>' : '') + '</p>' +
+            (rc.note ? '<p class="adt-nt"><q>' + esc(rc.note) + '</q></p>' : '');
+        })() + '</div>' +
         '<div class="adt-acts">' + (rs.tok && rs.tok.dd && !it.copy ? '<button type="button" class="adt-q" data-act="approved:' + esc(it.sid) + '" title="For an ad already signed off outside the review: marks it approved without the content team"' + (busy ? ' disabled' : '') + '>Already approved</button>' : '') +
         (back ? '<button type="button" class="adt-q" data-act="' + back.act + ':' + esc(it.sid) + '"' + (busy ? ' disabled' : '') + '>' + esc(back.label) + '</button>' : '') +
+        (rs.tok && rs.tok.dd && !(nx && nx.send) ? '<button type="button" class="adt-q" data-send="' + esc(it.sid) + '" title="Pick the task this project goes to next, and who gets it"' + (busy ? ' disabled' : '') + '>Send to…</button>' : '') +
+        (() => { const tw = this.carryOn(); if (!tw) return ''; const tl = (tw.lang || 'ENG') === 'ARB' ? 'Arabic' : 'English';
+          return '<button type="button" class="adt-q" data-a="carry" title="' + esc('Puts this design on the ' + tl + ' project and keeps its own words, which stay approved') + '"' + (busy || this._carryBusy ? ' disabled' : '') + '>' + esc(this._carryBusy ? 'Carrying…' : 'Carry design to ' + tl) + '</button>'; })() +
         '<button type="button" class="p-ghost adt-ov" data-a="overview" title="Every audience and language of the campaign, rendered from the latest work">' + PICO.img.replace('<svg', '<svg class="adt-gi"') + '<span>Overview</span></button>' + '</div></div>' +
-        (mine ? stepperHtml(mine.steps, false, true) : '') + '</section>';
+        (mine ? stepperHtml(stepsOf(mine), false, true) : '') + dlc + '</section>' + briefHtml(rs.ticket, true);
       // the campaign's audiences: each planned cell, with its progress; the designer sets them here
-      const cells = rsCells(rs), byK = {};
+      const cells = rsCellsIn(rs, ph), byK = {};
       auds.forEach(a => { byK[a.market + '|' + a.aud] = a; });
       const keys = cells.map(c => c.market + '|' + c.aud);
       auds.forEach(a => { const ak = a.market + '|' + a.aud; if (keys.indexOf(ak) < 0 && a.market) { keys.push(ak); cells.push({ market: a.market, aud: a.aud, arb: !a.engOnly }); } });
@@ -3260,7 +4747,7 @@
       const tiles = cells.map(c => {
         const k = c.market + '|' + c.aud, a = byK[k], me = mine && mine === a, st = a ? (a.done ? 'Done' : a.now ? a.now.label : '') : 'To make';
         return '<li class="adt-au"' + (me ? ' data-me="1"' : '') + (a && a.done ? ' data-done="1"' : '') + '><div class="adt-au-t"><s>' + esc(c.market) + '</s><b>' + esc(c.aud) + '</b></div>' +
-          '<span class="adt-au-s">' + (me ? 'This project' : esc(st)) + '</span>' + (a ? segHtml(a.steps) : '<span class="rv-seg rv-seg-e"></span>') +
+          '<span class="adt-au-s">' + (me ? 'This project' : esc(st)) + '</span>' + (a ? segHtml(stepsOf(a)) : '<span class="rv-seg rv-seg-e"></span>') +
           (dd ? '<button type="button" class="rsp-l rsp-ar" aria-pressed="' + arOn(c) + '" data-arb="' + esc(k) + '"' + (pm ? ' data-ph="' + esc(ph) + '"' : '') + ' title="' + (pm ? (arOn(c) ? 'Arabic planned in ' + esc(phN(ph)) + ' — click: none in this phase' : 'No Arabic in ' + esc(phN(ph)) + ' — click to plan one') : arOn(c) ? 'Arabic version planned — click for English only' : 'English only — click to plan an Arabic version') + '">AR</button>' : '') + '</li>';
       }).join('');
       const tg = (g, v) => { const cur = g === 'markets' ? [...new Set(cells.map(c => c.market))] : [...new Set(cells.map(c => c.aud))], on = cur.indexOf(v) >= 0;
@@ -3269,13 +4756,14 @@
         (dd ? '<button type="button" class="adt-ed adt-set" data-a="settings" title="The campaign’s name, product, deadline, brief, markets, audiences and Arabic">' + PICO.tune + '<span>Ad set settings</span></button>' : '') +
         '</div><ul class="adt-aus">' + (tiles || '<li class="shl-empty">No audiences planned.</li>') + '</ul></section>';
       const log = ((this._adtLog || {}).log || []).concat((S.log || []).filter(e => (e.changes || []).some(c => c.kind !== 'note'))).sort((a, b) => b.at - a.at);
-      const act = '<section class="adt-card"><div class="adt-ch"><h3>Activity <s>' + log.length + '</s></h3></div><ol class="shl-list adt-log">' +
-        (log.length ? log.slice(0, 60).map((e, i, l) => logEntryHtml(e, { max: 8, cont: logCont(l[i - 1], e), mine: e.by === StudioBase.shareName() })).join('') : '<li class="shl-empty">Nothing yet.</li>') + '</ol></section>';
-      const links = dd ? '<details class="adt-card adt-lk"><summary class="adt-ch"><h3>Links for the teams</h3>' + PICO.more + '</summary><div class="rv-lks">' + linkRows(rs.tok) + '</div>' +
-        (/^https?:\/\//.test(rs.drive || '') ? '<a class="adt-drv" href="' + esc(rs.drive) + '" target="_blank" rel="noopener">' + PICO.folder + '<span>Drive folder</span></a>' : '') + '</details>' : '';
+      // ACTIVITY FOLDED, NO LINKS (2026-11-27): the log opens on demand; the three team links are gone
+      // (everyone opens the app), so only the Drive folder is left of that card
+      const act = '<details class="adt-card adt-lk"><summary class="adt-ch"><h3>Activity <s>' + log.length + '</s></h3>' + PICO.more + '</summary><ol class="shl-list adt-log">' +
+        (log.length ? log.slice(0, 60).map((e, i, l) => logEntryHtml(e, { max: 8, cont: logCont(l[i - 1], e), mine: e.by === StudioBase.shareName() })).join('') : '<li class="shl-empty">Nothing yet.</li>') + '</ol></details>';
+      const links = dd && /^https?:\/\//.test(rs.drive || '') ? '<a class="adt-drv" href="' + esc(rs.drive) + '" target="_blank" rel="noopener">' + PICO.folder + '<span>Drive folder</span></a>' : '';
       // the ad set's video (CASV): the same tiles and Add video placeholder as Status
       const vsec = vidSecHtml(rs), vid = vsec ? '<section class="adt-card adt-vid">' + vsec.replace(/^<section[^>]*>/, '').replace('<h3>', '<div class="adt-ch"><h3>').replace('</h3>', '</h3></div>') : '';
-      bot = audCard + vid + briefHtml(rs.ticket) + act + links;
+      bot = audCard + vid + act + links;
     }
     hosts.forEach(el => {
       const html = el.dataset.adt === 'top' ? top : bot;
@@ -3292,6 +4780,7 @@
     if (b.dataset.a === 'setup') return this.reviewCreate();
     if (b.dataset.a === 'find') return this.rsFind(true);
     if (b.dataset.a === 'overview') return this.rsOverview();
+    if (b.dataset.a === 'carry') return this.carryDesign();
     if ((b.dataset.a === 'vid' || b.dataset.a === 'vidadd') && rs) {
       const by = StudioBase.shareName() || 'Designer', after = r => { if (r) { this.rsSet(r); this.adtRender(); } };
       if (b.dataset.a === 'vid') vidOpen(S.id, rs, b.dataset.vid, by, after); else vidAdd(S.id, rs, by, after);
@@ -3304,8 +4793,19 @@
       return;
     }
     if (b.dataset.act) return this.rvStep(b.dataset.act);
+    if (b.dataset.undo) return this.rvUndo(b.dataset.undo, b.dataset.at);
+    if (b.dataset.send) return this.sendTo(b.dataset.send);
+    if (b.dataset.opn) { window.open(rsLink(b.dataset.opn), '_blank', 'noopener'); return; }
     if (b.dataset.next) return this.rsNext(b.dataset.next);
     if (!rs || !rs.tok) return;
+    // a deliverable ticked by hand (animated, the MVP video), saved on the ad set and logged
+    if (b.dataset.dl) {
+      if (this._dlBusy) return; this._dlBusy = true;
+      try { const r = await api('rsset', { id: S.id }, { by: StudioBase.shareName() || 'Designer', dl: { key: b.dataset.dlk, id: b.dataset.dl, on: b.getAttribute('aria-pressed') !== 'true' } }); this.rsSet(r.rs); }
+      catch (er) { S.ui.flash(er.message || String(er)); }
+      this._dlBusy = false; this.adtRender();
+      return;
+    }
     // the designer's settings: the planned audiences and their Arabic
     let cells = planCells(planOf(rs)).map(c => Object.assign({}, c));
     rsAuds(rs).forEach(a => { if (a.market && !cells.some(c => c.market === a.market && c.aud === a.aud)) cells.push({ market: a.market, aud: a.aud, arb: !a.engOnly }); });
@@ -3484,7 +4984,7 @@
     const known = id => o.known.find(k => k.id === id) || {};
     const fillAud = () => {
       const p = mode === 'new' ? prod : (known($('[data-f="dd"]').value).product || '');
-      const list = AUDS[p] || ['Family', 'Investor', 'Hybrid'], cur = $('[data-f="aud"]').value;
+      const list = (AUDS[p] || ['Family', 'Investor', 'Hybrid']).concat(BROAD), cur = $('[data-f="aud"]').value;
       $('[data-f="aud"]').innerHTML = list.map(a => opt(a, a, a === cur)).join('');
     };
     const setMode = m => {
@@ -3593,6 +5093,7 @@
       if (this.cur) this.cur.stop(true);
       if (d.role === 'dd' && d.rs && d.rs.tok && !isPost(d.rs)) Arch.add(tok, d.rs.name, d.rs.product);
       const v = this.cur = new RsView(shell, tok, d);
+      v.want = shell._shP || ''; shell._shP = '';
       ssSet(RS_KEY, { id: tok, pid: (shell.eng && shell.eng.state && shell.eng.state.pid) || '' });
       await v.load();
       v.view();
@@ -3628,7 +5129,7 @@
   // the project a folder of the overview holds: its own designer link, or this one
   RV.projOf = function (key) {
     const it = (this.rs.items || []).find(x => { const pa = this.pathOf(x); return pa[0] + '\u0001' + pa[1] === key; });
-    if (!it) return null;
+    if (!it || it.ext) return null;
     return { sid: it.sid, label: itemLabel(it), here: !!(this.embed && this.eng._sh && this.eng._sh.id === it.sid), href: this.eng.shLink(it.sid) };
   };
 
@@ -3643,7 +5144,7 @@
         // the first load follows rsget, which has just read every project file from Drive
         const d = await api('get', Object.assign({ id: this.tok, p: it.sid }, warm ? { warm: '1' } : {}));
         const st = this.eng.shNorm(d.state);
-        this.proj[it.sid] = { st, base: st, rb: st, rev: d.rev, n: d.n, from: d.from, log: d.log || [], imgs: d.imgs || {}, cache: {}, photos: null, assets: null, pend: false };
+        this.proj[it.sid] = { st, base: st, rb: st, rev: d.rev, n: d.n, from: d.from, log: d.log || [], imgs: d.imgs || {}, cache: {}, photos: null, assets: null, pend: false, ext: d.ext || null };
       } catch (e) { this.proj[it.sid] = { gone: e.message || String(e), st: null, cache: {}, log: [] }; }
     });
     Object.keys(this.proj).forEach(sid => { if (!(this.rs.items || []).some(it => it.sid === sid)) delete this.proj[sid]; });
@@ -3654,6 +5155,9 @@
     if (!p.photos) p.photos = (async () => {
       const out = {};
       await pool(Object.keys(p.imgs || {}), 3, async sl => { const r = await fetchRec(this.tok, p.imgs[sl], sid); if (r) out[sl] = r; });
+      // the ad set's QR (Ad set settings) before the design has been opened to take it (rsQrApply)
+      const q = this.rs && this.rs.qr;
+      if (q && q.u && q.id && !isPost(this.rs) && ((p.st && p.st.qr) || {}).rsq !== q.id) out['adstudio-qr'] = { u: q.u, s: 1, x: 0, y: 0 };
       return out;
     })();
     return p.photos;
@@ -3673,6 +5177,20 @@
     })();
     return p.cache[k];
   };
+  // A variant's design over its video background, for the window's tiles and placement preview:
+  // the project, its photos and the clip from Drive (CampaignStudio.anLive draws it)
+  RV.animOf = function (sid, vi, sk) {
+    const p = this.proj[sid], v = p && p.st && (p.st.variants || [])[vi];
+    if (!v || !v.bgClip || !v.bgClip.f) return Promise.resolve(null);
+    const k = 'a' + vi;
+    if (!p.cache[k]) p.cache[k] = (async () => {
+      if (!p.assets) p.assets = (async () => { await warmFonts(); return this.eng.loadAssets(p.st, await this.photos(sid)); })();
+      const [a, b] = await Promise.all([p.assets, dsClipGet(v.bgClip.f)]);
+      await projFonts(p.st);
+      return { eng: this.eng, st: p.st, vi, assets: a, url: URL.createObjectURL(b) };
+    })().catch(e => { delete p.cache[k]; throw e; });
+    return p.cache[k].then(x => x && Object.assign({}, x, { sk }));
+  };
   // English first: "Family" sorts before "Family · Arabic" in the window's list
   // (with more than one phase the market folder carries it: "Launch · Local", "Teaser · Local")
   RV.pathOf = function (it) { return it.market && it.aud ? [phPre(this.rs, it) + it.market, it.aud + (it.lang === 'ARB' ? ' · Arabic' : '')] : ['Ad set', ((this.proj[it.sid] || {}).st || {}).campaign || 'Project']; };
@@ -3685,9 +5203,24 @@
       async *entries() { for (const k of kids) yield [k.name, k]; },
       async getDirectoryHandle(x) { const f = kids.find(k => k.kind === 'directory' && k.name === x); if (f) return f; const e = new Error('Not found'); e.name = 'NotFoundError'; throw e; } });
     const tree = {};
+    this.extMp4 = {};
     (this.rs.items || []).forEach(it => {
       const p = this.proj[it.sid]; if (!p || !p.st) return;
       const [m, a] = this.pathOf(it), sid = it.sid, st = p.st;
+      // A DESIGN MADE OUTSIDE CAS (op rsext): a stand-in project file and its uploaded images, read
+      // from Drive as they are — named as CAS's exports, so the window files them by shape — and
+      // its animated MP4s noted for the package (RV.download)
+      if (p.ext) {
+        const xf = p.ext.files || {}, nm = String(p.ext.name || 'Outside design').replace(/[^\w\-. ]/g, '').trim() || 'Outside design';
+        const imgs = EXT_SK.filter(k => xf[k] && xf[k].f).map(k => {
+          const o = xf[k], fn = nm + '_Variant A_' + EXT_NAME[k] + (/png/.test(o.type || '') ? '.png' : '.jpg');
+          if (o.mp4) this.extMp4[fn] = o.mp4;
+          return file(fn, o.type || 'image/jpeg', () => dsClipGet(o.f), { lazy: true, dim: o.w && o.h ? o.w + ' × ' + o.h : '', thumb: () => dsClipGet(o.f) });
+        });
+        const stub = file(itemLabel(it) + '.adstudio.json', 'application/json', async () => JSON.stringify({ app: EXT_APP, state: { campaign: p.ext.name || 'Outside design', outside: 1 } }));
+        if (imgs.length) (tree[m] || (tree[m] = [])).push(dirH(a, [stub, dirH('Variant A', imgs)]));
+        return;
+      }
       const nm = (st.campaign || 'Campaign').replace(/[^\w\-. ]/g, '').trim() || 'Campaign';
       const pub = () => { p.rb = p.st; return { app: 'provident-ad-studio', state: p.st }; };
       const json = file(itemLabel(it) + '.adstudio.json', 'application/json', async () => JSON.stringify(pub()), {
@@ -3705,7 +5238,9 @@
         const dim = sk => { const t = C.PXT[sk] || {}, sc = C.exportScale(sk, st); return t.W ? Math.round(t.W * sc) + ' × ' + Math.round(t.H * sc) : ''; };
         const files = C.sizesFor(st, v).filter(k => RV_SIZES.indexOf(k) >= 0)
           .map(sk => file(nm + '_' + L + '_' + (C.EXPORT_NAME[sk] || sk) + '.jpg', 'image/jpeg', () => me.render(sid, vi, sk),
-            { lazy: true, dim: dim(sk), thumb: async () => new Blob([await me.render(sid, vi, sk, true)], { type: 'image/jpeg' }) }));
+            { lazy: true, dim: dim(sk), thumb: async () => new Blob([await me.render(sid, vi, sk, true)], { type: 'image/jpeg' }),
+              // a video background (1:1 and 9:16): what the window needs to play the design live
+              anim: (sk === 'sq' || sk === 'st') && v.bgVid && v.bgClip && v.bgClip.f ? () => me.animOf(sid, vi, sk) : undefined }));
         if (files.length) kids.push(dirH(L, files));
       });
       (tree[m] || (tree[m] = [])).push(dirH(a, kids));
@@ -3714,8 +5249,17 @@
   };
   RV.view = function () {
     const sh = this.shell;
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__rv = this;   // a test handle, local only (as __casAn)
     this.dir = this.build(); this.scanned = this.ver;
     sh._asMode = this.role === 'ct' ? 'text' : 'images'; sh._asAll = false; sh._ae = null;
+    // THE FIRST PROJECT ON SCREEN (2026-11-25, /impeccable critique): the one the link names, else
+    // for the content team the first waiting on their check — not the nav's first row, which is the
+    // English an Arabic checker has nothing to do with. Once per open; later redraws keep the choice.
+    if (!this.picked && this.role !== 'dd') {
+      this.picked = true;
+      const its = this.rs.items || [], it = (this.want && its.find(x => x.sid === this.want)) || (this.role === 'ct' ? this.ctQueue()[0] : null);
+      if (it) sh._asSel = this.pathOf(it).join('\u0001');
+    }
     if (!sh.state.adSetsOpen) sh.setState({ adSetsOpen: true });
     sh.asView({ kind: 'review', handle: this.dir, name: this.rs.name || 'Ad set', share: this, lock: this.role !== 'dd' });
   };
@@ -3794,7 +5338,7 @@
     p.thumbAt = now; p.thumbDue = false;
     try {
       const th = await this.eng.rvThumb(p.st, await this.photos(sid));
-      if (th) await api('thumb', { id: this.tok, p: sid }, { thumb: th, sum: this.eng.rvSum(p.st) });
+      if (th) await api('thumb', { id: this.tok, p: sid }, { thumb: th, v: THUMB_V, sum: this.eng.rvSum(p.st) });
     } catch (e) { p.thumbDue = true; }
     if (p.thumbDue) setTimeout(() => { if (this.proj[sid] && this.proj[sid].thumbDue) this.thumbFor(sid); }, 5200);
   };
@@ -3860,14 +5404,16 @@
     try {
       // the approval covers the words just typed: a pending save goes first
       for (let i = 0; i < 40 && (this.busy || (this.proj[sid] && this.proj[sid].pend)); i++) { if (!this.busy) await this.save(sid); else await new Promise(r => setTimeout(r, 250)); }
+      // the Roam note's picture first, then the step, then the note at once (see SP.rvStep)
+      let pic;
+      if (roamPicWorthy(a, ho)) {
+        const p = this.proj[sid] || {}, eng = this.eng;
+        pic = await Promise.resolve(eng && eng.roamPic && p.st ? Promise.resolve(this.photos(sid)).then(own => eng.roamPic(p.st, own)) : undefined).catch(() => undefined);
+      }
       const r = await api('rsstep', { id: this.tok }, Object.assign({ p: sid, act: a, by: StudioBase.shareName() || 'Someone' }, ho));
       this.rs = r.rs;
-      if (a === 'design-done') {
-        const p = this.proj[sid] || {}, eng = this.eng;
-        Promise.resolve(eng && eng.roamPic && p.st ? Promise.resolve(this.photos(sid)).then(own => eng.roamPic(p.st, own)) : undefined).catch(() => undefined)
-          .then(pic => roamNote(r.rs, sid, ho, m => this.ui.flash(m), pic));
-      }
-      this.ui.flash(a === 'copy-done' ? 'Approved' : a === 'approved' ? 'Marked approved' : a === 'design-done' ? 'Marked done' : 'Back in progress');
+      if (roamWorthy(a, ho)) roamNote(r.rs, sid, ho, m => this.ui.flash(m), pic, a, r.links);
+      this.ui.flash(a === 'copy-done' ? 'Approved' : a === 'approved' ? 'Marked approved' : a === 'design-done' ? 'Marked done' : a === 'design-open' ? 'Back to design' : 'Copy check reopened');
       this.shPoll(true);
     } catch (e) { this.ui.flash(e.message || String(e)); }
     finally { this.stepBusy = null; this.panelRender(true); if (this.bar) this.barRender(); }
@@ -3904,7 +5450,7 @@
     const audRow = a => '<li class="rs-a' + (cur && a.items.indexOf(cur) >= 0 ? ' rs-on' : '') + '"><div class="rs-ah" title="' + esc(a.done ? 'Ready to run' : a.now ? a.now.sub : '') + '"><b>' + esc(a.label) + '</b>' +
       '<span class="rs-st" data-s="' + (a.done ? 'done' : 'prog') + '">' + esc(a.done ? 'Done' : a.now ? a.now.label : '') + '</span></div>' + segHtml(a.steps) +
       (role !== 'pm' ? '<div class="rs-its">' + a.items.map(it => '<div class="rs-it"><span>' + esc(it.lang || 'ENG') + '</span>' + itemActs(it, role, busy) +
-        (role === 'dd' ? '<a class="p-ghost" href="' + esc(rsLink(it.sid)) + '" target="_blank" rel="noopener">Open</a>' : '') + '</div>').join('') +
+        (role === 'dd' && !it.ext ? '<a class="p-ghost" href="' + esc(rsLink(it.sid)) + '" target="_blank" rel="noopener">Open</a>' : '') + '</div>').join('') +
         (role === 'dd' && !a.arb ? '<label class="rs-eo"><input type="checkbox" data-eo="' + esc(a.market + '|' + a.aud) + '"' + (a.engOnly ? ' checked' : '') + '> No Arabic for this audience</label>' : '') + '</div>' : '') + '</li>';
     const curNote = cur && cur.lang === 'ARB' && !cur.design ? 'The designer is still laying out the Arabic. You can edit it; approve it once it is marked laid out.' : '';
     const html = nowHtml(all.steps, all.ready, lead + (auds.length > 1 ? ' ' + all.done + ' of ' + all.n + ' audiences done.' : '')) +
@@ -3995,6 +5541,13 @@
     }
     return { title: rs.name || 'Ad set', sub: [PRODUCT_NAME[rs.product], pl(auds.length, 'audience'), a && a.sets ? pl(a.sets, 'variant') : '', a && a.files ? pl(a.files, 'image') : '', all.ready ? 'ready ' + dayS(all.at) : ''].filter(Boolean).join(' · ') };
   };
+  // THE MVP VIDEO IN THE AD SETS LIST (2026-11-23, by request): performance marketing's nav ends on
+  // the ad set's videos; a row opens the player (play, comment, download one size or both)
+  RV.vidRows = function () {
+    if (this.role !== 'pm') return [];
+    return vidList(this.rs).map(v => ({ id: v.id, title: v.title || 'Video', sub: [['9x16', '1x1'].filter(k => v.f && v.f[k]).map(k => VID_SIZE[k]).join(' · '), v.dur ? vidT(v.dur) : ''].filter(Boolean).join(' · '),
+      play: () => vidOpen(this.tok, this.rs, v.id, StudioBase.shareName() || 'Performance marketing', r => { if (r) { this.rs = r; this._barH = ''; this.barRender(); } }, this.role) }));
+  };
   // the ad set's audience a folder of the overview belongs to (English and Arabic alike)
   RV.audOf = function (key, auds) {
     return (auds || rsAuds(this.rs)).find(a => a.items.some(it => this.pathOf(it).join('\u0001') === key)) || null;
@@ -4053,9 +5606,18 @@
     const host = document.querySelector('[data-rvh-host]');
     if (host && st.parentNode !== host) host.appendChild(st);
   };
-  // THE ENGLISH, BEFORE THE ARABIC (2026-11-10, by request): an audience whose English copy is
-  // approved can be downloaded in English while its Arabic is still on its way
-  const engOk = a => !a.done && !!(a.eng && a.eng.design && a.eng.copy);
+  // PM DOWNLOADS WHAT THE DESIGNER SENT FOR REVIEW (2026-11-13, by request; replaces the
+  // English-once-approved rule of 2026-11-10): every project the designer has marked Design done
+  // can be downloaded, whatever its copy check says. A finished audience zips every project.
+  const dlIts = a => a.done ? a.items : a.items.filter(it => it.design);
+  const canDl = a => dlIts(a).length > 0;
+  // only its English is designed while it has (or wants) an Arabic: the button says so
+  const dlEn = a => !a.done && !a.engOnly && dlIts(a).every(it => it.lang !== 'ARB');
+  const dlWord = a => dlEn(a) ? 'Download English' : 'Download';
+  // what the zip holds beyond the images: animated ads as MP4, the audience's MVP video
+  const dlTip = (a, rs) => (a.done ? 'Every image of ' + a.label + ', English and Arabic, in one zip'
+    : canDl(a) ? 'The images of ' + a.label + ' the designer has sent for review, as they are now, in one zip — not approved yet, so the copy may still change'
+    : 'It can be downloaded once the designer sends it for review') + (canDl(a) ? ' — with any animated ad as MP4' + (vidFor(rs, a).length ? ' and the MVP video (Reel 9:16 and Square 1:1)' : '') : '');
   RV.barRender = function () {
     const el = this.bar; if (!el) return;
     // a step moved: the studio redraws the window's title line and the nav's dots and words
@@ -4066,8 +5628,9 @@
     const ico = d => '<svg class="mk-g" viewBox="0 -960 960 960" aria-hidden="true"><path d="' + d + '"/></svg>';
     const DL = 'M480-337q-8 0-15-2.5t-13-8.5L308-492q-12-12-11.5-28t11.5-28q12-12 28.5-12.5T365-549l75 75v-286q0-17 11.5-28.5T480-800q17 0 28.5 11.5T520-760v286l75-75q12-12 28.5-11.5T652-548q11 12 11.5 28T652-492L508-348q-6 6-13 8.5t-15 2.5ZM240-160q-33 0-56.5-23.5T160-240v-80q0-17 11.5-28.5T200-360q17 0 28.5 11.5T240-320v80h480v-80q0-17 11.5-28.5T760-360q17 0 28.5 11.5T800-320v80q0 33-23.5 56.5T720-160H240Z';
     const TICK = 'M382-354 734-706q12-12 28-12t28 12q12 12 12 28t-12 28L410-270q-12 12-28 12t-28-12L170-454q-12-12-11.5-28t12.5-28q12-12 28-12t28 12l155 156Z';
-    const dlBtn = '<button type="button" class="' + (all.done ? 'p-btn' : 'p-ghost') + ' rvh-dl" data-dl="*"' + (all.done && !busy ? '' : ' disabled') + ' title="' + (all.ready ? 'Every audience, both languages, in one zip' : all.done ? 'The audiences that are done, in one zip' : 'Nothing is ready yet') + '">' + ico(DL) +
-      (busy === '*' ? 'Zipping…' : all.ready ? 'Download package' : 'Download ' + all.done + ' of ' + all.n) + '</button>';
+    const nDl = auds.filter(canDl).length;
+    const dlBtn = '<button type="button" class="' + (nDl ? 'p-btn' : 'p-ghost') + ' rvh-dl" data-dl="*"' + (nDl && !busy ? '' : ' disabled') + ' title="' + (all.ready ? 'Every audience, both languages, in one zip' : nDl ? 'Every audience the designer has sent for review, in one zip — the ones not yet approved as they are now' : 'Nothing has been sent for review yet') + (nDl ? ', with every animated ad as MP4' + (vidList(rs).length ? ' and the MVP video (Reel 9:16 and Square 1:1)' : '') : '') + '">' + ico(DL) +
+      (busy === '*' ? 'Zipping…' : all.ready ? 'Download package' : 'Download ' + nDl + ' of ' + all.n) + '</button>';
     // 1 — the top bar: status, then the actions, the download last and loudest
     const html = pillHtml(all.ready, all.ready ? 'Package ready' : all.done + ' of ' + all.n + ' ready') +
       (window.Notification && Notification.permission === 'default' ? '<button type="button" class="p-ghost rvh-ntf" data-ntf="1" title="A Chrome notification when an audience moves on">Notify me</button>' : '') +
@@ -4079,7 +5642,7 @@
     if (bh && el.parentNode !== bh) bh.appendChild(el);
     // 2 — the pane's strip: the audience on screen, or every audience under All audiences
     const st = this.strip;
-    const dlA = a => '<button type="button" class="' + (a.done || engOk(a) ? 'p-btn' : 'p-ghost') + ' rvp-dl" data-dl="' + esc(a.key) + '"' + ((a.done || engOk(a)) && !busy ? '' : ' disabled') + ' title="' + esc(a.done ? 'Every image of ' + a.label + ', English and Arabic, in one zip' : engOk(a) ? 'The English images of ' + a.label + ', in one zip — the Arabic follows once it is approved' : 'It can be downloaded once its English copy is approved') + '">' + ico(DL) + (busy === a.key ? 'Zipping…' : engOk(a) ? 'Download English' : 'Download') + '</button>';
+    const dlA = a => '<button type="button" class="' + (canDl(a) ? 'p-btn' : 'p-ghost') + ' rvp-dl" data-dl="' + esc(a.key) + '"' + (canDl(a) && !busy ? '' : ' disabled') + ' title="' + esc(dlTip(a, rs)) + '">' + ico(DL) + (busy === a.key ? 'Zipping…' : dlWord(a)) + '</button>';
     const who = a => { const e = a.eng, r = a.arb, out = []; if (e && e.design) out.push('Design · ' + e.design.by); if (e && e.copy) out.push('Copy · ' + e.copy.by); if (r && r.copy) out.push('Arabic · ' + r.copy.by); return out.join('   '); };
     const line = a => a.done ? 'Ready to run' + (a.at ? ' · ' + dayS(a.at) : '') : (a.now ? a.now.label + ' — ' + a.now.sub : '');
     const goKey = a => this.pathOf(a.eng || a.items[0]).join('\u0001');
@@ -4101,7 +5664,7 @@
     const dlg = this.dlg; if (!dlg) return;
     const meta = [PRODUCT_NAME[rs.product], 'Created ' + day(rs.created) + (rs.by ? ' by ' + String(rs.by).split(' ')[0] : '')].filter(Boolean).join(' · ');
     const audCard = a => '<li data-s="' + (a.done ? 'done' : 'prog') + '"><div class="rvh-ah"><div><b>' + esc(a.label) + '</b><s>' + esc(a.done ? 'Ready to run' : a.now ? a.now.sub : '') + '</s></div>' +
-      (a.done || engOk(a) ? '<button type="button" class="p-ghost" data-dl="' + esc(a.key) + '"' + (busy ? ' disabled' : '') + '>' + (busy === a.key ? 'Zipping…' : engOk(a) ? 'Download English' : 'Download') + '</button>' : '') + '</div>' +
+      (canDl(a) ? '<button type="button" class="p-ghost" data-dl="' + esc(a.key) + '"' + (busy ? ' disabled' : '') + ' title="' + esc(dlTip(a, rs)) + '">' + (busy === a.key ? 'Zipping…' : dlWord(a)) + '</button>' : '') + '</div>' +
       stepperHtml(a.steps, false, true) + '</li>';
     const det = '<header class="rvh-dh"><div><h2>' + esc(rs.name || 'Ad set') + '</h2><p class="rvh-sub">' + esc(meta) + '</p></div>' +
       '<div class="rvh-dhr">' + pillHtml(all.ready) + '<button type="button" class="p-ghost rvh-x" data-x="1" aria-label="Close">×</button></div></header>' +
@@ -4111,29 +5674,115 @@
       '<footer class="rvh-df">' + dlBtn + '</footer>';
     if (det !== this._dlgH) { this._dlgH = det; dlg.innerHTML = det; }
   };
-  // one flat zip of a finished audience (both languages), or of every finished audience
+  // one zip of an audience, or of every audience: the projects sent for review (all of a
+  // finished audience), whatever their copy check says — Static/, Animated/, the MVP video at the root
   RV.download = async function (key) {
     if (this.dl) return;
-    // one audience whose English alone is approved zips its English; the package stays finished audiences
-    const auds = rsAuds(this.rs).filter(a => (a.done || (key !== '*' && engOk(a))) && (key === '*' || a.key === key));
-    const en = key !== '*' && auds.length === 1 && engOk(auds[0]);
-    const want = new Set(); auds.forEach(a => a.items.forEach(it => { if (!en || (it.lang !== 'ARB' && it.copy)) want.add(this.pathOf(it).join('\u0001')); }));
+    const auds = rsAuds(this.rs).filter(a => canDl(a) && (key === '*' || a.key === key));
+    const en = key !== '*' && auds.length === 1 && dlEn(auds[0]);
+    const want = new Set(); auds.forEach(a => dlIts(a).forEach(it => want.add(this.pathOf(it).join('\u0001'))));
     const a = this.shell._as || {}, items = [];
     for (const m of a.mains || []) for (const au of m.auds) if (want.has(au.key)) for (const c of au.cols) for (const pl of c.plats) for (const t of pl.tiles) items.push({ t, name: String(t.name).split('/').pop(), pre: au.key.replace('\u0001', ' ') });
     if (!items.length) return;
     this.dl = key; this.barRender();
+    // EVERYTHING, OR SAY WHAT IS NOT (2026-11-24, by request: "the download package downloads
+    // everything in an adset, including animated and mvp videos"): one design that cannot be
+    // rendered, one clip that cannot be read or recorded, one video Drive will not give, no longer
+    // stops the zip or the animated ads after it. Each is left out, the rest is zipped, and the
+    // closing note names every file that is missing.
+    const missing = [];
+    auds.forEach(a => dlIts(a).forEach(it => { const p = this.proj[it.sid]; if (!p || !p.st) missing.push(itemLabel(it, this.rs) + ' (its project could not be read)'); }));
+    // NOTHING WAITS ITS TURN (2026-11-26, by request: "speeding up the time to save the MVP and
+    // animated"): the MVP videos and the animated ads' clips are asked of Drive now, all at once,
+    // while the images render and the animated ads record — they used to be fetched one after the
+    // other at the very end. A video Drive will not give resolves to null and is named as missing.
+    const vids = vidFor(this.rs, key === '*' ? null : auds[0]), vidGet = {};
+    vids.forEach(v => ['9x16', '1x1'].forEach(z => { const f = v.f && v.f[z]; if (f && !vidGet[f]) vidGet[f] = vidBlob(f).then(b => b.arrayBuffer()).then(x => new Uint8Array(x)).catch(() => null); }));
+    items.forEach(it => { if (it.t.anim) Promise.resolve().then(() => it.t.anim()).catch(() => {}); });
     try {
       // the window renders tiles in the background, the audience on screen first: wait for the rest
-      await Promise.all(items.map(async it => { it.file = it.t.load ? await it.t.load() : it.t.file; }));
-      const clean = v => String(v || '').replace(/[\\/:*?"<>|]+/g, '-').trim(), used = new Set(), files = [];
-      for (const it of items) {
-        let n = clean(it.name); if (used.has(n)) n = clean(it.pre) + ' ' + n;
-        used.add(n); files.push({ name: n, data: new Uint8Array(await it.file.arrayBuffer()) });
+      await Promise.all(items.map(async it => { try { it.file = it.t.load ? await it.t.load() : it.t.file; } catch (e) { it.file = null; } }));
+      for (let i = items.length - 1; i >= 0; i--) if (!items[i].file) { missing.unshift(items[i].name); items.splice(i, 1); }
+      // THE ANIMATED ADS GO IN THE PACKAGE (2026-11-17): a design with a video background also
+      // gets its 1:1 and 9:16 as MP4, recorded here by the export's own method (anRecord) from the
+      // project and the clip on Drive — in real time, so the dialog says so. Kept for the session:
+      // a second download of an unchanged design is instant.
+      const anims = items.filter(it => it.t.anim);
+      if (anims.length) {
+        const C = this.eng.constructor, mime = C.anMime && C.anMime();
+        const anNm = it => String(it.name).replace(/\.jpg$/i, '') + '_animated';
+        if (!mime) { this.ui.flash('This browser cannot record video, so the animated ads are not in the zip. Use Chrome.', 8000); anims.forEach(it => missing.push(anNm(it))); }
+        else {
+          const ui = this.eng.anDlg(), cache = this.anMp4 || (this.anMp4 = new WeakMap()), ext = /mp4/.test(mime) ? 'mp4' : 'webm';
+          ui.el.querySelector('h2').textContent = 'Recording the animated ads';
+          try {
+            // ONE PLAY OF THE CLIP PER DESIGN (2026-11-26): a design's 1:1 and 9:16 read the same
+            // clip, so they are recorded together (anRecordSet) — half the wait of one after the other
+            ui.say('Reading the clips…'); ui.progress(0);
+            await Promise.all(anims.map(async it => { try { it.info = await it.t.anim(); } catch (e) { it.info = null; } }));
+            const groups = [];
+            for (const it of anims) {
+              const info = it.info;
+              if (!info) { missing.push(anNm(it)); continue; }
+              const had = (cache.get(info.st) || {})[info.vi + ':' + info.sk];
+              if (had) { it.mp4 = { name: anNm(it) + '.' + ext, data: had }; continue; }
+              let g = groups.find(x => x.info.st === info.st && x.info.vi === info.vi);
+              if (!g) groups.push(g = { info, its: [] });
+              g.its.push(it);
+            }
+            for (let i = 0; i < groups.length && !ui.cancelled; i++) {
+              const g = groups[i], info = g.info, sks = g.its.map(it => it.info.sk);
+              ui.say((i + 1) + ' of ' + groups.length + ' · ' + g.its[0].pre + ' · ' + String(g.its[0].name).replace(/\.jpg$/i, '').replace(/_(feed|story)$/i, '') + (sks.length > 1 ? '. Its 1:1 and 9:16 record together, in' : '. It takes') + ' as long as the clip plays; keep this tab in front.');
+              ui.progress(0);
+              let out = null;
+              try {
+                if (info.eng.anRecordSet) out = await info.eng.anRecordSet(info.st, info.vi, sks, info.assets, { url: info.url }, mime, ui);
+                else { out = {}; for (const sk of sks) { if (ui.cancelled) break; out[sk] = await info.eng.anRecord(info.st, info.vi, sk, info.assets, { url: info.url }, mime, ui); } }
+              } catch (e) { out = null; }
+              if (ui.cancelled) break;
+              const got = cache.get(info.st) || {};
+              g.its.forEach(it => {
+                const data = out && out[it.info.sk];
+                if (!data) { missing.push(anNm(it)); return; }
+                got[info.vi + ':' + it.info.sk] = data; it.mp4 = { name: anNm(it) + '.' + ext, data };
+              });
+              cache.set(info.st, got);
+            }
+          } finally { ui.close(); }
+          if (ui.cancelled) { this.ui.flash('Download stopped.'); this.dl = null; this.barRender(); return; }
+        }
       }
+      const clean = v => String(v || '').replace(/[\\/:*?"<>|]+/g, '-').trim(), used = new Set(), files = [];
+      // TWO FOLDERS IN THE ZIP (2026-11-26, by request; it was flat): the images in Static/, the
+      // animated ads' MP4s in Animated/, the MVP video at the root. A name two audiences share
+      // gets its market and audience added, per folder.
+      const put = (dir, nm, pre, data) => { let n = clean(nm); if (used.has(dir + n)) n = clean(pre) + ' ' + n; used.add(dir + n); files.push({ name: dir + n, data }); };
+      for (const it of items) {
+        put('Static/', it.name, it.pre, new Uint8Array(await it.file.arrayBuffer()));
+        if (it.mp4) put('Animated/', it.mp4.name, it.pre, it.mp4.data);
+        // a design made outside CAS brings its animated MP4 as uploaded (RV.build's extMp4)
+        const xm = this.extMp4 && this.extMp4[it.name], xn = String(it.name).replace(/\.\w+$/, '') + '_animated.mp4';
+        if (xm) { try { put('Animated/', xn, it.pre, new Uint8Array(await (await dsClipGet(xm)).arrayBuffer())); } catch (e) { missing.push(xn); } }
+      }
+      // THE MVP VIDEO GOES IN THE PACKAGE (2026-11-23, by request): the whole-package zip carries
+      // every video of the ad set's Video section, both sizes, beside the images; an audience's own
+      // zip carries the videos added for it or for All audiences (2026-11-24; vidFor)
+      const vidsIn = new Set();
+      for (const v of vids) for (const z of ['9x16', '1x1']) {
+        const fn = dsSafe(v.title) + '_' + z + '.mp4';
+        if (!(v.f && v.f[z])) { missing.push(fn + ' (not uploaded)'); continue; }
+        const data = await vidGet[v.f[z]];
+        if (data) { put('', fn, 'MVP video', data); vidsIn.add(v.id); } else missing.push(fn);
+      }
+      if (!files.length) throw new Error('nothing could be read');
       const nm = clean(this.rs.name) + (key === '*' ? '' : ' - ' + clean(auds[0].label)) + (en ? ' - English' : '');
       const how = await this.eng.saveAs(this.eng.zip(files), nm + '.zip', 'Zip archive', 'application/zip', '.zip');
-      if (how !== 'cancelled') this.logDl(key === '*' ? (auds.length > 1 ? 'every finished audience (' + auds.length + ')' : 'the images of ' + auds[0].label) : (en ? 'the English images of ' : 'the images of ') + auds[0].label);
-    } catch (e) { this.ui.flash('Could not zip — ' + (e.message || e)); }
+      const not = auds.filter(x => !x.done).length, andV = vidsIn.size ? ' and the MVP video' : '';
+      if (how !== 'cancelled') {
+        this.logDl((key === '*' ? (auds.length > 1 ? 'every audience sent for review (' + auds.length + (not ? ', ' + not + ' not yet approved' : '') + ')' : 'the images of ' + auds[0].label + (not ? ' (not yet approved)' : '')) : (en ? 'the English images of ' : 'the images of ') + auds[0].label + (not ? ' (not yet approved)' : '')) + andV);
+        if (missing.length) this.ui.flash('Downloaded, but ' + missing.length + (missing.length === 1 ? ' file is' : ' files are') + ' not in the zip: ' + missing.slice(0, 6).join(', ') + (missing.length > 6 ? ' and ' + (missing.length - 6) + ' more' : '') + '. Try the download again; if it stays missing, tell the designer.', 12000);
+      }
+    } catch (e) { this.ui.flash('Could not zip — ' + (e.message || e), 8000); }
     this.dl = null; this.barRender();
   };
   // performance marketing's download goes in the ad set's Activity (op rsdl, Drive ad sets only);
@@ -4226,15 +5875,56 @@
       const tok = rs.tok || {}, link = (r === 'ct' && tok.ct) || (r === 'pm' && tok.pm) || x.id;
       // launched (rsLive): no longer ready, and the home drops it; launch is the id Launch writes through
       const lv = ov && ov.ready ? rsLive(rs) : null, lid = tok.pm || x.id;
+      // THE CONTENT TEAM'S ROW IS THEIR CHECK (2026-11-18): the Arabic can reach its checker while
+      // the English is still being designed, and the campaign's first unfinished step then read
+      // "Design · In progress" — on Home, and in Status's Design column. For the content team the
+      // row names what is waiting on them: the check in their language, and how many designs.
+      const chk = r === 'ct' && !open && !lv ? (rs.items || []).filter(it => it.design && !it.copy && ctLangOk(it) && toMine(it)) : [];
+      const chkAr = chk.length && chk.every(it => it.lang === 'ARB'), chkEn = chk.length && chk.every(it => it.lang !== 'ARB');
+      const chkSub = chk.length ? chk.length + (chkAr ? ' Arabic' : chkEn ? ' English' : '') + (chk.length > 1 ? ' designs' : ' design') + ' to check' : '';
+      // PERFORMANCE MARKETING'S ROW SAYS WHAT IS READY (2026-11-25): "English ready · 2 of 5 audiences"
+      const pmR = r === 'pm' && !open && !lv && !(ov && ov.ready) ? pmReady(auds) : [];
+      const pmEn = pmR.filter(z => lgDone(z.eng)).length;
+      const pmSub = pmR.length ? (pmEn ? 'English ready · ' + pmEn + ' of ' + auds.length + (auds.length === 1 ? ' audience' : ' audiences') : 'Arabic ready · ' + pmR.length + ' of ' + auds.length + ' audiences') : '';
+      // the link opens on the project to act on: the first waiting on the check, the first ready audience
+      const goP = chk.length ? [].concat(...auds.map(z => [z.eng].concat(z.items.filter(it => it !== z.eng)))).find(it => chk.indexOf(it) >= 0) : pmR.length ? (lgDone(pmR[0].eng) ? pmR[0].eng : pmR[0].arb) : null;
+      // THE TRACKER'S DELIVERABLES (2026-11-20): per kind, how many audiences have it in English
+      // and in Arabic ([done, of]), off the same dlRows the ad set's Deliverables card reads; copy
+      // is the English copy check and the Arabic translation
+      // THE AD SET'S VIDEO COUNTS AS ITS MVP VIDEO, AND DESIGNS ARE COUNTED AS DESIGNS (2026-11-21, by
+      // request): a video in the ad set's Video section ticks MVP video, in both languages, for the
+      // audience it was added for (every design and the unbranded version of that audience), or for
+      // every audience when it was added for All audiences. A manual tick still counts. Each cell
+      // counts designs (an audience's "· Design 2", "· Unbranded" are designs of it); the row also
+      // says how many audiences that is (dsg: designs, auds: audiences).
+      // ONE MVP VIDEO PER CAMPAIGN, ENGLISH ONLY (2026-12-04, by request): it is counted once for the
+      // ad set (done once its MVP video section holds a video), not once per design
+      const dl = open ? null : {};
+      if (dl) {
+        const add = (k, l, c) => { if (c.na) return; const z = dl[k] = dl[k] || { e: [0, 0], a: [0, 0] }; z[l][1]++; if (c.on) z[l][0]++; };
+        // A DESIGN MARKED ANIMATED COUNTS AS ANIMATED (2026-11-21, by request): a project of the
+        // design with a video behind it (its Animated badge, x.anim by sid) ticks Animated in its
+        // language; a manual tick still counts
+        auds.forEach(a => {
+          // ENGLISH ONLY (2026-11-21, by request): the MVP video and the copy are counted in English
+          // only; the Arabic words come from the Google Translate rail
+          dlRows(rs, a, x.anim || {}).forEach(rw => rw.cells.forEach((c, i) => add(rw.k, i ? 'a' : 'e', c)));
+          add('copy', 'e', { on: !!(a.eng && a.eng.copy) });
+        });
+        if (auds.length) add('video', 'e', { on: dlVid(rs) });
+      }
       return {
+        dlv: dl, brand: rs.brand || '', dsg: auds.length, auds: new Set(auds.map(a => a.phase + '|' + a.market + '|' + audRoot(a.aud))).size,
         studio: 'cas', id: x.id, name: rs.name || 'Campaign', mine: !!rsMine(rs), ready: !!(ov && ov.ready) && !lv, open,
         live: lv ? lv.at || 1 : 0, launch: ov && ov.ready && !lv && isDs(lid) ? lid : '',
-        step: open ? 'Ticket' : lv ? 'Launched' : ov.ready ? 'Ready to run' : STEP_LABELS[k] || 'Design',
-        sub: open ? (t.to && t.to.email ? (t.to.email === em ? 'For you' : 'For ' + toName({ to: t.to })) : 'Waiting to be picked up') : lv ? 'Launched by ' + lv.by : ov.ready ? 'Package ready' : a ? a.label + ' · ' + (a.now ? a.now.sub : '') : '',
+        step: open ? 'Ticket' : lv ? 'Launched' : ov.ready ? 'Ready to run' : chk.length ? (chkAr ? STEP_LABELS[2] : STEP_LABELS[1]) : STEP_LABELS[k] || 'Design',
+        sub: open ? (t.to && t.to.email ? (t.to.email === em ? 'For you' : 'For ' + toName({ to: t.to })) : 'Waiting to be picked up') : lv ? 'Launched by ' + lv.by : ov.ready ? 'Package ready' : chkSub ? chkSub : pmSub ? pmSub : a ? a.label + ' · ' + (a.now ? a.now.sub : '') : '',
         segs: open ? [] : ov.steps.map(s => s.s), steps: STEP_LABELS,
-        verb: open ? 'Pick up the ticket' : r === 'ct' ? 'Check the copy' : r === 'pm' ? 'Open the package' : 'Open the design',
+        verb: open ? 'Pick up the ticket' : r === 'ct' ? (chkAr ? 'Check the translation' : 'Check the copy') : r === 'pm' ? (pmSub ? 'Download what is ready' : 'Open the package') : viewOnly() ? 'View the ad set' : 'Open the design',
         due: t.deadline || '', from: last ? last.by : rs.by || '', at: Math.max(x.mod || 0, rs.created || 0, last ? last.at : 0),
-        thumb: x.thumb || '', ratio: 1, href: file + '#share=' + encodeURIComponent(link)
+        thumb: x.thumb || '', ratio: 1, href: file + '#share=' + encodeURIComponent(link) + (goP && link !== x.id ? '&p=' + encodeURIComponent(goP.sid) : ''),
+        // the note of the latest hand-off to this person (2026-11-21, by request)
+        note: open || !em ? null : (rs.items || []).filter(it => it.note && it.note.t && it.to && it.to.email === em).sort((p, q) => q.note.at - p.note.at).map(it => ({ t: it.note.t, by: it.note.by || '' }))[0] || null
       };
     });
     StudioBase.inboxSave('cas', rows, { email: em, role: r, name: StudioBase.shareName ? StudioBase.shareName() : '' });
@@ -4305,6 +5995,7 @@
         '<div class="rsp-q">' +
           '<div class="rsp-f rsp-fp"><span class="rsp-sr" id="rsp-prod-l">Product</span><div class="p-tabs rsp-prod" role="radiogroup" aria-labelledby="rsp-prod-l"></div></div>' +
           '<div class="rsp-f rsp-fp" title="Branded: the Provident wordmark and colours. Unbranded: no wordmark or QR — each project opens on the unbranded look, its colours read from the photo."><span class="rsp-sr" id="rsp-br-l">Brand</span><div class="p-tabs rsp-prod rsp-brand" role="radiogroup" aria-labelledby="rsp-br-l"></div></div>' +
+          '<div class="rsp-f rsp-fp" title="Broad reach: one design for everyone in each market, in English and Arabic — how a campaign starts. Audience-based: a design per audience."><span class="rsp-sr" id="rsp-re-l">Reach</span><div class="p-tabs rsp-prod rsp-reach" role="radiogroup" aria-labelledby="rsp-re-l"></div></div>' +
           '<label class="rsp-chip rsp-dl" title="Deadline"><span class="rsp-dlt">Deadline</span><input type="date" data-f="deadline"></label>' +
           '<label class="rsp-chip rsp-phs" title="The package this ad set starts with. Add more phases later from the ad set’s page on Status, or its settings."><span class="rsp-dlt">Phase</span><input data-f="phase" maxlength="40" placeholder="Launch" size="12" autocomplete="off" spellcheck="false"></label>' +
           '<label class="rsp-chip rsp-fo" title="The Google Drive folder the campaign lives in: the ticket, the files, then one folder per market, audience and language.">' + PICO.folder + '<span class="rsp-sr">Drive folder</span>' +
@@ -4338,6 +6029,7 @@
       const b = e.target.closest('button'); if (!b || !el.contains(b)) return;
       if (b.dataset.prod) this.setProd(b.dataset.prod);
       if (b.dataset.brand) { d.brand = b.dataset.brand; this.save(); this.draw(); }
+      if (b.dataset.reach) { d.reach = b.dataset.reach; this.st(''); this.save(); this.draw(); }
       if (b.dataset.tg) this.toggle(b.dataset.tg, b.dataset.v);
       if (b.dataset.arb) { d.arb[b.dataset.arb] = !d.arb[b.dataset.arb]; this.save(); this.draw(); }
       if (b.dataset.coinA) this.coin(b.dataset.coinA, b.dataset.coinM);
@@ -4358,8 +6050,18 @@
   PV.save = function () { lsSet(PLAN_KEY, JSON.stringify(this.d)); };
   PV.st = function (t, bad) { const p = this.el.querySelector('.rsp-st'); if (!p) return; p.textContent = t; p.classList.toggle('bad', !!t && bad !== false); };
   // the plan's cells, market first (the order the review runs in), from each audience's coins
+  // REACH (2026-11-16): a campaign starts broad — one Broad audience, its markets and its Arabic —
+  // unless the setup says audience-based, which lists the product's audiences as before
+  PV.auds = function () {
+    const d = this.d;
+    if (d.reach !== 'aud') d.reach = 'broad';
+    if (d.reach !== 'broad') return AUDS[d.product];
+    if (!Array.isArray(d.am[BROAD])) { d.am[BROAD] = ['Local']; d.arA[BROAD] = true; }
+    if (!d.am[BROAD].length) d.am[BROAD] = ['Local'];
+    return [BROAD];
+  };
   PV.cells = function () {
-    const d = this.d, as = AUDS[d.product], out = [];
+    const d = this.d, as = this.auds(), out = [];
     MARKETS.forEach(m => as.forEach(a => { if ((d.am[a] || []).indexOf(m) >= 0) out.push({ market: m, aud: a, arb: !!d.arA[a] }); }));
     return out;
   };
@@ -4382,12 +6084,12 @@
     else a.push(v);
     this.st(''); this.save(); this.draw();
   };
-  const AUD_TIP = { Family: 'Buys to live in', Investor: 'Buys for returns', Hybrid: 'Rents, may convert to buying' };
+  const AUD_TIP = { Broad: 'Everyone — the key facts', Family: 'Buys to live in', Investor: 'Buys for returns', Hybrid: 'Rents, may convert to buying' };
   const MKT_TIP = { Local: 'AED', International: 'USD', 'International EUR': 'EUR' };
   const MKT_SYM = { Local: 'AED', International: '$', 'International EUR': '€' };
   const MKT_SHORT = { Local: 'Local', International: 'Intl', 'International EUR': 'EUR' };
-  const AUD_PL = { Family: 'Families', Investor: 'Investors', Hybrid: 'Hybrid' };
-  const AUD_ICO = { Family: 'M240-200h133.85v-201.54q0-15.36 10.39-25.76 10.4-10.39 25.76-10.39h140q15.36 0 25.76 10.39 10.39 10.4 10.39 25.76V-200H720v-353.85q0-3.07-1.35-5.57-1.34-2.5-3.65-4.43L487.31-735q-3.08-2.69-7.31-2.69-4.23 0-7.31 2.69L245-563.85q-2.31 1.93-3.65 4.43-1.35 2.5-1.35 5.57V-200Zm-60 0v-353.85q0-17.17 7.68-32.53 7.69-15.37 21.24-25.31l227.7-171.54q18.95-14.46 43.32-14.46t43.44 14.46l227.7 171.54q13.55 9.94 21.24 25.31 7.68 15.36 7.68 32.53V-200q0 24.54-17.73 42.27Q744.54-140 720-140H562.31q-15.37 0-25.76-10.4-10.4-10.39-10.4-25.76v-201.53h-92.3v201.53q0 15.37-10.4 25.76-10.39 10.4-25.76 10.4H240q-24.54 0-42.27-17.73Q180-175.46 180-200Zm300-269.23Z', Investor: 'M121.08-269.62q-9.31-9.3-8.81-21.38.5-12.08 8.81-20.38l201.77-204.39q20.69-21.08 51.23-21.08 30.53 0 51.61 21.08l99.92 100.54q3.47 3.46 8.47 3.46t8.84-3.46l215.7-213.31H670q-12.77 0-21.38-8.61-8.62-8.62-8.62-21.39 0-12.77 8.62-21.38 8.61-8.62 21.38-8.62h153.84q15.47 0 25.81 10.35Q860-667.84 860-652.38v153.84q0 12.77-8.62 21.39-8.61 8.61-21.38 8.61t-21.38-8.42q-8.62-8.42-8.62-21.19v-88.24l-214.69 214.7Q564.61-351 534.08-351q-30.54 0-51.23-20.69l-99.93-99.93q-3.46-3.46-8.84-3.46-5.39 0-8.85 3.46l-202 202q-8.69 8.7-21.08 8.7-12.38 0-21.07-8.7Z', Hybrid: 'M234.27-434.27q-18.88-18.88-18.88-45.73 0-26.85 18.88-45.73 18.88-18.88 45.73-18.88 26.85 0 45.73 18.88 18.88 18.88 18.88 45.73 0 26.85-18.88 45.73-18.88 18.88-45.73 18.88-26.85 0-45.73-18.88ZM280-260q-91.54 0-155.77-64.23T60-480q0-91.54 64.23-155.77T280-700q64.31 0 116.31 33.19 52 33.2 79.38 86.81h345q7.23 0 13.77 2.62 6.54 2.61 12.15 8.23l63.85 63.84q5.62 5.62 7.92 11.85 2.31 6.23 2.31 13.46t-2.31 13.46q-2.3 6.23-7.92 11.85L804.62-349.23q-4.62 4.61-10.85 7.42-6.23 2.81-12.46 3.42-6.23.62-12.46-1.19T757-345.62l-49.31-37.07-55.84 41.46q-4.62 3.61-9.85 5.23-5.23 1.61-10.85 1.61-5.61 0-11.15-1.8-5.54-1.81-10.15-5.04L553.46-380h-77.77q-27.38 53.23-79.38 86.61Q344.31-260 280-260Zm0-60q57.54 0 99.65-34.77 42.12-34.77 54.97-85.23h137.69l57.61 39.85q-.38 0-.19.3.19.31.19-.3l78.16-57.16L776-405.38v-.2.2L850.62-480h-.31.31l-40-40v-.31.31h-376q-12.85-50.46-54.97-85.23Q337.54-640 280-640q-66 0-113 47t-47 113q0 66 47 113t113 47Z' };
+  const AUD_PL = { Broad: 'Broad reach', Family: 'Families', Investor: 'Investors', Hybrid: 'Hybrid' };
+  const AUD_ICO = { Broad: 'M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Z', Family: 'M240-200h133.85v-201.54q0-15.36 10.39-25.76 10.4-10.39 25.76-10.39h140q15.36 0 25.76 10.39 10.39 10.4 10.39 25.76V-200H720v-353.85q0-3.07-1.35-5.57-1.34-2.5-3.65-4.43L487.31-735q-3.08-2.69-7.31-2.69-4.23 0-7.31 2.69L245-563.85q-2.31 1.93-3.65 4.43-1.35 2.5-1.35 5.57V-200Zm-60 0v-353.85q0-17.17 7.68-32.53 7.69-15.37 21.24-25.31l227.7-171.54q18.95-14.46 43.32-14.46t43.44 14.46l227.7 171.54q13.55 9.94 21.24 25.31 7.68 15.36 7.68 32.53V-200q0 24.54-17.73 42.27Q744.54-140 720-140H562.31q-15.37 0-25.76-10.4-10.4-10.39-10.4-25.76v-201.53h-92.3v201.53q0 15.37-10.4 25.76-10.39 10.4-25.76 10.4H240q-24.54 0-42.27-17.73Q180-175.46 180-200Zm300-269.23Z', Investor: 'M121.08-269.62q-9.31-9.3-8.81-21.38.5-12.08 8.81-20.38l201.77-204.39q20.69-21.08 51.23-21.08 30.53 0 51.61 21.08l99.92 100.54q3.47 3.46 8.47 3.46t8.84-3.46l215.7-213.31H670q-12.77 0-21.38-8.61-8.62-8.62-8.62-21.39 0-12.77 8.62-21.38 8.61-8.62 21.38-8.62h153.84q15.47 0 25.81 10.35Q860-667.84 860-652.38v153.84q0 12.77-8.62 21.39-8.61 8.61-21.38 8.61t-21.38-8.42q-8.62-8.42-8.62-21.19v-88.24l-214.69 214.7Q564.61-351 534.08-351q-30.54 0-51.23-20.69l-99.93-99.93q-3.46-3.46-8.84-3.46-5.39 0-8.85 3.46l-202 202q-8.69 8.7-21.08 8.7-12.38 0-21.07-8.7Z', Hybrid: 'M234.27-434.27q-18.88-18.88-18.88-45.73 0-26.85 18.88-45.73 18.88-18.88 45.73-18.88 26.85 0 45.73 18.88 18.88 18.88 18.88 45.73 0 26.85-18.88 45.73-18.88 18.88-45.73 18.88-26.85 0-45.73-18.88ZM280-260q-91.54 0-155.77-64.23T60-480q0-91.54 64.23-155.77T280-700q64.31 0 116.31 33.19 52 33.2 79.38 86.81h345q7.23 0 13.77 2.62 6.54 2.61 12.15 8.23l63.85 63.84q5.62 5.62 7.92 11.85 2.31 6.23 2.31 13.46t-2.31 13.46q-2.3 6.23-7.92 11.85L804.62-349.23q-4.62 4.61-10.85 7.42-6.23 2.81-12.46 3.42-6.23.62-12.46-1.19T757-345.62l-49.31-37.07-55.84 41.46q-4.62 3.61-9.85 5.23-5.23 1.61-10.85 1.61-5.61 0-11.15-1.8-5.54-1.81-10.15-5.04L553.46-380h-77.77q-27.38 53.23-79.38 86.61Q344.31-260 280-260Zm0-60q57.54 0 99.65-34.77 42.12-34.77 54.97-85.23h137.69l57.61 39.85q-.38 0-.19.3.19.31.19-.3l78.16-57.16L776-405.38v-.2.2L850.62-480h-.31.31l-40-40v-.31.31h-376q-12.85-50.46-54.97-85.23Q337.54-640 280-640q-66 0-113 47t-47 113q0 66 47 113t113 47Z' };
   const fsize = n => n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
   PV.drawFiles = function () {
     const box = this.el.querySelector('.rsp-files'); if (!box) return;
@@ -4407,9 +6109,11 @@
     const bt = (k, l) => '<button type="button" role="radio" aria-checked="' + (d.brand === k) + '" data-brand="' + k + '"' + (d.brand === k ? ' data-on="1"' : '') + '>' + l + '</button>';
     if (d.brand !== 'unbranded') d.brand = 'provident';
     $('.rsp-brand').innerHTML = bt('provident', 'Branded') + bt('unbranded', 'Unbranded');
+    const rt = (k, l) => '<button type="button" role="radio" aria-checked="' + (d.reach === k) + '" data-reach="' + k + '"' + (d.reach === k ? ' data-on="1"' : '') + '>' + l + '</button>';
+    if ($('.rsp-reach')) $('.rsp-reach').innerHTML = rt('broad', 'Broad reach') + rt('aud', 'Audience-based');
     const arbN = cells.filter(c => c.arb).length, n = cells.length + arbN;
     $('.rsp-n').textContent = n + (n === 1 ? ' project' : ' projects') + (arbN ? ' · ' + arbN + ' in Arabic' : '');
-    $('.rsp-auds').innerHTML = AUDS[d.product].map(a => {
+    $('.rsp-auds').innerHTML = this.auds().map(a => {
       const ms = d.am[a] || [], on = ms.length > 0, ar = on && !!d.arA[a];
       const coins = MARKETS.map(m => { const c = ms.indexOf(m) >= 0;
         return '<button type="button" class="rsp-coin" aria-pressed="' + c + '" data-coin-a="' + esc(a) + '" data-coin-m="' + esc(m) + '" title="' + esc(m) + ' · prices in ' + MKT_TIP[m] + (c ? ' — click to leave it out' : ' — click to add') + '"><b>' + MKT_TIP[m] + '</b><s>' + (m === 'Local' ? 'Local' : 'International') + '</s></button>'; }).join('');
@@ -4440,7 +6144,7 @@
     if (design && this.eng.confirmDiscard && !this.eng.confirmDiscard()) return;
     const btns = this.el.querySelectorAll('.rsp-ft button'); btns.forEach(b => { b.disabled = true; });
     const cells = this.cells(), arb = {}; cells.forEach(c => { if (c.arb) arb[c.market + '|' + c.aud] = true; });
-    const plan = { name: d.name, product: d.product, brand: d.brand === 'unbranded' ? 'unbranded' : 'provident', phase: phKey(d.phase) || 'launch', folder: (d.folder || '').trim(), cells: cells, markets: MARKETS.filter(m => cells.some(c => c.market === m)), auds: AUDS[d.product].filter(a => cells.some(c => c.aud === a)), arb: arb };
+    const plan = { name: d.name, product: d.product, brand: d.brand === 'unbranded' ? 'unbranded' : 'provident', phase: phKey(d.phase) || 'launch', reach: d.reach === 'aud' ? 'aud' : 'broad', folder: (d.folder || '').trim(), cells: cells, markets: MARKETS.filter(m => cells.some(c => c.market === m)), auds: AUDS[d.product].filter(a => cells.some(c => c.aud === a)), arb: arb };
     try {
       this.busy('Signing in to Google…', .02);
       await window.providentDrive.signIn();   // first: the popup needs the click
@@ -4456,6 +6160,7 @@
       const rs = await dsMakeSet(plan, by, { brief: d.brief || '', deadline: d.deadline || '', to }, this.files, (t, p) => this.busy(t, p));
       lsSet('provident-rs-folder', plan.folder);
       Arch.add(rs.tok.dd, rs.name, rs.product, true);
+      roamStart(rs, design ? 'start' : 'ticket', to);
       // the draft is spent: the next campaign starts from the defaults, keeping the product
       this.d = Object.assign(planDraft(), { name: '', brief: '', deadline: '', folder: '', phase: 'Launch', brand: 'provident', arb: {}, arA: {} }); this.files = []; this.save();
       if (design) { this.busy('Opening the first audience…', 1); pickUp(this.eng, rs.tok.dd); return; }
@@ -4467,9 +6172,8 @@
   PV.done = function (rs) {
     const link = rsLink(rs.tok.dd), body = this.el.querySelector('.rsp-body'), ft = this.el.querySelector('.rsp-ft');
     body.innerHTML = '<div class="rsp-done"><span class="rsp-ok">' + PICO.tick + '</span><div><span class="rsp-k">Open ticket</span><b>' + esc(rs.name) + '</b>' +
-      '<s>' + (rs.ticket && rs.ticket.to ? 'For ' + esc(rs.ticket.to.name || rs.ticket.to.email) + ' — it is their turn on Status. ' : 'Listed in Status. ') + 'Send the designer the link, or they pick it up from Status.</s></div></div>' +
-      '<div class="rsp-lnk"><code title="' + esc(link) + '">' + esc(link.replace(/^https?:\/\//, '')) + '</code><button type="button" class="p-ghost" data-copy="' + esc(link) + '">' + PICO.link + '<span>Copy designer link</span></button></div>';
-    ft.innerHTML = '<p class="rsp-st"></p><button type="button" class="p-ghost" data-a="again">File another</button><button type="button" class="p-btn rsp-go" data-a="status">Open Status' + PICO.go + '</button>';
+      '<s>' + (rs.ticket && rs.ticket.to ? 'For ' + esc(firstName(rs.ticket.to.name, rs.ticket.to.email)) + ' — it is on their My work. ' : 'Listed on All work. ') + 'A designer picks it up from the app; there is no link to send.</s></div></div>';
+    ft.innerHTML = '<p class="rsp-st"></p><button type="button" class="p-ghost" data-a="again">File another</button><button type="button" class="p-btn rsp-go" data-a="status">See all work' + PICO.go + '</button>';
   };
   PV.reset = function () { const el = this.el, eng = this.eng; el._rsp = null; el.innerHTML = ''; el._rsp = new PlanView(el, eng); };
   window.providentPlan = Plan;
@@ -4490,7 +6194,11 @@
     // when the view leaves the page; it sits outside the part the overview redraws
     setTimeout(() => { const h = eng.host; if (h && h.hlBind) h.hlBind(); }, 0);
     el.addEventListener('click', e => this.click(e));
+    // a folded "not started yet" list stays as the person left it across the page's redraws
+    el.addEventListener('toggle', e => { const t = e.target; if (t && t.dataset && t.dataset.ns) (this.nsOpen = this.nsOpen || {})[t.dataset.ns] = t.open; }, true);
     el.addEventListener('keydown', e => { if (e.key === 'Escape' && this.addOpen) { this.addOpen = false; this.draw(); } });
+    // a project's actions menu: Escape closes it and hands focus back to its button
+    el.addEventListener('keydown', e => { const m = e.key === 'Escape' && el.querySelector('details.rvd-mn[open]'); if (m) { m.open = false; m.querySelector('summary').focus(); } });
     // the Add phase menu's own-name field: kept across redraws, Enter adds it
     el.addEventListener('input', e => { if (e.target.matches && e.target.matches('[data-phx-st]')) this.phTyped = e.target.value; });
     // Change audience's ad set field: the phase field lists the picked ad set's phases (shown
@@ -4536,9 +6244,10 @@
     return t.toLocaleDateString([], t.getFullYear() === new Date().getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }); };
   const fileUrl = f => 'https://drive.google.com/file/d/' + encodeURIComponent(f.id) + '/view';
   // The ticket's raw material, read by the Status page and the Ad set tab alike.
-  function briefHtml(tk, open) {
+  function briefHtml(tk, open, ro) {
     if (!tk || !(tk.brief || (tk.files || []).length)) return '';
-    const files = (tk.files || []).map(f => '<a class="rva-fl" href="' + esc(fileUrl(f)) + '" target="_blank" rel="noopener" title="' + esc(f.name) + '">' +
+    // view only: the files are named, not linked (a Drive link is a download)
+    const files = ro ? (tk.files || []).map(f => '<span class="rva-fl" title="' + esc(f.name) + '">' + ico(/^image\//.test(f.type) ? 'img' : 'doc', 'rva-fi') + '<span>' + esc(f.name) + '</span></span>').join('') : (tk.files || []).map(f => '<a class="rva-fl" href="' + esc(fileUrl(f)) + '" target="_blank" rel="noopener" title="' + esc(f.name) + '">' +
       ico(/^image\//.test(f.type) ? 'img' : 'doc', 'rva-fi') + '<span>' + esc(f.name) + '</span></a>').join('');
     return '<section class="rva-card rva-brief"><h3>Brief' + (tk.by ? ' <s>from ' + esc(tk.by) + '</s>' : '') + '</h3>' +
       (tk.brief ? '<details class="rva-bt"' + (open ? ' open' : '') + '><summary>' + esc(tk.brief.split(/\n/)[0].slice(0, 140)) + '</summary><p>' + esc(tk.brief) + '</p></details>' : '') +
@@ -4568,7 +6277,7 @@
     const at = this.at ? 'Updated ' + new Date(this.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Updating…';
     const up = '<span class="rvo-up">' + at + '<button type="button" class="rvo-re" data-a="refresh" aria-label="Refresh" title="Refresh">' + ico('ref', 'rvo-re-i') + '</button></span>';
     if (this.items === null) { hl.dataset.s = 'wait'; head.innerHTML = '<div class="rvo-t"><h2>Reading the campaigns…</h2><p>' + up + '</p></div>'; box.innerHTML = ''; box.hidden = true; return; }
-    if (!(this.items || []).length) { hl.dataset.s = 'empty'; head.innerHTML = '<div class="rvo-t"><h2>No campaigns yet</h2><p><span>' + (accRole() === 'ct' ? 'Copy requests show up here when a designer sends one to you.' : 'File one with New ticket, or paste a campaign link below.') + '</span></p></div>'; box.hidden = true; return; }
+    if (!(this.items || []).length) { hl.dataset.s = 'empty'; head.innerHTML = '<div class="rvo-t"><h2>No campaigns yet</h2><p><span>' + (accRole() === 'ct' ? 'Copy requests show up here when a designer sends one to you.' : viewOnly() ? 'Campaigns show up here as they are filed.' : 'File one with New ticket, or paste a campaign link below.') + '</span></p></div>'; box.hidden = true; return; }
     const sets = (this.items || []).filter(x => !x.gone), miss = (this.items || []).length - sets.length;
     const all = sets.map(x => ({ x, auds: rsAuds(x.rs || {}) })), done = all.filter(o => rsOverall(o.auds).ready);
     const auds = [].concat(...all.map(o => o.auds));
@@ -4603,7 +6312,21 @@
     if (j.length > 1500000) j = JSON.stringify({ at: Date.now(), items: keep.map(x => Object.assign({}, x, { thumb: '' })) });
     lsSet(LIST_KEY, j);
   }
+  // THE TRACKER'S PREVIEWS, KEPT ON THIS COMPUTER (2026-11-24): each ad set's designs (summary and
+  // preview) as last read, so its page — opened from the list, a link or a reload — shows the
+  // pictures and the Animated marks before Drive answers. Newest ad sets first, under ~1.5 MB.
+  const PREV_KEY = 'provident-tracker-previews';
+  function prevAll() { try { const c = JSON.parse(localStorage.getItem(PREV_KEY) || 'null'); return c && typeof c === 'object' ? c : {}; } catch (e) { return {}; } }
+  function prevKeep(items) {
+    const c = prevAll();
+    (items || []).forEach(x => { if (x && x.id && !x.gone && x.proj && Object.keys(x.proj).length) c[x.id] = { at: Date.now(), proj: x.proj }; });
+    const ids = Object.keys(c).sort((a, b) => (c[b].at || 0) - (c[a].at || 0)), out = {};
+    let n = 0;
+    for (const id of ids) { const j = JSON.stringify(c[id]); if (n + j.length > 1500000) break; n += j.length; out[id] = c[id]; }
+    lsSet(PREV_KEY, JSON.stringify(out));
+  }
   AV.load = async function (quiet) {
+    if (!seesAds()) { this.items = []; this.sign = 0; this.at = Date.now(); if (!this.sel) this.draw(); return; }
     const cache = !quiet && !this.items ? listCache() : null;
     if (cache) {
       const on = new Set(Arch.list().map(x => x.id));
@@ -4631,6 +6354,7 @@
       // a read that needed the Google sign-in (sign > 0) left those ad sets out: never save it as
       // the queue, or Home and Status lose every Drive campaign until the next good read (2026-11-04)
       if (!sign) { statusSave(this.items, this.eng); listKeep(this.items); }
+      prevKeep(this.items);
     } catch (e) { if (!quiet || !this.items) this.items = []; this.err = e.message || String(e); }
     this.healPaint(this.items);
     if (!this.sel) this.draw();
@@ -4650,7 +6374,7 @@
     const p = b.provident || 0, u = b.unbranded || 0;
     if (!p && !u) return '';
     const k = p && u ? 'mixed' : u ? 'unbranded' : 'provident';
-    const lab = { provident: 'Provident', unbranded: 'Unbranded', mixed: 'Mixed' }[k];
+    const lab = { provident: 'Branded', unbranded: 'Unbranded', mixed: 'Mixed' }[k];   // the settings' own words (2026-11-21)
     const tip = k === 'mixed' ? p + ' Provident, ' + u + ' Unbranded' : k === 'provident' ? 'Branded: Provident wordmark and QR' : 'Unbranded: no Provident wordmark or QR';
     return '<span class="rva-br" data-k="' + k + '" title="' + tip + '">' + lab + '</span>';
   }
@@ -4663,8 +6387,33 @@
     });
   };
   const HEAL_QUIET = 3 * 60 * 1000;
+  // A RENDERER FOR THE HOME (2026-11-23, by request: "why are they still missing"). The home's
+  // Tracker has no CAS engine (CAS_ENG is a stub), so a stale preview — an animated design's drawn
+  // without its video — stayed until the designer opened the design. The first time the Tracker
+  // has one to redraw, it loads CAS out of sight (?headless=1: goHome stays put) and draws with
+  // its engine (window.pdsStudioLast, set by StudioBase's constructor). One per page; 40 s to load, else nothing is redrawn.
+  let healEngP = null;
+  function healEng(own) {
+    if (own && own.rvThumb) return Promise.resolve(own);
+    if (healEngP) return healEngP;
+    healEngP = new Promise(res => {
+      const fr = document.createElement('iframe');
+      fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1; fr.title = '';
+      fr.style.cssText = 'position:fixed;left:-4000px;top:0;width:1200px;height:800px;border:0;opacity:0;pointer-events:none';
+      fr.src = casFile() + '?ws=heal' + Math.random().toString(36).slice(2, 8) + '&headless=1';
+      document.body.appendChild(fr);
+      const t0 = Date.now(), look = () => {
+        let e = null; try { const W = fr.contentWindow; e = W && W.pdsStudioLast; } catch (er) {}
+        if (e && e.rvThumb && e.buildOps && e.renderOpsToCanvas && e.shNorm) return res(e);
+        if (Date.now() - t0 > 40000) { healEngP = null; fr.remove(); return res(null); }
+        setTimeout(look, 500);
+      };
+      look();
+    });
+    return healEngP;
+  }
   AV.heal = async function (list) {
-    if (!dsOn() || !this.eng || !this.eng.rvThumb) return;
+    if (!dsOn()) return;
     const jobs = [];
     (list || []).forEach(it => (it && it.stale || []).forEach(x => {
       if (!isDs(it.id)) return;
@@ -4673,17 +6422,19 @@
     }));
     if (!jobs.length || this.healing) return;
     this.healing = true;
+    const eng = await healEng(this.eng);
+    if (!eng) { this.healing = false; return; }
     try {
       for (const j of jobs) {
         if (!this.el || !document.body.contains(this.el)) break;
         HEAL[j.sid] = { busy: true, rev: j.rev };
         try {
           const d = await dsRead(j.sid.slice(1), true), rv = d.review || {}, imgs = rv.imgs || {};
-          const st = this.eng.shNorm(d.state || {}), own = {};
+          const st = eng.shNorm(d.state || {}), own = {};
           // only the pictures the first variant's square can show
           const want = Object.keys(imgs).filter(sl => /^adstudio-(bg-0|fg-0|qr|colog|ic-.+|mod-.+)$/.test(sl));
           await pool(want, 3, async sl => { try { const r = await fetchRec(j.id, imgs[sl], j.sid); if (r) own[sl] = r; } catch (e) {} });
-          const th = await this.eng.rvThumb(st, own);
+          const th = await eng.rvThumb(st, own);
           HEAL[j.sid] = { rev: j.rev, th: th || '' };
           if (th) {
             this.healPaint(this.items); if (this.det) this.healPaint([this.det]);
@@ -4692,7 +6443,7 @@
             // revision it was drawn from: this page is not the designer's, and a preview written
             // over a save made meanwhile in their tab would put the old photos back.
             const last = Math.max(+((rv.sum || {}).updated) || 0, +(((rv.log || [])[(rv.log || []).length - 1] || {}).at) || 0);
-            if (Date.now() - last > HEAL_QUIET) { try { await api('thumb', { id: j.id, p: j.sid }, { thumb: th, rev: rv.rev || 0 }); } catch (e) {} }
+            if (Date.now() - last > HEAL_QUIET) { try { await api('thumb', { id: j.id, p: j.sid }, { thumb: th, v: THUMB_V, rev: rv.rev || 0 }); } catch (e) {} }
           }
         } catch (e) { HEAL[j.sid] = { rev: j.rev, th: '' }; if (e && e.gdAuth) break; }
       }
@@ -4701,22 +6452,40 @@
     if (this.el && document.body.contains(this.el)) { if (this.sel) this.open(this.sel, true); else this.load(true); }
   };
   AV.open = async function (id, quiet) {
+    if (!seesAds()) { this.sel = id; this.det = { id, error: 'Your role doesn’t follow ad sets. The admin can give it “View ad sets” under Access › Roles.' }; this.draw(); return; }
     // THE PAGE DRAWS AT ONCE (2026-11-05) from the ad set's card on the list (this page's, or the
     // one kept on this computer) — name, audiences and steps; `part` until the full read lands
     // with the previews, the brief's files and the activity
-    const known = id => { const x = (this.items || (listCache() || {}).items || []).find(y => y && y.id === id && y.rs); return x ? Object.assign({}, x, { part: true }) : null; };
-    this.sel = id; if (!quiet) { this.det = known(id); this.draw(); }
-    try { const r = await api('rsinfo', { ids: id, full: '1' }); this.det = (r.items || [])[0] || { id, gone: true }; this.at = Date.now(); this.healPaint([this.det]); }
+    const known = id => {
+      const x = (this.items || (listCache() || {}).items || []).find(y => y && y.id === id && y.rs); if (!x) return null;
+      const o = Object.assign({}, x, { part: true });
+      if (!o.proj || !Object.keys(o.proj).length) o.proj = (prevAll()[id] || {}).proj || {};
+      return o;
+    };
+    this.sel = id; if (!quiet) { this.det = known(id); if (this.det) this.healPaint([this.det]); this.draw(); }
+    try { const r = await api('rsinfo', { ids: id, full: '1' }); this.det = (r.items || [])[0] || { id, gone: true }; this.at = Date.now(); this.healPaint([this.det]); prevKeep([this.det]); }
     catch (e) { if (!quiet) this.det = { id, error: e.message || String(e), auth: !!e.gdAuth }; }
     if (this.sel === id) this.draw();
     if (this.det && this.det.stale) this.heal([this.det]);
   };
   AV.click = async function (e) {
+    this.el.querySelectorAll('details.rvd-mn[open]').forEach(m => { if (!m.contains(e.target)) m.open = false; });
     let t = e.target.closest('button,[data-id],.rva-mod'); if (!t || !this.el.contains(t)) return;
+    if (t.dataset.a === 'actcat') { this.actCat = t.dataset.c; this.actAll = false; this.draw(); const b = this.el.querySelector('.act-f [data-c="' + t.dataset.c + '"]'); if (b) b.focus(); return; }
+    if (t.dataset.a === 'actmore') { this.actAll = !this.actAll; this.draw(); const b = this.el.querySelector('.act-m'); if (b) b.focus(); return; }
+    if (t.dataset.a === 'jump') {
+      const r = [...this.el.querySelectorAll('.rvd-lk[data-k]')].find(x => x.dataset.k === t.dataset.k); if (!r) return;
+      let calm = false; try { calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (er) {}
+      r.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }); r.setAttribute('data-hit', '1'); setTimeout(() => r.removeAttribute('data-hit'), 1800);
+      return;
+    }
+    if (t.dataset.copy && viewOnly()) return;
     if (t.dataset.copy) { const ok = await copyText(t.dataset.copy), sp = t.querySelector('span') || t, was = sp.textContent; sp.textContent = ok ? 'Copied' : 'Select it'; t.dataset.done = ok ? '1' : ''; setTimeout(() => { sp.textContent = was; t.dataset.done = ''; }, 1600); return; }
     if (t.dataset.id) { this.edit = null; this.open(t.dataset.id); return; }
     const a = t.dataset.a;
-    if (a === 'back') { this.sel = null; this.det = null; this.addOpen = false; this.load(); }
+    // a view-only role: the view's own controls and nothing else, whatever the page happens to hold
+    if (viewOnly() && !window.providentAccess.viewOk(a)) return;
+    if (a === 'back') { this.sel = null; this.det = null; this.addOpen = false; this.sentNote = null; this.load(); }
     if (a === 'newt') { const h = this.eng.host; if (h) h.setState({ splashView: 'all' }, () => setTimeout(() => { const i = document.querySelector('.rsp [data-f="name"]'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 60)); return; }
     if (a === 'pick') { const dd = (this.det && this.det.dd) || this.sel; t.disabled = true; t.lastChild.textContent = 'Opening…'; if (!pickUp(this.eng, dd)) { t.disabled = false; t.lastChild.textContent = 'Pick up'; } return; }
     if (a === 'open') window.open(rsLink(this.sel), '_blank', 'noopener');
@@ -4763,9 +6532,29 @@
     }
     if (a === 'addopen') { this.addOpen = true; this.draw(); const f = this.el.querySelector('.rva-mod button[data-a="addproj"],.rva-mod-x'); if (f) f.focus(); return; }
     if (a === 'addx') { if (t.classList.contains('rva-mod') && e.target !== t) return; this.addOpen = false; this.draw(); const o = this.el.querySelector('[data-a="addopen"]'); if (o) o.focus(); return; }
-    if (a === 'vid' || a === 'vidadd') {
+    if (a === 'vid' || a === 'vidadd' || a === 'vidrep' || a === 'vidrm') {
       const rs = this.det && this.det.rs; if (!rs) return;
-      if (a === 'vid') vidOpen(this.sel, rs, t.dataset.vid, by, again); else vidAdd(this.sel, rs, by, again);
+      const m = t.closest('details'); if (m) m.open = false;
+      if (a === 'vid') vidOpen(this.sel, rs, t.dataset.vid, by, again, viewOnly() ? 'ro' : undefined);
+      else if (viewOnly()) return;
+      else if (a === 'vidadd') vidAdd(this.sel, rs, by, again);
+      else { const v = vidList(rs).find(x => x.id === t.dataset.vid); if (!v) return;
+        if (a === 'vidrep') vidAdd(this.sel, rs, by, again, v);
+        else if (window.confirm(VID_RM_Q(v))) { try { await api('rsvideo', { id: this.sel }, { by, vid: v.id, act: 'rm' }); again(); } catch (er) { window.alert(er.message || String(er)); } } }
+      return;
+    }
+    if (a === 'extadd' || a === 'extopen') {
+      const rs = this.det && this.det.rs; if (!rs || viewOnly()) return;
+      const dd = (this.det && this.det.dd) || this.sel;
+      if (a === 'extadd') { const [market, aud, lang, phase] = (t.dataset.cell || '').split('|'); extAdd(dd, rs, by, () => { this.at = 0; again(); }, { market, aud, lang, phase: phase || undefined }); }
+      else { const it = (rs.items || []).find(x => x.sid === t.dataset.sid); if (it) extAdd(dd, rs, by, () => { this.at = 0; again(); }, null, it); }
+      return;
+    }
+    if (a === 'dupmkt') {
+      const rs = this.det && this.det.rs; if (!rs || viewOnly()) return;
+      t.disabled = true;
+      const r = await dupMarket(this.sel, rs, t.dataset.ph, t.dataset.from, [t.dataset.to], by, t.dataset.root);
+      if (r) { this.at = 0; again(); } else t.disabled = false;
       return;
     }
     if (a === 'settings') {
@@ -4781,9 +6570,53 @@
       const o = this.el.querySelector('[data-a="settings"]'); if (o) o.focus();
       return;
     }
+    // SEND TO… ON THE AD SET PAGE (2026-11-21, /impeccable critique): the same dialog and picker as
+    // the editor's Ad set tab, so a project is handed on from here without opening the studio. No
+    // pre-check here: what a design lacks is only known inside its editor.
+    if (a === 'sendto') {
+      const rs = this.det && this.det.rs, it = rs && (rs.items || []).find(x => x.sid === t.dataset.sid); if (!it) return;
+      const m = t.closest('details'); if (m) m.open = false;
+      const r = await sendToDlg(rs, it, [], { pre: usualTask(it) }); if (!r) return;
+      const tkk = /^task-/.test(r.act) ? r.act.slice(5) : '';
+      askNotify();
+      // WHILE IT SAVES, AND AFTER (2026-11-21, second critique): the tile's button says Sending…; the
+      // receipt stays until the page is left or the next send (no timer), a failure shows there in
+      // place of a browser alert, and focus lands back on the tile the work left from
+      const sb = this.el.querySelector('.rvd-snd[data-sid="' + CSS.escape(it.sid) + '"]'); if (sb) { sb.disabled = true; sb.lastChild.textContent = 'Sending…'; }
+      try {
+        const out = await api('rsstep', { id: this.sel }, Object.assign({ act: tkk ? 'task' : r.act, p: it.sid, by }, tkk ? { k: tkk } : {}, r.ho));
+        const ni = ((out.rs || {}).items || []).find(x => x.sid === it.sid);
+        this.sentNote = { sid: it.sid, t: stepFlash(r.act, tkk, r.ho, false) + ' · ' + itemLabel(it), at: ni && canUndo(ni) ? ni.undo.at : 0 };
+        // the home cannot draw a design, so the note carries the tile's own picture (2026-11-23,
+        // by request): the design's thumbnail saved at its last send
+        const th = ((this.det.proj || {})[it.sid] || {}).thumb || '';
+        if (roamWorthy(r.act, r.ho)) roamNote(out.rs || rs, it.sid, r.ho, msg => { this.sentNote = { sid: it.sid, t: msg, bad: true }; this.draw(); }, /^data:image\/(png|jpeg|webp);base64,/.test(th) ? th : undefined, r.act, out.links);
+      } catch (er) { this.sentNote = { sid: it.sid, t: 'Not sent: ' + (er.message || String(er)), bad: true }; }
+      await again();
+      const f = this.el.querySelector('.rvd-snd[data-sid="' + CSS.escape(it.sid) + '"]') || this.el.querySelector('.rvd-sent'); if (f) f.focus();
+      return;
+    }
+    // on a phone the receipt is a bar at the foot of the screen: its × puts it away
+    if (a === 'sentx') { this.sentNote = null; this.draw(); return; }
+    // UNDO (2026-11-21, by request): the receipt's own button puts the project back where it was
+    if (a === 'undo') {
+      const sid = t.dataset.sid, rs = this.det && this.det.rs, it = rs && (rs.items || []).find(x => x.sid === sid), roam = it && it.undo && it.undo.act === 'design-done';
+      t.disabled = true; t.textContent = 'Undoing…';
+      try {
+        await api('rsstep', { id: this.sel }, { act: 'undo', p: sid, at: Number(t.dataset.at) || undefined, by, em: myEmail() || undefined });
+        this.sentNote = { sid, t: 'Undone · ' + (it ? itemLabel(it) : 'the project') + ' is back where it was' + (roam ? '. The Paid Ads Hub message stays' : '') };
+      } catch (er) { this.sentNote = { sid, t: 'Not undone: ' + (er.message || String(er)), bad: true }; }
+      await again();
+      const f = this.el.querySelector('.rvd-snd[data-sid="' + CSS.escape(sid) + '"]') || this.el.querySelector('.rvd-sent'); if (f) f.focus();
+      return;
+    }
     if (a === 'approve' && window.confirm(APPROVE_Q(t.dataset.lab))) {
       t.disabled = true; t.textContent = 'Saving…';
-      try { await api('rsstep', { id: this.sel }, { act: 'approved', p: t.dataset.sid, by, em: myEmail() || undefined }); again(); }
+      try {
+        const out = await api('rsstep', { id: this.sel }, { act: 'approved', p: t.dataset.sid, by, em: myEmail() || undefined });
+        roamNote(out.rs || (this.det && this.det.rs), t.dataset.sid, null, null, undefined, 'approved', out.links);
+        again();
+      }
       catch (er) { t.disabled = false; t.textContent = 'Already approved'; window.alert(er.message || String(er)); }
       return;
     }
@@ -4798,10 +6631,16 @@
       try { await api('rsset', { id: this.sel }, body); this.edit = null; if (to) this.load(true); again(); }
       catch (er) { t.disabled = false; t.textContent = 'Save'; window.alert(er.message || String(er)); }
     }
-    if (a === 'rmproj' && window.confirm('Remove ' + (t.dataset.lab || 'this project') + ' from the ad set? The project itself is not deleted and its own edit link keeps working; it just leaves the ad set and its review.')) {
+    if (a === 'rmproj' && window.confirm('Remove ' + (t.dataset.lab || 'this project') + ' from the ad set?\n\nIts folder in the ad set’s Google Drive folder (the project, its pictures and exports) goes to Drive’s trash, where it can be restored for 30 days.')) {
       try { await api('rsset', { id: this.sel }, { by, remove: t.dataset.sid }); again(); } catch (er) { window.alert(er.message || String(er)); }
     }
-    if (a === 'delset' && window.confirm('Delete this whole ad set for everyone? Its three links stop working and its review history goes. The projects themselves stay, each on its own edit link.')) {
+    if (a === 'grant') {
+      t.disabled = true;
+      try { await api('rsgrant', { id: this.sel }, { by, em: t.dataset.em, role: t.dataset.r, act: t.dataset.g }); again(); }
+      catch (er) { t.disabled = false; window.alert(er.message || String(er)); }
+      return;
+    }
+    if (a === 'delset' && window.confirm('Delete this whole ad set for everyone?\n\nIts three links stop working and its review history goes. On Google Drive every project folder, the videos and the ad set’s record go to the trash (restorable for 30 days), then the campaign folder if nothing else is in it.')) {
       try { await api('rsdel', { id: this.sel }, {}); Arch.drop(this.sel); this.sel = null; this.det = null; this.load(); }
       catch (er) { window.alert(er.message || String(er)); }
     }
@@ -4812,6 +6651,18 @@
       t.textContent = 'Opened in a new tab';
     }
     if (a === 'rm' && window.confirm('Remove this ad set from the list on this computer? The links keep working, and the record stays on the share store — paste the designer’s link to add it back.')) { Arch.drop(this.sel); this.sel = null; this.det = null; this.load(); }
+    // A DELIVERABLE TICKED ON THE AD SET PAGE: the same write as the editor's Ad set tab (rsset dl)
+    if (a === 'dltick') {
+      const on = t.getAttribute('aria-pressed') !== 'true', key = t.dataset.dlk, id = t.dataset.dl;
+      t.disabled = true;
+      try {
+        const r = await api('rsset', { id: this.sel }, { by: StudioBase.shareName() || 'Designer', dl: { key, id, on } });
+        if (this.det && r && r.rs) this.det.rs.dl = r.rs.dl;
+        this.draw();
+        const f = [...this.el.querySelectorAll('.rvd-dlc[data-dl="' + id + '"]')].find(b => b.dataset.dlk === key); if (f) f.focus();
+      } catch (er) { t.disabled = false; this.sentNote = { sid: '', t: 'Not saved: ' + (er.message || String(er)), bad: true }; window.alert(er.message || String(er)); }
+      return;
+    }
     if (a === 'drive') {
       const v = this.el.querySelector('.rva-drv input').value.trim();
       t.disabled = true;
@@ -4855,14 +6706,16 @@
     if (this.sel) {
       // a redraw (a refresh, the clock) keeps the caret in the Add phase field
       const f = document.activeElement, keep = f && f.matches && f.matches('[data-phx-st]') ? [f.selectionStart, f.selectionEnd] : null;
+      const mo = body.querySelector('details.rvd-mn[open] [data-sid]'), moSid = mo && mo.dataset.sid;
       body.innerHTML = this.detHtml();
+      if (moSid) { const b = [...body.querySelectorAll('details.rvd-mn [data-a="relab"]')].find(x => x.dataset.sid === moSid); if (b) b.closest('details').open = true; }
       if (keep) { const i = body.querySelector('[data-phx-st]'); if (i) { i.focus(); try { i.setSelectionRange(keep[0], keep[1]); } catch (e) {} } }
       return;
     }
     if (this.items === null) { body.innerHTML = errHtml + '<p class="rva-wait">Reading the ad sets…</p>'; return; }
     const signHtml = this.sign ? '<div class="rva-sign"><span><b>' + (this.sign === 1 ? 'One ad set is' : this.sign + ' ad sets are') + ' stored on Google Drive.</b><s>Sign in with your Provident Google account to list ' + (this.sign === 1 ? 'it' : 'them') + ' here. Your account needs access to the ad set’s folder.</s></span><button type="button" class="p-btn" data-a="gsign">Sign in with Google</button></div>' : '';
     if (!this.items.length && this.sign) { body.innerHTML = errHtml + signHtml; return; }
-    if (!this.items.length) { body.innerHTML = errHtml + '<div class="p-empty2">' + (accRole() === 'ct' ? 'No copy requests yet.' : 'No campaigns yet. File one with New ticket.') + '</div>'; return; }
+    if (!this.items.length) { body.innerHTML = errHtml + '<div class="p-empty2">' + (accRole() === 'ct' ? 'No copy requests yet.' : viewOnly() ? 'No campaigns yet.' : 'No campaigns yet. File one with New ticket.') + '</div>'; return; }
     const names = {}; Arch.list().forEach(x => { names[x.id] = x.name; });
     // THE BOARD (2026-10-29). Status is read as "where is everything", so every campaign sits in
     // the column of the step it is waiting on — its least advanced audience — and the card lists
@@ -4882,7 +6735,7 @@
         const tk = rs.ticket || {}, due = dueOf(tk.deadline), cells = planCells(planOf(rs));
         body = (due ? '<span class="rvb-due"' + (due.days < 0 ? ' data-s="late"' : due.days <= 2 ? ' data-s="soon"' : '') + '>' + ico('event', 'rvb-di') + esc(due.label) + '</span>' : '') +
           '<span class="rvb-aud">' + esc(cells.length + (cells.length === 1 ? ' audience' : ' audiences')) + (cells.some(c => c.arb) ? ' · with Arabic' : '') + '</span>' +
-          '<span class="rvb-m">' + (tk.to ? 'For ' + esc(tk.to.email === myEmail() ? 'you' : (tk.to.name || tk.to.email)) + ' · ' : '') + (tk.by ? 'Filed by ' + esc(tk.by) + ' · ' : '') + esc(ago(tk.at || rs.created)) + '</span>';
+          '<span class="rvb-m">' + (tk.to ? 'For ' + esc(tk.to.email === myEmail() ? 'you' : firstName(tk.to.name, tk.to.email)) + ' · ' : '') + (tk.by ? 'Filed by ' + esc(tk.by) + ' · ' : '') + esc(ago(tk.at || rs.created)) + '</span>';
       } else {
         const auds = rsAuds(rs), show = auds.slice(0, 3);
         body = '<ul class="rvb-auds">' + show.map(a => { const si = a.done ? 3 : a.steps.findIndex(q => q.s !== 'done');
@@ -4924,6 +6777,11 @@
     ext: 'M212.31-140Q182-140 161-161q-21-21-21-51.31v-535.38Q140-778 161-799q21-21 51.31-21h222.3q12.77 0 21.39 8.62 8.61 8.61 8.61 21.38T456-768.62q-8.62 8.62-21.39 8.62h-222.3q-4.62 0-8.46 3.85-3.85 3.84-3.85 8.46v535.38q0 4.62 3.85 8.46 3.84 3.85 8.46 3.85h535.38q4.62 0 8.46-3.85 3.85-3.84 3.85-8.46v-222.3q0-12.77 8.62-21.39 8.61-8.61 21.38-8.61t21.38 8.61q8.62 8.62 8.62 21.39v222.3Q820-182 799-161q-21 21-51.31 21H212.31ZM760-717.85 409.85-367.69q-8.31 8.3-20.89 8.5-12.57.19-21.27-8.5-8.69-8.7-8.69-21.08 0-12.38 8.69-21.08L717.85-760H590q-12.77 0-21.38-8.62Q560-777.23 560-790t8.62-21.38Q577.23-820 590-820h193.84q15.47 0 25.81 10.35Q820-799.31 820-783.84V-590q0 12.77-8.62 21.38Q802.77-560 790-560t-21.38-8.62Q760-577.23 760-590v-127.85Z',
     del: 'M292.31-140q-29.83 0-51.07-21.24Q220-182.48 220-212.31V-720h-10q-12.75 0-21.37-8.63-8.63-8.63-8.63-21.38 0-12.76 8.63-21.37Q197.25-780 210-780h150q0-14.69 10.35-25.04 10.34-10.34 25.03-10.34h169.24q14.69 0 25.03 10.34Q600-794.69 600-780h150q12.75 0 21.37 8.63 8.63 8.63 8.63 21.38 0 12.76-8.63 21.37Q762.75-720 750-720h-10v507.69q0 29.83-21.24 51.07Q697.52-140 667.69-140H292.31ZM680-720H280v507.69q0 5.39 3.46 8.85t8.85 3.46h375.38q5.39 0 8.85-3.46t3.46-8.85V-720ZM427.54-288.62q8.61-8.63 8.61-21.38v-300q0-12.75-8.63-21.38-8.62-8.62-21.38-8.62-12.75 0-21.37 8.62-8.61 8.63-8.61 21.38v300q0 12.75 8.62 21.38 8.63 8.62 21.39 8.62 12.75 0 21.37-8.62Zm147.69 0q8.61-8.63 8.61-21.38v-300q0-12.75-8.62-21.38-8.63-8.62-21.39-8.62-12.75 0-21.37 8.62-8.61 8.63-8.61 21.38v300q0 12.75 8.63 21.38 8.62 8.62 21.38 8.62 12.75 0 21.37-8.62ZM280-720v520-520Z'
   };
+  // Material Rounded play_circle, for a design with a video background
+  const PLAY_I = '<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="m426-330 195-125q14-9 14-25t-14-25L426-630q-15-10-30.5-1.5T380-605v250q0 18 15.5 26.5T426-330Zm54 250q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z"/></svg>';
+  // Material Rounded visibility, for the View only mark
+  const EYE = '<svg class="rva-i" viewBox="0 -960 960 960" aria-hidden="true"><path d="M480.09-336.92q62.76 0 106.79-43.93 44.04-43.92 44.04-106.68 0-62.76-43.93-106.8-43.92-44.03-106.68-44.03-62.77 0-106.8 43.92-44.03 43.93-44.03 106.69 0 62.76 43.92 106.79 43.93 44.04 106.69 44.04ZM480-392q-38 0-64.5-26.5T389-483q0-38 26.5-64.5T480-574q38 0 64.5 26.5T571-483q0 38-26.5 64.5T480-392Zm.11 172q-129.96 0-237.38-71.08-107.42-71.07-164.27-189.38-3-5.39-4.5-11.06-1.5-5.67-1.5-11.99 0-6.33 1.5-12 1.5-5.67 4.5-11.06 56.85-118.31 164.16-189.38 107.3-71.07 237.27-71.07 129.96 0 237.38 71.07 107.42 71.07 164.27 189.38 3 5.39 4.5 11.06 1.5 5.67 1.5 12 0 6.32-1.5 11.99t-4.5 11.06q-56.85 118.31-164.16 189.38Q610.08-220 480.11-220Z"/></svg>';
+  const MORE = '<svg class="rva-i" viewBox="0 -960 960 960" aria-hidden="true"><path d="M240-420q-25 0-42.500-17.500T180-480q0-25 17.500-42.500T240-540q25 0 42.500 17.500T300-480q0 25-17.500 42.500T240-420Zm240 0q-25 0-42.500-17.500T420-480q0-25 17.500-42.500T480-540q25 0 42.500 17.500T540-480q0 25-17.500 42.500T480-420Zm240 0q-25 0-42.500-17.500T660-480q0-25 17.500-42.500T720-540q25 0 42.500 17.500T780-480q0 25-17.500 42.500T720-420Z"/></svg>';
   const ico = (k, c) => '<svg class="' + (c || 'rva-i') + '" viewBox="0 -960 960 960" aria-hidden="true"><path d="' + ICO[k] + '"/></svg>';
   // The phase tabs on an ad set's page: one per package, its done/planned count, and (for the
   // designer, on a Drive ad set) "Add phase", a menu of the phases not added yet.
@@ -4931,7 +6789,7 @@
     const plan = rsCells(rs), n = plan.length || 0;
     const r = accRole(), canAdd = isDs(d.id) && (!r || r === 'designer' || r === 'admin');
     const t = phs.map(k => {
-      const au = allAuds.filter(a => a.phase === k), dn = au.filter(a => a.done).length, tot = Math.max(n, au.length);
+      const au = allAuds.filter(a => a.phase === k), dn = au.filter(a => a.done).length, tot = Math.max(rsCellsIn(rs, k).length, au.length);
       const st = tot && dn === tot ? 'done' : au.length ? 'prog' : 'new';
       return '<button type="button" role="tab" class="rvd-pt" data-a="phtab" data-ph="' + k + '" aria-selected="' + (k === tab) + '" data-s="' + st + '" title="' + esc(phN(k) + ' — ' + (au.length ? dn + ' of ' + tot + ' audiences done' : 'not started')) + '">' +
         '<i></i>' + esc(phN(k)) + '<s>' + dn + '/' + tot + '</s></button>';
@@ -4955,7 +6813,15 @@
   const vidCan = () => { const r = accRole(); return !r || r === 'designer' || r === 'admin'; };
   const vidT = t => { t = Math.max(0, +t || 0); return Math.floor(t / 60) + ':' + ('0' + Math.floor(t % 60)).slice(-2); };
   const vidList = rs => ((rs && rs.video && rs.video.list) || []);
-  const vidOn = rs => !!(rs && rs.video && (rs.video.on || vidList(rs).length));
+  // the videos an audience's download carries: those added for it (its designs and unbranded
+  // version count as it, as on Status) or for All audiences; no audience = every video
+  const vidRoot = s => String(s || '').replace(/ · Unbranded$/, '').replace(/ · Design \d+$/, '');
+  const vidFor = (rs, a) => vidList(rs).filter(v => !a || !v.aud || vidRoot(v.aud) === vidRoot(a.label));
+  const VID_RM_Q = v => 'Remove “' + v.title + '” from this ad set?\n\nIts comments go with it. The Reel, the Square and its Video Studio project go to Google Drive’s trash, where they can be restored for 30 days.';
+  // EVERY AD SET HAS ONE (2026-11-30, by request): the MVP video is in every campaign's minimum and
+  // Ad set settings lost its Video switch on 27 Nov, so the section no longer waits for rs.video.on
+  // (older ad sets never had it set, and showed no way to add the video)
+  const vidOn = rs => !!rs;
   const VID_SIZE = { '9x16': 'Reel 9:16', '1x1': 'Square 1:1' };
   const VID_BLOBS = {};
   // COMMENTS REACH CASV WITHOUT THE PLAYER (2026-11-16). A PM's comment used to sit on Drive until
@@ -5026,34 +6892,119 @@
 .vdo-notes .vdo-na button{padding:0;border:none;background:none;color:var(--ps-ink-2);font:500 12px/1.3 var(--ps-font);text-decoration:underline;cursor:pointer}
 .vdo-empty{margin:0;font:400 13px/1.45 var(--ps-font);color:var(--ps-ink-2)}
 .vdo-own{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:12px;border-top:1px solid var(--ps-hair)}
-.vdo-add{display:flex;flex-direction:column;gap:16px}
-.vdo-add select{width:100%}
-.vdo-src{display:flex;flex-direction:column;gap:8px}
-.vdo-src>b{font:500 13px/1.2 var(--ps-font);color:var(--ps-ink-2)}
-.vdo-pick{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border:none;border-radius:12px;background:none;box-shadow:inset 0 0 0 1px var(--ps-line);color:var(--ps-ink);font:400 14px/1.3 var(--ps-font);text-align:left;cursor:pointer}
-.vdo-pick[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ps-ink)}
-.vdo-pick s{text-decoration:none;margin-left:auto;color:var(--ps-ink-2);font-size:13px}
-.vdo-files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.vdo-files label{display:flex;flex-direction:column;gap:6px;font:400 13px/1.3 var(--ps-font);color:var(--ps-ink-2);min-width:0}
-.vdo-files input{min-width:0;font:400 12px/1.3 var(--ps-font);color:var(--ps-ink)}
-@media (max-width:760px){.vdo-b{grid-template-columns:minmax(0,1fr)}.vdo-stage{height:46vh}.vdo-files{grid-template-columns:minmax(0,1fr)}}
+.shl-dlg-c.vda{width:min(540px,100%);max-height:calc(100vh - 32px);padding:0;display:flex;flex-direction:column;overflow:hidden}
+.vda [hidden]{display:none!important}
+.vda-h{display:flex;align-items:center;gap:12px;padding:18px 20px 16px;border-bottom:1px solid var(--ps-hair)}
+.vda-ic{flex:none;width:40px;height:40px;border-radius:12px;background:var(--ps-fill-on);color:var(--ps-ink);display:grid;place-items:center}
+.vda-tt{flex:1;min-width:0}
+.vda .vda-tt h2{margin:0;font:500 19px/1.25 var(--ps-font);color:var(--ps-ink);letter-spacing:0}
+.vda-tt span{display:block;font:400 13px/1.35 var(--ps-font);color:var(--ps-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vda-x{flex:none;width:32px;height:32px;padding:0;border:none;border-radius:10px;background:none;color:var(--ps-ink-2);display:grid;place-items:center;cursor:pointer}
+.vda-x .rva-i{width:20px;height:20px;fill:currentColor}
+.vda-x:hover:not(:disabled){background:var(--ps-fill);color:var(--ps-ink)}
+.vda-b{display:flex;flex-direction:column;gap:16px;padding:18px 20px;min-height:0;overflow:auto}
+.vda-flds{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px}
+.vda-f{display:flex;flex-direction:column;gap:6px;min-width:0}
+.vda-f>span{font:500 11px/1.2 var(--ps-font);letter-spacing:.06em;text-transform:uppercase;color:var(--ps-ink-2)}
+.vda-f .p-in{width:100%;box-sizing:border-box;height:40px;font-size:14px}
+.vda-seg{display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--ps-fill)}
+.vda-seg button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border:none;border-radius:9px;background:none;color:var(--ps-ink-2);font:400 13px/1 var(--ps-font);cursor:pointer}
+.vda-seg button:hover:not(:disabled){color:var(--ps-ink)}
+.vda-seg button[aria-checked=true]{background:var(--ps-card);color:var(--ps-ink);box-shadow:0 0 0 1px var(--ps-line)}
+.vda-seg b{font:500 11px/1 var(--ps-font);padding:3px 6px;border-radius:6px;background:var(--ps-fill-on);color:var(--ps-ink)}
+.vda-list{display:flex;flex-direction:column;gap:8px}
+.vda-vc,.vda-mk{display:flex;align-items:center;gap:12px;width:100%;min-width:0;border:none;background:none;color:var(--ps-ink);font-family:var(--ps-font);text-align:left;cursor:pointer}
+.vda-vc{padding:8px 12px 8px 8px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--ps-line)}
+.vda-vc:hover:not(:disabled){background:var(--ps-fill)}
+.vda-vc[aria-pressed=true]{background:var(--ps-card-h);box-shadow:inset 0 0 0 2px var(--ps-ink)}
+.vda-po{position:relative;flex:none;width:36px;height:64px;border-radius:6px;overflow:hidden;background:var(--ps-fill-h)}
+.vda-po img{width:100%;height:100%;object-fit:cover;display:block}
+.vda-po i{position:absolute;right:3px;bottom:3px;padding:2px 3px;border-radius:3px;background:rgba(10,11,13,.72);color:#fff;font:500 9px/1 var(--ps-font);font-style:normal}
+.vda-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.vda-tx b{font:400 14px/1.3 var(--ps-font);color:var(--ps-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vda-tx s{text-decoration:none;font:400 12px/1.35 var(--ps-font);color:var(--ps-ink-2)}
+.vda-rd{flex:none;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ps-dim);display:grid;place-items:center;color:transparent}
+.vda-vc[aria-pressed=true] .vda-rd{background:var(--ps-ink);box-shadow:none;color:var(--ps-card)}
+.vda-mk{padding:12px;border-radius:12px;outline:1.5px dashed var(--ps-line);outline-offset:-1.5px}
+.vda-mk:hover:not(:disabled){background:var(--ps-fill)}
+.vda-mk:disabled{cursor:default}
+.vda-mk:disabled .vda-pl,.vda-mk:disabled .vda-ext{opacity:.5}
+.vda-pl{flex:none;width:36px;height:36px;border-radius:10px;background:var(--ps-fill);display:grid;place-items:center}
+.vda-pl .rva-i,.vda-ext{width:20px;height:20px;fill:currentColor}
+.vda-ext{flex:none;color:var(--ps-ink-2)}
+.vda-wait{margin:0;padding:6px 2px;font:400 13px/1.45 var(--ps-font);color:var(--ps-ink-2)}
+.vda-empty{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:12px;background:var(--ps-card-h)}
+.vda-empty b{font:400 14px/1.3 var(--ps-font);color:var(--ps-ink)}
+.vda-empty s{text-decoration:none;font:400 12px/1.45 var(--ps-font);color:var(--ps-ink-2)}
+.vda-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vda-sl{position:relative;display:flex;min-width:0;min-height:188px;border-radius:12px;outline:1.5px dashed var(--ps-line);outline-offset:-1.5px;cursor:pointer}
+.vda-sl:hover,.vda-sl.over{background:var(--ps-fill)}
+.vda-sl.over{outline-color:var(--ps-ink)}
+.vda-sl:focus-within{outline:2px solid var(--ps-ink);outline-offset:2px}
+.vda-fi{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.vda-sv{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px 12px;text-align:center}
+.vda-sv>b{font:400 14px/1.2 var(--ps-font);color:var(--ps-ink)}
+.vda-sv>s,.vda-fn s{text-decoration:none;font:400 12px/1.4 var(--ps-font);color:var(--ps-ink-2)}
+.vda-sv u{color:var(--ps-ink);text-underline-offset:2px}
+.vda-sh{display:grid;place-items:center;border:1.5px solid var(--ps-dim);border-radius:5px;color:var(--ps-dim)}
+.vda-sh-9x16{width:34px;height:60px}
+.vda-sh-1x1{width:52px;height:52px}
+.vda-sl.on{outline:none;background:var(--ps-card-h);box-shadow:inset 0 0 0 1px var(--ps-line)}
+.vda-sl.on:focus-within{outline:2px solid var(--ps-ink);outline-offset:2px}
+.vda-sl.on .vda-sv{align-items:stretch;justify-content:flex-start;text-align:left;gap:8px;padding:12px}
+.vda-top{display:flex;align-items:center;gap:8px}
+.vda-top b{flex:1;font:400 14px/1.2 var(--ps-font);color:var(--ps-ink)}
+.vda-ok{flex:none;width:20px;height:20px;border-radius:50%;background:var(--ps-good,#22B457);color:var(--ps-card);display:grid;place-items:center}
+.vda-th{flex:none;height:104px;border-radius:8px;overflow:hidden;background:var(--ps-stage,#0A0B0D)}
+.vda-th img{width:100%;height:100%;object-fit:cover;display:block}
+.vda-fn{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vda-fn>span{font:400 12px/1.3 var(--ps-font);color:var(--ps-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vda-prog{display:flex;flex-direction:column;gap:14px}
+.vda-sum{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;background:var(--ps-card-h)}
+.vda-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.vda-rows li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:6px 10px}
+.vda-rows b{font:400 14px/1.3 var(--ps-font);color:var(--ps-ink)}
+.vda-rows s{text-decoration:none;font:400 12px/1.3 var(--ps-font);color:var(--ps-ink-2);font-variant-numeric:tabular-nums;text-align:right}
+.vda-dot{width:20px;height:20px;border-radius:50%;box-sizing:border-box;display:grid;place-items:center;color:transparent;box-shadow:inset 0 0 0 1.5px var(--ps-line)}
+.vda-rows li[data-s=done] .vda-dot{background:var(--ps-good,#22B457);color:var(--ps-card);box-shadow:none}
+.vda-rows li[data-s=bad] .vda-dot{background:var(--ps-bad);color:transparent;box-shadow:none}
+.vda-rows li[data-s=bad] s{color:var(--ps-bad)}
+.vda-rows li[data-s=run] .vda-dot{box-shadow:none;border:2px solid var(--ps-line);border-top-color:var(--ps-ink);animation:vda-sp 1s linear infinite}
+.vda-rows li[data-s=wait] b,.vda-rows li[data-s=skip] b{color:var(--ps-ink-2)}
+.vda-bar{display:none;grid-column:2/4;height:4px;border-radius:2px;background:var(--ps-fill);overflow:hidden}
+.vda-rows li[data-s=run] .vda-bar{display:block}
+.vda-bar i{display:block;width:38%;height:100%;border-radius:2px;background:var(--ps-ink);animation:vda-mv 1.4s ease-in-out infinite}
+@keyframes vda-sp{to{transform:rotate(360deg)}}
+@keyframes vda-mv{0%{transform:translateX(-100%)}100%{transform:translateX(270%)}}
+@media (prefers-reduced-motion:reduce){.vda-rows li[data-s=run] .vda-dot,.vda-bar i{animation:none}}
+.vda-ft{display:flex;align-items:center;gap:8px;padding:14px 20px;border-top:1px solid var(--ps-hair)}
+.vda .vda-st{flex:1;min-width:0;margin:0;min-height:0;font:400 12px/1.4 var(--ps-font);color:var(--ps-ink-2)}
+.vda .vda-st.bad{color:var(--ps-bad)}
+.vda-ft .p-ghost,.vda-ft .p-btn{flex:none;white-space:nowrap}
+.vda-vc:focus-visible,.vda-mk:focus-visible,.vda-seg button:focus-visible,.vda-x:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
+@media (max-width:520px){.vda-flds{grid-template-columns:minmax(0,1fr)}.vda-sl{min-height:156px}.vda-h,.vda-b,.vda-ft{padding-left:16px;padding-right:16px}.vda-ft{flex-wrap:wrap}.vda .vda-st{flex-basis:100%}.vda-ft .p-ghost{margin-left:auto}}
+@media (max-width:760px){.vdo-b{grid-template-columns:minmax(0,1fr)}.vdo-stage{height:46vh}}
 `;
     document.head.appendChild(s);
   }
   // The Status ad set page's Video section: a tile per video, then the Add video placeholder.
-  function vidSecHtml(rs) {
+  // `menu`: the Status page's ··· on each tile (Replace video, Remove), as its project tiles have
+  function vidSecHtml(rs, menu) {
     if (!vidOn(rs)) return '';
     vidCss(); vidTell(rs);
     const can = vidCan(), list = vidList(rs);
     const card = v => { const all = v.notes || [], open = all.filter(n => !n.done).length;
-      return '<div class="rva-lt"><button type="button" class="rva-pj" data-a="vid" data-vid="' + esc(v.id) + '" title="Play it, comment on its timeline, download the Reel and the Square">' +
+      return '<div class="rva-lt"><button type="button" class="rva-pj" data-a="vid" data-vid="' + esc(v.id) + '" title="' + (viewOnly() ? 'Play it and read its comments' : 'Play it, comment on its timeline, download the Reel and the Square') + '">' +
         '<span class="rva-lt-th vdo-th">' + (v.thumb ? '<img src="' + esc(v.thumb) + '" alt="">' : '') + '</span>' +
         '<span class="rva-lt-t"><b>' + esc(v.title) + '</b><s>' + esc([vidT(v.dur), v.aud || 'All audiences', '9:16 and 1:1'].join(' · ')) + '</s><u><i></i>' +
-        (open ? open + (open === 1 ? ' comment' : ' comments') + ' open' : all.length ? 'Comments dealt with' : 'No comments yet') + '</u></span>' + ico('ext') + '</button></div>'; };
+        (open ? open + (open === 1 ? ' comment' : ' comments') + ' open' : all.length ? 'Comments dealt with' : 'No comments yet') + '</u></span>' + ico('ext') + '</button>' +
+        (menu && can ? '<details class="rvd-mn" name="rvd-mn"><summary title="Replace or remove this video" aria-label="' + esc('Actions for ' + v.title) + '">' + MORE + '</summary><span class="rvd-mnl">' +
+          '<button type="button" data-a="vidrep" data-vid="' + esc(v.id) + '">Replace video</button>' +
+          '<button type="button" class="rva-dng" data-a="vidrm" data-vid="' + esc(v.id) + '">Remove</button></span></details>' : '') + '</div>'; };
     const ph = can ? '<button type="button" class="rvd-ph" data-a="vidadd" title="Takes the two sizes from the Video Studio on this computer, or two files you choose, into this ad set’s Drive folder">' +
-        '<span class="rvd-phi">' + ico('add') + '</span><span class="rva-lt-t"><b>Add video</b><s>From CASV on this computer, or choose the two files</s></span></button>'
-      : list.length ? '' : '<div class="rva-lt" data-empty="1"><span class="rva-lt-th"></span><span class="rva-lt-t"><b>Video</b><s>Not added yet — the designer adds it from the Video Studio</s></span></div>';
-    return '<section class="rvd-sec vdo-sec"><h3>Video <s>' + list.length + '</s></h3><div class="rvd-aut">' + list.map(card).join('') + ph + '</div></section>';
+        '<span class="rvd-phi">' + ico('add') + '</span><span class="rva-lt-t"><b>' + (list.length ? 'Add another video' : 'Make the MVP video') + '</b><s>In CASV, or add your own two files</s></span></button>'
+      : list.length ? '' : '<div class="rva-lt" data-empty="1"><span class="rva-lt-th"></span><span class="rva-lt-t"><b>Video</b><s>Not added yet — the designer makes it in the Video Studio</s></span></div>';
+    return '<section class="rvd-sec vdo-sec"><h3>MVP video <s>' + list.length + '</s></h3><div class="rvd-aut">' + list.map(card).join('') + ph + '</div></section>';
   }
   // (the download buttons are data-vdl, never data-dl: the home page's own click handler takes every
   // [data-dl] on the page for an OPS post's files and answers with an alert)
@@ -5076,83 +7027,558 @@
       return { thumb: c.toDataURL('image/webp', .7), dur: video ? src.duration || 0 : 0, w, h };
     } catch (e) { return { thumb: '', dur: 0 }; } finally { URL.revokeObjectURL(url); }
   }
-  // ADD (or replace) a video. `rep` is the record being replaced: its id, comments and name stay.
-  function vidAdd(id, rs, by, after, rep) {
+  // MAKE A NEW ONE IN CASV (2026-11-16, by request; a tile of Add video since 2026-11-30): opens the
+  // Video Studio on this computer and waits, and the video it sends (Send to CAS) comes back picked.
+  // The MVP video is CASV's alone; the animated ads are CAS's.
+  const CASV_PAGE = () => CASV_AT() + '/Provident%20Video%20Studio.html';
+  // CASV ON DEMAND (2026-11-26, by request): CASV is not on a Mac until someone asks for it.
+  // Everything that calls CASV (Add video › Make a new one here, CAS's Edit in CASV, the home's
+  // Video Studio row) first awaits CasvGet.ensure(). CASV answering → true at once. Not answering →
+  // "Install CASV on this Mac?". A page cannot run an installer, so Install copies the one Terminal
+  // line; the progress bar then follows the installer's own feed on 127.0.0.1:8793
+  // (tools/video-dev/casv-local.sh on the video-studio branch: Apple's tools if missing, CASV into
+  // ~/Provident Video Studio, a login item for localhost:8794, the Higgsfield tools, an app).
+  // Done → "Open CASV", which resolves true on that click so the caller's new tab is not a
+  // blocked pop-up. Not now, Esc, or not a Mac → false. A custom CASV address skips all this.
+  const CASV_LINE = 'curl -fsSL https://raw.githubusercontent.com/kelvin-inigo/Provident-Design-Studio/video-studio/tools/video-dev/casv-local.sh | bash';
+  const CASV_FEED = 'http://127.0.0.1:8793/';
+  const casvUp = () => {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 2500);
+    // no-cors: any answer at all means CASV's helper is there; a refused connection rejects
+    return fetch(CASV_PAGE(), { mode: 'no-cors', cache: 'no-store', signal: c.signal }).then(() => true, () => false).finally(() => clearTimeout(t));
+  };
+  function casvEnsure(o) {
+    o = o || {};
+    const own = lsGet('provident-casv-local');
+    return casvUp().then(up => {
+      if (up || (own && !/\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(own))) return true;
+      injectCss();
+      const mac = /Mac/.test(navigator.platform || navigator.userAgent || '') && !(navigator.maxTouchPoints > 1);
+      return new Promise(done => {
+        const el = document.createElement('div'); el.className = 'shl-dlg';
+        el.innerHTML = '<div class="shl-dlg-c cvg" role="dialog" aria-modal="true" aria-labelledby="cvg-t">' +
+          '<h2 id="cvg-t">' + (mac ? 'Install CASV on this Mac?' : 'CASV needs a Mac') + '</h2>' +
+          '<p class="shl-lead">' + (o.why ? esc(o.why) + ' ' : '') + (mac
+            ? 'The Video Studio runs on your own computer and is not on this one yet. It takes a few minutes, then starts by itself and keeps itself up to date.'
+            : 'The Video Studio runs on the designer’s own Mac. Open this page on a Mac to install it there.') + '</p>' +
+          '<div class="cvg-run" hidden><ol class="cvg-steps"><li>Open <b>Terminal</b>: press ⌘ Space, type Terminal, press Return.</li>' +
+          '<li>Paste the line with ⌘V and press Return. If Apple asks to install its Command Line Tools, click Install.</li></ol>' +
+          '<div class="cvg-line"><code>' + esc(CASV_LINE) + '</code><button type="button" class="p-ghost" data-copy="1">Copy</button></div></div>' +
+          '<p class="shl-st" aria-live="polite"></p>' +
+          '<div class="shl-acts"><button type="button" class="p-ghost" data-x="1">' + (mac ? 'Not now' : 'Close') + '</button>' +
+          (mac ? '<button type="button" class="p-btn" data-go="1">Install CASV</button>' : '') + '</div></div>';
+        document.body.appendChild(el);
+        const $ = q => el.querySelector(q), go = $('[data-go]');
+        const st = (t, bad) => { const p = $('.shl-st'); p.textContent = t || ''; p.classList.toggle('bad', !!bad); };
+        let poll = 0, ready = false, seen = false, n = 0;
+        const end = v => { clearInterval(poll); el.remove(); done(v); };
+        const copy = () => { try { navigator.clipboard.writeText(CASV_LINE).catch(() => {}); } catch (e) {} };
+        const finish = () => {
+          clearInterval(poll); ready = true; stBar(el, 1);
+          $('h2').textContent = 'CASV is installed';
+          $('.shl-lead').textContent = 'From now on it starts with this Mac and keeps itself up to date. You can also open it from Applications › Provident Video Studio.';
+          $('.cvg-run').hidden = true; st('');
+          go.hidden = false; go.textContent = 'Open CASV'; $('[data-x]').textContent = 'Close'; go.focus();
+        };
+        const tick = async () => {
+          let f = null;
+          try { const c = new AbortController(), t = setTimeout(() => c.abort(), 1500); f = await (await fetch(CASV_FEED, { cache: 'no-store', signal: c.signal })).json(); clearTimeout(t); } catch (e) {}
+          if (f && f.pct != null) {
+            seen = true;
+            if (f.state === 'error') { clearInterval(poll); stBar(el, null); st(f.text || 'The installer stopped.', true); go.hidden = false; go.textContent = 'Try again'; return; }
+            stBar(el, Math.max(.03, f.pct / 100)); st(f.text || 'Installing…');
+            if (f.state === 'done' && await casvUp()) finish();
+          } else if ((seen || ++n % 3 === 0) && await casvUp()) finish();   // installed some other way
+        };
+        el.addEventListener('keydown', e => { if (e.key === 'Escape') end(false); });
+        el.addEventListener('click', e => {
+          const b = e.target.closest('button'); if (!b) return;
+          if (b.dataset.x) return end(false);
+          if (b.dataset.copy) { copy(); st('Copied. Paste it in Terminal.'); return; }
+          if (!b.dataset.go) return;
+          if (ready) return end(true);
+          copy(); go.hidden = true; $('.cvg-run').hidden = false; $('[data-x]').textContent = 'Cancel';
+          st('The line is copied. Paste it in Terminal; the progress shows here.'); stBar(el);
+          clearInterval(poll); poll = setInterval(tick, 1000);
+        });
+        setTimeout(() => (go || $('[data-x]')).focus(), 0);
+      });
+    });
+  }
+  window.CasvGet = { ensure: casvEnsure, up: casvUp, at: CASV_AT };
+  // ADD (or replace) a video: ONE dialog (2026-11-30 redesign, by request; mock
+  // https://claude.ai/artifact/838PRDno1FKP5aNP633oDN). The chooser it used to open first is folded
+  // in: "Make a new one in CASV" is the last tile of the From CASV list, and the video CASV sends
+  // back lands in that list, picked. A header band (icon, title, the ad set), Name and Audience in
+  // one row, the source as a switch (From CASV | Your files), the two sizes as shaped drop slots,
+  // and the save as a checklist per file. What is saved, and where, is unchanged.
+  // `rep` is the record being replaced: its id, comments and name stay. `want`: the CASV video to have picked.
+  const VDA_I = {
+    cam: 'M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l2.29 2.29c.63.63 1.71.18 1.71-.71V8.91c0-.89-1.08-1.34-1.71-.71L17 10.5z',
+    ok: 'M9 16.17 5.53 12.7a.996.996 0 1 0-1.41 1.41l4.18 4.18c.39.39 1.02.39 1.41 0L20.29 7.71a.996.996 0 1 0-1.41-1.41L9 16.17z',
+    up: 'M10 16h4c.55 0 1-.45 1-1v-5h1.59c.89 0 1.34-1.08.71-1.71L12.71 3.7a.996.996 0 0 0-1.41 0L6.71 8.29c-.63.63-.19 1.71.7 1.71H9v5c0 .55.45 1 1 1zm-4 2h12c.55 0 1 .45 1 1s-.45 1-1 1H6c-.55 0-1-.45-1-1s.45-1 1-1z'
+  };
+  const vdaI = (k, s) => '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" aria-hidden="true"><path fill="currentColor" d="' + VDA_I[k] + '"/></svg>';
+  const vdaMB = b => Math.max(1, Math.round((b || 0) / 1048576)) + ' MB';
+  // a failure in words: the browser's bare "Failed to fetch" means the connection dropped
+  const vdaWhy = e => { const m = String((e && e.message) || e || 'unknown error'); return /^(Failed to fetch|NetworkError|Load failed|network error)/i.test(m) ? 'the connection dropped' : m.replace(/\.$/, ''); };
+  // A FILE FROM CASV, IN PIECES (2026-12-04): the helper's outbox file read chunk by chunk into the
+  // page's memory and joined once, never as one big Blob (Chrome keeps large Blobs in a store the
+  // whole browser shares, and CASV's own tab holds hundreds of MB of video there). A short or
+  // dropped read is tried once more; a missing file says to send it again.
+  async function casvRead(id, part, label, onBytes) {
+    let last = null;
+    for (let t = 0; t < 2; t++) {
+      let got = 0, total = 0;
+      try {
+        const r = await fetch(CASV_AT() + '/api/outbox/file?id=' + encodeURIComponent(id) + '&part=' + part, { cache: 'no-store' });
+        if (r.status === 404) throw Object.assign(new Error('The Video Studio no longer has the ' + label + '. Send it to CAS again.'), { step: 1 });
+        if (!r.ok) throw new Error('the Video Studio answered ' + r.status);
+        total = +r.headers.get('Content-Length') || 0;
+        const rd = r.body.getReader(), parts = [];
+        let shown = 0;
+        for (;;) {
+          const x = await rd.read(); if (x.done) break;
+          parts.push(x.value); got += x.value.length;
+          if (onBytes && got - shown > 4194304) { shown = got; onBytes(got, total); }
+        }
+        if (total && got !== total) throw new Error('it stopped at ' + vdaMB(got) + ' of ' + vdaMB(total));
+        const out = new Uint8Array(got); let at = 0;
+        for (const p of parts) { out.set(p, at); at += p.length; }
+        return out;
+      } catch (e) {
+        if (e && e.step) throw e;
+        last = e; if (got && total) last = new Error(vdaWhy(e) + ' after ' + vdaMB(got) + ' of ' + vdaMB(total));
+      }
+    }
+    throw Object.assign(new Error('Taking the ' + label + ' from the Video Studio failed: ' + vdaWhy(last) + '. Check CASV is still open on this computer and try again.'), { step: 1 });
+  }
+  function vidAdd(id, rs, by, after, rep, want) {
     vidCss();
     const auds = [...new Set(rsAuds(rs).map(a => a.label))];
-    let pick = null, out = [];
+    let pick = null, out = [], src = 'casv', looked = false, down = false, poll = 0, busy = false, waiting = false;
+    const files = { '9x16': null, '1x1': null }, info = {}, posters = {};
+    const slot = k => '<label class="vda-sl" data-slot="' + k + '"><input type="file" class="vda-fi" accept="video/mp4,.mp4" data-file="' + k + '" aria-label="' + esc(VID_SIZE[k]) + ' file"><span class="vda-sv"></span></label>';
     const el = document.createElement('div'); el.className = 'shl-dlg';
-    el.innerHTML = '<div class="shl-dlg-c vdo-add" role="dialog" aria-modal="true" aria-labelledby="vda-t">' +
-      '<div><h2 id="vda-t">' + (rep ? 'Replace the video' : 'Add video') + '</h2><p class="shl-lead">Made in the Video Studio (CASV). The Reel 9:16 and the Square 1:1 are saved in this ad set’s Drive folder, in Video.' + (rep ? ' Its comments stay.' : '') + '</p></div>' +
-      '<label class="rsp-f"><span>Name</span><input class="p-in" data-f="title" maxlength="80" autocomplete="off"></label>' +
-      '<label class="rsp-f"><span>Audience</span><select class="p-in" data-f="aud"><option value="">All audiences</option>' + auds.map(a => '<option>' + esc(a) + '</option>').join('') + '</select></label>' +
-      '<div class="vdo-src"><b>From CASV on this computer</b><div data-out><p class="vdo-empty">Looking for the Video Studio…</p></div></div>' +
-      '<div class="vdo-src"><b>Or choose the two files</b><div class="vdo-files"><label>Reel 9:16<input type="file" accept="video/mp4,.mp4" data-file="9x16"></label><label>Square 1:1<input type="file" accept="video/mp4,.mp4" data-file="1x1"></label></div></div>' +
-      '<p class="shl-st" aria-live="polite"></p>' +
-      '<div class="shl-acts"><button type="button" class="p-ghost" data-x="1">Cancel</button><button type="button" class="p-btn" data-go="1">' + (rep ? 'Replace video' : 'Add video') + '</button></div></div>';
+    el.innerHTML = '<div class="shl-dlg-c vda" role="dialog" aria-modal="true" aria-labelledby="vda-t">' +
+      '<div class="vda-h"><span class="vda-ic">' + vdaI('cam', 22) + '</span><div class="vda-tt"><h2 id="vda-t">' + (rep ? 'Replace the video' : 'Add video') + '</h2>' +
+      '<span>' + esc(['MVP video', rs.name || ''].filter(Boolean).join(' · ')) + '</span></div>' +
+      '<button type="button" class="vda-x" data-x="1" aria-label="Close">' + ico('x') + '</button></div>' +
+      '<div class="vda-b">' +
+      '<div class="vda-flds" data-edit><label class="vda-f"><span>Name</span><input class="p-in" data-f="title" maxlength="80" autocomplete="off" placeholder="Name the video"></label>' +
+      '<label class="vda-f"><span>Audience</span><select class="p-in" data-f="aud"><option value="">All audiences</option>' + auds.map(a => '<option>' + esc(a) + '</option>').join('') + '</select></label></div>' +
+      '<div class="vda-seg" role="radiogroup" aria-label="Where the video comes from" data-edit>' +
+      '<button type="button" role="radio" data-src="casv">From CASV<b data-n hidden></b></button><button type="button" role="radio" data-src="files">Your files</button></div>' +
+      '<div class="vda-list" data-pane="casv" data-out></div>' +
+      '<div class="vda-slots" data-pane="files" hidden>' + slot('9x16') + slot('1x1') + '</div>' +
+      '<div class="vda-prog" data-prog hidden></div>' +
+      '</div>' +
+      '<div class="vda-ft"><p class="shl-st vda-st" aria-live="polite"></p><button type="button" class="p-ghost" data-x="1">Cancel</button>' +
+      '<button type="button" class="p-btn" data-go="1">' + (rep ? 'Replace video' : 'Add video') + '</button></div></div>';
     document.body.appendChild(el);
-    const $ = q => el.querySelector(q), st = (t, bad) => { const p = $('.shl-st'); p.textContent = t || ''; p.classList.toggle('bad', !!t && bad !== false); };
-    const ti = $('[data-f="title"]'), au = $('[data-f="aud"]');
+    const $ = q => el.querySelector(q);
+    const ti = $('[data-f="title"]'), au = $('[data-f="aud"]'), go = $('[data-go]');
     if (rep) { ti.value = rep.title || ''; au.value = rep.aud || ''; }
-    const drawOut = () => {
-      $('[data-out]').innerHTML = out.length ? out.slice(0, 6).map(o => '<button type="button" class="vdo-pick" data-pick="' + esc(o.id) + '" aria-pressed="' + (pick === o.id) + '"><span>' + esc(o.title || 'Video') + '</span><s>' + esc(vidT(o.dur) + ' · sent ' + ago((o.at || 0) * 1000)) + '</s></button>').join('')
-        : '<p class="vdo-empty">Nothing is waiting. In the Video Studio on this computer press <b>Send to CAS</b>, then open this again. On another computer, choose the two files below.</p>';
+    // the footer line: a message when there is one, otherwise what the dialog needs next
+    let msg = '', bad = false;
+    const hint = () => src === 'files'
+      ? (files['9x16'] && files['1x1'] ? 'Saved to the ad set’s Drive, in Video' : files['9x16'] ? 'Add the Square 1:1 too' : files['1x1'] ? 'Add the Reel 9:16 too' : 'The Reel 9:16 and the Square 1:1, as MP4')
+      : (pick ? 'Saved to the ad set’s Drive, in Video' : out.length ? 'Pick the video CASV sent' : '');
+    const foot = () => {
+      const p = $('.shl-st'); p.textContent = msg || hint(); p.classList.toggle('bad', !!msg && bad);
+      if (!busy) go.disabled = src === 'files' ? !(files['9x16'] && files['1x1']) : !pick;
     };
-    fetch(CASV_AT() + '/api/outbox/list').then(r => r.json()).then(j => {
-      out = (j.videos || []).filter(o => o.sizes && o.sizes['9x16'] && o.sizes['1x1']);
-      if (rep && rep.casv && out.some(o => o.id === rep.casv)) pick = rep.casv; else if (out.length === 1) pick = out[0].id;
+    const st = (t, b) => { msg = t || ''; bad = !!t && b !== false; foot(); };
+    const setSrc = s => {
+      src = s;
+      el.querySelectorAll('[data-src]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.src === s)));
+      el.querySelectorAll('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== s; });
+      st('');
+    };
+    const drawOut = () => {
+      const n = $('[data-n]'); n.hidden = !out.length; n.textContent = out.length;
+      const mk = '<button type="button" class="vda-mk" data-new="1"' + (waiting ? ' disabled' : '') + '><span class="vda-pl">' + ico('add') + '</span><span class="vda-tx"><b>Make a new one in CASV</b>' +
+        '<s>' + (waiting ? 'The Video Studio is open in a new tab. Press Send to CAS there and it shows up here.' : 'Opens the Video Studio. Press Send to CAS there and it shows up here.') + '</s></span>' + ico('ext', 'rva-i vda-ext') + '</button>';
+      const list = out.slice(0, 6).map(o => '<button type="button" class="vda-vc" data-pick="' + esc(o.id) + '" aria-pressed="' + (pick === o.id) + '">' +
+        '<span class="vda-po">' + (posters[o.id] ? '<img src="' + esc(posters[o.id]) + '" alt="">' : '') + '<i>' + esc(vidT(o.dur)) + '</i></span>' +
+        '<span class="vda-tx"><b>' + esc(o.title || 'Video') + '</b><s>' + esc('Reel and Square · sent ' + ago((o.at || 0) * 1000)) + '</s></span>' +
+        '<span class="vda-rd">' + vdaI('ok', 14) + '</span></button>').join('');
+      const empty = !looked ? '<p class="vda-wait">Looking for the Video Studio…</p>'
+        : '<div class="vda-empty"><b>' + (down ? 'The Video Studio isn’t running on this computer' : 'Nothing sent from CASV yet') + '</b>' +
+          '<s>' + (down ? 'Make a new one below starts it. On another computer, use Your files.' : 'In the Video Studio press Send to CAS, or make a new one below. On another computer, use Your files.') + '</s></div>';
+      $('[data-out]').innerHTML = (out.length ? list : empty) + mk;
+      foot();
+    };
+    const drawSlot = k => {
+      const f = files[k], i = info[k] || {}, box = $('[data-slot="' + k + '"]');
+      box.classList.toggle('on', !!f);
+      box.querySelector('.vda-sv').innerHTML = f
+        ? '<span class="vda-top"><b>' + esc(VID_SIZE[k]) + '</b><span class="vda-ok">' + vdaI('ok', 14) + '</span></span>' +
+          '<span class="vda-th">' + (i.thumb ? '<img src="' + esc(i.thumb) + '" alt="">' : '') + '</span>' +
+          '<span class="vda-fn"><span>' + esc(f.name) + '</span><s>' + esc([vdaMB(f.size), i.dur ? vidT(i.dur) : ''].filter(Boolean).join(' · ')) + ' · <u>Change</u></s></span>'
+        : '<span class="vda-sh vda-sh-' + k + '">' + vdaI('up', 20) + '</span><b>' + esc(VID_SIZE[k]) + '</b><s>Drop the MP4 here<br>or <u>choose a file</u></s>';
+    };
+    const take = async (k, f) => {
+      if (!f) return;
+      if (!/\.mp4$/i.test(f.name) && f.type !== 'video/mp4') return st('Choose an MP4 for the ' + VID_SIZE[k] + '.');
+      files[k] = f; info[k] = {}; drawSlot(k); st('');
+      const th = await vidThumb(f, true);
+      if (files[k] !== f) return;
+      info[k] = th; drawSlot(k);
+      // the right file in the right slot: a Reel is taller than wide, a Square is not
+      if (k === '9x16' && th.w && th.h && th.w >= th.h) st('That file is not a tall video. Check the Reel 9:16 and the Square 1:1 are the right way round.');
+      else if (k === '1x1' && th.w && th.h && th.h > th.w * 1.2) st('That file is a tall video. Check the Reel 9:16 and the Square 1:1 are the right way round.');
+    };
+    // the checklist the save works through, one row per file
+    const prog = rows => {
+      el.querySelectorAll('[data-edit],[data-pane]').forEach(x => { x.hidden = true; });
+      const box = $('[data-prog]'); box.hidden = false;
+      const o = src === 'casv' && out.find(x => x.id === pick), f9 = info['9x16'] || {};
+      const th = o ? posters[o.id] : f9.thumb;
+      box.innerHTML = '<div class="vda-sum"><span class="vda-po">' + (th ? '<img src="' + esc(th) + '" alt="">' : '') + '</span><span class="vda-tx"><b>' + esc(ti.value.trim()) + '</b>' +
+        '<s>' + esc([vidT(o ? o.dur : f9.dur), au.value || 'All audiences', o ? 'from CASV' : 'your files'].join(' · ')) + '</s></span></div>' +
+        '<ul class="vda-rows" aria-live="polite">' + rows.map(r => '<li data-row="' + r.k + '" data-s="wait"><span class="vda-dot">' + vdaI('ok', 14) + '</span><b>' + esc(r.t) + '</b><s>' + esc(r.s || '') + '</s><span class="vda-bar"><i></i></span></li>').join('') + '</ul>';
+      $('#vda-t').textContent = rep ? 'Replacing the video' : 'Adding the video';
+    };
+    const row = (k, s, sub) => { const r = $('[data-row="' + k + '"]'); if (!r) return; r.dataset.s = s; if (sub != null) r.querySelector('s').textContent = sub; };
+    const unprog = () => {
+      el.querySelectorAll('[data-edit]').forEach(x => { x.hidden = false; });
+      $('[data-prog]').hidden = true; $('#vda-t').textContent = rep ? 'Replace the video' : 'Add video';
+      setSrc(src);
+    };
+    const close = () => {
+      if (busy) return;
+      clearInterval(poll); el.remove();
+      Object.values(posters).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
+    };
+    const fromCasv = j => (j.videos || []).filter(o => o.sizes && o.sizes['9x16'] && o.sizes['1x1']);
+    const poster = o => {
+      if (posters[o.id] !== undefined) return; posters[o.id] = '';
+      fetch(CASV_AT() + '/api/outbox/file?id=' + encodeURIComponent(o.id) + '&part=poster').then(r => r.ok ? r.blob() : null)
+        .then(b => { if (b && el.isConnected) { posters[o.id] = URL.createObjectURL(b); drawOut(); } }).catch(() => {});
+    };
+    const load = async () => {
+      try { out = fromCasv(await (await fetch(CASV_AT() + '/api/outbox/list')).json()); down = false; }
+      catch (er) { out = []; down = true; }
+      looked = true; out.slice(0, 6).forEach(poster);
+    };
+    load().then(() => {
+      if (rep && rep.casv && out.some(o => o.id === rep.casv)) pick = rep.casv; else if (want && out.some(o => o.id === want)) pick = want; else if (out.length === 1) pick = out[0].id;
       if (pick && !ti.value) ti.value = (out.find(o => o.id === pick) || {}).title || '';
+      // opens on From CASV when CASV answered; on Your files when it did not, or when the video
+      // being replaced was added from files
+      if (down || (rep && !rep.casv && !pick)) setSrc('files');
       drawOut();
-    }).catch(() => drawOut());
-    const close = () => el.remove();
+    });
+    // MAKE A NEW ONE: CASV starts a new video named after the ad set (asking first, keeping the one
+    // open as its last video); the ad set's QR goes with it, parked on CASV's inbox. This dialog
+    // waits, and the first new video in CASV's outbox comes back picked.
+    const makeNew = async () => {
+      if (!(await casvEnsure({ why: 'The MVP video is made in CASV.' }))) return;
+      let seen;
+      try { seen = new Set(fromCasv(await (await fetch(CASV_AT() + '/api/outbox/list')).json()).map(o => o.id + ':' + (o.at || ''))); }
+      catch (er) { return st('The Video Studio is not running on this computer. Start it, then press Make a new one again.'); }
+      let qid = '';
+      if (rs.qr && rs.qr.u) try {
+        const qi = Math.random().toString(36).slice(2, 12), photo = await qrJpeg(rs.qr.u);
+        const r = await fetch(CASV_AT() + '/api/inbox/photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: qi, photo }) });
+        if (r.ok) qid = qi;
+      } catch (er) {}
+      window.open(CASV_PAGE() + '#new=' + encodeURIComponent(rs.name || '') + (qid ? '&qr=' + qid : ''), '_blank');
+      waiting = true; down = false; drawOut();
+      clearInterval(poll);
+      poll = setInterval(async () => {
+        if (!el.isConnected) return clearInterval(poll);
+        let now; try { now = fromCasv(await (await fetch(CASV_AT() + '/api/outbox/list')).json()); } catch (er) { return; }
+        const got = now.find(o => !seen.has(o.id + ':' + (o.at || '')));
+        if (!got) return;
+        clearInterval(poll); waiting = false; out = now; out.slice(0, 6).forEach(poster);
+        pick = got.id; if (!ti.value.trim()) ti.value = got.title || '';
+        setSrc('casv'); drawOut(); st('It came back from the Video Studio. Check the name, then add it.', false);
+      }, 3000);
+    };
     el.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    el.addEventListener('change', e => { const i = e.target.closest('[data-file]'); if (i) take(i.dataset.file, i.files[0]); });
+    el.querySelectorAll('[data-slot]').forEach(box => {
+      box.addEventListener('dragover', e => { if (busy) return; e.preventDefault(); box.classList.add('over'); });
+      box.addEventListener('dragleave', () => box.classList.remove('over'));
+      box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('over'); if (!busy) take(box.dataset.slot, e.dataTransfer.files[0]); });
+    });
     el.addEventListener('click', async e => {
-      const b = e.target.closest('button'); if (!b) return;
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
       if (b.dataset.x) return close();
+      if (b.dataset.src) return setSrc(b.dataset.src);
+      if (b.dataset.new) return makeNew();
       if (b.dataset.pick) { pick = pick === b.dataset.pick ? null : b.dataset.pick; if (pick && !ti.value.trim()) ti.value = (out.find(o => o.id === pick) || {}).title || ''; st(''); drawOut(); return; }
       if (!b.dataset.go) return;
-      const files = { '9x16': $('[data-file="9x16"]').files[0], '1x1': $('[data-file="1x1"]').files[0] }, own = files['9x16'] || files['1x1'];
-      const title = ti.value.replace(/\s+/g, ' ').trim();
+      const own = src === 'files', title = ti.value.replace(/\s+/g, ' ').trim();
       if (!title) { st('Name the video.'); ti.focus(); return; }
       if (own && !(files['9x16'] && files['1x1'])) return st('Choose both files: the Reel 9:16 and the Square 1:1.');
-      if (!own && !pick) return st('Pick the video CASV sent, or choose the two files.');
-      const btns = el.querySelectorAll('button,input,select'); btns.forEach(x => { x.disabled = true; });
+      if (!own && !pick) return st('Pick the video CASV sent, or switch to Your files.');
+      const o = own ? null : out.find(x => x.id === pick);
+      if (!own && !o) return st('Pick the video CASV sent, or switch to Your files.');
+      const ctl = el.querySelectorAll('button,input,select'); ctl.forEach(x => { x.disabled = true; });
+      busy = true; go.textContent = rep ? 'Replacing…' : 'Adding…';
+      prog([{ k: '9x16', t: VID_SIZE['9x16'], s: own ? vdaMB(files['9x16'].size) : '' }, { k: '1x1', t: VID_SIZE['1x1'], s: own ? vdaMB(files['1x1'].size) : '' }]
+        .concat(o && o.project ? [{ k: 'proj', t: 'Video Studio project' }] : []));
+      st('Keep this tab open until it’s done.', false);
       try {
-        const blobs = {}, bytes = {}; let th = { thumb: '', dur: 0 }, casv = '', pget = null, proj = '', projBytes = 0;
+        // ONE FILE AT A TIME, EACH STEP NAMED (2026-12-04, reported: "Failed to fetch" on Add video
+        // from CASV; the helper's log showed the page dropping the Reel's read part-way, 57 MB). A
+        // CASV file is read in pieces into the page's memory (casvRead: no 57 MB Blob, one retry),
+        // uploaded the way a video background is (dsPutBig), and let go before the next one starts.
+        // A failure says which step and which file, and how far it got.
+        const bytes = {}, f = {}; let th = { thumb: '', dur: 0 }, casv = '', proj = '', projBytes = 0;
+        const step = async (what, fn) => { try { return await fn(); } catch (e) { if (e && e.step) throw e; throw Object.assign(new Error(what + ' failed: ' + vdaWhy(e) + '.'), { step: 1 }); } };
         if (own) {
-          for (const k of ['9x16', '1x1']) { blobs[k] = files[k]; }
-          th = await vidThumb(files['9x16'], true);
-          // the right file in the right slot: a Reel is taller than wide, a Square is not
+          th = info['9x16'] && info['9x16'].thumb ? info['9x16'] : await vidThumb(files['9x16'], true);
           if (th.w && th.h && th.w >= th.h) throw new Error('The file chosen as the Reel 9:16 is not a tall video. Check the two files are the right way round.');
         } else {
-          const o = out.find(x => x.id === pick), get = async part => { const r = await fetch(CASV_AT() + '/api/outbox/file?id=' + o.id + '&part=' + part); if (!r.ok) throw new Error('The Video Studio no longer has that file. Send it to CAS again.'); return r.blob(); };
-          st('Taking the video from the Video Studio…', false);
-          for (const k of ['9x16', '1x1']) blobs[k] = new Blob([await get(k)], { type: 'video/mp4' });
-          try { th = await vidThumb(await get('poster'), false); } catch (er) { th = await vidThumb(blobs['9x16'], true); }
-          th.dur = o.dur || th.dur; casv = o.id; if (o.project) pget = () => get('project');
+          try { th = await vidThumb(new Blob([await casvRead(o.id, 'poster', 'poster')], { type: 'image/jpeg' }), false); } catch (er) { th = { thumb: '', dur: 0 }; }
+          th.dur = o.dur || th.dur; casv = o.id;
         }
         st('Opening the ad set’s Video folder…', false);
-        const folder = await dsFolder(rs.folder, 'Video'), f = {}, base = dsSafe(title);
+        const folder = await step('Opening the ad set’s Video folder on Drive', () => dsFolder(rs.folder, 'Video')), base = dsSafe(title);
+        st('Keep this tab open until it’s done.', false);
         for (const k of ['9x16', '1x1']) {
-          st('Uploading the ' + VID_SIZE[k] + ' (' + Math.max(1, Math.round(blobs[k].size / 1048576)) + ' MB)…', false);
-          f[k] = (await dsUpsert(folder, base + '_' + k + '.mp4', new Blob([blobs[k]], { type: 'video/mp4' }))).id; bytes[k] = blobs[k].size;
+          let data = files[k];
+          if (!own) {
+            row(k, 'run', 'taking it from the Video Studio');
+            data = await casvRead(o.id, k, VID_SIZE[k], (n, t) => row(k, 'run', (t ? vdaMB(n) + ' of ' + vdaMB(t) : vdaMB(n)) + ' · from the Video Studio'));
+            if (k === '9x16' && !th.thumb) { try { th = Object.assign(await vidThumb(new Blob([data], { type: 'video/mp4' }), true), { dur: o.dur }); } catch (er) {} }
+          }
+          const n = data.size != null ? data.size : data.byteLength;
+          row(k, 'run', vdaMB(n) + ' · uploading to Drive');
+          try { f[k] = (await dsPutBig(folder, base + '_' + k + '.mp4', data, 'video/mp4')).id; }
+          catch (e) { row(k, 'bad', 'not uploaded'); throw Object.assign(new Error('Uploading the ' + VID_SIZE[k] + ' to Drive failed: ' + vdaWhy(e) + '. Try again; the file is still in the Video Studio.'), { step: 1 }); }
+          bytes[k] = n; data = null;
           delete VID_BLOBS[f[k]];
+          row(k, 'done', vdaMB(n) + ' · uploaded');
         }
         // THE PROJECT GOES WITH IT (2026-11-16): CASV's one-file project (.casv: the project and its
         // media) is saved beside the two videos. If it cannot be saved the video is still added.
-        if (pget) {
+        if (o && o.project) {
           try {
-            const pb = await pget();
-            st('Saving the Video Studio project (' + Math.max(1, Math.round(pb.size / 1048576)) + ' MB)…', false);
-            proj = (await dsUpsert(folder, base + '.casv', new Blob([pb], { type: 'application/octet-stream' }))).id; projBytes = pb.size;
-          } catch (er) { proj = ''; }
+            row('proj', 'run', 'taking it from the Video Studio');
+            let pb = await casvRead(o.id, 'project', 'Video Studio project', (n, t) => row('proj', 'run', (t ? vdaMB(n) + ' of ' + vdaMB(t) : vdaMB(n)) + ' · from the Video Studio'));
+            projBytes = pb.byteLength;
+            row('proj', 'run', vdaMB(projBytes) + ' · uploading to Drive');
+            proj = (await dsPutBig(folder, base + '.casv', pb, 'application/octet-stream')).id; pb = null;
+            row('proj', 'done', vdaMB(projBytes) + ' · saved');
+          } catch (er) { proj = ''; projBytes = 0; row('proj', 'skip', 'not saved (' + vdaWhy(er) + '); the video is still added'); }
         }
         st('Saving…', false);
-        const r = await api('rsvideo', { id }, { by, act: 'add', v: { id: rep ? rep.id : '', title, aud: au.value, dur: th.dur, f, bytes, casv: casv || (rep && rep.casv) || '', thumb: th.thumb, proj, projBytes } });
-        close(); if (after) after(r.rs);
-      } catch (er) { btns.forEach(x => { x.disabled = false; }); st(er.message || String(er)); }
+        const r = await step('Saving the video to the ad set', () => api('rsvideo', { id }, { by, act: 'add', v: { id: rep ? rep.id : '', title, aud: au.value, dur: th.dur, f, bytes, casv: casv || (rep && rep.casv) || '', thumb: th.thumb, proj, projBytes } }));
+        busy = false; close(); if (after) after(r.rs);
+      } catch (er) {
+        busy = false; ctl.forEach(x => { x.disabled = false; }); go.textContent = rep ? 'Replace video' : 'Add video';
+        unprog(); drawOut(); st(er.message || String(er));
+      }
     });
+    setSrc('casv'); drawOut(); drawSlot('9x16'); drawSlot('1x1');
     setTimeout(() => ti.focus(), 0);
+  }
+  // UPLOAD A DESIGN MADE OUTSIDE CAS (2026-12-04, by request). One window, built like Add video:
+  // a name, then one drop slot per Meta shape (Feed 1:1, Portrait 3:4, Story 9:16, Horizontal
+  // 1.91:1) taking a PNG or JPG, each with its animated MP4 where Meta plays one (1:1 and 9:16).
+  // A shape that is not the slot's ratio is said, not refused. Then a checklist while it saves
+  // (op rsext). `cell`: where a new one goes { market, aud, lang, phase }; `it`: the outside
+  // design whose files are replaced (they are read first, and shown as they are on Drive).
+  const EXT_AN = { sq: 1, st: 1 };
+  const EXT_TAG = '<em class="rvd-xt" title="Uploaded as finished images; there is no CAS project behind it">Made outside CAS</em>';
+  const EXT_UP = '<svg class="rva-i" viewBox="0 0 24 24" aria-hidden="true"><path d="' + 'M10 16h4c.55 0 1-.45 1-1v-5h1.59c.89 0 1.34-1.08.71-1.71L12.71 3.7a.996.996 0 0 0-1.41 0L6.71 8.29c-.63.63-.19 1.71.7 1.71H9v5c0 .55.45 1 1 1zm-4 2h12c.55 0 1 .45 1 1s-.45 1-1 1H6c-.55 0-1-.45-1-1s.45-1 1-1z' + '"/></svg>';
+  let extCssDone = false;
+  function extCss() {
+    vidCss(); if (extCssDone) return; extCssDone = true;
+    const s = document.createElement('style'); s.id = 'xda-css';
+    s.textContent = `
+.xda-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.xda-g .vda-sl{min-height:176px;cursor:default}
+.xda-g .vda-sl:hover{background:none}
+.xda-g .vda-sl.over,.xda-g .vda-sl:has(.xda-pk:hover){background:var(--ps-fill)}
+.xda-pk{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px 12px;text-align:center;cursor:pointer}
+.xda-pk>b{font:400 14px/1.2 var(--ps-font);color:var(--ps-ink)}
+.xda-pk>s{text-decoration:none;font:400 12px/1.4 var(--ps-font);color:var(--ps-ink-2)}
+.xda-pk u{color:var(--ps-ink);text-underline-offset:2px}
+.xda-g .vda-sv{padding:0}
+.xda-g .vda-sl.on .vda-sv{padding:12px}
+.xda-sh{display:block;border:1.5px solid var(--ps-dim);border-radius:4px;box-sizing:border-box}
+.xda-sh-sq{width:44px;height:44px}.xda-sh-pt{width:39px;height:52px}.xda-sh-st{width:30px;height:53px}.xda-sh-ls{width:62px;height:32px}
+.xda-g .vda-th{min-height:72px;max-height:96px}
+.xda-g .vda-th img{object-fit:contain}
+.xda-mt{display:block;font:400 12px/1.35 var(--ps-font);color:var(--ps-ink-2);font-variant-numeric:tabular-nums}
+.xda-wn{display:block;font:400 12px/1.35 var(--ps-font);color:var(--ps-warn-ink,var(--ps-ink))}
+.xda-wn::before{content:'';display:inline-block;width:6px;height:6px;margin:0 6px 1px 0;border-radius:50%;background:var(--ps-warn,#F3793C);vertical-align:middle}
+.xda-ac{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.xda-ln{padding:0;border:none;background:none;font:400 12px/1.4 var(--ps-font);color:var(--ps-ink);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.xda-ln:hover{color:var(--ps-link,var(--ps-ink))}
+.xda-an{display:flex;align-items:center;gap:6px;min-width:0;padding-top:8px;border-top:1px solid var(--ps-hair);font:400 12px/1.35 var(--ps-font);color:var(--ps-ink-2)}
+.xda-an svg{flex:none;fill:currentColor}
+.xda-an b{font-weight:400;color:var(--ps-ink)}
+.xda-ok-w{background:var(--ps-warn,#F3793C)!important}
+.xda-ex{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:var(--ps-fill);color:var(--ps-ink-2);font:500 11px/1.2 var(--ps-font);letter-spacing:.02em}
+@media (max-width:520px){.xda-g{grid-template-columns:minmax(0,1fr)}}
+`;
+    document.head.appendChild(s);
+  }
+  // a small picture of the design for its tile on Tracker (the first shape there is)
+  async function extThumb(blob) {
+    const bmp = await createImageBitmap(blob), k = Math.min(1, 320 / bmp.height);
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(bmp, 0, 0, c.width, c.height); bmp.close && bmp.close();
+    return c.toDataURL('image/jpeg', .8);
+  }
+  const extOff = (k, w, h) => !!(w && h && Math.abs(w / h - EXT_RATIO[k]) / EXT_RATIO[k] > .03);
+  const extKB = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((b || 0) / 1024)) + ' KB';
+  async function extAdd(id, rs, by, after, cell, it) {
+    extCss();
+    const c0 = it || cell, where = [phMulti(rs) ? phN(it ? phOf(rs, it) : cell.phase) : '', c0.market, c0.aud, DS_LANG[c0.lang] || 'English'].filter(Boolean).join(' · ');
+    const cur = {}, files = {}, mp4s = {}, drop = new Set(), dropMp4 = new Set(), urls = [];
+    let busy = false, name = '';
+    const slot = k => '<div class="vda-sl" data-slot="' + k + '">' +
+      '<input type="file" class="vda-fi" id="xda-f-' + k + '" accept="image/png,image/jpeg,.png,.jpg,.jpeg" data-file="' + k + '" aria-label="' + esc(EXT_LABEL[k]) + ' image">' +
+      (EXT_AN[k] ? '<input type="file" class="vda-fi" id="xda-m-' + k + '" accept="video/mp4,.mp4" data-mp4="' + k + '" aria-label="' + esc(EXT_LABEL[k]) + ' animated MP4">' : '') +
+      '<div class="vda-sv"></div></div>';
+    const el = document.createElement('div'); el.className = 'shl-dlg';
+    el.innerHTML = '<div class="shl-dlg-c vda" role="dialog" aria-modal="true" aria-labelledby="vda-t">' +
+      '<div class="vda-h"><span class="vda-ic">' + vdaI('up', 22) + '</span><div class="vda-tt"><h2 id="vda-t">' + (it ? 'Replace the files' : 'Upload a design') + '</h2>' +
+      '<span>' + esc(where + ' · made outside CAS') + '</span></div>' +
+      '<button type="button" class="vda-x" data-x="1" aria-label="Close">' + ico('x') + '</button></div>' +
+      '<div class="vda-b">' +
+      '<div class="vda-flds" data-edit style="grid-template-columns:minmax(0,1fr)"><label class="vda-f"><span>Name</span><input class="p-in" data-f="name" maxlength="80" autocomplete="off" placeholder="Name the design"></label></div>' +
+      '<div class="xda-g" data-edit>' + EXT_SK.map(slot).join('') + '</div>' +
+      '<div class="vda-prog" data-prog hidden></div>' +
+      '</div>' +
+      '<div class="vda-ft"><p class="shl-st vda-st" aria-live="polite"></p><button type="button" class="p-ghost" data-x="1">Cancel</button>' +
+      '<button type="button" class="p-btn" data-go="1">' + (it ? 'Save the files' : 'Upload design') + '</button></div></div>';
+    document.body.appendChild(el);
+    const $ = q => el.querySelector(q), nm = $('[data-f="name"]'), go = $('[data-go]');
+    const close = () => { if (busy) return; urls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} }); el.remove(); document.removeEventListener('keydown', onKey, true); };
+    const onKey = e => { if (e.key === 'Escape' && el.isConnected) { e.stopPropagation(); close(); } };
+    document.addEventListener('keydown', onKey, true);
+    const has = k => !!(files[k] || (cur[k] && !drop.has(k)));
+    let msg = '', bad = false;
+    const hint = () => {
+      const n = EXT_SK.filter(has).length;
+      return !n ? 'Add the shapes this ad runs in. Each is a PNG or JPG.' : n + (n === 1 ? ' shape' : ' shapes') + ' · saved in the audience’s Drive folder';
+    };
+    const changed = () => !it || Object.keys(files).length || Object.keys(mp4s).length || drop.size || dropMp4.size || nm.value.replace(/\s+/g, ' ').trim() !== name;
+    const foot = () => {
+      const p = $('.shl-st'); p.textContent = msg || hint(); p.classList.toggle('bad', !!msg && bad);
+      if (!busy) go.disabled = !EXT_SK.some(has) || !changed();
+    };
+    const st = (t, b) => { msg = t || ''; bad = !!t && b !== false; foot(); };
+    const draw = k => {
+      const box = $('[data-slot="' + k + '"]'), f = files[k], c = !f && !drop.has(k) ? cur[k] : null, on = !!(f || c);
+      box.classList.toggle('on', on);
+      if (!on) {
+        box.querySelector('.vda-sv').innerHTML = '<label class="xda-pk" for="xda-f-' + k + '"><span class="xda-sh xda-sh-' + k + '"></span><b>' + esc(EXT_LABEL[k]) + '</b><s>Drop a PNG or JPG<br>or <u>choose a file</u></s></label>';
+        return;
+      }
+      const w = f ? f.w : c.w, h = f ? f.h : c.h, off = extOff(k, w, h), m = mp4s[k] ? { size: mp4s[k].size } : c && c.mp4 && !dropMp4.has(k) ? { size: c.mp4Bytes, was: 1 } : f && cur[k] && cur[k].mp4 && !dropMp4.has(k) ? { size: cur[k].mp4Bytes, was: 1 } : null;
+      box.querySelector('.vda-sv').innerHTML = '<span class="vda-top"><b>' + esc(EXT_LABEL[k]) + '</b><span class="vda-ok' + (off ? ' xda-ok-w' : '') + '" title="' + (off ? 'Not the shape Meta expects here' : 'Ready') + '">' + (off ? '' : vdaI('ok', 14)) + '</span></span>' +
+        '<span class="vda-th">' + ((f || c).url ? '<img src="' + esc((f || c).url) + '" alt="">' : '') + '</span>' +
+        '<span class="vda-fn"><span>' + esc(f ? f.file.name : c.name) + '</span>' +
+        '<span class="xda-mt">' + esc([w && h ? w + ' × ' + h : '', extKB(f ? f.file.size : c.bytes), f ? '' : 'on Drive'].filter(Boolean).join(' · ')) + '</span>' +
+        (off ? '<span class="xda-wn">Not ' + esc(EXT_LABEL[k].split(' ').pop()) + '. Meta may crop it</span>' : '') +
+        '<span class="xda-ac"><label class="xda-ln" for="xda-f-' + k + '">Change</label><button type="button" class="xda-ln" data-rm="' + k + '">Remove</button></span></span>' +
+        (EXT_AN[k] ? '<span class="xda-an">' + vdaI('cam', 16) + (m ? '<b>Animated</b> · ' + esc(extKB(m.size)) + ' · <button type="button" class="xda-ln" data-rmmp4="' + k + '">Remove</button>'
+          : '<label class="xda-ln" for="xda-m-' + k + '">Add the animated MP4</label>') + '</span>' : '');
+    };
+    const drawAll = () => { EXT_SK.forEach(draw); foot(); };
+    const takeImg = async (k, f) => {
+      if (!f) return;
+      if (!/^image\/(png|jpeg)$/.test(f.type) && !/\.(png|jpe?g)$/i.test(f.name)) return st('Choose a PNG or JPG for the ' + EXT_LABEL[k] + '.');
+      let w = 0, h = 0; try { const b = await createImageBitmap(f); w = b.width; h = b.height; b.close && b.close(); } catch (e) { return st('That file could not be read as an image.'); }
+      const u = URL.createObjectURL(f); urls.push(u);
+      files[k] = { file: f, w, h, url: u }; drop.delete(k); st(''); draw(k); foot();
+      if (extOff(k, w, h)) st('The ' + EXT_LABEL[k] + ' is ' + w + ' × ' + h + ', not ' + EXT_LABEL[k].split(' ').pop() + '. It can still be uploaded.', false);
+    };
+    const takeMp4 = (k, f) => {
+      if (!f) return;
+      if (!EXT_AN[k]) return st('Meta plays animated ads in the Feed 1:1 and Story 9:16 only.');
+      if (!/\.mp4$/i.test(f.name) && f.type !== 'video/mp4') return st('Choose an MP4 for the animated ' + EXT_LABEL[k] + '.');
+      if (!has(k)) return st('Add the ' + EXT_LABEL[k] + ' image first; the animated MP4 goes with it.');
+      mp4s[k] = f; dropMp4.delete(k); st(''); draw(k); foot();
+    };
+    el.addEventListener('change', e => {
+      const i = e.target.closest('input[type=file]'); if (!i) return;
+      const f = i.files[0]; i.value = '';
+      if (i.dataset.file) takeImg(i.dataset.file, f); else if (i.dataset.mp4) takeMp4(i.dataset.mp4, f);
+    });
+    nm.addEventListener('input', () => foot());
+    el.querySelectorAll('[data-slot]').forEach(box => {
+      box.addEventListener('dragover', e => { if (busy) return; e.preventDefault(); box.classList.add('over'); });
+      box.addEventListener('dragleave', () => box.classList.remove('over'));
+      box.addEventListener('drop', e => {
+        e.preventDefault(); box.classList.remove('over'); if (busy) return;
+        const f = e.dataTransfer.files[0]; if (!f) return;
+        if (/\.mp4$/i.test(f.name) || f.type === 'video/mp4') takeMp4(box.dataset.slot, f); else takeImg(box.dataset.slot, f);
+      });
+    });
+    const prog = rows => {
+      el.querySelectorAll('[data-edit]').forEach(x => { x.hidden = true; });
+      const box = $('[data-prog]'); box.hidden = false;
+      const k0 = EXT_SK.find(has), th = k0 ? (files[k0] || cur[k0]).url : '';
+      box.innerHTML = '<div class="vda-sum"><span class="vda-po" style="width:52px;height:52px">' + (th ? '<img src="' + esc(th) + '" alt="">' : '') + '</span><span class="vda-tx"><b>' + esc(nm.value.trim()) + '</b>' +
+        '<s>' + esc(where) + '</s></span></div>' +
+        '<ul class="vda-rows" aria-live="polite">' + rows.map(r => '<li data-row="' + r.k + '" data-s="wait"><span class="vda-dot">' + vdaI('ok', 14) + '</span><b>' + esc(r.t) + '</b><s>' + esc(r.s || '') + '</s><span class="vda-bar"><i></i></span></li>').join('') + '</ul>';
+      $('#vda-t').textContent = it ? 'Saving the files' : 'Uploading the design';
+    };
+    const row = (k, s, t) => { const li = $('[data-row="' + k + '"]'); if (!li) return; li.dataset.s = s; if (t != null) li.querySelector('s').textContent = t; };
+    const unprog = () => { el.querySelectorAll('[data-edit]').forEach(x => { x.hidden = false; }); $('[data-prog]').hidden = true; $('#vda-t').textContent = it ? 'Replace the files' : 'Upload a design'; };
+    el.addEventListener('click', async e => {
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
+      if (b.dataset.x) return close();
+      if (b.dataset.rm) { const k = b.dataset.rm; delete files[k]; delete mp4s[k]; if (cur[k]) drop.add(k); st(''); draw(k); foot(); return; }
+      if (b.dataset.rmmp4) { const k = b.dataset.rmmp4; delete mp4s[k]; if (cur[k] && cur[k].mp4) dropMp4.add(k); st(''); draw(k); foot(); return; }
+      if (!b.dataset.go) return;
+      const title = nm.value.replace(/\s+/g, ' ').trim();
+      if (!title) { st('Name the design.'); nm.focus(); return; }
+      if (!EXT_SK.some(has)) return st('Add at least one shape.');
+      const rows = [];
+      EXT_SK.forEach(k => { if (files[k]) rows.push({ k, t: EXT_LABEL[k], s: extKB(files[k].file.size) }); if (mp4s[k]) rows.push({ k: k + 'm', t: EXT_LABEL[k] + ' animated', s: extKB(mp4s[k].size) }); });
+      rows.push({ k: 'save', t: 'The ad set', s: '' });
+      const ctl = el.querySelectorAll('button,input'); ctl.forEach(x => { x.disabled = true; });
+      busy = true; go.textContent = it ? 'Saving…' : 'Uploading…';
+      prog(rows); st('Keep this tab open until it’s done.', false);
+      let run = '';
+      const onProg = t => {
+        const k = EXT_SK.find(x => t.indexOf(EXT_LABEL[x]) === 0), key = /^Saving/.test(t) ? 'save' : k ? k + (/ animated /.test(t) ? 'm' : '') : '';
+        if (!key || key === run) return;
+        if (run) row(run, 'done', null);
+        run = key; row(key, 'run', null);
+      };
+      try {
+        const k0 = EXT_SK.find(has), tb = files[k0] ? files[k0].file : await dsClipGet(cur[k0].f);
+        let thumb = ''; try { thumb = await extThumb(tb); } catch (er) {}
+        const body = {};
+        EXT_SK.forEach(k => {
+          if (files[k]) body[k] = { img: files[k].file, w: files[k].w, h: files[k].h };
+          if (mp4s[k]) (body[k] = body[k] || {}).mp4 = mp4s[k];
+          else if (dropMp4.has(k)) (body[k] = body[k] || {}).dropMp4 = 1;
+        });
+        const r = await api('rsext', { id }, Object.assign({ by, name: title, files: body, drop: [...drop], thumb, onProg }, it ? { sid: it.sid } : { cell }));
+        if (run) row(run, 'done', null);
+        row('save', 'done', 'saved');
+        busy = false; close(); if (after) after(r.rs, r.sid);
+      } catch (er) {
+        busy = false; ctl.forEach(x => { x.disabled = false; }); go.textContent = it ? 'Save the files' : 'Upload design';
+        unprog(); st(er.message || String(er));
+      }
+    });
+    if (it) {
+      // what is on Drive now, read first
+      nm.value = name = ''; go.disabled = true; st('Reading the files on Drive…', false);
+      try {
+        const d = await api('get', { id, p: it.sid }), xf = (d.ext && d.ext.files) || {};
+        nm.value = name = (d.ext && d.ext.name) || '';
+        EXT_SK.forEach(k => { if (xf[k] && xf[k].f) cur[k] = Object.assign({}, xf[k]); });
+        st(''); drawAll();
+        await Promise.all(EXT_SK.filter(k => cur[k]).map(async k => { try { const u = URL.createObjectURL(await dsClipGet(cur[k].f)); urls.push(u); cur[k].url = u; draw(k); } catch (er) {} }));
+      } catch (er) { st(er.message || String(er)); }
+    } else drawAll();
+    setTimeout(() => nm.focus(), 0);
   }
   // PLAY, COMMENT, DOWNLOAD. Anyone on the ad set comments; the designer replaces or removes.
   // `role`: the review link's own role (the PM / content team window, where no account role is
@@ -5161,18 +7587,20 @@
     vidCss();
     let v = vidList(rs).find(x => x.id === vid); if (!v) return;
     let size = v.f['9x16'] ? '9x16' : '1x1', changed = false, told = '';
-    const can = role ? role === 'dd' && vidCan() : vidCan(), isPm = role ? role === 'pm' : accRole() === 'pm', urls = {};
+    // 'ro' (2026-11-18): a view-only role plays it and reads the comments; no download, no comment
+    const ro = role === 'ro' || viewOnly();
+    const can = !ro && (role ? role === 'dd' && vidCan() : vidCan()), isPm = role ? role === 'pm' : accRole() === 'pm', urls = {};
     let em = ''; try { em = (window.providentAccess.now().email || '').toLowerCase(); } catch (e) {}
     const el = document.createElement('div'); el.className = 'shl-dlg vdo-dlg';
     el.innerHTML = '<div class="shl-dlg-c vdo" role="dialog" aria-modal="true" aria-labelledby="vdo-t">' +
       '<div class="vdo-h"><h2 id="vdo-t"></h2><span data-meta></span><button type="button" class="p-ghost vdo-x" data-x="1">Close</button></div>' +
       '<div class="vdo-b"><div class="vdo-l">' +
       '<div class="p-tabs" role="radiogroup" aria-label="Size" data-sz></div>' +
-      '<div class="vdo-stage"><video playsinline controls preload="auto"></video><p data-wait>Loading the video…</p></div>' +
+      '<div class="vdo-stage"><video playsinline controls preload="auto"' + (ro ? ' controlslist="nodownload noremoteplayback" disablepictureinpicture oncontextmenu="return false"' : '') + '></video><p data-wait>Loading the video…</p></div>' +
       '<div class="vdo-tl" data-tl title="Click to move to that moment. The numbered pins are comments."><i></i></div>' +
-      '<div class="vdo-dl"><button type="button" class="p-ghost" data-vdl="9x16">Download Reel 9:16</button><button type="button" class="p-ghost" data-vdl="1x1">Download Square 1:1</button></div>' +
+      (ro ? '' : '<div class="vdo-dl"><button type="button" class="p-ghost" data-vdl="9x16">Download Reel 9:16</button><button type="button" class="p-ghost" data-vdl="1x1">Download Square 1:1</button><button type="button" class="p-ghost" data-vdl="both" title="The Reel 9:16 and the Square 1:1 in one zip">Download both</button></div>') +
       '</div><div class="vdo-r"><h3>Comments <s data-n></s></h3>' +
-      '<form class="vdo-new"><span data-at>Comment at 0:00</span><textarea class="p-in" rows="2" maxlength="600" placeholder="What should change at this moment?" aria-label="Comment"></textarea><div><button type="submit" class="p-btn">Add comment</button></div></form>' +
+      (ro ? '' : '<form class="vdo-new"><span data-at>Comment at 0:00</span><textarea class="p-in" rows="2" maxlength="600" placeholder="What should change at this moment?" aria-label="Comment"></textarea><div><button type="submit" class="p-btn">Add comment</button></div></form>') +
       '<ol class="vdo-notes"></ol><p class="shl-st" aria-live="polite"></p>' +
       (can ? '<div class="vdo-own">' + (v.proj ? '<button type="button" class="p-ghost" data-proj="1" title="Sends the saved project and its media from this ad set’s Drive folder to the Video Studio on this computer">Open in Video Studio</button>' : '') + '<button type="button" class="p-ghost" data-rep="1">Replace video</button><button type="button" class="p-ghost" data-rm="1">Remove</button></div>' : '') +
       '</div></div></div>';
@@ -5191,13 +7619,13 @@
       $('#vdo-t').textContent = v.title;
       $('[data-meta]').textContent = [vidT(v.dur), v.aud || 'All audiences', 'Added ' + dayS(v.at) + ' by ' + v.by, v.n > 1 ? 'version ' + v.n : ''].filter(Boolean).join(' · ');
       $('[data-sz]').innerHTML = ['9x16', '1x1'].filter(k => v.f[k]).map(k => '<button type="button" role="radio" aria-checked="' + (size === k) + '" data-size="' + k + '"' + (size === k ? ' data-on="1"' : '') + '>' + VID_SIZE[k] + '</button>').join('');
-      el.querySelectorAll('[data-vdl]').forEach(b => { b.hidden = !v.f[b.dataset.vdl]; });
+      el.querySelectorAll('[data-vdl]').forEach(b => { b.hidden = b.dataset.vdl === 'both' ? !(v.f['9x16'] && v.f['1x1']) : !v.f[b.dataset.vdl]; });
       $('[data-n]').textContent = all.length ? open + ' open of ' + all.length : '';
       tl.querySelectorAll('button').forEach(b => b.remove());
       all.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = i + 1; b.dataset.seek = n.t; if (n.done) b.dataset.done = '1'; b.style.left = Math.min(100, n.t / dur() * 100) + '%'; b.title = vidT(n.t) + ' · ' + n.by + ': ' + n.text; b.setAttribute('aria-label', 'Comment ' + (i + 1) + ' at ' + vidT(n.t)); tl.appendChild(b); });
       $('.vdo-notes').innerHTML = all.length ? all.map((n, i) => '<li' + (n.done ? ' data-done="1"' : '') + '><button type="button" class="vdo-nt" data-seek="' + n.t + '" title="Go to this moment"><b>' + (i + 1) + '</b>' + vidT(n.t) + ' · ' + esc(n.by) + '<s>' + (n.done ? 'Done' : esc(ago(n.at))) + '</s></button><p>' + esc(n.text) + '</p>' +
-        '<div class="vdo-na"><button type="button" data-done="' + esc(n.id) + '" data-to="' + (n.done ? '0' : '1') + '">' + (n.done ? 'Reopen' : 'Mark done') + '</button>' + (can || (em && n.em === em) ? '<button type="button" data-del="' + esc(n.id) + '">Delete</button>' : '') + '</div></li>').join('')
-        : '<li class="vdo-empty" style="box-shadow:none;padding:0">No comments yet. Play the video, pause where something should change, and write it above.</li>';
+        (ro ? '' : '<div class="vdo-na"><button type="button" data-done="' + esc(n.id) + '" data-to="' + (n.done ? '0' : '1') + '">' + (n.done ? 'Reopen' : 'Mark done') + '</button>' + (can || (em && n.em === em) ? '<button type="button" data-del="' + esc(n.id) + '">Delete</button>' : '') + '</div>') + '</li>').join('')
+        : '<li class="vdo-empty" style="box-shadow:none;padding:0">' + (ro ? 'No comments yet.' : 'No comments yet. Play the video, pause where something should change, and write it above.') + '</li>';
     };
     const load = async () => {
       const k = size, w = $('[data-wait]'); w.hidden = false; w.textContent = 'Loading the video…'; vd.removeAttribute('src'); vd.load();
@@ -5209,12 +7637,12 @@
       try { const r = await api('rsvideo', { id }, Object.assign({ by, vid: v.id, em }, body)); rs = r.rs; v = vidList(rs).find(x => x.id === vid) || v; changed = true; st(''); draw(); push(); return true; }
       catch (er) { st(er.message || String(er)); return false; }
     };
-    const tick = () => { tl.firstElementChild.style.width = Math.min(100, vd.currentTime / dur() * 100) + '%'; $('[data-at]').textContent = 'Comment at ' + vidT(vd.currentTime); };
+    const tick = () => { tl.firstElementChild.style.width = Math.min(100, vd.currentTime / dur() * 100) + '%'; const at = $('[data-at]'); if (at) at.textContent = 'Comment at ' + vidT(vd.currentTime); };
     vd.addEventListener('timeupdate', tick); vd.addEventListener('seeked', tick); vd.addEventListener('loadedmetadata', draw);
     const close = () => { try { vd.pause(); } catch (e) {} Object.keys(urls).forEach(k => URL.revokeObjectURL(urls[k])); el.remove(); if (changed && after) after(rs); };
     el.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
     tl.addEventListener('click', e => { if (e.target.closest('button')) return; const r = tl.getBoundingClientRect(); vd.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur(); });
-    $('.vdo-new').addEventListener('submit', async e => {
+    if (!ro) $('.vdo-new').addEventListener('submit', async e => {
       e.preventDefault(); const text = ta.value.trim(); if (!text) { st('Write the comment first.'); ta.focus(); return; }
       try { vd.pause(); } catch (er) {}
       if (await call({ act: 'note', t: vd.currentTime || 0, text })) ta.value = '';
@@ -5224,12 +7652,16 @@
       if (b.dataset.x) return close();
       if (b.dataset.size) { size = b.dataset.size; draw(); return load(); }
       if (b.dataset.seek != null) { vd.currentTime = +b.dataset.seek; try { vd.pause(); } catch (er) {} return; }
+      if (ro) return;
       if (b.dataset.done) return void call({ act: 'notedone', nid: b.dataset.done, done: b.dataset.to === '1' });
       if (b.dataset.del) { if (window.confirm('Delete this comment?')) call({ act: 'noterm', nid: b.dataset.del }); return; }
       if (b.dataset.vdl) {
         const k = b.dataset.vdl, was = b.textContent; b.disabled = true; b.textContent = 'Preparing…';
         try {
-          const u = URL.createObjectURL(await vidBlob(v.f[k])), a = document.createElement('a'); a.href = u; a.download = dsSafe(v.title) + '_' + k + '.mp4';
+          // BOTH SIZES AT ONCE (2026-11-23, by request): one zip of the Reel and the Square
+          const both = k === 'both', blob = both ? StudioBase.prototype.zip.call(StudioBase.prototype, await Promise.all(['9x16', '1x1'].map(async z => ({ name: dsSafe(v.title) + '_' + z + '.mp4', data: new Uint8Array(await (await vidBlob(v.f[z])).arrayBuffer()) }))))
+            : await vidBlob(v.f[k]);
+          const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = dsSafe(v.title) + (both ? '.zip' : '_' + k + '.mp4');
           document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
           if (isPm) api('rsvideo', { id }, { by, vid: v.id, act: 'dl', size: k }).then(() => { changed = true; }).catch(() => {});
         } catch (er) { st('That file could not be read from Drive.'); }
@@ -5251,16 +7683,53 @@
         b.disabled = false; b.textContent = was; return;
       }
       if (b.dataset.rep) { const was = v; close(); return vidAdd(id, rs, by, after, was); }
-      if (b.dataset.rm && window.confirm('Remove “' + v.title + '” from this ad set?\n\nIts comments go with it. The two files stay in the Drive folder.')) { if (await call({ act: 'rm' })) close(); }
+      if (b.dataset.rm && window.confirm(VID_RM_Q(v))) { if (await call({ act: 'rm' })) close(); }
     });
     draw(); load(); push();
     setTimeout(() => { const x = $('.vdo-x'); if (x) x.focus(); }, 0);
   }
+  // LIKENESS ON STATUS (2026-11-25): the pairs are worked out off the page's own read (d.proj: each
+  // design's summary and preview) once per change, then the page is drawn again
+  AV.simOf = function (d) {
+    if (!d || !d.rs || !d.proj || d.part) return this._sim && d && this._sim.id === d.id ? this._sim.res : null;
+    const key = d.id + ':' + Object.keys(d.proj).sort().map(k => { const p = d.proj[k] || {}, t = p.thumb || ''; return k + JSON.stringify((p.sum || {}).sim || '') + t.length + t.slice(-24); }).join('|') + JSON.stringify((d.rs.items || []).map(x => [x.sid, x.aud, x.market, x.lang, x.phase]));
+    if (this._sim && this._sim.key === key) return this._sim.res;
+    const was = this._sim && this._sim.id === d.id ? this._sim.res : null;
+    this._sim = { key, id: d.id, res: was };
+    simPairs(d.rs, d.proj).then(res => {
+      if (!this._sim || this._sim.key !== key) return;
+      this._sim.res = res;
+      if (this.det && this.det.id === d.id && this.el && document.body.contains(this.el)) this.draw();
+    }).catch(() => {});
+    return was;
+  };
+  // A card's Variety row: how many genuinely different designs it holds, then each pair over the
+  // line, opening to both previews and what to change. Nothing until there are two designs to compare.
+  AV.simRow = function (sim, rs, proj, tab, g) {
+    const vr = sim && g.market && sim.groups[tab + '|' + g.market + '|' + g.root];
+    if (!vr || !vr.pairs.length) return '';
+    const own = vr.items.length, k = simDistinct(vr), bad = vr.pairs.filter(p => p.n >= SIM_LINE);
+    const head = own > 1 ? (k === own ? own + ' distinct designs' : k + ' distinct of ' + own + ' designs') : '1 design';
+    const fix = p => { const w = p.why.join(' '), ch = [];
+      if (/photo/.test(w)) ch.push('the photo'); if (/layout|looks/.test(w)) ch.push('the layout'); if (/angle|headline/.test(w)) ch.push('the angle');
+      return ch.length ? ' Change ' + ch.join(', ').replace(/, ([^,]*)$/, ' or $1') + ' of one of them.' : ''; };
+    const th = it => '<span class="rvd-vpi">' + ((proj[it.sid] || {}).thumb ? '<img src="' + esc(proj[it.sid].thumb) + '" alt="">' : '') + '<s>' + esc(simName(rs, it)) + (phOf(rs, it) !== tab ? ' · ' + esc(phN(phOf(rs, it))) : '') + '</s></span>';
+    const rows = bad.map(p => '<details class="rvd-vp"><summary><b>' + p.n + '%</b>' + esc(simName(rs, p.a, p.b) + ' and ' + simName(rs, p.b, p.a)) + ' look alike</summary>' +
+      '<div class="rvd-vpb"><span class="rvd-vpt">' + th(p.a) + th(p.b) + '</span><p>' + esc((p.why.length ? p.why.join(', ').replace(/^./, c => c.toUpperCase()) + '. ' : '') +
+        'Meta shows ads over ' + SIM_LINE + '% alike to the same people, so one of them buys no new reach.' + fix(p)) + '</p></div></details>').join('');
+    // within the card, then against the phase before (a refresh that looks like what it refreshes)
+    const bIn = bad.filter(p => !p.cross).length, bX = bad.length - bIn, prevPh = bX ? phN(phOf(rs, bad.find(p => p.cross).b)) : '';
+    const tail = !bad.length ? ' · none over ' + SIM_LINE + '% alike'
+      : (bIn ? ' · ' + bIn + (bIn === 1 ? ' pair' : ' pairs') + ' over ' + SIM_LINE + '% alike' : '') + (bX ? ' · ' + bX + (bX === 1 ? ' match' : ' matches') + ' with ' + prevPh : '');
+    return '<div class="rvd-vr"' + (bad.length ? ' data-bad="1"' : '') + '><p class="rvd-vrh" title="Likeness: our estimate of how alike the designs that run together are, from their preview, photo, layout and message. Meta treats ads over ' + SIM_LINE + '% alike as one.">' +
+      '<i></i><b>Variety</b><s>' + esc(head + tail) + '</s></p>' + rows + '</div>';
+  };
   AV.detHtml = function () {
     const d = this.det, back = '<button type="button" class="p-ghost rva-back" data-a="back">' + ico('back') + 'All campaigns</button>';
     if (!d) return back + '<p class="rva-wait">Reading the ad set…</p>';
     if (d.auth) return back + '<div class="rva-sign"><span><b>This ad set is stored on Google Drive.</b><s>Sign in with your Provident Google account to open it. Your account needs access to the ad set’s folder.</s></span><button type="button" class="p-btn" data-a="gsign">Sign in with Google</button></div>';
-    if (d.error || d.gone) return back + '<p class="rva-err" role="alert">' + esc(d.error || (isDs(d.id) ? 'This ad set’s Ad set.json was not found in Google Drive, or your account has no access to its folder.' : 'This ad set has no record on the share store.')) + '</p><button type="button" class="rva-rm" data-a="rm">' + ico('del') + 'Remove from this list</button>';
+    const ro = viewOnly();
+    if (d.error || d.gone) return back + '<p class="rva-err" role="alert">' + esc(d.error || (isDs(d.id) ? 'This ad set’s Ad set.json was not found in Google Drive, or your account has no access to its folder.' : 'This ad set has no record on the share store.')) + '</p>' + (ro ? '' : '<button type="button" class="rva-rm" data-a="rm">' + ico('del') + 'Remove from this list</button>');
     const rs = d.rs || {}, name = rs.name || 'Ad set';
     const drv = rs.drive || '', url = /^https?:\/\//.test(drv), proj = d.proj || {}, live = d.live || {};
     if (isOpen(rs)) return back + this.ticketHtml(d);
@@ -5271,7 +7740,6 @@
     const tab = phs.indexOf(tabs[d.id]) >= 0 ? tabs[d.id] : (used[used.length - 1] || phs[0]);
     this.curTab = tab;
     const auds = allAuds.filter(a => a.phase === tab), all = rsOverall(auds);
-    const row = (k, v) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>';
     const log = (d.log || []).concat((d.plog || []).filter(e => (e.changes || []).some(c => c.kind !== 'note')).map(e => Object.assign({}, e, { changes: (e.changes || []).map(c => Object.assign({}, c, { page: e.page + (c.page ? ' · ' + c.page : '') })) })))
       .sort((a, b) => b.at - a.at);
     const sizes = []; Object.keys(proj).forEach(s => ((proj[s].sum || {}).sizes || []).forEach(z => { if (sizes.indexOf(z) < 0) sizes.push(z); }));
@@ -5280,25 +7748,46 @@
     // row each; the links, details, brief and Drive location sit in a narrow column beside them.
     // Translation counts only the audiences that have an Arabic version (2026-11-03): an English-only
     // campaign read "Translation 1/1" with nothing ever translated
+    // THE DESIGNS' ANIMATED BADGES (sid → true): the read's own map, and any project summary that has one
+    const anM = Object.assign({}, d.anim || {}); Object.keys(proj).forEach(s => { if ((proj[s].sum || {}).anim) anM[s] = true; });
+    // ALSO DELIVERS, COUNTED BY ITSELF (2026-12-04, by request: "shouldnt it be included here? then it
+    // auto updates what deliverables are ready on this adset?"): under the four steps, Animated —
+    // every started design's Animated version, English and Arabic where Arabic applies, off its
+    // Animated badge or a hand mark for one animated outside PDS — and the campaign's one MVP video,
+    // English only, done once the MVP video section holds a video. These replace the tick boxes
+    // under each design ("Also to deliver", 27 Nov).
+    const anC = auds.reduce((z, a) => { dlRows(rs, a, anM).filter(r => r.k === 'anim').forEach(r => r.cells.forEach(c => { if (!c.na) { z.n++; if (c.on) z.on++; } })); return z; }, { on: 0, n: 0 });
+    const vOn = dlVid(rs) ? 1 : 0;
+    const dlLi = (l, on, n, tip) => '<li data-i="3"' + (n && on === n ? ' data-done="1"' : '') + ' title="' + esc(tip) + '"><span><i></i>' + esc(l) + '</span><b>' + on + '<s>/' + n + '</s></b><em><s style="width:' + (n ? Math.round(on / n * 100) : 0) + '%"></s></em></li>';
+    const alsoDl = auds.length ? '<div class="rvd-also"><span class="rvd-alk">Also delivers</span><ol class="rvd-steps">' +
+      (anC.n ? dlLi('Animated', anC.on, anC.n, 'Each started design’s Animated version, in English and in Arabic where it has Arabic. Counted from its Animated badge; one animated outside PDS is marked from its ⋯ menu.') : '') +
+      dlLi('MVP video · English', vOn, 1, 'One for the whole campaign, in English only. Counted once a video is in the MVP video section below.') + '</ol></div>' : '';
     const need = i => i === 2 ? auds.filter(a => !a.engOnly) : auds;
     const cnt = i => need(i).filter(a => a.steps[i].s === 'done').length;
     const cur = all.ready ? 4 : STEP_LABELS.findIndex((l, i) => cnt(i) < need(i).length);
     const steps = '<ol class="rvd-steps">' + STEP_LABELS.map((l, i) => { const n = need(i).length;
       return '<li data-i="' + i + '"' + (i === cur ? ' data-cur="1"' : '') + (n && cnt(i) === n ? ' data-done="1"' : '') + '>' +
-      '<span><i></i>' + esc(l) + '</span><b>' + (auds.length && !n ? '<s>Not needed</s>' : cnt(i) + '<s>/' + n + '</s>') + '</b><em><s style="width:' + (n ? Math.round(cnt(i) / n * 100) : 0) + '%"></s></em></li>'; }).join('') + '</ol>';
+      '<span><i></i>' + esc(l) + '</span><b>' + (auds.length && !n ? '<s>Not needed</s>' : cnt(i) + '<s>/' + n + '</s>') + '</b><em><s style="width:' + (n ? Math.round(cnt(i) / n * 100) : 0) + '%"></s></em></li>'; }).join('') + '</ol>' + alsoDl;
+    const lr = accRole(), pmV = lr === 'pm' || lr === 'ct';
+    // the tab already names the phase: a chip says only market · audience (· design · look)
+    const audName = a => [a.market, a.aud].filter(Boolean).join(' · ') || 'Project';
     const waiting = auds.filter(a => !a.done);
     const lv = all.ready ? rsLive(rs) : null;
     const nowLine = lv ? '<p class="rvd-now" data-s="ready"><i></i>Launched ' + esc(dayS(lv.at)) + ' by ' + esc(lv.by) + '.</p>'
       : all.ready ? '<p class="rvd-now" data-s="ready"><i></i>Package ready since ' + esc(dayS(all.at)) + ' — performance marketing can download it.</p>'
-      : !auds.length ? '<p class="rvd-now"><i></i>' + (rsCells(rs).length ? 'Nothing started' + (phs.length > 1 ? ' in ' + esc(phN(tab)) : '') + ' yet — start each audience below.' : 'No projects yet — add the first one.') + '</p>'
+      : !auds.length ? '<p class="rvd-now"><i></i>' + (rsCellsIn(rs, tab).length ? 'Nothing started' + (phs.length > 1 ? ' in ' + esc(phN(tab)) : '') + ' yet' + (ro ? '.' : ' — start each audience below.') : ro ? 'No projects yet.' : 'No projects yet — add the first one.') + '</p>'
         : '<p class="rvd-now"><span class="rvd-wk">Waiting on</span>' + waiting.map(a => { const i = a.steps.indexOf(a.now);
-          return '<span class="rvd-wc" data-i="' + i + '" title="' + esc(a.now.label + ' — ' + a.now.sub) + '"><i></i>' + esc(a.label) + '<s>' + esc(a.now.sub) + '</s></span>'; }).join('') + '</p>';
+          const tip = esc(a.now.label + ' — ' + a.now.sub), in_ = '<i></i>' + esc(audName(a)) + '<s>' + esc(a.now.sub) + '</s>';
+          return pmV ? '<span class="rvd-wc" data-i="' + i + '" title="' + tip + '">' + in_ + '</span>'
+            : '<button type="button" class="rvd-wc" data-a="jump" data-k="' + esc(a.key) + '" data-i="' + i + '" title="' + tip + ' · shows it below">' + in_ + '</button>'; }).join('') + '</p>';
     const changed = modOf({ rs, mod: d.mod });
     const meta = [rs.by ? 'Created ' + dayS(rs.created) + ' by ' + rs.by : 'Created ' + dayS(rs.created), changed ? 'changed ' + ago(changed) : ''].filter(Boolean).join(' · ');
+    const mk = [...new Set((rs.items || []).map(x => x.market).filter(Boolean))].join(', '), nP = (rs.items || []).length;
+    const fx = [mk, nP ? nP + (nP === 1 ? ' project' : ' projects') + ' across ' + allAuds.length + (allAuds.length === 1 ? ' audience' : ' audiences') : '', sizes.join(', ')].filter(Boolean).join(' · ');
     const head = '<header class="rvd-h"><div class="rvd-hb">' +
       '<span class="rvd-th">' + (d.thumb ? '<img src="' + esc(d.thumb) + '" alt="">' : '') + '</span>' +
       '<div class="rvd-ht"><span class="rvd-k">' + esc(PRODUCT_NAME[rs.product] || 'Ad set') + brandHtml(d.brands) + '</span>' +
-      '<h2>' + esc(name) + '</h2><p>' + pillHtml(all.ready, lv ? 'Launched' : '') + '<span>' + esc(meta) + '</span></p></div>' +
+      '<h2>' + esc(name) + '</h2><p>' + pillHtml(all.ready, lv ? 'Launched' : '') + '<span>' + esc(meta) + '</span></p>' + (fx ? '<p class="rvd-fx">' + esc(fx) + '</p>' : '') + '</div>' +
       '<div class="rvd-ha">' + (() => {
         let r = null; try { r = window.providentAccess && window.providentAccess.now().role; } catch (e) {}
         const tk = rs.tok || {};
@@ -5306,82 +7795,186 @@
         if (r === 'pm' && tk.pm) return '<a class="p-btn" href="' + esc(rsLink(tk.pm)) + '" target="_blank" rel="noopener" title="Every project’s images, always the latest; download each audience when it is done">' + ico('pm') + 'Open the package</a>';
         return '';
       })() +
-      (url ? '<a class="p-ghost" href="' + esc(drv) + '" target="_blank" rel="noopener">' + ico('ext') + 'Drive folder</a>' : '') +
-      '<button type="button" class="p-ghost rvd-ic" data-a="settings" title="Ad set settings — name, product, deadline, brief, markets, audiences and Arabic" aria-label="Ad set settings">' + PICO.tune.replace('<svg', '<svg class="rva-i"') + '</button></div></div>' +
-      '<div class="rvd-hs">' + this.phTabsHtml(d, rs, phs, tab, allAuds) + steps + nowLine + '</div></header>';
+      (ro ? '<span class="rvd-ro" title="Your role follows ad sets: their designs, steps and activity. Nothing here can be changed or downloaded.">' + EYE + 'View only</span>'
+        : (url ? '<a class="p-ghost" href="' + esc(drv) + '" target="_blank" rel="noopener">' + ico('ext') + 'Drive folder</a>' : '') +
+      '<button type="button" class="p-ghost rvd-ic" data-a="settings" title="Ad set settings — name, product, deadline, brief, markets, audiences and Arabic" aria-label="Ad set settings">' + PICO.tune.replace('<svg', '<svg class="rva-i"') + '<span class="rvd-icl">Settings</span></button>') + '</div></div>' +
+      '</header>';
+    // THE PHASE (2026-11-16): its tabs, the four steps and what waits lead the column they govern
+    const sent = this.sentNote && (rs.items || []).some(x => x.sid === this.sentNote.sid) ? '<p class="rvd-sent" tabindex="-1" role="' + (this.sentNote.bad ? 'alert' : 'status') + '"' + (this.sentNote.bad ? ' data-bad="1"' : '') + '><i></i><span>' + esc(this.sentNote.t) + '</span>' +
+      (() => { const ui = this.sentNote.at && (rs.items || []).find(x => x.sid === this.sentNote.sid); return ui && canUndo(ui) && ui.undo.at === this.sentNote.at && !ro ? '<button type="button" class="rvd-undo" data-a="undo" data-sid="' + esc(ui.sid) + '" data-at="' + ui.undo.at + '">Undo</button>' : ''; })() +
+      '<button type="button" class="rvd-sentx" data-a="sentx" aria-label="Dismiss">' + ico('x') + '</button></p>' : '';
+    // THE STEP COUNTS ARE BACK (2026-11-30, by request: "Yes, bring them back" after they left in
+    // 9545064): Design · ENG copy check · Translation · Done for this phase, between the tabs and Waiting on
+    const phase = '<section class="rvd-phc" aria-label="' + esc(phN(tab)) + '">' + this.phTabsHtml(d, rs, phs, tab, allAuds) + (auds.length ? steps : '') + nowLine + sent + '</section>';
     // AUDIENCES: one row each — who, where it stands, then a tile per language
-    const itState = it => it.copy ? 'Copy approved' : it.design ? 'Design done' : 'In design';
-    const cells = rsCells(rs);
-    const ph = (market, aud, lang) => '<button type="button" class="rvd-ph" data-a="startcell" data-cell="' + esc(market + '|' + aud + '|' + lang + '|' + tab) + '" title="Opens a new window on the Ad set tab, where you paste the copy">' +
-      '<span class="rvd-phi">' + ico('add') + '</span><span class="rva-lt-t"><b>Start the ' + (lang === 'ARB' ? 'Arabic' : 'English') + '</b><s>' + (rs.brand === 'mixed' && lang !== 'ARB' ? (isUb(aud) ? 'Unbranded' : 'Branded') + ' · ' : '') + 'New window · paste the copy</s></span>' + ico('ext') + '</button>';
+    // A TILE SAYS WHO HAS IT (2026-11-21, /impeccable critique): the task it was sent to and the person
+    // A HAND-OFF'S NOTE (2026-11-21, by request) under the tile's state, until the next step moves it
+    const itNote = it => it.note && it.note.t ? '<q class="rvd-nt" title="' + esc('Note from ' + (it.note.by || 'the sender') + ': ' + it.note.t) + '">' + esc(it.note.t) + '</q>' : '';
+    const itState = it => { const tk = taskOf(it), w = it.to ? ' · with ' + (it.to.email === myEmail() ? 'you' : toName(it)) : '';
+      return tk ? (tk === 'done' ? 'Done' : TASK_L[tk] + w) : !it.design ? 'In design' + w : it.copy ? 'Copy approved' : it.design ? (it.lang === 'ARB' ? 'Translation check' : 'Copy check') + w : 'In design' + w; };
+    const cells = rsCellsIn(rs, tab);
+    // (a view-only role sees a slot nothing fills yet as a plain "Not made yet", never a way to start it)
+    const roSlot = (lab, why) => '<div class="rva-lt" data-empty="1"><span class="rva-lt-th"></span><span class="rva-lt-t"><b>' + lab + '</b><s>' + (why || 'Not made yet') + '</s></span></div>';
+    // UPLOAD A DESIGN MADE OUTSIDE CAS (2026-12-04, by request): beside every Start, the other way to
+    // fill the slot — the finished images, uploaded (extAdd)
+    const ph = (market, aud, lang) => ro ? roSlot(lang === 'ARB' ? 'Arabic' : 'English') : '<div class="rvd-phw"><button type="button" class="rvd-ph" data-a="startcell" data-cell="' + esc(market + '|' + aud + '|' + lang + '|' + tab) + '" title="Opens a new window on the Ad set tab, where you paste the copy">' +
+      '<span class="rvd-phi">' + ico('add') + '</span><span class="rva-lt-t"><b>Start the ' + (lang === 'ARB' ? 'Arabic' : 'English') + '</b><s>' + (rs.brand === 'mixed' && lang !== 'ARB' ? (isUb(aud) ? 'Unbranded' : 'Branded') + ' · ' : '') + 'New window · paste the copy</s></span>' + ico('ext') + '</button>' +
+      '<button type="button" class="rvd-up" data-a="extadd" data-cell="' + esc(market + '|' + aud + '|' + lang + '|' + tab) + '" title="Upload a design made outside CAS: its finished images, one per shape" aria-label="' + esc('Upload a design made outside CAS for ' + [market, aud, lang === 'ARB' ? 'Arabic' : 'English'].join(' · ')) + '">' + EXT_UP + '<span>Upload</span></button></div>';
+    // A DESIGN ANIMATED OUTSIDE PDS (2026-12-04): its hand mark (rs.dl[audience]['anim-ENG'/'anim-ARB'])
+    // shows the same Animated badge, and the ⋯ menu sets or clears it; a design with a video behind
+    // it in CAS has the badge already and no such item
+    const anHand = (a, it) => { const t = (((rs.dl || {})[a.key]) || {})['anim-' + (it.lang === 'ARB' ? 'ARB' : 'ENG')]; return t || null; };
+    const anBadge = (a, it, pj) => (pj.sum || {}).anim ? '<em class="rvd-anim" title="' + (it.ext ? 'It has an animated MP4 for the 1:1 and 9:16' : 'This design plays a video behind it on the 1:1 and 9:16') + '">' + PLAY_I + 'Animated</em>'
+      : anHand(a, it) ? '<em class="rvd-anim" title="' + esc('Animated outside PDS · marked by ' + (anHand(a, it).by || 'someone')) + '">' + PLAY_I + 'Animated</em>' : '';
+    const anMark = (a, it, pj) => !canDl || (pj.sum || {}).anim ? '' : '<button type="button" data-a="dltick" data-dl="anim-' + (it.lang === 'ARB' ? 'ARB' : 'ENG') + '" data-dlk="' + esc(a.key) + '" aria-pressed="' + !!anHand(a, it) + '" title="' + (anHand(a, it) ? 'Takes away the Animated mark' : 'For an Animated version made outside PDS: counts it as delivered') + '">' + (anHand(a, it) ? 'Not animated' : 'Mark as animated') + '</button>';
     const tile = (a, it, lang) => {
       const cl = !it && cells.find(c => c.market === a.market && c.aud === a.aud);
       // START THE ARABIC once the English exists (2026-11-05, by request): the English project opens
       // in a new window and a copy of its design becomes the Arabic — the Arabic layout on and the
       // words through Google Translate — the same as its own Make the Arabic (`startub` → rsNext)
-      if (cl && lang === 'Arabic' && arbIn(cl, tab) && !a.engOnly && a.eng) return '<button type="button" class="rvd-ph" data-a="startub" data-sid="' + esc(a.eng.sid) + '" data-cell="' + esc(a.market + '|' + a.aud + '|ARB|' + tab) + '" title="Opens the English project in a new window and saves a copy of its design as the Arabic, laid out right to left, its words through Google Translate">' +
+      if (cl && lang === 'Arabic' && arbIn(cl, tab) && !a.engOnly && a.eng && !ro) return '<button type="button" class="rvd-ph" data-a="startub" data-sid="' + esc(a.eng.sid) + '" data-cell="' + esc(a.market + '|' + a.aud + '|ARB|' + tab) + '" title="Opens the English project in a new window and saves a copy of its design as the Arabic, laid out right to left, its words through Google Translate">' +
         '<span class="rvd-phi">' + ico('add') + '</span><span class="rva-lt-t"><b>Start the Arabic</b><s>Copies the English · Arabic layout · Google Translate</s></span>' + ico('ext') + '</button>';
       if (cl && (lang === 'English' || (arbIn(cl, tab) && !a.engOnly))) return ph(a.market, a.aud, lang === 'Arabic' ? 'ARB' : 'ENG');
       if (!it) return '<div class="rva-lt" data-empty="1"><span class="rva-lt-th"></span><span class="rva-lt-t"><b>' + lang + '</b><s>' + (lang === 'Arabic' ? (a.phOff ? 'Not needed in ' + esc(phN(tab)) : a.engOnly ? 'Not needed for this audience' : 'Not made yet') : 'Not made yet') + '</s></span></div>';
       const pj = proj[it.sid] || {}, dead = live[it.sid] === false;
-      return '<div class="rva-lt"' + (it.copy ? ' data-ok="1"' : '') + '><button type="button" class="rva-pj" data-a="proj" data-sid="' + esc(it.sid) + '"' + (dead ? ' disabled title="This project has expired; the record is kept"' : ' title="Open in the studio"') + '>' +
+      // view only: the same tile, as a picture and its state — not a button, no way into the studio, no menu
+      if (ro) return '<div class="rva-lt"' + (it.copy ? ' data-ok="1"' : '') + '><span class="rva-pj rva-pj-ro">' +
         '<span class="rva-lt-th">' + (pj.thumb ? '<img src="' + esc(pj.thumb) + '" alt="">' : '') + '</span>' +
-        '<span class="rva-lt-t"><b>' + lang + '</b><s>' + esc((pj.sum || {}).campaign || (d.part ? '' : 'Untitled')) + '</s><u><i></i>' + itState(it) + '</u></span>' + ico('ext') + '</button>' +
+        '<span class="rva-lt-t"><b>' + lang + '</b><s>' + esc((pj.sum || {}).campaign || (d.part ? '' : 'Untitled')) + '</s><u><i></i>' + itState(it) + '</u>' + itNote(it) +
+        (it.ext ? EXT_TAG : '') + anBadge(a, it, pj) + '</span></span></div>';
+      return '<div class="rva-lt"' + (it.copy ? ' data-ok="1"' : '') + (this.edit === it.sid ? ' data-ed="1"' : '') + '><button type="button" class="rva-pj" data-a="' + (it.ext ? 'extopen' : 'proj') + '" data-sid="' + esc(it.sid) + '"' + (dead ? ' disabled title="This project has expired; the record is kept"' : it.ext ? ' title="See or replace the files of this design made outside CAS"' : ' title="Open in the studio"') + '>' +
+        '<span class="rva-lt-th">' + (pj.thumb ? '<img src="' + esc(pj.thumb) + '" alt="">' : '') + '</span>' +
+        '<span class="rva-lt-t"><b>' + lang + '</b><s>' + esc((pj.sum || {}).campaign || (d.part ? '' : 'Untitled')) + '</s><u><i></i>' + itState(it) + '</u>' + itNote(it) +
+        (it.ext ? EXT_TAG : '') + anBadge(a, it, pj) + '</span>' + (it.ext ? '' : ico('ext')) + '</button>' +
         (this.edit === it.sid ? this.relabHtml(it, rs)
-          : '<span class="rva-pja"><button type="button" class="rva-lkb" data-a="relab" data-sid="' + esc(it.sid) + '">' + (it.market && it.aud ? 'Change audience' : 'Set its audience') + '</button>' +
-            (it.copy ? '' : '<button type="button" class="rva-lkb" data-a="approve" data-sid="' + esc(it.sid) + '" data-lab="' + esc(itemLabel(it)) + '" title="For an ad already signed off outside the review: marks it approved without the content team">Already approved</button>') +
-            '<button type="button" class="rva-lkb rva-dng" data-a="rmproj" data-sid="' + esc(it.sid) + '" data-lab="' + esc(itemLabel(it)) + '">Remove</button></span>') + '</div>';
+          : '<details class="rvd-mn" name="rvd-mn"><summary title="Change its audience, mark it approved, or remove it" aria-label="' + esc('Actions for ' + itemLabel(it)) + '">' + MORE + '</summary><span class="rvd-mnl"><button type="button" data-a="relab" data-sid="' + esc(it.sid) + '">' + (it.market && it.aud ? 'Change audience' : 'Set its audience') + '</button>' +
+            (it.copy ? '' : '<button type="button" data-a="approve" data-sid="' + esc(it.sid) + '" data-lab="' + esc(itemLabel(it)) + '" title="For an ad already signed off outside the review: marks it approved without the content team">Already approved</button>') + anMark(a, it, pj) +
+            '<span class="rvd-mnd" role="separator"></span><button type="button" class="rva-dng" data-a="rmproj" data-sid="' + esc(it.sid) + '" data-lab="' + esc(itemLabel(it)) + '">Remove</button></span></details>') +
+        // SEND TO… IN VIEW (2026-11-21, second critique): the step that moves the work on is a button on
+        // the tile, not the first line of its ⋯ menu beside Remove
+        ((rs.tok || {}).dd && this.edit !== it.sid && !dead ? '<button type="button" class="rvd-snd" data-a="sendto" data-sid="' + esc(it.sid) + '" aria-label="' + esc(usualTask(it) ? usualLabel(it, usualTask(it)) + ' · ' + itemLabel(it) : 'Send ' + itemLabel(it) + ' to…') + '">' + PICO.go.replace('<svg', '<svg aria-hidden="true"') + '<span>' + esc(usualLabel(it, usualTask(it))) + '</span></button>' : '') + '</div>';
     };
     // A MIXED AD SET: every branded audience can also run unbranded. Until it does, the card ends
     // on one placeholder that copies its English design (in a new window) onto the unbranded look
     const ubTile = a => {
       if (rs.brand !== 'mixed' || !a.market || isUb(a.aud) || auds.some(x => x.market === a.market && x.aud === a.aud + UB)) return '';
+      if (ro) return roSlot('Unbranded').replace('class="rva-lt"', 'class="rva-lt rvd-ub"');
       if (!a.eng) return '<div class="rva-lt rvd-ub" data-empty="1"><span class="rva-lt-th"></span><span class="rva-lt-t"><b>Unbranded</b><s>Start the English first — the unbranded version is a copy of its design</s></span></div>';
       return '<button type="button" class="rvd-ph rvd-ub" data-a="startub" data-sid="' + esc(a.eng.sid) + '" data-cell="' + esc(a.market + '|' + a.aud + UB + '|ENG|' + tab) + '" title="Opens the English project in a new window and saves a copy of its design, on the unbranded look, as ' + esc(a.market + ' · ' + a.aud + UB) + '">' +
         '<span class="rvd-phi">' + ico('add') + '</span><span class="rva-lt-t"><b>Start the unbranded</b><s>Copies this English design onto the unbranded look · its own copy, check and Arabic</s></span>' + ico('ext') + '</button>';
     };
-    // ONE CARD PER AUDIENCE (2026-11-05, by request): in a mixed ad set the unbranded version sits
-    // in its branded audience's card as a second part, each part tagged Branded or Unbranded on the
-    // right; its own steps, tiles and links are unchanged
-    const twinOf = a => !isUb(a.aud) && a.market ? auds.find(x => x.market === a.market && x.aud === a.aud + UB) : null;
-    const brChip = a => rs.brand === 'mixed' && a.market ? '<span class="rvd-brc"' + (isUb(a.aud) ? ' data-ub="1"' : '') + '>' + (isUb(a.aud) ? 'Unbranded' : 'Branded') + '</span>' : '';
-    // an audience with more than one design tags each part "Design 1", "Design 2"…
-    const chips = (a, many) => { const c = (many && a.market ? '<span class="rvd-brc rvd-dzc">Design ' + dsgOf(a.aud) + '</span>' : '') + brChip(a); return c ? '<span class="rvd-chs">' + c + '</span>' : ''; };
-    const part = (a, many) => {
-      const extra = a.items.filter(it => it !== a.eng && it !== a.arb), i = a.done ? 3 : a.steps.indexOf(a.now);
-      return '<div class="rvd-auh">' +
-        '<span class="rvd-aun">' + (a.market ? '<s>' + esc(a.market) + '</s>' : '') + '<b>' + esc(audRoot(a.aud) || a.label) + '</b></span>' +
-        '<span class="rvd-aus" data-i="' + i + '"><span><i></i><b>' + esc(a.done ? 'Done' : a.now.label) + '</b><s>' + esc(a.done ? 'Ready to run · ' + dayS(a.at) : a.now.sub) + '</s></span>' + segHtml(a.steps) + '</span>' + chips(a, many) + '</div>' +
-        '<div class="rvd-aut">' + tile(a, a.eng, 'English') + tile(a, a.arb, 'Arabic') + extra.map(it => tile(a, it, it.lang === 'ARB' ? 'Arabic' : 'English')).join('') + ubTile(a) + '</div>';
+    // THE STRUCTURE, DRAWN AS IT IS (2026-11-16, /impeccable): audience › design › look › language.
+    // One card per market · audience, in the plan's order whether started or not. Inside it a block
+    // per design ("Design 1", "Design 2"…); inside a design one ROW per look (Branded, and Unbranded
+    // in a mixed ad set), each with its own four steps at the left and its English and Arabic in two
+    // fixed columns. A slot nothing fills yet is dashed and says how it starts, so Start the Arabic
+    // and Start the unbranded read as empty places in the grid, not as finished designs.
+    // A LOOK'S HEAD (2026-11-16, by request: "why did you cramp all the text here"): two lines, not
+    // five — the look's name with its four segments beside it, then the step and who it is with
+    const stage = a => ({ i: a.done ? 3 : a.steps.indexOf(a.now), step: a.done ? 'Done' : a.now.label, sub: esc(a.done ? 'Ready to run · ' + dayS(a.at) : a.now.sub), seg: segHtml(a.steps) });
+    const stage0 = sub => ({ i: 0, step: 'Not started', sub, seg: segHtml(STEP_LABELS.map(l => ({ label: l, s: 'pend' }))) });
+    const noArb = c => '<div class="rva-lt" data-empty="1"><span class="rva-lt-th"></span><span class="rva-lt-t"><b>Arabic</b><s>' + (c.arb ? 'Not needed in ' + esc(phN(tab)) : 'Not needed for this audience') + '</s></span></div>';
+    // a: this look's projects in this phase · c: its planned cell · base: the branded part of the same design
+    // THE TICK BOXES UNDER EACH DESIGN ("Also to deliver", 2026-11-27) WENT ON 2026-12-04: Animated is
+    // counted off each design's badge and the MVP video once for the campaign, in the phase strip's
+    // Also delivers row. A design animated outside PDS is marked from its tile's ⋯ menu (anMark).
+    const canDl = !!(rs.tok && rs.tok.dd) && !ro && !pmV;
+    const lookRow = (market, aud, a, c, base, lab) => {
+      let st, tiles;
+      if (a) { const extra = a.items.filter(it => it !== a.eng && it !== a.arb);
+        st = stage(a); tiles = tile(a, a.eng, 'English') + tile(a, a.arb, 'Arabic') + extra.map(it => tile(a, it, it.lang === 'ARB' ? 'Arabic' : 'English')).join(''); }
+      else if (rs.brand === 'mixed' && isUb(aud) && base && base.eng) { st = stage0('A copy of the branded English'); tiles = ubTile(base); }
+      else if (c) { st = stage0(phs.length > 1 ? 'No ' + esc(phN(tab)) + ' project yet' : 'Planned in Ad set settings'); tiles = ph(market, aud, 'ENG') + (arbIn(c, tab) ? ph(market, aud, 'ARB') : noArb(c)); }
+      else { st = stage0('After the branded English'); tiles = ubTile({ market, aud: ubBase(aud), eng: null }); }
+      const head = '<div class="rvd-lkh" data-i="' + st.i + '"><span class="rvd-lkl">' + (lab ? '<b class="rvd-lkn">' + lab + '</b>' : '<b class="rvd-lkn"><i></i>' + esc(st.step) + '</b>') + '</span>' +
+        '<span class="rvd-lkm" title="' + (lab ? esc(st.step) + ' — ' : '') + st.sub + '">' + (lab ? '<i></i><b>' + esc(st.step) + '</b> · ' : '') + st.sub + '</span></div>';
+      return '<div class="rvd-lk"' + (a ? ' data-k="' + esc(a.key) + '"' : '') + '>' + head + '<div class="rvd-lkc">' + tiles + '</div></div>';
     };
-    // ONE CARD PER AUDIENCE, ITS DESIGNS INSIDE (2026-11-10, by request): Design 2, 3… follow the
-    // first, each a part with its own steps and tiles (and its unbranded twin); the card ends on Add
-    // a design, which starts the next one's English in a new window (startcell, as Start the English)
     const groups = [];
-    auds.forEach(a => { const k = a.market ? a.market + '|' + audRoot(a.aud) : 'p:' + a.key; let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, m: [] }); g.m.push(a); });
-    const canDz = isDs(d.id);
+    const grp = (market, aud, key) => { const k = market ? market + '|' + audRoot(aud) : 'p:' + key; let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, market, root: market ? audRoot(aud) : '', ds: [], solo: null }); return g; };
+    const look = (g, aud) => { const n = dsgOf(aud), u = isUb(aud) ? 'u' : 'b'; let ds = g.ds.find(x => x.n === n); if (!ds) g.ds.push(ds = { n }); return ds[u] || (ds[u] = { aud }); };
+    cells.forEach(c => { look(grp(c.market, c.aud), c.aud).c = c; });
+    auds.forEach(a => { const g = grp(a.market, a.aud, a.key); if (a.market) look(g, a.aud).a = a; else g.solo = a; });
+    const canDz = isDs(d.id) && !ro;
+    const sim = this.simOf(d);
+    const partsOf = g => g.solo ? [g.solo] : g.ds.flatMap(x => [x.b, x.u]).filter(x => x && x.a).map(x => x.a);
+    const tot = { on: 0, n: 0 };
     const audRows = groups.map(g => {
-      const heads = g.m.filter(a => !(isUb(a.aud) && g.m.some(x => x.aud === ubBase(a.aud)))).sort((x, y) => dsgOf(x.aud) - dsgOf(y.aud));
-      const many = heads.length > 1 || heads.some(a => dsgOf(a.aud) > 1), done = g.m.every(a => a.done), a0 = heads[0];
-      const body = heads.map((a, i) => { const tw = twinOf(a), p = part(a, many) + (tw ? '<div class="rvd-tw">' + part(tw, many) + '</div>' : ''); return i ? '<div class="rvd-tw">' + p + '</div>' : p; }).join('');
-      const nx = audRoot(a0.aud) + DSG + (Math.max(...g.m.map(a => dsgOf(a.aud))) + 1);
-      const add = canDz && a0.market ? '<div class="rvd-dza"><button type="button" class="p-ghost rvd-dz" data-a="startcell" data-cell="' + esc(a0.market + '|' + nx + '|ENG|' + tab) + '" title="' + esc('Another design for ' + a0.market + ' · ' + audRoot(a0.aud) + ': ' + nx + ', a new project in a new window, with its own copy check and Arabic') + '">' + ico('add') + 'Add a design</button></div>' : '';
-      return '<li class="rvd-au"' + (done ? ' data-done="1"' : '') + (rs.brand === 'mixed' || many ? ' data-mx="1"' : '') + '>' + body + add + '</li>';
+      const parts = partsOf(g), dn = parts.filter(a => a.done).length;
+      // k of n ready: every deliverable of every design in this audience; a planned design nobody
+      // has started still owes its whole minimum (Static and Animated: 2 in English only, 4 with
+      // Arabic). The campaign's one MVP video is counted once, in the section's total, not here.
+      const cnt = parts.reduce((z, a) => { const c = dlCount(dlRows(rs, a, anM)); return { on: z.on + c.on, n: z.n + c.n }; }, { on: 0, n: 0 });
+      g.ds.forEach(x => { if (x.b && !x.b.a && x.b.c) cnt.n += arbIn(x.b.c, tab) ? 4 : 2; });
+      tot.on += cnt.on; tot.n += cnt.n;
+      const rdy = cnt.n ? '<b>' + cnt.on + ' of ' + cnt.n + '</b> ready' : '';
+      const sum = !parts.length ? 'Not started' : dn === parts.length ? 'Done' : parts.length > 1 ? dn + ' of ' + parts.length + ' done' : '';
+      const li = '<li class="rvd-au"' + (parts.length && dn === parts.length ? ' data-done="1"' : '') + (parts.length ? '' : ' data-plan="1"') + '>';
+      if (g.solo) return li + '<div class="rvd-auh"><h4 class="rvd-aun"><b>' + esc(audRoot(g.solo.aud) || g.solo.label) + '</b></h4></div><div class="rvd-dzb">' + lookRow('', g.solo.aud, g.solo, null, null, '') + '</div></li>';
+      g.ds.sort((x, y) => x.n - y.n);
+      // WHAT IS NOT STARTED STEPS BACK (2026-11-27, branch home/streamline): once an audience has
+      // work in it, a design or an unbranded look nobody has started is not drawn as an empty row
+      // among the real ones; they wait together under one quiet line at the audience's foot. An
+      // audience with nothing started keeps its Start tiles in view: starting it is the action.
+      const later = [];
+      const body = g.ds.map(x => { const b = x.b, u = x.u, two = rs.brand === 'mixed' || !!u, bOn = !!(b && b.a), uOn = !!(u && u.a), any = parts.length > 0;
+        const hd = '<h5 class="rvd-dzh">Design ' + x.n + '</h5>';
+        const bRow = b ? lookRow(g.market, b.aud, b.a, b.c, null, two ? 'Branded' : '') : '';
+        const uRow = u ? lookRow(g.market, u.aud, u.a, u.c, b && b.a, 'Unbranded') : two ? lookRow(g.market, b.aud + UB, null, null, b.a, 'Unbranded') : '';
+        if (any && !bOn && !uOn) { later.push('<div class="rvd-dzb">' + hd + bRow + uRow + '</div>'); return ''; }
+        if (any && uRow && !uOn) { later.push('<div class="rvd-dzb">' + hd + uRow + '</div>'); return '<div class="rvd-dzb">' + hd + bRow + '</div>'; }
+        // nothing started in this audience: an unbranded row that can only say "start the English first" is left out
+        if (!any && uRow && !(u && u.c)) return '<div class="rvd-dzb">' + hd + bRow + '</div>';
+        return '<div class="rvd-dzb">' + hd + bRow + uRow + '</div>'; }).join('') +
+        (later.length ? '<details class="rvd-ns"' + ((this.nsOpen || {})[g.k] ? ' open' : '') + ' data-ns="' + esc(g.k) + '"><summary>' + later.length + ' not started yet</summary>' + later.join('') + '</details>' : '');
+      const nx = g.root + DSG + (Math.max(...g.ds.map(x => x.n)) + 1);
+      const add = canDz ? '<div class="rvd-dza"><button type="button" class="rvd-dz" data-a="startcell" data-cell="' + esc(g.market + '|' + nx + '|ENG|' + tab) + '" title="' + esc('Another design for ' + g.market + ' · ' + g.root + ': ' + nx + ', a new project in a new window, with its own copy check and Arabic') + '">' + ico('add') + 'Add a design</button></div>' : '';
+      // an empty market whose audience another market has already designed: copy those designs in
+      // (or one still missing designs another market has: a copy cut short, a design added there since)
+      const dsrc = canDz ? dupFrom(rs, tab, [g.market], g.root) : '', dleft = dsrc ? dupJobs(rs, tab, dsrc, [g.market], g.root).length : 0;
+      const dup = dleft ? '<button type="button" class="p-ghost rvd-dup" data-a="dupmkt" data-from="' + esc(dsrc) + '" data-to="' + esc(g.market) + '" data-root="' + esc(g.root) + '" data-ph="' + esc(tab) + '" title="' + esc((parts.length ? dleft + ' ' + dsrc + ' · ' + g.root + ' project' + (dleft === 1 ? ' is' : 's are') + ' not in ' + g.market + ' yet. Copies ' + (dleft === 1 ? 'it' : 'them') : 'Copies every ' + dsrc + ' · ' + g.root + ' design') + ', with pictures and video background, as its own projects') + '">' + ico('copy') + (parts.length ? 'Copy the rest from ' : 'Copy from ') + esc(dsrc) + '</button>' : '';
+      return li + '<div class="rvd-auh"><h4 class="rvd-aun"><s>' + esc(g.market) + '</s><b>' + esc(g.root) + '</b></h4>' +
+        '<span class="rvd-aur">' + dup + '<span class="rvd-ausm">' + (g.ds.length > 1 ? g.ds.length + ' designs' + (rdy || sum ? ' · ' : '') : '') + (rdy || sum) + '</span></span></div>' + this.simRow(sim, rs, proj, tab, g) + body + add + '</li>';
     }).join('');
-    // planned in Ad set settings, no project yet: a row each at the foot, both languages as placeholders
-    const todoA = cells.filter(c => !auds.some(a => a.market === c.market && a.aud === c.aud));
-    const planRows = todoA.map(c => '<li class="rvd-au" data-plan="1"><div class="rvd-auh">' +
-      '<span class="rvd-aun"><s>' + esc(c.market) + '</s><b>' + esc(c.aud) + '</b></span>' +
-      '<span class="rvd-aus" data-i="0"><span><i></i><b>Not started</b><s>' + (phs.length > 1 ? 'No ' + esc(phN(tab)) + ' project yet' : 'Planned in Ad set settings — no project yet') + '</s></span>' + segHtml(STEP_LABELS.map(l => ({ label: l, s: 'pend' }))) + '</span></div>' +
-      '<div class="rvd-aut">' + ph(c.market, c.aud, 'ENG') + (arbIn(c, tab) ? ph(c.market, c.aud, 'ARB') : '<div class="rva-lt" data-empty="1"><span class="rva-lt-th"></span><span class="rva-lt-t"><b>Arabic</b><s>' + (c.arb ? 'Not needed in ' + esc(phN(tab)) : 'Not needed for this audience') + '</s></span></div>') + ubTile({ market: c.market, aud: c.aud, eng: null }) + '</div></li>').join('');
-    const audiences = '<section class="rvd-sec"><h3>' + (phs.length > 1 ? esc(phN(tab)) + ' audiences' : 'Audiences') + ' <s>' + auds.length + (todoA.length ? ' · ' + todoA.length + ' not started' : '') + '</s><button type="button" class="p-ghost rvd-add" data-a="addopen">' + ico('add') + 'Add a project</button></h3><ul class="rvd-auds">' + ((audRows + planRows) || '<li class="shl-empty">No projects yet. Add the first one.</li>') + '</ul></section>';
-    const activity = '<section class="rvd-sec rvd-act"><h3>Activity <s>' + (d.part ? '' : log.length) + '</s></h3><ol class="shl-list rva-log">' + (log.length ? log.slice(0, 300).map((e, i, l) => logEntryHtml(e, { max: 20, cont: logCont(l[i - 1], e) })).join('')
-      : '<li class="shl-empty">' + (d.part ? 'Reading…' : 'Nothing yet.') + '</li>') + '</ol></section>';
+    const nNew = groups.filter(g => !partsOf(g).length).length;
+    if (tot.n) { tot.n++; tot.on += vOn; }
+    const audiences = '<section class="rvd-sec"><h3>' + (phs.length > 1 ? esc(phN(tab)) + ' audiences' : 'Audiences') + ' <s>' + groups.length + (tot.n ? ' · ' + tot.on + ' of ' + tot.n + ' deliverables ready' : nNew ? ' · ' + nNew + ' not started' : '') + '</s>' + (ro ? '' : '<button type="button" class="p-ghost rvd-add" data-a="addopen">' + ico('add') + 'Add a project</button>') + '</h3>' +
+      (groups.length ? '<p class="rvd-need">Each design delivers a Static in English' + (cells.some(c => arbIn(c, tab)) || auds.some(a => !a.engOnly) ? ' and Arabic' : '') + ', and an Animated version. The campaign delivers one MVP video, in English. The counts above update by themselves.</p>' : '') + '<ul class="rvd-auds">' + (audRows || '<li class="shl-empty">' + (ro ? 'No projects yet.' : 'No projects yet. Add the first one.') + '</li>') + '</ul></section>';
+    // ACTIVITY, COMPRESSED (2026-11-16, by request): a row per entry under its day, a filter by kind
+    // (Progress · Projects · Edits · Video and downloads, each only when it has entries), and the
+    // latest six until Show all. A project's own edits are one line, their words behind Show changes.
+    const actOf = e => { const c = e.changes || [], t = String((c[0] || {}).text || '');
+      if (c.some(x => x.kind !== 'step' && x.kind !== 'note') || !c.length) return 'edit';
+      if (/^(Downloaded|Commented on the video|Removed the video)/.test(t)) return 'file';
+      if (/^(Added|Removed|Moved|Changed |Filed the ticket|Picked up|Launched|Shared)/.test(t)) return 'proj';
+      return 'prog'; };
+    const ACTS = [['all', 'All'], ['prog', 'Progress'], ['proj', 'Projects'], ['edit', 'Edits'], ['file', 'Video and downloads']];
+    const actN = k => k === 'all' ? log.length : log.filter(e => actOf(e) === k).length;
+    const aCat = ACTS.some(([k]) => k === this.actCat && actN(k)) ? this.actCat : 'all';
+    const aList = aCat === 'all' ? log : log.filter(e => actOf(e) === aCat), aCap = this.actAll ? 300 : 3;
+    const dayOf = ms => { const x = new Date(ms), n = new Date(), y = new Date(n - 864e5), same = (a, b) => a.toDateString() === b.toDateString();
+      return same(x, n) ? 'Today' : same(x, y) ? 'Yesterday' : x.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }); };
+    const hm = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const cap1 = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+    const actRow = e => { const c = e.changes || [], k = actOf(e), c0 = c[0] || {};
+      const what = k === 'edit' ? (c.length === 1 ? cap1(line(c0, true)) : c.length + ' changes') : c.map(x => x.text || '').filter(Boolean).join(' · ');
+      const where = String(c0.page || '') || (k === 'edit' ? '' : String(c0.label || ''));
+      return '<li class="act-r" data-c="' + k + '"><span class="shl-av">' + avIn(e.by, (e.by || '?').trim().charAt(0).toUpperCase()) + '</span>' +
+        '<div class="act-t"><p><b>' + esc(e.by || 'Someone') + '</b> ' + esc(what) + '</p>' + (where ? '<p class="act-w">' + esc(where) + '</p>' : '') +
+        (k === 'edit' ? '<details class="act-d"><summary>Show ' + (c.length === 1 ? 'the change' : 'the changes') + '</summary><ol class="shl-list rva-log">' + logEntryHtml(e, { max: 20 }) + '</ol></details>' : '') +
+        '</div><time datetime="' + new Date(e.at).toISOString() + '" title="' + esc(new Date(e.at).toLocaleString()) + '">' + esc(hm(e.at)) + '</time></li>'; };
+    let aDay = '';
+    const actRows = aList.slice(0, aCap).map(e => { const dd = dayOf(e.at), h = dd !== aDay ? '<li class="act-day">' + esc(dd) + '</li>' : ''; aDay = dd; return h + actRow(e); }).join('');
+    const actChips = log.length > 1 ? '<div class="act-f" role="group" aria-label="Show activity of one kind">' + ACTS.filter(([k]) => actN(k)).map(([k, l]) =>
+      '<button type="button" data-a="actcat" data-c="' + k + '" aria-pressed="' + (k === aCat) + '">' + l + '<s>' + actN(k) + '</s></button>').join('') + '</div>' : '';
+    const activity = '<section class="rvd-sec rvd-act"><h3>Activity <s>' + (d.part ? '' : log.length) + '</s></h3>' + actChips + '<ol class="act-l">' +
+      (actRows || '<li class="shl-empty">' + (d.part ? 'Reading…' : 'Nothing yet.') + '</li>') + '</ol>' +
+      (aList.length > 3 ? '<button type="button" class="act-m" data-a="actmore" aria-expanded="' + !!this.actAll + '">' + (this.actAll ? 'Show the latest 3' : 'Show all ' + aList.length) + '</button>' : '') + '</section>';
     // THE SIDE: the team links (copy, the URL in its tooltip), then the reference details
     const LSHORT = { dd: 'This page, with every project', ct: 'Approves the copy and the translation', pm: 'Downloads each finished audience' };
     const LSAY = { ct: 'Content Review', pm: 'AdSet Overview' };
     // the designer's link opens the whole ad set: only designers (and the admin) are given it
-    const lr = accRole(), rows = !lr || lr === 'designer' || lr === 'admin' ? LINK_ROWS : LINK_ROWS.filter(([r]) => r !== 'dd');
+    const rows = !lr || lr === 'designer' || lr === 'admin' ? LINK_ROWS : LINK_ROWS.filter(([r]) => r !== 'dd');
     const links = '<section class="rvd-card"><h3>Team links</h3><ul class="rvd-lks">' + rows.map(([r, who, what]) => {
       const link = rsLink((rs.tok || {})[r] || '');
       // COPY PASTES READY TO SEND (2026-11-05, by request): the content team's and performance
@@ -5392,49 +7985,74 @@
         (LSAY[r] ? '<a class="p-ghost rvd-op" href="' + esc(link) + '" target="_blank" rel="noopener" title="Opens the ' + esc(who.toLowerCase()) + ' view in a new tab" aria-label="Open the ' + esc(who.toLowerCase()) + ' view">' + ico('ext') + '</a>' : '') +
         '<button type="button" class="p-ghost rvd-cp" data-copy="' + esc(say) + '" title="' + esc(say) + '" aria-label="Copy the ' + who.toLowerCase() + ' link">' + ico('copy') + '<span>Copy</span></button></span></li>';
     }).join('') + '</ul></section>';
-    const mk = [...new Set((rs.items || []).map(x => x.market).filter(Boolean))].join(', ');
-    const facts = [['Product', esc(PRODUCT_NAME[rs.product] || '')], ['Phases', esc(phs.map(k => phN(k)).join(', '))], ['Markets', esc(mk)], ['Projects', (rs.items || []).length + ' across ' + allAuds.length + (allAuds.length === 1 ? ' audience' : ' audiences')],
-      ['Sizes', sizes.length ? '<span class="rva-chips">' + sizes.map(z => '<span>' + esc(z) + '</span>').join('') + '</span>' : '']].filter(f => f[1]);
     // PERFORMANCE MARKETING'S DETAILS (2026-11-04, by request): no audiences and no team links —
     // the package itself is behind Open the package
     // and the content team's (same day): their copy check is behind Check the copy
-    const pmV = lr === 'pm' || lr === 'ct';
-    const side = '<aside class="rvd-side">' + (pmV ? '' : links) +
-      '<section class="rvd-card"><h3>Details</h3><dl class="rva-dl">' + facts.map(f => row(f[0], f[1])).join('') + '</dl></section>' +
-      briefHtml(rs.ticket).replace('rva-card rva-brief', 'rvd-card rva-brief') +
-      '<section class="rvd-card"><h3>Drive location</h3>' +
-      '<label class="rva-drv"><span class="rva-vh">Google Drive location</span><input class="p-in" value="' + esc(drv) + '" placeholder="Folder link or path"><button type="button" class="p-ghost" data-a="drive">Save</button></label></section>' +
-      '<div class="rvd-out"><button type="button" class="rva-rm" data-a="rm">' + ico('del') + 'Remove from this list</button>' +
-      '<button type="button" class="rva-rm rva-dng" data-a="delset">' + ico('del') + 'Delete for everyone</button></div>' +
+    // ACCESS (2026-11-16): who asked for a view of this ad set that isn't their role's (linkGate),
+    // and who has been let in; allowed here, for this ad set only
+    const rqs = rs.areq || [], grs = Object.keys(rs.grant || {}).flatMap(r => (rs.grant[r] || []).map(em => ({ em, role: r })));
+    const rName = r => { const A = window.providentAccess; return A && A.roleName ? A.roleName(r) : r; };
+    const access = pmV || !(rqs.length || grs.length) ? '' : '<section class="rvd-card rvd-acc"><h3>Access' + (rqs.length ? ' <s>' + rqs.length + ' waiting</s>' : '') + '</h3><ul class="rvd-acl">' +
+      rqs.map(q => '<li><span class="rvd-acn"><b>' + esc(q.name || q.em) + '</b><s>Asks for the ' + esc(LINK_WHO[q.role] || q.role) + ' view' + (q.have ? ' · ' + esc(rName(q.have)) : '') + ' · ' + esc(ago(q.at)) + '</s></span>' +
+        '<span class="rvd-acb"><button type="button" class="p-btn" data-a="grant" data-g="allow" data-em="' + esc(q.em) + '" data-r="' + esc(q.role) + '">Allow</button>' +
+        '<button type="button" class="p-ghost" data-a="grant" data-g="decline" data-em="' + esc(q.em) + '" data-r="' + esc(q.role) + '">Decline</button></span></li>').join('') +
+      grs.map(g => '<li><span class="rvd-acn"><b>' + esc(g.em) + '</b><s>Can open the ' + esc(LINK_WHO[g.role] || g.role) + ' view</s></span>' +
+        '<span class="rvd-acb"><button type="button" class="p-ghost" data-a="grant" data-g="revoke" data-em="' + esc(g.em) + '" data-r="' + esc(g.role) + '">Remove</button></span></li>').join('') + '</ul></section>';
+    if (ro) return back + '<div class="rvd">' + head + '<div class="rvd-cols"><div class="rvd-main">' + phase + audiences +
+      vidSecHtml(rs, false).replace('<div class="rvd-aut">', '<div class="rvd-au vdo-card"><div class="rvd-lkc">').replace(/<\/section>$/, '</div></section>') + activity + '</div>' +
+      '<aside class="rvd-side">' + briefHtml(rs.ticket, false, true).replace('rva-card rva-brief', 'rvd-card rva-brief') + '</aside></div></div>';
+    const side = '<aside class="rvd-side">' + (pmV ? '' : access) +
+      (pmV ? briefHtml(rs.ticket).replace('rva-card rva-brief', 'rvd-card rva-brief') : '') +
+      // REMOVE AND DELETE, FOLDED AWAY (2026-11-21, /impeccable critique): they sat right under the
+      // Drive location's Save; now they wait behind one quiet summary, the delete last
+      '<details class="rvd-out"><summary>Drive location, remove or delete</summary><div><label class="rva-drv"><span class="rva-vh">Google Drive location</span><input class="p-in" value="' + esc(drv) + '" placeholder="Folder link or path"><button type="button" class="p-ghost" data-a="drive">Save</button></label><button type="button" class="rva-rm" data-a="rm">' + ico('del') + 'Remove from this list</button>' +
+      '<button type="button" class="rva-rm rva-dng" data-a="delset">' + ico('del') + 'Delete for everyone</button></div></details>' +
       '</aside>';
-    return back + '<div class="rvd">' + head + '<div class="rvd-cols"><div class="rvd-main">' + (pmV ? '' : audiences) + vidSecHtml(rs) + activity + '</div>' + side + '</div></div>' +
+    // PERFORMANCE MARKETING AND THE CONTENT TEAM SEE THE DESIGNS (2026-11-23, by request: "on PM view,
+    // have all the designs here as just preview names and thumbnails and animated if they are"): the
+    // phase's projects as a grid of previews — name, language, Animated — and nothing to press
+    const gal = !pmV ? '' : (() => {
+      const its = []; auds.forEach(a => [a.eng, a.arb].concat(a.items.filter(it => it !== a.eng && it !== a.arb)).forEach(it => { if (it && its.every(x => x.it !== it)) its.push({ a, it }); }));
+      if (!its.length) return '';
+      const nAn = its.filter(x => ((proj[x.it.sid] || {}).sum || {}).anim || (d.anim || {})[x.it.sid]).length;
+      return '<section class="rvd-card rvd-gal" aria-label="Designs"><h3>Designs <s>' + its.length + (nAn ? ' · ' + nAn + ' animated' : '') + '</s></h3><ul>' + its.map(({ a, it }) => {
+        const pj = proj[it.sid] || {}, an = !!(pj.sum || {}).anim || !!(d.anim || {})[it.sid], ar = it.lang === 'ARB';
+        return '<li><span class="rvd-gth">' + (pj.thumb ? '<img src="' + esc(pj.thumb) + '" alt="" loading="lazy">' : '') + '</span>' +
+          '<b>' + esc(audName(a)) + '</b><span class="rvd-gk"><i title="' + (ar ? 'Arabic' : 'English') + '">' + (ar ? 'AR' : 'EN') + '</i>' +
+          (an ? '<em class="rvd-anim" title="This design plays a video behind it on the 1:1 and 9:16">' + PLAY_I + 'Animated</em>' : '<i title="Still images only">Static</i>') + '</span></li>';
+      }).join('') + '</ul></section>';
+    })();
+    // ONE COLUMN when the side has nothing but the fold (no team links any more, no access request)
+    const one = !pmV && !access;
+    return back + '<div class="rvd">' + head + '<div class="rvd-cols"' + (one ? ' data-one="1"' : '') + '><div class="rvd-main">' + (pmV ? '' : briefHtml(rs.ticket, true).replace('rva-card rva-brief', 'rvd-card rva-brief rvd-bf')) + phase + (pmV ? gal : audiences) + vidSecHtml(rs, true).replace('<div class="rvd-aut">', '<div class="rvd-au vdo-card"><div class="rvd-lkc">').replace(/<\/section>$/, '</div></section>') + activity + (one ? side.replace('<aside class="rvd-side">', '<div class="rvd-side">').replace(/<\/aside>$/, '</div>') : '') + '</div>' + (one ? '' : side) + '</div></div>' +
       (this.addOpen ? this.addHtml(proj) : '');
   };
   // AN OPEN TICKET: what was asked for, and one action — pick it up.
   AV.ticketHtml = function (d) {
-    const rs = d.rs || {}, tk = rs.ticket || {}, cells = planCells(planOf(rs)), url = /^https?:\/\//.test(rs.drive || '');
+    const rs = d.rs || {}, tk = rs.ticket || {}, cells = planCells(planOf(rs)), ro = viewOnly(), url = !ro && /^https?:\/\//.test(rs.drive || '');
     const facts = [rs.product ? PRODUCT_NAME[rs.product] : '', tk.deadline ? 'Due ' + dueLabel(tk.deadline) : '', 'Filed ' + dayS(tk.at || rs.created) + (tk.by ? ' by ' + tk.by : '')].filter(Boolean);
     const tiles = cells.map(c => '<li class="rva-tkt"><s>' + esc(c.market) + '</s><b>' + esc(c.aud) + '</b><span>' + (c.arb ? 'EN · AR' : 'EN') + '</span></li>').join('');
     return '<header class="rva-dh"><span class="rva-th rva-th-l rva-th-t">' + ico('ticket', 'rva-ti') + '</span>' +
       '<div class="rva-dt"><span class="rv-k">Open ticket</span><h2>' + esc(rs.name || 'Campaign') + '</h2>' +
-      '<div class="rva-st"><span class="rv-pill" data-s="open">' + (tk.to ? 'Waiting for ' + esc(tk.to.email === myEmail() ? 'you' : (tk.to.name || tk.to.email)) : 'Waiting for a designer') + '</span><span>' + facts.map(esc).join(' · ') + '</span></div></div>' +
+      '<div class="rva-st"><span class="rv-pill" data-s="open">' + (tk.to ? 'Waiting for ' + esc(tk.to.email === myEmail() ? 'you' : firstName(tk.to.name, tk.to.email)) : 'Waiting for a designer') + '</span><span>' + facts.map(esc).join(' · ') + '</span></div></div>' +
       '<div class="rva-da">' + (url ? '<a class="p-ghost rva-a" href="' + esc(rs.drive) + '" target="_blank" rel="noopener">' + ico('ext') + 'Drive folder</a>' : '') +
-      '<button type="button" class="p-ghost rva-a" data-a="addopen" title="Pick up the ticket with a design that already exists: a project saved in the studio, or a project folder on this computer">' + ico('add') + 'Use an existing design</button>' +
-      '<button type="button" class="p-btn" data-a="pick" title="Opens the campaign’s first audience in a new project, ready to design">' + ico('go') + '<span>Pick up</span></button></div></header>' +
+      (ro ? '<span class="rvd-ro" title="Your role follows ad sets. Nothing here can be changed or downloaded.">' + EYE + 'View only</span>'
+        : '<button type="button" class="p-ghost rva-a" data-a="addopen" title="Pick up the ticket with a design that already exists: a project saved in the studio, or a project folder on this computer">' + ico('add') + 'Use an existing design</button>' +
+      '<button type="button" class="p-btn" data-a="pick" title="Opens the campaign’s first audience in a new project, ready to design">' + ico('go') + '<span>Pick up</span></button>') + '</div></header>' +
       '<div class="rva-det rva-tk">' +
-      (briefHtml(tk, true) || '<section class="rva-card"><h3>Brief</h3><p class="rva-sub">No brief or files were filed with this ticket.</p></section>') +
+      (briefHtml(tk, true, ro) || '<section class="rva-card"><h3>Brief</h3><p class="rva-sub">No brief or files were filed with this ticket.</p></section>') +
       '<section class="rva-card"><h3>Audiences <s>' + cells.length + '</s></h3><ul class="rva-tks">' + (tiles || '<li class="shl-empty">None chosen — the designer sets them up.</li>') + '</ul></section>' +
-      '<div class="rva-tools"><button type="button" class="p-ghost rva-tl" data-a="settings" title="Name, product, deadline, brief, markets, audiences and Arabic">' + PICO.tune.replace('<svg', '<svg class="rva-i"') + 'Ticket settings</button>' +
+      (ro ? '</div>' : '<div class="rva-tools"><button type="button" class="p-ghost rva-tl" data-a="settings" title="Name, product, deadline, brief, markets, audiences and Arabic">' + PICO.tune.replace('<svg', '<svg class="rva-i"') + 'Ticket settings</button>' +
       '<span class="rva-tools-r"><button type="button" class="rva-rm" data-a="rm">' + ico('del') + 'Remove from this list</button>' +
-      '<button type="button" class="rva-rm rva-dng" data-a="delset">' + ico('del') + 'Delete the ticket</button></span></div></div>' +
-      (this.addOpen ? this.addHtml({}, true) : '');
+      '<button type="button" class="rva-rm rva-dng" data-a="delset">' + ico('del') + 'Delete the ticket</button></span></div></div>') +
+      (this.addOpen && !ro ? this.addHtml({}, true) : '');
   };
   // a project's market, audience and language, edited in place
   AV.relabHtml = function (it, rs) {
     const opt = (v, l, on) => '<option value="' + esc(v) + '"' + (on ? ' selected' : '') + '>' + esc(l) + '</option>';
     // a mixed ad set (or an unbranded project) also lists each audience's unbranded version, so
     // moving an unbranded project keeps it unbranded
-    const base0 = AUDS[rs.product] || ['Family', 'Investor', 'Hybrid'], its = (rs.items || []).filter(x => x.aud);
+    const base0 = ((rs.broad || []).length || isBroad(it.aud) ? [BROAD] : []).concat(AUDS[rs.product] || ['Family', 'Investor', 'Hybrid']), its = (rs.items || []).filter(x => x.aud);
     const dz = [...new Set(its.map(x => ubBase(x.aud)).filter(a => dsgOf(a) > 1))];
     const root = audRoot(it.aud || base0[0]), nx = root + DSG + (Math.max(1, ...its.filter(x => x.market === it.market && audRoot(x.aud) === root).map(x => dsgOf(x.aud))) + 1);
     const base = base0.concat(dz, dz.indexOf(nx) < 0 ? [nx] : []).sort((x, y) => audOrd(base0, x) - audOrd(base0, y));
@@ -5487,10 +8105,10 @@
   // files:[{id, path}]}] }; the store's picture map holds 'p<n>-<slot>' (a photo's record) and
   // 'f<n>' (a preview, {u: jpeg data URL}).
   const ADSETS = 'provident-ad-sets', AS_KEY = 'provident-share:adsets', PREV = 1600, PHOTO = 2000;
-  function goCas(id) {
+  function goCas(id, p) {
     const ws = window.providentWorkspace;
     StudioBase.reloading = true;
-    location.href = encodeURIComponent(StudioBase.SESSIONS['provident-ad-studio'].file) + (ws ? '?ws=' + encodeURIComponent(ws) : '') + '#share=' + id;
+    location.href = encodeURIComponent(StudioBase.SESSIONS['provident-ad-studio'].file) + (ws ? '?ws=' + encodeURIComponent(ws) : '') + '#share=' + id + (p ? '&p=' + p : '');
   }
   const toBlob = d => d instanceof Blob ? d : new Blob([d && d.buffer ? d : new Uint8Array(d || [])]);
   const readUrl = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
@@ -5572,7 +8190,7 @@
           k++; say();
         });
         await api('save', { id: r.id }, { base: r.rev, state: pub, by: name, imgs: map });
-        const link = StudioBase.shareBase() + '/' + encodeURIComponent(StudioBase.SESSIONS['provident-ad-studio'].file) + '#share=' + r.id;
+        const link = StudioBase.linkBase() + '/' + encodeURIComponent(StudioBase.SESSIONS['provident-ad-studio'].file) + '#share=' + r.id;
         const copied = await copyText(link);
         dlg.done(link, copied);
         const d = await api('get', { id: r.id });
@@ -5626,7 +8244,7 @@
     this.shRender();
   }
   const AP = AsShare.prototype;
-  AP.link = function () { return StudioBase.shareBase() + '/' + encodeURIComponent(StudioBase.SESSIONS['provident-ad-studio'].file) + '#share=' + this.id; };
+  AP.link = function () { return StudioBase.linkBase() + '/' + encodeURIComponent(StudioBase.SESSIONS['provident-ad-studio'].file) + '#share=' + this.id; };
   AP.view = function () { this.shell.asView({ kind: 'share', handle: this.dir, name: this.data.root, share: this }); };
   AP.here = function () { const sh = this.shell; return !!(sh.state.adSetsOpen && sh._asSrc && sh._asSrc.share === this); };
   AP.onTick = function () {
@@ -5910,9 +8528,9 @@
       },
       links: list => {
         $('.shl-fld').hidden = true; $('.shl-note').textContent = ''; $('.shl-st').textContent = '';
-        $('.shl-lead').innerHTML = 'The review is ready. Send each team its own link — each person is named by their Google sign-in. All three are also kept in <b>Review links</b> on the home page.';
+        $('.shl-lead').innerHTML = 'The review is ready. Everyone finds it in the app, under <b>My work</b>; each person is named by their Google sign-in.';
         const box = document.createElement('div'); box.className = 'rv-lks shl-lks';
-        box.innerHTML = list.map(l => '<div class="rv-lk"><div class="rv-lk-t"><b>' + esc(l.who) + '</b><s>' + esc(l.what) + '</s></div><div class="rv-lk-r"><input class="p-in" readonly value="' + esc(l.link) + '" aria-label="' + esc(l.who) + ' link"><button type="button" class="p-ghost" data-copy="' + esc(l.link) + '">Copy</button></div></div>').join('');
+        box.innerHTML = linkRows();
         box.addEventListener('click', async e => { const b = e.target.closest('[data-copy]'); if (!b) return; const ok = await copyText(b.dataset.copy); b.textContent = ok ? 'Copied' : 'Select it'; });
         $('.shl-acts').before(box); el.querySelector('.shl-dlg-c').classList.add('shl-wide');
         x.hidden = true; go.textContent = 'Done'; go.disabled = false; go.onclick = () => el.remove();
@@ -5936,7 +8554,7 @@
       '<button class="shl-pill" type="button" aria-label="Changes on the shared link">' + svg(ICON.hist) + '<span>Changes</span><b class="shl-n" hidden></b><i class="shl-dot"></i></button>' +
       '<aside class="shl-panel" aria-label="Changes">' +
         '<header><div><h2>Changes</h2><p class="shl-sub"></p></div><button class="shl-close" type="button" aria-label="Close">' + svg(ICON.x) + '</button></header>' +
-        '<section class="rv" hidden><div class="rv-main"></div><details class="rv-dd" hidden><summary>Ad set links and Drive location</summary><div class="rv-lks"></div>' +
+        '<section class="rv" hidden><div class="rv-main"></div><details class="rv-dd" hidden><summary>The app’s address and Drive location</summary><div class="rv-lks"></div>' +
           '<label class="rv-drv"><span>Google Drive location</span><span class="rv-drv-r"><input class="p-in" placeholder="Paste the project’s Drive folder link or path"><button type="button" class="p-ghost" data-drv="1">Save</button></span></label></details></section>' +
         '<div class="shl-share"><input class="p-in" readonly aria-label="Edit link"><button class="p-ghost" type="button">' + svg(ICON.link) + 'Copy link</button></div>' +
         '<div class="shl-ph" hidden><p></p><button class="p-ghost" type="button">Restore from a saved file…</button></div>' +
@@ -5984,7 +8602,7 @@
           : kind === 'view' ? 'View only' : 'Saved';
         $('.shl-state').className = 'shl-state ' + kind;
       },
-      flash(t) { const el = $('.shl-toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3200); },
+      flash(t, ms) { const el = $('.shl-toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms || 3200); },
       set(v) {
         $('.shl-share input').value = v.link; $('.shl-share button').title = v.link;
         // in an ad set the link to hand out is the ad set's designer link, not this project's own
@@ -6077,6 +8695,16 @@
 .shl-pill{position:fixed;right:16px;bottom:16px;z-index:157;display:flex;align-items:center;gap:8px;height:40px;padding:0 16px 0 13px;border:none;border-radius:9999px;
   background:var(--ps-card);color:var(--ps-ink);box-shadow:inset 0 0 0 1px var(--ps-line);font:600 14px/1 var(--ps-font);letter-spacing:.16px;cursor:pointer}
 .shl-pill:hover{background:var(--ps-fill-h)}
+.nyv{position:fixed;inset:0;z-index:4200;display:grid;place-items:center;padding:24px 16px;background:var(--ps-app);overflow:auto}
+.nyv-c{width:min(520px,100%);display:flex;flex-direction:column;gap:16px}
+.nyv-k{margin:0;font:500 12px/1.2 var(--ps-font);letter-spacing:.08em;text-transform:uppercase;color:var(--ps-ink-2)}
+.nyv h1{margin:0;font:400 32px/1.2 var(--ps-font);color:var(--ps-ink);outline:none}
+.nyv-l{margin:0;font:400 16px/1.5 var(--ps-font);color:var(--ps-ink-2)}
+.nyv-l b{font-weight:500;color:var(--ps-ink)}
+.nyv-a{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.nyv-a>*{display:inline-flex;align-items:center;justify-content:center;height:40px;margin:0;box-sizing:border-box}
+.nyv-a a{text-decoration:none}
+.nyv-s{margin:0;min-height:1.4em;font:400 13px/1.45 var(--ps-font);color:var(--ps-ink-2)}
 .shl-pill:focus-visible,.shl button:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
 .shl-pill svg{width:18px;height:18px;fill:currentColor}
 .shl-n{min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:9999px;background:var(--ps-primary);color:var(--ps-primary-i);font:600 11px/20px var(--ps-font);text-align:center}
@@ -6192,6 +8820,13 @@ html.shl-as .shl-pill{z-index:210}html.shl-as .shl-panel{z-index:211;top:0}html.
 .shl-link .p-ghost{flex:none;height:42px}
 .shl-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 .shl-acts button[hidden]{display:none}
+.cvg-run[hidden]{display:none}
+.cvg-steps{margin:0 0 12px;padding-left:20px;font:400 14px/1.5 var(--ps-font);color:var(--ps-ink-2)}
+.cvg-steps li + li{margin-top:4px}
+.cvg-steps b{color:var(--ps-ink);font-weight:600}
+.cvg-line{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-radius:10px;background:var(--ps-hair);box-shadow:inset 0 0 0 1px var(--ps-line)}
+.cvg-line code{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 12px/1.4 var(--ps-font);color:var(--ps-ink)}
+.cvg-line .p-ghost{flex:0 0 auto;height:30px;padding:0 12px}
 @media (max-width:760px){.shl-panel{width:100vw;top:92px}.shl.open .shl-toast{right:16px}}
 @media (prefers-reduced-motion:reduce){.shl-toast{transition:none}}
 /* ---- REVIEWS: the stepper, the review panel section, the roles' locks, performance
@@ -6217,7 +8852,7 @@ html.shl-as .shl-pill{z-index:210}html.shl-as .shl-panel{z-index:211;top:0}html.
 .rv-st-c b{font-size:12.5px}.rv-st-c s{font-size:11.5px}
 .rv-pill{flex:none;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:9999px;background:var(--ps-fill);color:var(--ps-ink-2);font:600 12px/1 var(--ps-font);white-space:nowrap}
 .rv-pill::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--ps-dim)}
-.rv-pill[data-s="ready"]{background:var(--ps-good-q);color:var(--ps-good)}
+.rv-pill[data-s="ready"]{background:var(--ps-good-q);color:var(--ps-ink)}   /* green ink on its own wash is 4.0–4.4:1 (2026-11-25 critique): the dot and wash carry the green, the words stay ink */
 .rv-pill[data-s="ready"]::before{background:var(--ps-good)}
 .rv{display:flex;flex-direction:column;gap:12px;padding:2px 16px 16px;box-shadow:inset 0 -1px 0 var(--ps-hair)}
 .rv[hidden],.rv-dd[hidden]{display:none}
@@ -6851,6 +9486,16 @@ body:has(.rva-sign) .ds-sign{display:none}
 .rva-lt-t b{font:500 13px/1.3 var(--ps-font);color:var(--ps-ink)}
 .rva-lt-t s{overflow:hidden;text-decoration:none;font:400 12px/1.3 var(--ps-font);color:var(--ps-ink-2);white-space:nowrap;text-overflow:ellipsis;max-width:none}
 .rva-lt-t u{display:inline-flex;align-items:center;gap:5px;text-decoration:none;font:400 11.5px/1.3 var(--ps-font);color:var(--ps-dim)}
+.rvd-anim{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;margin-top:4px;padding:2px 8px 2px 6px;border-radius:var(--ps-pill);background:var(--ps-fill);color:var(--ps-ink);font:500 11px/1.4 var(--ps-font);font-style:normal}
+.rvd-anim svg{width:12px;height:12px;fill:currentColor}
+.rvd-gal ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:16px}
+.rvd-gal li{display:flex;flex-direction:column;gap:6px;min-width:0}
+.rvd-gth{display:block;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--ps-fill-h)}
+.rvd-gth img{width:100%;height:100%;object-fit:cover;display:block}
+.rvd-gal li>b{font:400 13px/1.3 var(--ps-font);color:var(--ps-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rvd-gk{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.rvd-gk i,.rvd-gk .rvd-anim{margin:0;font:500 11px/1.4 var(--ps-font);font-style:normal;padding:2px 8px;border-radius:var(--ps-pill);background:var(--ps-fill);color:var(--ps-ink-2)}
+.rvd-gk .rvd-anim{color:var(--ps-ink);padding-left:6px}
 .rva-lt-t u i{width:6px;height:6px;border-radius:50%;background:var(--ps-warn)}
 .rva-lt[data-ok] .rva-lt-t u i{background:var(--ps-good)}
 .rva-lt .rva-pj>.rva-i{flex:none;width:16px;height:16px;fill:currentColor;color:var(--ps-dim)}
@@ -6964,8 +9609,7 @@ html.rv-pm .rvh,html.rv-pm.shl-open .rvh{position:static;inset:auto;z-index:auto
 .rvh .mk-g,.rvp .mk-g{width:17px;height:17px;flex:none;fill:currentColor}
 .rvh button:disabled,.rvp button:disabled{opacity:.45;cursor:default}
 /* the strip */
-.rvp-one{display:flex;align-items:center;gap:16px 20px;padding:14px 16px 14px 18px;border-radius:14px;background:var(--ps-card);box-shadow:0 0 0 1px var(--ps-line)}
-.rvp-one[data-s="done"]{background:var(--ps-good-q);box-shadow:0 0 0 1px color-mix(in srgb,var(--ps-good) 30%,transparent)}
+.rvp-one{display:flex;align-items:center;gap:16px 20px;padding:14px 16px 14px 18px;border-radius:16px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-hair)}
 .rvp-ic{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;box-sizing:border-box;box-shadow:inset 0 0 0 2px var(--ps-line)}
 [data-s="done"]>.rvp-ic,[data-s="done"] .rvp-ic{background:var(--ps-good);box-shadow:none}
 .rvp-ic .mk-g{width:18px;height:18px;fill:var(--ps-app)}
@@ -7017,7 +9661,6 @@ html[data-rv-role="ct"] .as-dl:not(.as-proj){display:none!important}
 .rvh-act{position:relative}
 .rvh-act[aria-expanded="true"]{background:var(--ps-fill-h)}
 .rvh-n{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9999px;background:var(--ps-primary);color:var(--ps-primary-i);font:500 11px/1 var(--ps-font)}
-.rvp-one[data-s="prog"]{background:color-mix(in srgb,var(--ps-warn) 9%,var(--ps-card));box-shadow:0 0 0 1px color-mix(in srgb,var(--ps-warn) 34%,transparent)}
 [data-s="wait"] .rvp-ic{box-shadow:inset 0 0 0 2px var(--ps-line)}
 [data-s="wait"] .rvp-ic::after{content:'';width:12px;height:2px;border-radius:2px;background:var(--ps-dim)}
 .rvp-nx .mk-g{order:2}
@@ -7099,6 +9742,11 @@ html[data-rv-role="ct"] .as-nav-a[data-st="prog"] s{color:var(--ps-ink)}
 .adt-h h2{margin:0;font:500 24px/1.2 var(--ps-font);letter-spacing:-.01em;color:var(--ps-ink)}
 .adt-h h2 s{margin-left:6px;text-decoration:none;font-weight:400;color:var(--ps-ink-2)}
 .adt-now{display:flex;align-items:center;gap:8px;margin:4px 0 0;font:400 13.5px/1.4 var(--ps-font);color:var(--ps-ink-2)}
+.adt-rc{margin:4px 0 0 16px;font:400 12.5px/1.4 var(--ps-font);color:var(--ps-dim)}
+.adt-undo{margin:0 0 0 4px;padding:0 2px;border:0;background:none;font:500 12.5px/1.4 var(--ps-font);color:var(--ps-ink);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.adt-undo:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px;border-radius:4px}
+.adt-nt{margin:4px 0 0 16px;max-width:60ch;font:400 13px/1.45 var(--ps-font);color:var(--ps-ink-2)}
+.adt-nt q{quotes:'“' '”'}
 .adt-now i{width:8px;height:8px;border-radius:50%;background:var(--ps-warn);flex:none}
 .adt-now[data-s="done"] i{background:var(--ps-good)}
 .adt-acts{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
@@ -7154,10 +9802,15 @@ html[data-rv-role="ct"] .as-nav-a[data-st="prog"] s{color:var(--ps-ink)}
 .rss-ph b{font:500 13px/1.2 var(--ps-font);color:var(--ps-ink-2)}
 .rss-ph .rsp-n{font:400 12px/1.2 var(--ps-font);color:var(--ps-dim)}
 .rss .rsp-more{padding:14px}
-.rss-has{font:italic 400 11.5px/1.3 var(--ps-font);color:var(--ps-dim)}
+.rss-has{font:400 12px/1.3 var(--ps-font);color:var(--ps-dim)}
 .rss .rsp-tile{flex-wrap:wrap;align-content:flex-start}
-.rss-arp{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:10px;border-top:1px solid var(--ps-hair)}
-.rss-arp>span{font:500 11px/1 var(--ps-font);letter-spacing:.06em;text-transform:uppercase;color:var(--ps-dim);margin-right:2px}
+.rss-arpd{flex:1 1 100%;padding-top:10px;border-top:1px solid var(--ps-hair)}
+.rss-arpd>summary{list-style:none;cursor:pointer;font:500 12.5px/1.3 var(--ps-font);color:var(--ps-ink-2)}
+.rss-arpd>summary::-webkit-details-marker{display:none}
+.rss-arpd>summary:hover{color:var(--ps-ink)}
+.rss-arpd>summary:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
+.rss-arp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:8px}
+.rss-arp>span{font:500 12px/1 var(--ps-font);color:var(--ps-ink-2);margin-right:2px}
 .rss-arp .rsp-t{height:28px;padding:0 10px;font-size:12px}
 .rss-arp .rsp-t[aria-pressed="true"]{padding-left:7px}
 .rss-arp .rsp-t svg{width:14px;height:14px}
@@ -7165,7 +9818,24 @@ html[data-rv-role="ct"] .as-nav-a[data-st="prog"] s{color:var(--ps-ink)}
 .rss-br button{height:28px;font-size:12px}
 .rss .shl-st{margin:0;min-height:0}
 .rss .shl-st:empty{display:none}
-.rss .shl-acts{margin-top:0}
+.rss .shl-acts{margin-top:0;align-items:center}
+.shl-dlg-c.rss{padding-bottom:0}
+.rss-tabs{align-self:flex-start}
+.rss-pane{display:flex;flex-direction:column;gap:16px}
+.rss > *,.rss-pane > *{flex-shrink:0}
+.rss-q .rss-help{margin:0;grid-column:1/-1}
+.rss-pane[hidden]{display:none}
+.rss-help{margin:-6px 0 0;max-width:62ch;font:400 13px/1.5 var(--ps-font);color:var(--ps-ink-2)}
+.rss-help b{font-weight:500;color:var(--ps-ink)}
+.rss-phs .rss-help{margin:2px 0 0}
+.rss-foot{position:sticky;bottom:0;z-index:1;display:flex;flex-direction:column;gap:10px;margin:auto -24px 0;padding:16px 24px 20px;background:var(--ps-card);box-shadow:0 -1px 0 var(--ps-hair)}
+.rss-ask{margin-right:auto;font:500 14px/1.3 var(--ps-font);color:var(--ps-ink)}
+.rss .shl-acts{flex-wrap:wrap}
+.rss .rss-dis{color:var(--ps-bad)}
+.rss .rsp-l{height:32px;width:40px}
+.rss .rss-pc button{width:30px;height:30px}
+.rss .rss-pc button[data-reach]{width:auto;height:30px}
+.rss-arp .rsp-t{height:32px}
 .rss button:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
 .adt-set{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 10px;border:none;border-radius:9999px;background:none;cursor:pointer;color:var(--ps-ink);font:500 13px/1 var(--ps-font)}
 .adt-set:hover{background:var(--ps-fill)}
@@ -7250,7 +9920,10 @@ html[data-rv-role="ct"] .as-nav-a[data-st="prog"] s{color:var(--ps-ink)}
 .rsp-plan3 button:focus-visible{outline:2px solid var(--ps-ink);outline-offset:3px}
 @media (max-width:600px){.rsp-auds{grid-template-columns:1fr}.rsp-ac{padding:16px;gap:14px}.rsp-coin{height:58px;padding:0 10px}}
 @media (prefers-reduced-motion:reduce){.rsp-ac,.rsp-coin,.rsp-sw i,.rsp-sw i:after{transition:none}}
-/* THE AD SET PAGE (redesigned 2026-10-29). A header card (what it is, where it stands), the
+/* THE AD SET PAGE (2026-10-29; its structure redrawn 2026-11-16). Campaign, then phase, then audience,
+   design, look and language, each inside the one before: a header card for the campaign; in the
+   main column the phase card (tabs, the four steps, what waits) over one card per audience, whose
+   designs are blocks and whose looks are rows of two language cells. Links and reference beside.
    audiences as the main column, and a narrow column of links and reference beside them. */
 .rvd{display:flex;flex-direction:column;gap:28px;max-width:1280px;min-width:0;container-type:inline-size}
 .rvd-h{border-radius:20px;background:var(--ps-card);box-shadow:0 0 0 1px var(--ps-line);overflow:hidden}
@@ -7265,26 +9938,49 @@ html[data-rv-role="ct"] .as-nav-a[data-st="prog"] s{color:var(--ps-ink)}
 .rvd-ha .p-btn,.rvd-ha .p-ghost{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 16px;white-space:nowrap;text-decoration:none}
 .rvd-ha .rva-i{width:17px;height:17px;fill:currentColor}
 .rvd-ha .rvd-ic{width:36px;padding:0;justify-content:center}
-.rvd-hs{padding:24px 28px 22px}
+.rvd-ht p.rvd-fx{color:var(--ps-ink-2);max-width:62ch}
+.rvd-phc{padding:12px 24px 20px;border-radius:16px;background:var(--ps-card);box-shadow:0 0 0 1px var(--ps-line)}
 .rvd-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin:0;padding:0;list-style:none}
-.rvd-steps li{display:flex;flex-direction:column;gap:10px;min-width:0}
+.rvd-steps li{display:flex;flex-direction:column;gap:8px;min-width:0}
 .rvd-steps span{display:flex;align-items:center;gap:8px;font:400 13px/1.2 var(--ps-font);color:var(--ps-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rvd-steps span i{flex:none;width:8px;height:8px;border-radius:50%}
-.rvd-steps b{font:400 30px/1 var(--ps-font);color:var(--ps-dim);font-variant-numeric:tabular-nums}
-.rvd-steps b s{text-decoration:none;font-size:15px;color:var(--ps-dim)}
+.rvd-steps b{font:400 22px/1 var(--ps-font);color:var(--ps-dim);font-variant-numeric:tabular-nums}
+.rvd-steps b s{text-decoration:none;font-size:13.5px;color:var(--ps-dim)}
 .rvd-steps [data-done] b,.rvd-steps [data-cur] b{color:var(--ps-ink)}
 .rvd-steps [data-cur] span{color:var(--ps-ink);font-weight:500}
 .rvd-steps em{display:block;height:4px;border-radius:9999px;background:var(--ps-fill);overflow:hidden}
 .rvd-steps em s{display:block;height:100%;border-radius:inherit;text-decoration:none}
-.rvd-steps [data-i="0"] i,.rvd-steps [data-i="0"] em s,.rvd-wc[data-i="0"] i,.rvd-aus[data-i="0"] i{background:var(--ps-dim)}
-.rvd-steps [data-i="1"] i,.rvd-steps [data-i="1"] em s,.rvd-wc[data-i="1"] i,.rvd-aus[data-i="1"] i{background:var(--ps-warn)}
-.rvd-steps [data-i="2"] i,.rvd-steps [data-i="2"] em s,.rvd-wc[data-i="2"] i,.rvd-aus[data-i="2"] i{background:var(--ps-link)}
-.rvd-steps [data-i="3"] i,.rvd-steps [data-i="3"] em s,.rvd-wc[data-i="3"] i,.rvd-aus[data-i="3"] i{background:var(--ps-good)}
-.rvd-now{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:22px 0 0;padding:18px 0 0;border-top:1px solid var(--ps-hair);font:400 13px/1.4 var(--ps-font);color:var(--ps-ink-2)}
+.rvd-also{display:grid;gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid var(--ps-line)}
+.rvd-alk{font:500 11.5px/1 var(--ps-font);letter-spacing:.08em;text-transform:uppercase;color:var(--ps-ink-2)}
+.rvd-steps [data-i="0"] i,.rvd-steps [data-i="0"] em s,.rvd-wc[data-i="0"] i,.rvd-lkh[data-i="0"] :is(.rvd-lkn,.rvd-lkm)>i{background:var(--ps-dim)}
+.rvd-steps [data-i="1"] i,.rvd-steps [data-i="1"] em s,.rvd-wc[data-i="1"] i,.rvd-lkh[data-i="1"] :is(.rvd-lkn,.rvd-lkm)>i{background:var(--ps-warn)}
+.rvd-steps [data-i="2"] i,.rvd-steps [data-i="2"] em s,.rvd-wc[data-i="2"] i,.rvd-lkh[data-i="2"] :is(.rvd-lkn,.rvd-lkm)>i{background:var(--ps-link)}
+.rvd-steps [data-i="3"] i,.rvd-steps [data-i="3"] em s,.rvd-wc[data-i="3"] i,.rvd-lkh[data-i="3"] :is(.rvd-lkn,.rvd-lkm)>i{background:var(--ps-good)}
+.rvd-now{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:16px 0 0;border-top:1px solid var(--ps-hair);font:400 13px/1.4 var(--ps-font);color:var(--ps-ink-2)}
+.rvd-sent{display:flex;align-items:center;gap:8px;margin:12px 0 0;padding:10px 14px;border-radius:12px;background:var(--ps-fill);font:500 13.5px/1.4 var(--ps-font);color:var(--ps-ink)}
+.rvd-sent i{width:8px;height:8px;flex:none;border-radius:50%;background:var(--ps-good)}
+.rvd-sent[data-bad] i{background:var(--ps-bad)}
+.rvd-sent span{flex:1 1 auto;min-width:0}
+.rvd-undo{flex:none;margin:-4px -6px -4px 0;padding:4px 10px;border:0;border-radius:9999px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-line);font:500 13px/1.3 var(--ps-font);color:var(--ps-ink);cursor:pointer}
+.rvd-undo:hover{background:var(--ps-fill-h)}
+.rvd-undo:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
+.rvd-undo[disabled]{opacity:.6;cursor:default}
+.rvd-nt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:4px 0 0;font:400 12px/1.4 var(--ps-font);font-style:normal;color:var(--ps-ink-2);quotes:'“' '”'}
+.rvd-sent:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
+.rvd-snd{flex:1 1 100%;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;margin:0 8px 8px;padding:0 14px;border:none;border-radius:9999px;background:var(--ps-fill);color:var(--ps-ink);font:600 13.5px/1 var(--ps-font);cursor:pointer;transition:background-color var(--ps-motion,.15s) var(--ps-ease,ease)}
+.rvd-snd:hover:not(:disabled){background:var(--ps-fill-h)}
+.rvd-snd:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
+.rvd-snd:disabled{opacity:.6;cursor:default}
+.rvd-snd svg{width:16px;height:16px;fill:currentColor}
+.rvd-mnd{display:block;height:1px;margin:4px 6px;background:var(--ps-hair)}
+@media (min-width:700px){.shl-dlg-c.rss{height:min(760px,calc(100vh - 32px))}}
 .rvd-now>i{width:8px;height:8px;border-radius:50%;background:var(--ps-dim)}
 .rvd-now[data-s="ready"]>i{background:var(--ps-good)}
 .rvd-wk{margin-right:4px;color:var(--ps-dim)}
-.rvd-wc{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%;height:30px;white-space:nowrap;padding:0 12px;border-radius:9999px;background:var(--ps-fill);font:500 12.5px/1 var(--ps-font);color:var(--ps-ink)}
+.rvd-wc{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%;height:30px;margin:0;white-space:nowrap;padding:0 12px;border:none;border-radius:9999px;background:var(--ps-fill);font:500 12.5px/1 var(--ps-font);color:var(--ps-ink)}
+button.rvd-wc{cursor:pointer;transition:background-color var(--ps-motion,.15s) var(--ps-ease,ease)}
+button.rvd-wc:hover{background:var(--ps-fill-h)}
+button.rvd-wc:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
 .rvd-wc i{flex:none;width:7px;height:7px;border-radius:50%}
 .rvd-wc s{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none;font-weight:400;color:var(--ps-ink-2)}
 .rvd-cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
@@ -7292,28 +9988,123 @@ html[data-rv-role="ct"] .as-nav-a[data-st="prog"] s{color:var(--ps-ink)}
 .rvd-sec h3,.rvd-card h3{display:flex;align-items:baseline;gap:6px;margin:0 0 14px;font:500 15px/1.3 var(--ps-font);color:var(--ps-ink)}
 .rvd-sec h3 s,.rvd-card h3 s{text-decoration:none;font-weight:400;color:var(--ps-dim)}
 .rvd-auds{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none}
-.rvd-au{padding:18px 20px 16px;border-radius:16px;background:var(--ps-card);box-shadow:0 0 0 1px var(--ps-line)}
-.rvd-auh{display:grid;grid-template-columns:minmax(120px,200px) minmax(0,1fr);gap:20px;align-items:center}
-.rvd-aun{display:flex;flex-direction:column;gap:3px;min-width:0}
+.rvd-au{border-radius:16px;background:var(--ps-card);box-shadow:0 0 0 1px var(--ps-line)}
+.rvd-auh{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:16px 20px 14px}
+.rvd-aun{display:flex;flex-direction:column;gap:3px;min-width:0;margin:0;font:inherit}
+.rvd-aur{display:flex;align-items:center;gap:14px;flex:none}
+.rvd-dup{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px 0 10px;font-size:13px;white-space:nowrap}
+.rvd-dup .rva-i{width:16px;height:16px;fill:currentColor}
+.rvd-ausm{flex:none;padding-bottom:2px;font:400 13px/1.3 var(--ps-font);color:var(--ps-ink-2);font-variant-numeric:tabular-nums}
 .rvd-aun s{text-decoration:none;font:400 12px/1.3 var(--ps-font);color:var(--ps-dim)}
 .rvd-aun b{font:500 18px/1.25 var(--ps-font);color:var(--ps-ink);overflow-wrap:anywhere}
-.rvd-aus{display:flex;flex-direction:column;gap:10px;min-width:0}
-.rvd-aus>span:first-child{display:flex;align-items:center;gap:8px;min-width:0}
-.rvd-aus>span:first-child i{flex:none;width:8px;height:8px;border-radius:50%}
-.rvd-aus>span:first-child b{flex:none;font:500 13.5px/1.3 var(--ps-font);color:var(--ps-ink)}
-.rvd-aus>span:first-child s{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none;font:400 13px/1.3 var(--ps-font);color:var(--ps-ink-2)}
-.rvd-aus .rv-seg{max-width:420px}
-.rvd-aus .rv-seg i{background:var(--ps-fill-h)}
-.rvd-aus .rv-seg i[data-s="done"]{background:var(--ps-ink-2)}
-.rvd-aus[data-i="0"] .rv-seg i[data-s="cur"]{background:var(--ps-dim)}
-.rvd-aus[data-i="1"] .rv-seg i[data-s="cur"]{background:var(--ps-warn)}
-.rvd-aus[data-i="2"] .rv-seg i[data-s="cur"]{background:var(--ps-link)}
-.rvd-aus[data-i="3"] .rv-seg i{background:var(--ps-good)}
-.rvd-sec h3 .rvd-add{display:inline-flex;align-items:center;gap:6px;height:32px;margin-left:auto;padding:0 14px 0 10px;font-size:13px}
+.rvd-vr{display:flex;flex-direction:column;gap:6px;margin:0 20px 12px;padding:10px 14px;border-radius:12px;background:var(--ps-fill)}
+.rvd-vr[data-bad="1"]{background:var(--ps-warn-q)}
+.rvd-vrh{display:flex;align-items:center;gap:8px;margin:0;font:400 13px/1.4 var(--ps-font);color:var(--ps-ink-2)}
+.rvd-vrh i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ps-good)}
+.rvd-vr[data-bad="1"] .rvd-vrh i{background:var(--ps-warn)}
+.rvd-vrh b{font-weight:500;color:var(--ps-ink)}
+.rvd-vrh s{text-decoration:none}
+.rvd-vp summary{display:flex;align-items:baseline;gap:8px;cursor:pointer;font:400 13px/1.4 var(--ps-font);color:var(--ps-ink);list-style:none;border-radius:6px}
+.rvd-vp summary::-webkit-details-marker{display:none}
+.rvd-vp summary::before{content:'';flex:none;align-self:center;width:6px;height:6px;border-right:1.5px solid var(--ps-ink-2);border-bottom:1.5px solid var(--ps-ink-2);transform:rotate(-45deg);margin:0 2px 0 3px;transition:transform .15s var(--ps-ease)}
+.rvd-vp[open] summary::before{transform:rotate(45deg)}
+.rvd-vp summary:focus-visible{outline:2px solid var(--ps-link);outline-offset:2px}
+.rvd-vp summary b{font-weight:500;font-variant-numeric:tabular-nums}
+.rvd-vpb{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;padding:10px 0 4px 17px}
+.rvd-vpt{display:flex;gap:8px;flex:none}
+.rvd-vpi{display:flex;flex-direction:column;gap:4px;width:96px}
+.rvd-vpi img{width:96px;height:96px;object-fit:cover;border-radius:8px;box-shadow:0 0 0 1px var(--ps-line)}
+.rvd-vpi s{text-decoration:none;font:400 11px/1.3 var(--ps-font);color:var(--ps-ink-2)}
+.rvd-vpb p{flex:1 1 220px;margin:0;font:400 13px/1.5 var(--ps-font);color:var(--ps-ink)}
+
+
+
+
+
+
+.rvd-lkh .rv-seg i{background:var(--ps-fill-h)}
+.rvd-lkh .rv-seg i[data-s="done"]{background:var(--ps-ink-2)}
+.rvd-lkh[data-i="0"] .rv-seg i[data-s="cur"]{background:var(--ps-dim)}
+.rvd-lkh[data-i="1"] .rv-seg i[data-s="cur"]{background:var(--ps-warn)}
+.rvd-lkh[data-i="2"] .rv-seg i[data-s="cur"]{background:var(--ps-link)}
+.rvd-lkh[data-i="3"] .rv-seg i{background:var(--ps-good)}
+.rvd-sec h3 .rvd-add{display:inline-flex;align-items:center;gap:6px;height:32px;margin-left:auto;padding:0 14px 0 10px;font-size:13px;flex:none;white-space:nowrap}
 .rvd-sec h3 .rvd-add .rva-i{width:16px;height:16px;fill:currentColor}
 .rvd-sec h3{align-items:center}
+/* the Video section's grid of cards (vidSecHtml) */
 .rvd-aut{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--ps-hair)}
-.rvd-act{padding:20px;border-radius:16px;background:var(--ps-card);box-shadow:0 0 0 1px var(--ps-line)}
+/* a design: its name, then a row per look — the look and its steps at the left, English and Arabic
+   in two fixed columns */
+.rvd-dzb{padding:14px 20px 18px;border-top:1px solid var(--ps-hair)}
+.rvd-dzh{margin:0;font:500 13.5px/1.3 var(--ps-font);color:var(--ps-ink)}
+.rvd-lk{display:grid;grid-template-columns:208px minmax(0,1fr);gap:24px;align-items:center;margin-top:14px;border-radius:12px;transition:background-color .3s var(--ps-ease,ease),box-shadow .3s var(--ps-ease,ease)}
+.rvd-lk+.rvd-lk{margin-top:20px}
+.rvd-lk[data-hit]{background:var(--ps-fill);box-shadow:0 0 0 8px var(--ps-fill)}
+.rvd-lkh{display:flex;flex-direction:column;gap:6px;min-width:0}
+.rvd-lkl{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.rvd-lkl .rv-seg{flex:none;width:68px;gap:3px}
+.rvd-lkh :is(.rvd-lkn,.rvd-lkm)>i{flex:none;display:inline-block;width:8px;height:8px;border-radius:50%}
+.rvd-lkm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:400 13px/1.45 var(--ps-font);color:var(--ps-ink-2);overflow-wrap:anywhere}
+.rvd-lkm i{margin:0 7px 1px 0;vertical-align:middle}
+.rvd-lkm b{font-weight:400;color:var(--ps-ink)}
+.rvd-lkn{display:inline-flex;align-items:center;gap:8px;min-width:0;font:500 14px/1.3 var(--ps-font);color:var(--ps-ink)}
+.rvd-lkc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+/* a project: one ringed tile that opens it, its actions behind the menu at its end */
+.rvd-lkc .rva-lt{position:relative;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0;border-radius:12px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-line)}
+.rvd-lkc .rva-lt .rva-pj{flex:1 1 0;width:auto;min-width:0;background:none;box-shadow:none}
+.rvd-lkc .rva-lt .rva-pj:hover:not(:disabled){box-shadow:none}
+.rvd-lkc .rva-lt:has(>button.rva-pj:hover:not(:disabled)){box-shadow:inset 0 0 0 2px var(--ps-link)}
+.rva-pj-ro{cursor:default}
+span.rva-fl,span.rva-fl:hover{background:var(--ps-fill);cursor:default}
+.rvd-ro{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px 0 12px;border-radius:9999px;background:var(--ps-fill);color:var(--ps-ink-2);font:500 13px/1 var(--ps-font);white-space:nowrap;cursor:default}
+.rvd-ro .rva-i{width:17px;height:17px;fill:currentColor}
+.rvd-lkc .rva-lt .rva-pj:focus-visible{outline:2px solid var(--ps-ink);outline-offset:-2px}
+.rvd-lkc .rva-lt[data-ed]{grid-column:1 / -1;padding-bottom:10px}
+.rvd-lkc .rva-lt .rva-rl{flex:1 1 100%;padding:2px 10px 0}
+/* nothing goes here (Arabic not needed, or the English comes first): words alone, no box */
+.rvd-lkc .rva-lt[data-empty]{box-sizing:border-box;min-height:71px;padding:8px 12px;background:none;box-shadow:none}
+.rvd-lkc .rva-lt[data-empty] .rva-lt-th{display:none}
+.rvd-lkc .rva-lt[data-empty] .rva-lt-t b{font-weight:400;color:var(--ps-ink-2)}
+.rvd-lkc .rvd-ub[data-empty] .rva-lt-t b{display:none}   /* its row already says Unbranded */
+.rvd-mn{position:relative;flex:none;margin-right:6px}
+.rvd-mn>summary{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;list-style:none;color:var(--ps-ink-2);cursor:pointer;transition:background-color var(--ps-motion,.15s) var(--ps-ease,ease)}
+.rvd-mn>summary::-webkit-details-marker{display:none}
+.rvd-mn>summary:hover,.rvd-mn[open]>summary{background:var(--ps-fill);color:var(--ps-ink)}
+.rvd-mn>summary:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
+.rvd-mn>summary .rva-i{width:20px;height:20px;fill:currentColor}
+.rvd-mnl{position:absolute;right:0;top:calc(100% + 4px);z-index:6;display:flex;flex-direction:column;min-width:184px;padding:6px;border-radius:12px;background:var(--ps-card-h);box-shadow:inset 0 0 0 1px var(--ps-line)}
+.rvd-mnl button{height:36px;padding:0 12px;border:none;border-radius:8px;background:none;color:var(--ps-ink);font:400 14px/1 var(--ps-font);text-align:left;white-space:nowrap;cursor:pointer}
+.rvd-mnl button:hover,.rvd-mnl button:focus-visible{background:var(--ps-fill-h);outline:none}
+.rvd-act{padding:20px 20px 12px;border-radius:16px;background:var(--ps-card);box-shadow:0 0 0 1px var(--ps-line)}
+.rvd-act h3{margin-bottom:12px}
+.act-f{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.act-f button{display:inline-flex;align-items:center;gap:6px;height:32px;margin:0;padding:0 12px;border:none;border-radius:9999px;background:none;box-shadow:inset 0 0 0 1px var(--ps-line);color:var(--ps-ink-2);font:500 13px/1 var(--ps-font);cursor:pointer;transition:background-color var(--ps-motion,.15s) var(--ps-ease,ease)}
+.act-f button:hover{background:var(--ps-fill);color:var(--ps-ink)}
+.act-f button[aria-pressed="true"]{background:var(--ps-fill-on);color:var(--ps-ink);box-shadow:none}
+.act-f button s{text-decoration:none;font-weight:400;color:var(--ps-ink-2);font-variant-numeric:tabular-nums}
+.act-f button:focus-visible,.act-m:focus-visible,.act-d summary:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
+.act-l{list-style:none;margin:0;padding:0}
+.act-day{padding:16px 0 6px;font:500 12.5px/1.3 var(--ps-font);color:var(--ps-ink-2)}
+.act-r{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:start;padding:8px 0}
+.act-r+.act-r{box-shadow:inset 0 1px 0 var(--ps-hair)}
+.act-r .shl-av{width:24px;height:24px;font-size:11px}
+.act-t{min-width:0}
+.act-t p{margin:0;font:400 13.5px/1.45 var(--ps-font);color:var(--ps-ink-2);overflow-wrap:anywhere}
+.act-t p b{font-weight:500;color:var(--ps-ink)}
+.act-t p.act-w{font-size:12.5px;color:var(--ps-ink-2)}
+.act-r time{padding-top:2px;font:400 12.5px/1.3 var(--ps-font);color:var(--ps-ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.act-d{margin-top:4px}
+.act-d summary{display:inline-flex;align-items:center;min-height:28px;border-radius:6px;list-style:none;font:500 12.5px/1.3 var(--ps-font);color:var(--ps-link);cursor:pointer}
+.act-d summary::-webkit-details-marker{display:none}
+.act-d summary:hover{text-decoration:underline;text-underline-offset:3px}
+.act-d .lg-h{display:none}
+.act-d .rva-log>li{padding:4px 0 0;box-shadow:none}
+.act-d .shl-list ul{padding-left:0}
+.act-m{display:block;width:100%;height:40px;margin:6px 0 0;border:none;border-top:1px solid var(--ps-hair);background:none;color:var(--ps-ink-2);font:500 13px/1 var(--ps-font);cursor:pointer}
+.act-m:hover{color:var(--ps-ink)}
+/* the Video section: a card like an audience's, its tiles in the same cells */
+.vdo-card{padding:16px 20px}
+.vdo-card .rvd-lkc .rva-lt[data-empty] .rva-lt-t b{display:inline}
 .rvd-side{display:flex;flex-direction:column;gap:16px;min-width:0}
 .rvd-card{padding:20px;border-radius:16px;background:var(--ps-card);box-shadow:0 0 0 1px var(--ps-line)}
 .rvd-lks{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
@@ -7329,35 +10120,106 @@ html[data-rv-role="ct"] .as-nav-a[data-st="prog"] s{color:var(--ps-ink)}
 .rvd-op{display:inline-grid;place-items:center;width:32px;height:32px;padding:0;text-decoration:none}
 .rvd-op .rva-i{width:16px;height:16px;fill:currentColor}
 .rvd-cp .rva-i{width:15px;height:15px;fill:currentColor}
-.rvd-out{display:flex;flex-direction:column;gap:2px;padding:4px 6px 0}
+.rvd-out{margin:8px 0 0;padding:12px 6px 0;border-top:1px solid var(--ps-hair)}
+.rvd-out summary{list-style:none;cursor:pointer;width:max-content;padding:4px 2px;border-radius:6px;font:500 12.5px/1.4 var(--ps-font);color:var(--ps-dim)}
+.rvd-out summary::-webkit-details-marker{display:none}
+.rvd-out summary:hover{color:var(--ps-ink)}
+.rvd-out summary:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
+.rvd-out > div{display:flex;flex-direction:column;gap:2px;padding:8px 0 0}
+.rvd-acl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.rvd-acl li{display:flex;flex-direction:column;gap:8px}
+.rvd-acn{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rvd-acn b{font:500 14px/1.3 var(--ps-font);color:var(--ps-ink);overflow-wrap:anywhere}
+.rvd-acn s{text-decoration:none;font:400 13px/1.4 var(--ps-font);color:var(--ps-ink-2)}
+.rvd-acb{display:flex;flex-wrap:wrap;gap:8px}
 .rvd-card .rva-sub{margin-top:-8px}
-.rvd-ph{display:flex;align-items:center;gap:10px;width:100%;min-width:0;padding:8px;border:none;border-radius:12px;background:none;outline:1px dashed var(--ps-line);outline-offset:-1px;color:var(--ps-ink);font:inherit;text-align:left;cursor:pointer}
+.rvd-ph{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-width:0;min-height:71px;padding:8px 12px 8px 14px;border:none;border-radius:12px;background:none;outline:1px dashed var(--ps-line);outline-offset:-1px;color:var(--ps-ink);font:inherit;text-align:left;cursor:pointer}
 .rvd-ph:hover{background:var(--ps-fill)}
 /* a mixed ad set's unbranded version: one placeholder across the foot of the branded card */
 .rvd-ub{grid-column:1 / -1}
 /* ...and once made, the second part of that card: a hairline, its own head and tiles */
-.rvd-tw{margin-top:18px;padding-top:18px;border-top:1px solid var(--ps-line)}
-.rvd-au[data-mx] .rvd-auh{grid-template-columns:minmax(120px,200px) minmax(0,1fr) auto}
-.rvd-chs{align-self:start;justify-self:end;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
-.rvd-dzc{background:var(--ps-fill);color:var(--ps-ink-2);box-shadow:inset 0 0 0 1px var(--ps-line)}
-.rvd-dza{display:flex;margin-top:14px}
-.rvd-dz{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px 0 10px;font-size:13px}
+.rvd-dza{display:flex;padding:8px 12px;border-top:1px solid var(--ps-hair)}
+.rvd-cols[data-one]{grid-template-columns:minmax(0,1fr)}
+.adt-dl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--ps-hair)}
+.adt-dl .rvd-dl{padding-top:0}
+.adt-host[data-adt="top"] .rva-brief{margin-top:16px}
+.adt-dl .rvd-dlk b{font-weight:500;color:var(--ps-ink);margin-left:2px}
+/* ONE DESK IN CAS (2026-11-27, /impeccable: the Ad set tab on the same sheet as the home's pages).
+   One card (20px, a hairline ring), the title Regular with the campaign on the line UNDER it, a
+   section heading at 600 in ink, 36px buttons, and "this project" tinted, not ringed in blue. */
+.adt,.adt-card,.adt-host .rva-card{padding:20px;border-radius:16px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-hair)}
+.adt-card.adt-lk{padding:0}
+.adt-ht{gap:6px}
+.adt-ht>*{order:2}
+.adt-ht>h2{order:0;font:400 26px/1.15 var(--ps-font);letter-spacing:-.02em}
+.adt-ht>.adt-k{order:1;font:400 13.5px/1.4 var(--ps-font);color:var(--ps-ink-2)}
+.adt-card h3,[data-adt] .rva-card h3{font:600 14px/1.3 var(--ps-font);color:var(--ps-ink)}
+.adt-go,.adt-ov,.adt-none .p-btn,.adt-q{height:36px}
+.adt-au{box-shadow:inset 0 0 0 1px var(--ps-hair)}
+.adt-au[data-me]{background:var(--ps-tint-1,var(--ps-fill));box-shadow:inset 0 0 0 1px var(--ps-hair)}
+.rvd-dl:has(.rvd-dlc){display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.adt-dl .rvd-dl{margin-top:0}
+.adt-card.adt-reply .adt-ch h3{font:600 14px/1.3 var(--ps-font);color:var(--ps-ink)}
+.shl-dlg-c.rss{box-shadow:0 0 0 1px var(--ps-hair)}
+/* the Copy box's own placeholder shows the format; the paragraph and numbered list under it repeated it */
+.cw-br .cw-key{display:none}
+.rvd-need{margin:-4px 0 14px;font:400 13.5px/1.5 var(--ps-font);color:var(--ps-ink-2);max-width:72ch}
+.rvd-dl{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:2px}
+.rvd-dlk{margin-right:6px;font:500 12.5px/1.3 var(--ps-font);color:var(--ps-ink-2)}
+.rvd-dlc{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px 0 10px;border:none;border-radius:8px;background:var(--ps-fill);color:var(--ps-ink);font:400 13px/1 var(--ps-font)}
+button.rvd-dlc{cursor:pointer;transition:background-color var(--ps-motion,.15s) var(--ps-ease,ease)}
+button.rvd-dlc:hover:not(:disabled){background:var(--ps-fill-h)}
+.rvd-dlc>i{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ps-ink-2)}
+.rvd-dlc>svg{width:15px;height:15px;fill:var(--ps-good)}
+.rvd-dlc[aria-pressed="true"],.rvd-dlc[data-on]{background:var(--ps-good-q)}
+button.rvd-dlc[aria-pressed="true"]:hover:not(:disabled){background:var(--ps-good-q);box-shadow:inset 0 0 0 1px var(--ps-good)}
+.rvd-dlc:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
+.rvd-dlc:disabled{opacity:.6;cursor:default}
+/* TICK BOXES, NOT LABELS (2026-11-30, by request: "make these controls more obvious"). A designer's
+   chip is a card-coloured button with a ring and a real check box; ticked, the box fills green. */
+.rvd-dlk s{text-decoration:none;font-weight:400;color:var(--ps-dim)}
+button.rvd-dlc{height:32px;padding:0 12px 0 9px;gap:8px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-line)}
+button.rvd-dlc:hover:not(:disabled){background:var(--ps-fill);box-shadow:inset 0 0 0 1px var(--ps-dim)}
+button.rvd-dlc>i{width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--ps-dim)}
+button.rvd-dlc:hover:not(:disabled)>i{box-shadow:inset 0 0 0 1.5px var(--ps-ink)}
+button.rvd-dlc>svg{box-sizing:border-box;width:16px;height:16px;padding:1px;border-radius:5px;background:var(--ps-good);fill:var(--ps-card)}
+button.rvd-dlc[aria-pressed="true"]{background:var(--ps-good-q);box-shadow:inset 0 0 0 1px transparent}
+.rvd-ausm b{font-weight:500;color:var(--ps-ink)}
+/* a Start tile says what it starts; how it does it is its tooltip */
+.rvd-lkc .rvd-ph .rva-lt-t s{display:none}
+.rvd-lkc .rvd-ph{min-height:52px}
+.rvd-ns{border-top:1px solid var(--ps-hair)}
+.rvd-ns>summary{list-style:none;cursor:pointer;padding:12px 20px;font:500 13px/1.3 var(--ps-font);color:var(--ps-ink-2)}
+.rvd-ns>summary::-webkit-details-marker{display:none}
+.rvd-ns>summary::before{content:'+';display:inline-block;width:16px;color:var(--ps-ink-2)}
+.rvd-ns[open]>summary::before{content:'−'}
+.rvd-ns>summary:hover{color:var(--ps-ink)}
+.rvd-ns>summary:focus-visible{outline:2px solid var(--ps-ink);outline-offset:-2px}
+.rvd-dz{display:inline-flex;align-items:center;gap:6px;height:36px;margin:0;padding:0 14px 0 8px;border:none;border-radius:9999px;background:none;color:var(--ps-ink-2);font:500 13px/1 var(--ps-font);cursor:pointer;transition:background-color var(--ps-motion,.15s) var(--ps-ease,ease)}
+.rvd-dz:hover{background:var(--ps-fill);color:var(--ps-ink)}
+.rvd-dz:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
 .rvd-dz .rva-i{width:18px;height:18px;fill:currentColor}
-.rvd-brc{align-self:start;justify-self:end;padding:5px 10px;border-radius:var(--ps-pill);background:var(--ps-fill-on);color:var(--ps-ink);font:500 12px/1 var(--ps-font);white-space:nowrap}
-.rvd-brc[data-ub]{background:var(--ps-fill);color:var(--ps-ink-2);box-shadow:inset 0 0 0 1px var(--ps-line)}
 .rvd-ph:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
-.rvd-phi{flex:none;display:grid;place-items:center;width:44px;height:55px;border-radius:8px;background:var(--ps-fill)}
+.rvd-phi{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--ps-line)}
 .rvd-phi .rva-i{width:20px;height:20px;fill:var(--ps-ink-2)}
 .rvd-ph>.rva-i{flex:none;width:16px;height:16px;fill:var(--ps-dim)}
 .rvd-ph .rva-lt-t s{white-space:normal}
+/* Start or Upload (2026-12-04): the empty slot's two ways in, side by side */
+.rvd-phw{display:flex;gap:6px;min-width:0}
+.rvd-phw>.rvd-ph{flex:1 1 auto}
+.rvd-up{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:64px;padding:6px 10px;border:none;border-radius:12px;background:none;outline:1px dashed var(--ps-line);outline-offset:-1px;color:var(--ps-ink-2);font:400 12px/1.2 var(--ps-font);cursor:pointer}
+.rvd-up:hover{background:var(--ps-fill);color:var(--ps-ink)}
+.rvd-up:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
+.rvd-up .rva-i{width:20px;height:20px;fill:currentColor}
+.rvd-xt{display:inline-flex;align-self:flex-start;align-items:center;margin-top:4px;padding:2px 7px;border-radius:6px;background:var(--ps-fill);color:var(--ps-ink-2);font:500 11px/1.3 var(--ps-font);font-style:normal;letter-spacing:.02em}
 .rvd-au[data-plan]{background:none;box-shadow:inset 0 0 0 1px var(--ps-line)}
 .rvd-card .rva-fl{box-sizing:border-box;min-width:0}
 @container (max-width:1000px){.rvd-cols{grid-template-columns:minmax(0,1fr)}}
 @container (max-width:760px){
   .rvd-hb{flex-wrap:wrap;gap:16px;padding:20px}.rvd-th{width:72px;height:72px}.rvd-ht{flex-basis:calc(100% - 88px)}.rvd-ht h2{font-size:23px}
-  .rvd-ha{max-width:none;width:100%;justify-content:flex-start}.rvd-hs{padding:20px}
-  .rvd-steps{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}.rvd-steps b{font-size:24px}
-  .rvd-auh,.rvd-au[data-mx] .rvd-auh{grid-template-columns:minmax(0,1fr);gap:12px}.rvd-brc,.rvd-chs{justify-self:start}.rvd-chs{justify-content:flex-start}.rvd-aut{grid-template-columns:minmax(0,1fr)}.rvd-au{padding:16px}
+  .rvd-ha{max-width:none;width:100%;justify-content:flex-start}.rvd-phc{padding:8px 16px 16px}
+  .rvd-steps{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}
+  .rvd-auh{padding:14px 16px 12px}.rvd-dzb{padding:12px 16px 16px}.rvd-lk{grid-template-columns:minmax(0,1fr);gap:10px}.rvd-lkc,.rvd-aut{grid-template-columns:minmax(0,1fr)}.rvd-mn>summary{width:40px;height:40px}.rvd-dza{padding:6px 8px}.rvd-sec h3{flex-wrap:wrap}
 }
 /* OPEN A SHARED PROJECT (2026-10-30, /impeccable): the project is the title, what it is in sits
    above it as one quiet line, and loading is three steps — each done, running with its own count
@@ -7403,7 +10265,10 @@ html[data-rv-role="ct"] .as-nav-a[data-st="prog"] s{color:var(--ps-ink)}
 .sho .shl-acts{margin-top:20px}
 .sho[data-busy] .shl-go{display:none}
 /* PHASES (2026-10-30): a tab per package on an ad set's page, and the start phase on the setup */
-.rvd-phs{display:flex;align-items:flex-end;flex-wrap:wrap;gap:4px 22px;margin:-6px 0 22px;border-bottom:1px solid var(--ps-hair)}
+.rvd-phs{display:flex;align-items:flex-end;flex-wrap:wrap;gap:4px 22px;margin:0 0 20px;padding-bottom:2px;border-bottom:1px solid var(--ps-hair)}
+/* the tabs' hairline is the only line: the step counters that sat between it and Waiting on left
+   on 27 Nov (9545064) and left an empty band between two lines (2026-11-30, reported) */
+.rvd-phs+.rvd-now{margin-top:0;padding-top:0;border-top:none}
 .rvd-pt{display:inline-flex;align-items:center;gap:8px;height:40px;margin:0 0 -1px;padding:0 2px;border:none;border-bottom:2px solid transparent;background:none;color:var(--ps-ink-2);font:500 14px/1 var(--ps-font);cursor:pointer;white-space:nowrap;transition:color var(--ps-motion,.15s) var(--ps-ease,ease),border-color var(--ps-motion,.15s) var(--ps-ease,ease)}
 .rvd-pt:hover{color:var(--ps-ink)}
 .rvd-pt[aria-selected="true"]{color:var(--ps-ink);border-bottom-color:var(--ps-ink)}
@@ -7436,9 +10301,98 @@ html[data-rv-role="ct"] .as-nav-a[data-st="prog"] s{color:var(--ps-ink)}
 .rss-phx{display:flex;gap:8px;max-width:420px}
 .rss-phx .p-in{flex:1;min-width:0;height:34px;font-size:13px}
 .rss-phx .p-ghost{flex:none;height:34px}
+.rss-qr{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rss-qri{width:56px;height:56px;flex:none;object-fit:contain;border-radius:var(--ps-r-sm);background:#ffffff;box-shadow:inset 0 0 0 1px var(--ps-line)}
+.rss-qrt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 180px}
+.rss-qrt b{font:500 13px/1.3 var(--ps-font);color:var(--ps-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rss-qrt s{text-decoration:none;font:400 12px/1.35 var(--ps-font);color:var(--ps-dim)}
+.rss-qr .p-ghost{flex:none;height:34px}
 .rss-q{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:640px){.rss-q{grid-template-columns:minmax(0,1fr)}.rss-q .rsp-prod,.rss-q .rsp-brand{width:auto}}
+.rss .rsp-vid{width:max-content;max-width:100%}
 .rss-q .rsp-prod,.rss-q .rsp-brand{width:max-content}
+.rss-pc button[data-reach]{width:auto;height:26px;margin-left:6px;padding:0 10px;border-radius:9999px;box-shadow:inset 0 0 0 1px var(--ps-line);color:var(--ps-ink-2);font:500 12px/1 var(--ps-font)}
+.rss-pc button[data-reach][aria-pressed=true]{background:var(--ps-ink);box-shadow:none;color:var(--ps-card)}
+.sto{width:min(460px,100%);max-height:calc(100vh - 32px);overflow:auto}
+.sto-g{margin:18px 0 0}
+.sto-g + .sto-g{margin-top:16px}
+.sto .shl-lead{margin:0}
+.sto-g h3{margin:0 0 8px;font:600 14px/1.3 var(--ps-font);color:var(--ps-ink-2)}
+.sto-l{display:grid;gap:8px}
+.sto-ask{display:grid;gap:10px;margin:-2px 0 2px;padding:14px 16px;border-radius:12px;background:var(--ps-fill)}
+.sto-ask p{margin:0;font:400 14px/1.45 var(--ps-font);color:var(--ps-ink)}
+.sto-ask ul{margin:0;padding:0 0 0 18px;font:400 13.5px/1.5 var(--ps-font);color:var(--ps-ink-2)}
+.sto-ask[data-warn] ul li::marker{color:var(--ps-warn)}
+.sto-ask div{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.sto-ask label{font:500 13.5px/1.3 var(--ps-font);color:var(--ps-ink)}
+.sto-ask label s{text-decoration:none;font-weight:400;color:var(--ps-dim)}
+.sto-ask textarea{display:block;box-sizing:border-box;width:100%;min-height:60px;resize:vertical;padding:10px 12px;border:0;border-radius:10px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-line);font:400 14px/1.45 var(--ps-font);color:var(--ps-ink)}
+.sto-ask textarea::placeholder{color:var(--ps-dim)}
+.sto-ask textarea:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
+.sto-o[aria-expanded="true"]{background:var(--ps-fill-h)}
+.shl-dlg.sto-away{background:none}
+.shl-dlg.sto-away > .shl-dlg-c{visibility:hidden}
+.sto .shl-acts{margin-top:20px}
+.sto-o{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;text-align:left;padding:12px 16px;border:none;border-radius:12px;background:none;box-shadow:inset 0 0 0 1px var(--ps-line);color:var(--ps-ink);font:400 14px/1.3 var(--ps-font);cursor:pointer}
+.sto-o b{grid-column:1;font-weight:500}
+.sto-o s{grid-column:1;text-decoration:none;color:var(--ps-ink-2);font-size:13px}
+.sto-o i{grid-column:2;grid-row:1/span 2;font:500 12px/1 var(--ps-font);font-style:normal;color:var(--ps-ink-2)}
+.sto-o:hover:not([disabled]){background:var(--ps-fill-h)}
+.sto-o:focus-visible{outline:2px solid var(--ps-ink);outline-offset:1px}
+.sto-o[disabled]{cursor:default;background:var(--ps-fill);box-shadow:none}
+.sto-o[disabled] b,.sto-o[disabled] s{color:var(--ps-ink-2)}
+.sto-o s{line-height:1.45}
+.dlv{display:grid;gap:8px}
+.dlv-r{display:grid;grid-template-columns:minmax(96px,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
+.dlv-h span{font:500 12px/1 var(--ps-font);letter-spacing:.06em;text-transform:uppercase;color:var(--ps-ink-2)}
+.dlv-r>b{font:400 14px/1.2 var(--ps-font);color:var(--ps-ink)}
+.dlv-c{display:inline-flex;align-items:center;justify-content:flex-start;gap:6px;min-width:0;height:40px;padding:0 12px;border:none;border-radius:9999px;background:none;box-shadow:inset 0 0 0 1px var(--ps-line);color:var(--ps-ink-2);font:400 13px/1 var(--ps-font);white-space:nowrap}
+button.dlv-c{cursor:pointer}
+button.dlv-c:hover{background:var(--ps-fill-h)}
+button.dlv-c:focus-visible{outline:2px solid var(--ps-ink);outline-offset:1px}
+.dlv-c svg{flex:none;width:16px;height:16px;fill:currentColor}
+.dlv-c[data-on]{color:var(--ps-ink);box-shadow:inset 0 0 0 1px var(--ps-ink)}
+.dlv-c[data-na]{box-shadow:none;padding-left:0}
+.rvd-dl{display:block;margin-top:6px;font:400 12px/1.2 var(--ps-font);color:var(--ps-ink-2)}
 .shl-dlg-c.rss{overflow-x:hidden}
+/* PHONE (2026-11-21, /impeccable critique of the phone view): every dialog is a sheet from the foot
+   of the screen, its buttons pinned to the bottom (vvFit keeps the sheet above the keyboard); the
+   send receipt is a bar over the page, above Home's tab bar (--tabbar-h), with Undo and a ×; a
+   finger gets 44px targets and 16px fields (no iOS zoom) */
+.rvd-sentx{display:none;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--ps-ink-2);cursor:pointer}
+.rvd-sentx .rva-i{width:20px;height:20px;fill:currentColor}
+.rvd-sentx:focus-visible{outline:2px solid var(--ps-ink);outline-offset:-2px}
+.rvd-icl{display:none}
+@media (max-width:640px){
+  .shl-dlg{place-items:end stretch;padding:12px 0 0}
+  .shl-dlg > .shl-dlg-c,.shl-dlg > .shl-dlg-c.sto,.shl-dlg > .shl-dlg-c.rss,.shl-dlg > .shl-dlg-c.shl-wide,.shl-dlg > .shl-dlg-c.sho{width:100%;max-width:none;max-height:100%;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px 16px 0;box-shadow:0 -1px 0 var(--ps-line)}
+  .shl-dlg > .shl-dlg-c.rss{height:auto}
+  .shl-dlg > .shl-dlg-c > .shl-acts{position:sticky;bottom:0;z-index:2;flex-wrap:wrap;margin:16px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--ps-card);box-shadow:0 -1px 0 var(--ps-line)}
+  .shl-dlg > .shl-dlg-c > .shl-acts > button{flex:1 1 0;justify-content:center}
+  .rss-foot{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px)) !important}
+  .shl-dlg > .shl-dlg-c.rss > .rss-foot{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
+  .rvd-sent{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--tabbar-h,0px));z-index:70;margin:0;padding:4px 4px 4px 14px;background:var(--ps-card);box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 0 0 1px var(--ps-line)}
+  .rvd-sentx{display:grid}
+  .rvd-undo{min-height:44px;margin:0;padding:0 16px}
+  .rvd-icl{display:inline}
+  .rvd-ha .rvd-ic{width:auto;padding:0 14px;gap:6px}
+  .rva-lt-t u{font-size:12px}
+  .rva-br{font-size:12px}
+  .rss .rsp-brand,.rss .rsp-vid,.rss .rsp-prod{display:flex;width:100%;max-width:100%;box-sizing:border-box}
+  .rss .rsp-brand button,.rss .rsp-vid button,.rss .rsp-prod button{flex:1 1 0;min-width:0;padding:0 8px;justify-content:center}
+}
+@media (pointer:coarse){
+  .rvd-snd,.p-btn,.p-ghost,.rvd-undo,.rss-tabs [role=tab],.rsp-prod button,.rsp-brand button,.rsp-vid button,.acx-btn,.acx-ghost{min-height:44px}
+  .rsp-prod,.rss-tabs,.rsp-brand,.rsp-vid{height:auto}
+  .rvd-mn>summary{width:44px;height:44px}
+  .rvd-out summary{padding:12px 2px}
+  .rva-bt summary{padding:12px 0}
+  .rss-pc button{width:40px;height:40px}
+  .rsp-l.rsp-ar{min-width:44px;min-height:44px}
+  .rva-gd-sw{position:relative}
+  .rva-gd-sw::after{content:"";position:absolute;inset:-15px -4px}
+  .p-in,input.p-in,textarea.p-in,select.p-in,.rss input,.rss textarea,.sto-ask textarea{font-size:16px !important}
+}
 `;
     document.head.appendChild(s);
   }

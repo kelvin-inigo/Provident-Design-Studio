@@ -833,6 +833,49 @@ Vercel** (docs/google-drive-setup.md, Step 7); until then `/api/gauth?op=status`
   one request, an expired session opens a Drive link with no dialog, sign-out revokes and the
   next refresh is 401. **Google's real code popup and token endpoint were not exercised.**
 
+# iPHONE HOME-SCREEN SIGN-IN: THE REDIRECT FLOW (2026-12-07)
+
+Reported: PDS saved to the iPhone home screen (manifest `display: standalone`) showed Google's
+"400. That's an error … malformed" in an in-app sheet on sign-in; desktop was fine. Standalone,
+GIS's popup (`ux_mode: 'popup'`, code or token client) opens in a detached sheet with no way to
+report back to the page. Not reproduced on a device: the Simulator had no device and its panel
+access went unanswered, so the fix rests on that diagnosis.
+- **Replaces the 27 Nov flow** (by decision, 2026-12-08): `redirIn` / `appMode` and `gback.html`
+  are gone and `op=exchange` takes the popup's code only (`redirect_uri` 'postmessage'). The OAuth
+  client's redirect URI must be `…/api/gauth`, not `…/gback.html`. Landed as architecture Revision 1.103.
+- **Client** (`providentDrive`): `standalone()` = `navigator.standalone === true` (iOS only), or
+  `localStorage['provident-drive-redirect'] = '1'` for a desktop test. There `signIn()` skips GIS:
+  on a site with the secret, `codeRedirect()` POSTs `op=begin` {origin, back, hint} and
+  `location.assign`s Google's URL; without the secret it throws "Sign-in does not work in the
+  home-screen app on this site. Open PDS in Safari to sign in." `back()` (runs at load, before
+  `watch()` and before access.js boots) reads `?gauth=ok|cancel|fail&why=`, strips it with
+  `replaceState`, and on ok sets KEPT and `renew()`s — access.js's `ensure()` shares that renewal,
+  so the gate opens with no click. A failure is kept for `takeErr()`.
+- **Server** (`api/gauth.py`): `begin` checks origin (https, or http localhost) and back (a path
+  on this site: `/`, not `//`, no backslash or control characters), picks a state, and seals
+  {state, redirect_uri = origin + '/api/gauth', back, time} into cookie `pgs` (ten minutes,
+  **SameSite=Lax** — Google's redirect back is a cross-site top-level GET, which a Strict cookie
+  would miss; `pgr` stays Strict and is still stored, as a top-level navigation may set it).
+  Google's URL asks `access_type=offline`, `prompt=consent` (+ `select_account` with no hint),
+  so a refresh token always comes back. The callback is a GET on `/api/gauth` with no `op` and a
+  `state` (no new path, so neither the office server's router nor Vercel changed): state compared
+  in constant time, `pgs` cleared, the code exchanged with the stored redirect_uri, `pgr` set,
+  302 to `back?gauth=ok`. No refresh token, a bad state, a replay or Google's error all come back
+  as `fail` / `cancel`; no tokens are ever put in a URL.
+- **Shown to the user**: access.js `check(true)` and home-mode `boot()` put `takeErr()` into
+  `A.err`; `providentAccess.err()` exposes it and the home's own gate (`viewGate`, `.gt-err`,
+  `--ps-bad`) shows it — before this the home's gate showed no sign-in error at all.
+- **Google Cloud (admin step)**: `https://design-studio.ngrok-free.dev/api/gauth` under
+  Authorized redirect URIs (docs/google-drive-setup.md, step 5), or Google answers
+  redirect_uri_mismatch.
+- **Dev**: tools/share-dev sets `GAUTH_AUTH_URL=/gauth-mock/auth`, which 302s straight back with
+  `dev-code` (`&deny=1` in the URL: access_denied) and records what it was asked in `/gauth-mock`.
+  Verified there: begin refuses `//evil.com` and a non-http origin; tampered state, replay and a
+  missing cookie → `fail&why=state`; deny → `cancel`; the full page loop on Home, CAS (`?ws=`
+  kept) and OPS; the cancel and no-secret messages on the home's gate; desktop still calls
+  `initCodeClient({ux_mode:'popup'})`. **Not verified: a real iPhone / Simulator, Google's real
+  page, ngrok's door on the callback.**
+
 # REVIEW LINKS' LIST WAS REDESIGNED (2026-10-27)
 
 Same brief as the setup widget: less text, a clear hierarchy (share-link.js, `ArchView`).
@@ -1970,6 +2013,42 @@ it as `items`. A picture that fails never holds the message back (`{pic:false, w
 earlier tests landed there. Test as a DM instead: `chat.post` with `userIds` (Anandu
 `59e8c1fc…`); the DM test was approved by the user.
 
+**Changed 2026-11-23 (an Arabic translation check posted nothing, with no message):** the picture
+was drawn AFTER the step saved, so "Sent to the content team" showed while the page still loaded
+the Arabic font and rendered; a designer who left the page then lost the note silently (every
+other failure flashes). `SP.rvStep` / `RV.rvStep` now await the picture before `rsstep`, then call
+`roamNote` the moment the step returns. Send to… on the home's ad set page already posts at once
+with no picture. Checked on 2026-11-23: the tag rule, Fatema's Roam id (`e2ce88e8…`) and her
+membership of Paid Ads Hub were all fine; the bot cannot read the channel's history
+(`chat.history` → `not_in_chat`), so a missing note cannot be confirmed from here. Not clicked
+through: the seeded demo projects do not open in CAS on share-dev.
+
+**A reopened check goes to the checker and to Roam (2026-11-23, by request):** Send to… ›
+Translation check on an approved Arabic project ("Reopens it") went back to whoever approved it —
+the designer, after **Already approved** — so it read "Translation check · with you" and Roam was
+never told. Now, for a CAS ad set and anyone but the content team (`role() !== 'ct'`),
+`teamFor('copy-open')` returns `copy-ar` / `copy-en`, so the picker asks who checks it (Send to…'s
+own "What should they check again?" row keeps the note; the picker shows no second note box). The
+Drive `rsstep` and server `rs_step` keep a picked `to` on a step sent back (unpicked still goes to
+the approver). `roamWorthy(act, ho)` — design-done, or copy-open with a person picked — gates the
+note in SP.rvStep, RV.rvStep and the ad set page's Send to…; `roamnote` takes `kind: 'reopen'` and
+`note`, and the message reads "ARABIC copy check — reopened" plus "Check again: <note>". The
+content team reopening their own check is unchanged (no picker, no note). Not clicked through
+(share-dev's seeded projects do not open in CAS); syntax checked only.
+
+**The ad set page's note carries a picture (2026-11-23, by request):** Send to… on the home's ad
+set page (Tracker › Open the ad set) posted with no picture, because the home has no renderer. It
+now sends the tile's thumbnail, `d.proj[sid].thumb` (the review thumb saved at the project's last
+send), when it matches `roam_pic_bytes`' data-URL pattern; otherwise the note goes without one.
+The studio and the review link still render the master at 540 px.
+
+**The hand-off picker fits (2026-11-23, /impeccable, by request):** `.acx-pk-f` was a non-wrapping
+flex row pushed right, so "Send to Fatemaelzahraa" pushed **Back** past the dialog's left edge
+(clipped by `.acx-pk-in`'s overflow). Now: the row wraps; `.acx-pk-in` is 480px; Back is a quiet
+text button (`.acx-pk-f .acx-pk-bk` — `.acx-ghost` comes later in the sheet, so the rule needs the
+extra class); the go label sits in `.acx-pk-gt` and ellipsizes; `.acx-pk-t b` stops at two lines.
+Rendered headless at 1280, 600 and 375 (in frames: headless Chrome will not go under ~500 px).
+
 ## More than one design per audience (2026-11-10, by request)
 "On CAS adset, allow user to add more designs inside an audience" (Investor already had one). A
 further design is **an audience of its own named "<aud> · Design N"**, exactly as the unbranded
@@ -2028,6 +2107,19 @@ Verified on the stand-in PM link (Sobha Hartland II): Local · Investor (done) D
 International · Family (English approved, Arabic with Omar) Download English → 4 files, the
 English feed / portrait / story / landscape; Investor · Design 2 (in design) disabled.
 
+## Performance marketing downloads whatever the designer sent for review (2026-11-13, by request)
+"Anything that is done by DD and was opened for review, in PM's view have the download button for PM
+regardless the status of the project." Replaces `engOk` (2026-11-10). Beside `RV.barRender`:
+`dlIts(a)` = all items of a done audience, else the items with `design`; `canDl(a)` = any;
+`dlEn(a)` (not done, not engOnly, no ARB among them) labels the button **Download English**;
+`dlTip(a)` says it is not approved yet. The strip, All audiences rows, the details card and the
+package button (`Download n of N`, n = audiences with `canDl`, `Download package` when ready) all
+read them; `RV.download` zips `dlIts` and logs "(not yet approved)" when so. Back to in process
+clears `design`, so the button goes off again.
+Verified on the stand-in PM link (Beyond · Beachfront Living): Family (ENG, copy check) Download
+English → "… - Local · Family - English.zip", logged; Investor (in design) disabled with the
+tip; top bar Download 1 of 2. Damac Lagoons (all done): Download package / Download unchanged.
+
 ## Moving a design to another ad set; a second design recognised (2026-11-11, by request)
 "Give users the ability to change an existing design's ad set, so they can move designs to other ad
 sets; detach it from its existing ad set and make sure on Drive it follows." `rsset` body
@@ -2076,7 +2168,7 @@ Phase Launch | Ad Fatigue 01*, and Local · Investor ENG joined as Ad Fatigue 01
 Agreed with the user: **the editor stays local, Drive is the meeting point.** CASV (branch
 `video-studio`, `http://localhost:8794`) has no Google sign-in and never talks to Drive. The site
 does: the designer's **Add video** in Status fetches the two recorded sizes from CASV's local server
-and uploads them. Full CASV side in `docs/notes/video-studio.md`.
+and uploads them. The CASV side (the editor, its local server and outbox) came from the `video-studio` branch, merged into main on 2026-12-08, and is written up in `docs/notes/video-studio.md`.
 
 **Model.** NOT items. `rs.video = { on, list: [{ id, title, aud, dur, by, at, n (version),
 f: { '9x16', '1x1' } (Drive file ids in `<Main>/Video/<title>_9x16.mp4`), bytes, thumb (data URL),
@@ -2113,7 +2205,11 @@ Video on in settings → placeholder and Activity line → Add video finds the p
 files upload → tile → window plays → comment at 0:02 → the comment reaches CASV's local server. As
 PM: sees the tile, no Add video, comments at 0:11, both downloads (`Test reel_9x16.mp4`,
 `Test reel_1x1.mp4`), the download is logged. Home shows Video Studio for the designer, not for PM.
-**Not exercised:** the PM window's Video button, the Ad set tab's section inside CAS, Or choose the
+From the branch that went to main (main's newer PM download code, same day): the PM window's
+**Video** button opens the player, a comment saves, Square downloads. That window knows no account
+role, so `vidOpen` takes the LINK's role there: PM is not offered Replace / Remove and PM's comments
+are not posted to a local CASV.
+**Not exercised:** the Ad set tab's section inside CAS, Or choose the
 two files, Replace, Remove, Mark done, real Google Drive, the deployed site.
 
 ### Proven on the live site with real Drive (2026-11-13, by request)
@@ -2181,3 +2277,1136 @@ replaced; the open-and-replace step is proven on the stand-in only.
   page (a hash-only navigation does not reload): the video was replaced (version 2) and NO project
   was saved, silently. Reload the site before testing a site-side change; users get it on their
   next full load.
+# STATUS › AN AD SET'S PAGE SHOWS ITS STRUCTURE (2026-11-16, /impeccable)
+
+By request ("the goal is to show the structure properly"). The hierarchy is campaign › phase ›
+audience › design › look › language, and `AV.detHtml` now nests the page the same way. Every
+`data-a` action and its dataset is unchanged; nothing in the data model moved.
+
+- **Header card = the campaign only** (`.rvd-h`): thumbnail, product + brand, name, pill, dates,
+  and one facts line (`.rvd-fx`: markets · projects across audiences · sizes). The **Details card
+  is gone** from the side — it restated the header and the tabs; its facts are that line.
+- **Phase card** (`.rvd-phc`) heads the MAIN column, over what it governs: the tabs
+  (`phTabsHtml`), the four steps (numerals 22px) and the now-line. The old `.rvd-hs` half of the
+  header is gone. The side column (Team links, Brief, Drive location, Remove/Delete) is
+  campaign-level and starts level with it.
+- **Waiting on** chips drop the phase name (`audName`: market · audience); for the designer they
+  are buttons (`data-a="jump"`, `data-k` = the audience key) that scroll to that row and flash it
+  (`.rvd-lk[data-hit]`). Spans for ct / pm, who have no audience list.
+- **Audiences**: `groups` are built from `rsCells` FIRST (plan order), then `rsAuds` — so a card
+  per market|`audRoot` whether started or not; the separate "Not started" rows at the foot
+  (`planRows`) and the per-design/per-look cards are gone. A group holds `ds[]` (one per
+  `dsgOf`), each with `b` / `u` (branded / unbranded) = `{ aud, a?, c? }`.
+  - card head `.rvd-auh`: market over the name (h4), and at the right "2 designs · 1 of 3 done".
+  - a design is `.rvd-dzb` with an h5 **Design n** (always shown for a planned audience).
+  - a look is one `.rvd-lk` row (`lookRow`): `.rvd-lkh` at the left (Branded / Unbranded when the
+    design has both, then `.rvd-aus` — step, sub-line, segments), `.rvd-lkc` a two-column grid of
+    language cells. Unbranded with no project: **Start the unbranded** (`ubTile`, spans both
+    columns) once the branded English exists; else the planned cell's blank Start the English /
+    Arabic when it is in the plan; else the quiet "Start the English first". The blank unbranded
+    start is no longer offered once the branded English exists (the copy is the flow).
+  - a project tile is one ringed `.rva-lt` (ring on the wrapper inside `.rvd-lkc`); its three
+    actions sit in `details.rvd-mn` (the **⋯** summary, `MORE` icon) — same buttons, same
+    `data-a` (relab / approve / rmproj). `AV.click` closes menus on a click elsewhere, Escape
+    closes and refocuses, and `AV.draw` reopens the open one after a timed redraw. While Change
+    audience is open the tile carries `data-ed` and spans the row.
+  - an empty slot keeps `.rvd-ph` (access.js hides it for limited accounts): dashed, a 32px ring
+    plus, min-height 71 = a tile. "Not needed" is words with no box.
+  - **Add a design** is a quiet row at the card's foot; the next number counts planned designs too.
+- `.rvd-aut` stays for the Video section (`vidSecHtml`), which sits under the audiences.
+- Removed CSS: `.rvd-hs`, `.rvd-tw`, `.rvd-chs`, `.rvd-brc`, `.rvd-dzc`, `[data-mx]`.
+- Under 760px of container: look rows and language cells stack, the ⋯ target is 40px.
+- `tools/share-dev/seed.js` gained **Palm Springs by Nakheel**: three phases, Mixed, a Design 2,
+  an unbranded twin, a planned-only audience. A seed audience may end with its phase.
+- Verified on the share-dev server (8791) as admin and as pm: 0 text-contrast failures and no
+  horizontal overflow in dark and light at 1440, 1280 and 375; menu hit-tested with
+  elementFromPoint; Already approved run through the menu end to end; Change audience form,
+  the jump chip, a single-phase non-mixed ad set. Not run: Start slots opening CAS, Remove, Move
+  to another ad set, the content-team role, Status inside CAS itself, real Drive, Safari.
+
+# STATUS › AD SET PAGE: LOOK HEADS, ACTIVITY, VIDEO (2026-11-16, second pass, by request)
+
+From the user's marked-up screenshots: "why did you cramp all the text here", "find a way to
+compress or collapse this activity section, maybe categorize them by type of activity", "also fix
+the video section".
+- **Look head** (`.rvd-lkh`, `data-i` = the step): two lines instead of five. Line one
+  `.rvd-lkl`: the look's name (`.rvd-lkn`, 14/500) with the four segments at its right (68px);
+  without a look name (a single-look design) the step's dot and name take that place. Line two
+  `.rvd-lkm`: "● Step · who / when", clamped to two lines, full text in its title. Column 208px,
+  24px gap, rows centred on their tiles, 20px between looks. `stage`/`stage0` now return
+  `{ i, step, sub, seg }`. Trap: `.rvd-lkt` is the Team links' text class (flex column) — the
+  look label is `.rvd-lkl`; and the dot rules are `:is(.rvd-lkn,.rvd-lkm)>i`, because `.rv-seg`'s
+  bars are `<i>` too.
+- **Activity** (`.rvd-act`): a row per entry (`.act-r`: 24px avatar, "**Name** what", where under
+  it, time at the right) under day headings (`.act-day`: Today / Yesterday / Sat, Oct 31). `actOf`
+  sorts entries into prog / proj / edit / file (step text prefixes; any non-step change is an
+  edit); `.act-f` filter buttons (`data-a="actcat"`, aria-pressed, the resting tint when on) show
+  only kinds with entries. The latest 6, then `.act-m` Show all N / Show the latest 6
+  (`data-a="actmore"`); `this.actCat` / `this.actAll` survive the timed redraw. An edit entry is
+  one line ("Changed headline" or "N changes") with `details.act-d` Show the changes holding the
+  old `logEntryHtml` (its header hidden). The Changes panel in the studios still uses
+  `logEntryHtml` unchanged.
+- **Video**: `vidSecHtml`'s grid is wrapped on this page only into `.rvd-au.vdo-card > .rvd-lkc`,
+  so the video tiles and Add video take the audience tiles' ring and dashed slot. CAS's Ad set
+  tab (`.adt-vid`) still gets the plain markup.
+- seed.js: Palm Springs carries a video (`rs.video`, no files: the card, not the player).
+- Verified on share-dev 8791: 0 contrast failures and no overflow, dark and light, 1440 / 1280 /
+  375; filter and Show all keep focus. Not run: an Edits entry (the seed has no project-level edits,
+  so Show the changes is unexercised), the video player, CAS's Ad set tab video card.
+
+# BROAD REACH PER PHASE, SEND TO… ANY TASK, AND THE DELIVERABLES CHECKLIST (2026-11-16)
+
+By request: a new campaign's minimum is Static + Animated (1:1, 9:16, the static design over a
+video) + the CASV MVP video; phases 1 and 2 run broad (ENG + ARB, no audiences), audiences start
+at phase 3; and the designer picks which task a project goes to instead of Design › Copy › Arabic
+› Done. All in share-link.js (Drive ad sets; the old share store has none of it) + one line in
+access.js. No canvas code was touched.
+
+- **Reach.** `rs.broad` = the phase keys that run broad. `BROAD = 'Broad'` is an ordinary audience
+  (plan cell, folder, steps, Design 2, unbranded twin); `isBroad(aud)`, `broadIn(rs, ph)`.
+  **`rsCellsIn(rs, ph)` is the one list of a PHASE's audiences**: a broad phase keeps the Broad
+  cells, any other the rest; a cell holding a project in that phase always stays; a broad phase with
+  no Broad cell planned gets one per planned market (Arabic on). `planTodo`, `adtRender`'s audience
+  card, `AV.phTabsHtml`'s count and `AV.detHtml`'s cells read it. `rsCells(rs)` is still every
+  phase's cells (settings, `rsAuds`). `rsset {broad: [keys]}` logs each change; a phase added after
+  a broad one inherits it (server, and the settings dialog); a rename rekeys `rs.broad` and `rs.dl`.
+  Settings: a **Broad** toggle on each phase chip (`[data-reach]`, `d.broad`), Broad first among the
+  Audiences toggles; pressing it adds Broad × the plan's markets if none is planned. Home's setup
+  (`PlanView`): **Reach: Broad reach | Audience-based** (`d.reach`, default broad; `PV.auds()` is
+  the card list), `plan.reach` → `rs.broad = [phase0]` in both makers. `'broad'` and `'dl'` joined
+  the `dsPub` whitelist.
+- **Tasks.** `TASK_L` design · copy · arabic · animated · video · done. Design and Copy stay the
+  review's own steps (`design-open`, `design-done` / `copy-open`), so the pre-check, the Roam note
+  and the content team's queue are untouched. The other four are `rsstep {act: 'task', k}` (dd
+  only): `it.task = {k, by, at}`, `it.to` from the picker, hist act `task-<k>`, logged. **Any other
+  step deletes `it.task`.** Read it only through `taskOf(it)`. `rsAuds`: an audience is done when
+  its sign-offs are and no project carries an open task, OR every project was sent to Done;
+  `a.now` becomes `{label, sub, task}` for the latest open task (it is NOT one of `a.steps`, so
+  `a.steps.indexOf(a.now)` is -1 there). `rsMine` counts an open task assigned to a designer.
+  `SP.sendTo(sid)` is the list (`.sto`), called by `adtNext()`'s new `{send}` shape (top bar and Ad
+  set tab) and the tab header's quiet **Send to…**; `SP.rvStep('task-<k>:<sid>')`.
+  `teamFor` (access.js): `task-arabic|animated|video` → designers; `task-done` asks nobody.
+- **Deliverables.** `dlRows(rs, a)` / `dlCount` / `dlCardHtml`: Static is derived (the project was
+  sent on: `it.design` or task done); `anim-*` and `video-*` are ticks in `rs.dl[a.key][id]`
+  (`rsset {dl: {key, id, on}}`, logged). Arabic cells read Not needed for an English-only audience.
+  Shown in the Ad set tab only. It blocks nothing.
+- Verified on share-dev 8793 (Drive stand-in, admin): Sobha's Launch set broad in settings, a typed
+  phase inherited broad and showed only International · Broad; Start the English opened a real
+  Broad project in CAS; Send to… › Animated asked for a designer and showed "Animated · With …";
+  the Animated tick saved and logged; › Copy check ran the pre-check and the English copy picker
+  and cleared the task; › Done read "Done — ready to run". Light theme contrast 6.2–19.7:1.
+- **Not done / not run:** the animated export itself (video background + MP4) is not built; the
+  Status ad set page shows no deliverables count (another session was rewriting its look row);
+  `RV`'s link windows still offer the old step buttons only; Copy from Claude has no Broad
+  section to fill from; dark theme, phones, real Drive and the content team's and PM's views of a
+  Broad audience were not exercised; `v.aud` of an ad set video does not tick MVP video by itself.
+
+
+## DRIVE FOLLOWS STATUS; THE VIDEO TILE'S ⋯; ADD VIDEO ASKS FIRST (2026-11-16)
+
+By request (annotated screenshots of a Status ad set page): Remove on the video card, Add video
+asks "existing from CASV or new in CASV", Delete for everyone clears Drive, and anything removed
+from the audiences block is removed on Drive too. The user also settled the split: **the MVP video
+is CASV's alone** (the ad set's Video section); **Animated is CAS** — the same design with an
+uploaded video background (the `cas-animated` branch). `TASK_L.video` now reads "MVP video".
+
+- **What already followed Drive** (unchanged): Change audience / Move to (`dsMove`), renaming a
+  phase (renames its folder), a new project (`dsProject`), Start the Arabic.
+- **New, all in `dsApi`, all to Drive's TRASH (never a hard delete; 30 days to restore):**
+  `dsTrash(id)`, `dsPrune(folder, stop)` (trashes folders left empty, upward, never past the ad
+  set's folder or the campaigns home), `dsTrashProject(rs, sid)` (the project's language folder,
+  or the file alone when it sits flat in the campaign folder as the seeded ones do).
+  - `rsset remove` trashes the project's folder after clearing its `rid`. This REVERSES the old
+    rule "the project is not deleted, its edit link keeps working" — the user asked for it.
+  - `rsvideo rm` trashes the Reel, the Square and the `.casv` (any file still used by another
+    video on the list is kept), then the Video folder if empty.
+  - `rsdel` writes `deleted` first (a computer holding the link still reads "deleted", Drive
+    can read a trashed file by id), trashes the record, every project, the Video folder, the
+    empty phase / market folders, then the campaign folder if empty. OPS posts go through the same
+    `rsdel`, so a post's Delete for everyone now trashes its folder too (post-flow.js wording).
+- **Video tile ⋯** (`vidSecHtml(rs, menu)`; Status passes `true`, CAS's Ad set tab does not, its
+  stylesheet has no `.rvd-mn`): Replace video (`vidAdd` with `rep`) and Remove (`VID_RM_Q`).
+- **Add video asks first**: `vidAdd` without `rep` is now a chooser; the old dialog is
+  `vidAddFrom(id, rs, by, after, rep, want)`. "Make a new one in CASV" checks CASV's server
+  (`/api/outbox/list`) answers, opens `CASV_PAGE()` in a new tab, then polls the outbox every 3 s;
+  the first new `id:at` closes the chooser and opens `vidAddFrom` with it picked (`want`). CASV
+  itself has no "new project" action — it opens on whatever project is open there.
+- **Verified** on share-dev :8793 (stand-in Drive), a nested project made by hand
+  (Local/Family/English/Assets) and a hand-made video record: ⋯ on the tile shows Replace video /
+  Remove; Remove trashed the two MP4s, the .casv and Video/; the chooser's two options; "Make a new
+  one" opened `http://localhost:8794/Provident%20Video%20Studio.html` (window.open stubbed) and a
+  stubbed new outbox entry came back picked and named; project Remove trashed English/, Family/,
+  Local/; Delete for everyone on Damac Lagoons removed its folder and nothing else; an OPS post's
+  Delete for everyone left no file of it. No console errors.
+- **Not run:** real Google Drive (the stand-in does not cascade a folder's trash to its children;
+  Drive does), a real Send to CAS round trip, dark theme, phones, the PM / content team views.
+
+
+## EACH AD SET LINK IS FOR ITS OWN TEAM; REQUEST ACCESS PER AD SET (2026-11-16)
+
+By request: "verify the role assigned to the viewer … I don't want CT to view PM's link … a 404
+page saying it's not your view … they can request access, but the link varies only per project."
+
+- `access.js` gains `providentAccess.who()` (accstatus, then `accme` with the Drive token; the
+  admin previewing a role is judged as that role) and `roleName(r)`.
+- `share-link.js` `linkGate(id, d)` runs in `shareOpenLink` right after `rsget` for an ad set
+  link. `LINK_FOR`: dd ← designer; ct ← designer, ct, cten, ctar; pm ← designer, pm, dmt. The
+  admin opens everything. DESIGNERS OPEN ALL THREE on purpose: Status's Team links open each view
+  "as that team sees it". Open as before when the access check is off or unreachable, for OPS posts,
+  or for a role the link has no rule for. `rs.grant[role]` (emails) also opens it.
+- `notYourView`: a full-page `.nyv` ("404 · Not your view", This isn't your view) with Request
+  access (Drive ad sets only, an active signed-in account) and Go to Status.
+- Ops `rsreq` (any link's holder: `rs.areq` entry {em, name, have, role, at}, logged) and
+  `rsgrant` (dd only: act allow | decline | revoke). `dsPub` passes `grant`, `areq`.
+- Status: an **Access** card under Team links (designer/admin side only) with Allow / Decline per
+  request and Remove per person let in.
+- It is a door sign, not a lock: the page has already read the ad set (rsget) before it decides,
+  and Drive's own sharing is what really guards the files.
+- **Verified** on share-dev :8793 with the dev sign-in accounts on Palm Springs by Nakheel:
+  content team (English) on PM's link → the page; Request access → saved, button "Access
+  requested"; CT's own link opens its view; designer on Status sees "Access · 1 waiting", Allow →
+  logged "Let … open the performance marketing view", the card shows Remove; CT then opens PM's
+  link; PM on CT's link → the page. Not run: the live site, real Google accounts, a pending
+  account, an admin preview, dark theme, phones.
+
+- (2026-11-16, later) "Make a new one in CASV" now opens `CASV_PAGE() + '#new=' + ad set name`:
+  CASV starts a new video (asking first, keeping the open one as "the last video"), instead of
+  reopening whatever was open. The CASV half is on the local `video-studio` branch
+  (docs/notes/video-studio.md there); without it, the hash is ignored and CASV opens as before.
+
+# AI ENGINEERS, AND ROLES THE ADMIN NAMES (2026-11-18)
+
+By request. **ai** (AI Engineers) joins ACC_ROLES / PERM_ROLES with the new capability **arch**
+("See the engine", default ['ai']); marketing.ads@ and ai.engineer1@ are seeded once (`acc:seed-ai`,
+also lifting a pending request). **Named roles**: Let in as › **New role…** (and Roles › **Name a
+role**) → op `accrole` {add | rename | remove} → `acc:roles` {'x-<slug>': {name, by, at}}; a name
+can't repeat a standard role's or another named one's; remove is refused while anyone active or
+pending has it. `acc_perms()` adds the named roles to every capability's role list and sends their
+names as `perms._names`, so every page that holds the role map labels them (access.js `names()`
+merges them into ROLE / SEGL / ROLES / PERM_ROLES; Home's `roleLabel`). access.js `lim()`: a role
+outside designer / pm / smm / ct is limited like performance marketing unless Roles lets it design;
+`withCap` includes ai and named roles in the hand-off pickers. Verified on share-dev: seed, New role…
+on a request (field in place, Add role, picked, Let in), the Roles column and chip, duplicate and
+standard names refused, removal refused while held, non-admin refused. **Note for the
+remove-upstash branch**: `acc:roles` and `acc:seed-ai` must move into the Drive access file there.
+
+# VIEW AD SETS: A READ-ONLY WAY IN FOR ROLES OUTSIDE THE PROCESS (2026-11-18)
+
+By request (the admin, on Access › Roles with the named roles Video Creatives and CMO): "allow
+certain roles that doesnt require to much input in the process, they just need to view adsets, so
+also give them the adset window, no editing and downloading functions, they still need to see the
+status of the adset and maybe add the activity window".
+
+- **Capability `view-adsets`** ("View ad sets"), in access.js `PERMS0` / `CAPS` and api/share.py
+  `ACC_PERMS`, default `['ai']`. Before this nothing gated Status for a role outside the workflow:
+  `studiosFor` gave AI Engineers and every named role both studios, with a half-hidden ad set page
+  (`lim` hid some buttons; Drive location Save, Remove from this list, the Access card, the team
+  links and the video's comments and downloads were all live). AI Engineers keep campaigns by the
+  default; a named role with nothing ticked now has none.
+- **access.js** answers two questions, both exported on `providentAccess`:
+  - `sees('cas' | 'ops')`: does the role have campaigns / posts on Home and Status at all.
+    `OWN_VIEW = designer, admin, pm, ct` see what they always did. Anyone else (named roles, ai,
+    smm) has campaigns with `view-adsets`, `tickets` or `design-cas`, and posts with `design-ops`,
+    `posts` or a copy capability (smm always has posts; pm never).
+  - `viewOnly()`: outside `OWN_VIEW` and without `design-cas`. It says HOW an ad set page is drawn
+    for the role, whichever capability let it reach one (so a CMO who only files tickets is
+    view-only too). `now().view`, `html[data-acc-view]`. `viewOnly` ⊂ `lim`.
+  - Roles grid: the `view-adsets` row shows **Own view** (`.ac-own`) in the `OWN_VIEW` columns
+    instead of a dead tick box. The row sits after File campaign tickets.
+- **index.html**: `studiosFor` asks `acc.sees` when signed in (the old rule stays for a page with
+  no access answer); a role with neither studio gets a quiet "Your role doesn't follow campaigns or
+  posts" on Home and Status, and `#/item/<kind>/<id>` for a kind it does not see falls to Status.
+  For a view-only role "With others" reads **In progress** and "You're clear" says it follows them
+  on Status. New, Projects, Your studios and Launch were already capability- or role-bound.
+- **share-link.js**, the ad set page (`AV.detHtml`, `ro = viewOnly()`): the header ends on a
+  **View only** mark (`.rvd-ro`, the `EYE` icon) in place of Drive folder and settings; phase tabs,
+  steps and the Waiting-on jump chips stay; audiences are drawn in full, a project tile as a plain
+  `span.rva-pj.rva-pj-ro` (no `data-a="proj"`, no ⋯ menu), every Start / Start the Arabic / Start
+  the unbranded slot as a "Not made yet" tile (`roSlot`), no Add a design / Add a project / Add
+  phase; the video tile opens `vidOpen(…, 'ro')` (plays, comments listed; no Download, no comment
+  form, no Mark done / Delete, `controlslist="nodownload"`); Activity whole, with its filters and
+  Show all; the side column is the brief only, its files named but not linked (`briefHtml(tk,
+  open, ro)`). No team links, Access card, Drive location or Remove / Delete. A ticket's page
+  (`AV.ticketHtml`) loses Pick up, Use an existing design, Ticket settings, Drive folder, Remove
+  and Delete. `inboxCas`'s verb is "View the ad set".
+- **A hidden button is not a guard.** Three layers: access.js's capture-phase click guard (inside
+  `[data-rv-arch]`, any `data-a` not in `VIEW_OK` = back, refresh, actcat, actmore, jump, phtab,
+  vid and the Google sign-in controls); `AV.click` drops the same (and `data-copy`); and
+  **`dsApi1` refuses every write** (`DS_WRITES` except `rsreq`) to a record that is a campaign ad
+  set (`R.rs && !isPost(R.rs)`) with a 403 `RO_ERR`. The first cut put that refusal before the
+  resolve and would have blocked social media's own post writes (posts go through the same
+  `dsApi`): it must stay after `dsResolve`, on `!isPost`. The old share store's `rs*` writes are
+  refused in `api()` the same way.
+- **The server cannot refuse these writes.** A Drive ad set is written by the browser straight to
+  Google Drive with the person's own token; api/share.py is not on that path, and its old
+  share-store `rs*` ops judge the link's token, not the account. So api/share.py only stores the
+  capability. The real lock is Drive sharing: give a view-only account Viewer on the campaigns
+  folder. A team link opened by such a role already ends on "This isn't your view" (`linkGate`).
+- The preview heal's `thumb` write is refused quietly for a view-only role (its try/catch); the
+  preview still draws on their page.
+- **Verified** on share-dev (new code on :8797, the pre-change commit on :8798, both seeded): the
+  designer's, performance marketing's, the content team's (English) and social media's Status and
+  Palm Springs ad set page are the same text hash and the same set of `data-a` controls before and
+  after. A named role "Video Creatives", ticked in the grid and saved, as an admin preview and as a
+  real account: Home, Status (campaigns only), the ad set page and a ticket page; 0 links, 0
+  inputs, only view controls; `AV.click` called directly with 22 forbidden actions did nothing;
+  nine write ops answered 403 and the record was unchanged; social media's post write still went
+  through and its campaign write was refused; unticked, the role has no campaigns and
+  `#/item/cas/<id>` falls to Status. 0 contrast failures and no sideways scroll, light and dark
+  (reloaded into each, animations finished), 1440 / 1280 / 375.
+- **Not run:** the live site, real Google Drive and real accounts; Safari; a real phone; a video
+  that actually plays (the seed's video has no files); CAS's own Status for such a role (CAS sends
+  a limited role with no campaign capability to the home); an old share-store ad set.
+- **Seen, not changed:** the admin's "Viewing as" bar overflows a 375px page by 20px with a long
+  role name; the Access tab's pending count measured 3.41:1 in the light theme.
+
+## ONE QR CODE PER AD SET (2026-11-20, by request)
+
+"On an ad set setting level, the option to upload a single QR code, then it auto loads on all the
+QR codes it needs to appear, so design and video."
+
+- **Ad set settings › QR code** (Drive ad sets only, like Brand and Video): Upload a QR code /
+  Replace / Remove. `qrPng` makes a PNG of at most 600 px on white (CASV's own rule); `d.qrv`
+  counts changes so `sig()` sees them; Save sends `p.qr` (`null` clears).
+- **Stored on the ad set**: `rs.qr = { u, name, id, by, at }` through the edit op (PNG or JPEG data
+  URL under 400,000 chars, else a 400). `id` (dsRand) is the version. `dsPub` publishes `qr`. The
+  Activity says Added / Replaced / Removed the ad set's QR code.
+- **Every design takes it when opened** (`SP.rsQrApply`, called at the end of each `shPoll`, so
+  after `rsSet` and the design's own picture pull): CAS only, not a post, role `dd` or `edit`, the
+  image-slot store hydrated, not busy/applying. It `putUrl`s `adstudio-qr` (so the share layer
+  saves it to the design's Drive file like any upload) and writes `qr.rsq = id` into the design's
+  state; `S.qrDone` stops a second run in the same tab. A design already on that `id` with a QR is
+  left alone, so a QR replaced by hand stays until the ad set's QR changes. Removing the ad set's
+  QR clears nothing. `qr.show` and the QR | ADM & CN mode are not touched.
+- **Status before the design is opened**: `RV.photos` adds the ad set's QR as `adstudio-qr` for a
+  design whose `qr.rsq` is not the current `id`, so tiles, the big view and downloads show it.
+  `p.photos` is cached until the design's pictures change — a QR replaced on the ad set shows on
+  Status after a reload.
+- **Video**: Make a new one in CASV POSTs the QR as a JPEG (`qrJpeg`) to CASV's existing
+  `/api/inbox/photo` with a random `[a-z0-9]{10}` id and opens `#new=<name>&qr=<id>`. CASV (branch
+  `video-studio`) accepts `&qr=` between `&photo=` and `&back=1`, reads the JPEG and sets
+  `P.brand.qr = { name: '<ad set> QR code', u }`. An existing CASV video reopened from CAS is not
+  changed. An older CASV without the change ignores the whole hash (its regex fails), so the new
+  video then opens without the ad set's name.
+- **Verified** (dev server, patched copy of share-link.js exposing the dialog): upload of a 900 px
+  PNG → 600 px thumbnail and name; Save sends a PNG data URL; reopened with a QR, unchanged Save
+  sends nothing, Remove sends `qr: null`. `rsQrApply` on the CAS page filled `adstudio-qr`, wrote
+  `qr.rsq`, flashed once, and did nothing on two more calls. CASV on :8794 opened with
+  `#new=Test set&qr=<id>` (after its Start new question) holding `P.brand.qr` as a JPEG.
+  **Not run**: the edit op against the Drive stand-in or real Drive, Status rendering with the
+  fallback, a real designer reopening an existing design.
+
+# AD SET DISCOVERY LOOKS ONE FOLDER DEEPER (2026-11-21)
+
+Reported: "where did the VAULT go on tracker". The Vault by Imtiaz's record
+(`The Vault by Imtiaz_Adset.json`, not deleted, not launched) had been moved into its campaign's
+`Broad 1` folder, though its `folder` field still named the campaign folder. `dsFindSets` opened
+only `Ad set review` below a campaign folder, so a browser building its `provident-reviews` list
+fresh never found it (a browser that already had it kept showing it). Fixed both ways: the file
+was moved back to `The Vault by Imtiaz/` on Drive, and `dsFindSets` now reads every folder
+directly inside a campaign folder (still three levels; the last level asks only for records, not
+folders). Measured against the live Offplan 2026 folder: 21 records before, 24 after; the three
+extra are VAULT drafts deleted on 16 Nov (`deleted` set, no `tok.dd`), which `dsDiscover` skips.
+The scan takes ~11 s instead of ~5 s; it runs in the background at most once a minute.
+
+## The hand-off flow after the /impeccable critique (2026-11-21, Revision 1.35)
+
+The critique of Home › Tracker › ad set › Send to… › Ad set settings scored 25/40; the weakest
+point was the hand-off. The user asked for all five fixes ("run all of them").
+
+- **`sendToDlg(rs, it, miss)`** (module level, exported as `window.providentSendTo`) is the one
+  Send to… dialog. Tasks are grouped Next (copy / arabic / animated / video) · Back (design) ·
+  Finish (done). Done asks inline ("Mark it done?"). `miss` (from `rsPrecheck`, editor only) makes
+  Copy check ask inline with the missing list — the browser `confirm` stays only on the legacy
+  direct `design-done` buttons. Picking a task hides the dialog (`.sto-away`) and calls
+  `handOffFor(rs, it, act, { back: true, lead })`; access.js `handOff` returns `'back'` when the
+  picker's Back is pressed, and the task list comes back. Resolves `{ act, ho, k }`.
+- **`SP.sendTo`** now awaits the dialog and calls `rvStep(act, ho)`; `rvStep`'s second argument
+  skips both the pre-check confirm and the picker. `stepFlash` names the person.
+- **Ad set page** (`AV`): the project `⋯` menu has **Send to…** when `rs.tok.dd` (the server still
+  requires the dd role for `act: 'task'`). It posts `rsstep` with `{ id: this.sel }`, runs
+  `roamNote` for a copy check, and shows `.rvd-sent` (role=status) for 9 s. No pre-check there:
+  what a design lacks is only known inside its editor.
+- **Receipts**: `lastSend(rs, it)` reads `rs.hist` for the last `design-done` / `design-open` /
+  `task-*` on the project (a task only while it is still `it.task`). Drawn as `.adt-rc` under the
+  Ad set tab's step line. Tiles on the ad set page (`itState`) now say the task and "with …".
+- **Picker keyboard** (access.js `pickDlg`): arrows move the choice (roving tabindex), Tab is
+  trapped, Escape goes Back when there is a Back, focus returns to the trigger.
+- **One name for the step back**: "Back to design" / "Arabic back to design"; logs "Sent it back
+  to design" (share-link.js Drive store and api/share.py).
+- **Ad set settings**: Campaign | Plan tabs (`pane()`; arrows switch), `.rss-foot` sticky footer,
+  `leave()` asks "Discard your changes?" when `sig() !== was`, brand meaning in `[data-brhelp]`,
+  Broad explained under Phases, controls 30–32 px, "Arabic in" no longer uppercase. Validation
+  jumps to the tab that holds the bad field.
+- **Remove / Delete for everyone** fold into `details.rvd-out` ("Remove or delete this ad set").
+
+Not reached locally: the CAS editor (the studio redirects to `#/projects` on the dev server), so
+the editor path was checked by reading only; the ad set page path was clicked through end to end.
+No Undo after a send: sending again with Send to… is the way back.
+
+Polish pass the same day (Revision 1.36): in Ad set settings a later `.rss-q` two-column rule had
+beaten the 640px one-column rule, so a phone clipped Product and Brand — a second media rule now
+sits after it. `.rss` is a scrolling flex column, so its children need `flex-shrink:0` or the tab
+switch squashes. The brand note lives inside the Brand field. The discard footer makes **Keep
+editing** the filled button and **Discard** a quiet ghost in `--ps-bad`. `p.rvd-fx` capped at 62ch.
+
+Second critique (Revision 1.37, 25/40, new issues): Send to… moved out of the tile's ⋯ menu onto
+the tile as `.rvd-snd` (fill pill, full width under the thumbnail; designer links only, not on an
+expired project or while Change audience is open). The ⋯ menu keeps Change audience / Already
+approved, then `.rvd-mnd` and Remove. The send handler disables the button ("Sending…"), keeps
+`sentNote` with no timer (cleared on Back), shows failures as `.rvd-sent[data-bad]` role=alert
+(no `window.alert`, Roam's failure too), awaits `again()` and focuses the tile's button. In the
+dialog the current step is `background: --ps-fill` with ink-2 text and the expanded row `--ps-fill-h`
+— rings are focus only. Still not built: Undo (the store has no "previous task") and a note to
+the person picked (`rsstep` has no field for it). SUPERSEDED: both built in Revision 1.38, below.
+
+## 2026-11-21 (evening) — Undo after a send, and a note with the hand-off (Revision 1.38)
+
+By request ("Yes, add both"), closing the two items the second critique left. **Drive store only**
+(`dsApi1` `rsstep` in share-link.js); the legacy KV `rs_step` in api/share.py ignores `note` and
+has no `undo`, and the UI only offers Undo when the returned item carries `it.undo`.
+
+- **Undo.** Every non-post step snapshots the fields it can change into `it.undo`
+  (`{act, by, em, at, role, text, was:{design, copy, task, to, note}}`, `undoWas`). `act:'undo'`
+  restores them when the same role and name (and address, when both sides send one) asks within
+  `UNDO_MS` (30 min) and, if the client sends `at`, it matches. Any later step overwrites
+  `it.undo`, so "moved on since" falls out of that. It splices the send out of `hist` (so
+  `lastSend`, counts and alerts read as if it never happened) and logs `Undid “…”`; the log
+  keeps both lines. The client's `canUndo` hides the button a minute early. It cannot recall a
+  Chrome alert or the Roam (Paid Ads Hub) post from `design-done`; the flash says the latter stays.
+- **Note.** `body.note` (whitespace-collapsed, `NOTE_MAX` 300) becomes `it.note = {t, by, at}`
+  until the next step clears it (Done never keeps one), and rides on the `hist` entry so
+  `notifySteps` quotes it in the flash and Chrome alert. It is typed in access.js `pickDlg`
+  (`opt.note`, value kept in `o.noteV` across the picker's redraws) or, for Back to design and
+  Reopen copy check, where `teamFor` names no team and the picker never opens, in Send to…'s
+  own ask row (`noteRow`). Shown: `.rvd-nt` on the tile (two-line clamp), `.adt-nt` under the
+  Ad set tab receipt, and `note` on the CAS inbox row → Home's `.nx-nt` / `.row-nt`, only for the
+  person it was sent to.
+- In passing: a tile whose design was reopened says **In design** instead of Copy approved, and
+  the picker's three footer buttons wrap at ≤480px (Back was clipped off-screen at 375).
+- Tested on the dev server's seed: note through the picker and through Back to design, Undo
+  restoring a signed-off project exactly, the note on Home's Next up. The CAS editor's Ad set
+  tab path (`rvUndo`, `.adt-nt`) could not be opened locally (the studio redirects to Projects).
+
+
+
+## A NEW MARKET STARTS FROM THE DESIGNS ALREADY MADE (2026-11-23)
+
+By request (annotated screenshots of Ad set settings and an ad set page): "when these are activated
+[International, International EUR] … this should duplicate the designs from here, as well as
+animated". share-link.js + the Drive stand-in only; no canvas code touched.
+
+- **`dsApi` op `rsdup`** (dd only, queued as a write): `{by, phase, from, to: [markets], root?, onProg}`.
+  For each project of `from` in `phase` (only audience `root` when given) whose audience the target
+  market plans in that phase (`rsCellsIn`; a "· Design N" or unbranded aud matches its `audRoot`
+  cell): ARB only when `arbIn(cell, phase)`; skipped when the target already holds that
+  market|aud|lang|phase, or the folder already has the file name. The copy: `dsPath` folders, a new
+  Assets folder, every `review.imgs[sl].f` and every `state.variants[].bgClip.f` copied with Drive
+  `files/{id}/copy` (same name) into it, state with `StudioBase.newPid()`, `review.sum` / `thumb`
+  carried (so the Animated badge shows at once), log "Copied from <label>". The item is
+  `{design: null, copy: null, from: <source sid>}` — the copies start in design (words, prices and
+  currency are the new market's). One ad set log line "Copied N designs from Local to …".
+- **Why copy the files, not share the ids**: `dsTrashProject` trashes a project's language folder
+  with its Assets, so a copy pointing at Local's files would lose them when Local is removed.
+- **Triggers**: `rsSettingsSave` (Drive), per phase, a market newly in `rsCellsIn` with no project
+  there → `dupMarket` from `dupFrom` (first of MARKETS, not a target, holding a project in the
+  phase). A phase added in the same save is not copied into (its old cells read as all markets).
+  The ad set page: an empty card (no parts) whose `audRoot` another market has designed shows
+  **Copy from <market>** (`.rvd-dup`, `data-a="dupmkt"`, in `.rvd-aur` beside the summary).
+- **Drive stand-in**: `drive_mock.py` answers `POST /drive/v3/files/{id}/copy`.
+- **Verified** on share-dev :8791 (stand-in, admin) with a hand-made broad ad set (Local Broad and
+  Broad · Design 2, ENG + ARB, Design 1 with a clip): settings › International (AR off) › Save →
+  "Copied 2 designs into International", both English, own Assets (picture + mp4 with new ids), new
+  pids, Animated badge on Design 1, cards "In design"; International EUR planned by rsset directly
+  showed **Copy from Local**, which copied 2 more. **Not run**: opening a copy in CAS (the clip
+  comes back through `anLoad` → `clipGet(bgClip.f)`), real Google Drive, CAS's Ad set tab settings
+  path, phones, dark theme.
+
+**Copy or start from scratch (same day, by request).** Ad set settings › Plan: under Markets a
+`.rss-dup` segmented control "New market: Copy the <src> designs | Start from scratch" (`d.dup`,
+default true, `[data-dup]`), shown only when a market switched on in this dialog (`mWas` = the
+markets it opened with) has a source (`dupFrom`, any phase) on a Drive ad set. Start from scratch
+sends `p.dup = false`; `rsSettingsSave` strips it and skips the copy. `sig()` ignores `d.dup` (only
+a market change makes it matter). Verified on :8791: International with Start from scratch → planned,
+no copies, its card keeps Copy from Local; International EUR with the default → "Copied 4 designs"
+(EUR's Arabic is on by default, so ENG + ARB).
+
+**Animated previews went black (same day, by request: "why these thumbnail previews are
+disappearing").** Both black tiles on the live ad set were the Animated designs. `rvThumb` renders
+`buildOps(st, 0, 'sq', loadAssets)` — the 1:1 with its PHOTO slot; a design playing a video often has
+no photo there, so the preview was the words on the dark ground. CAS's `anRecord` already composes a
+clip frame into `assets['bg' + vi]` (`{img: canvas, u: 'clip'}`, own framing `bgVidV[psz]`); `SP.thumbVid`
+does the same with one frame (0.5 s in) for `rvThumb` and `roamPic`. Clip source: this tab's `_clips[0]`
+when `st.pid` is this project's, else `dsClipGet(bgClip.f)`. The home page cannot draw a design
+(`CAS_ENG` is a stub with no `rvThumb`, so `AV.heal` does nothing there): existing black previews are
+redrawn by CAS — `shareStart` calls `shThumb(true)` 6 s after a designer (role dd) opens an animated
+design. The `thumb` op saves `rv.thumbV` (`THUMB_V` = 2); `dsInfo1` counts an animated project with an
+older one as stale (healed where a studio hosts Status). Verified on :8791: the International EUR
+Broad English copy (real MP4) opened in CAS → its Drive preview went from a 1 KB flat fill to a 16 KB
+picture with the clip's frame, `thumbV` 2; the Arabic copy (placeholder clip bytes) fell back to the
+photo slot and still saved `thumbV` 2. **Not run:** the live ad set (its designer must open each
+animated design once), dark theme.
+
+## ONE ROAM THREAD PER AD SET (2026-11-23, by request)
+
+The user's spec: a new ad set (ticket filed, or Start designing) posts **[Ad set name]** to Paid
+Ads Hub; every later note replies in that message's thread — **Translation Check** (link inside,
+the Arabic checker tagged), **Done - The Package is ready for download** (link inside, performance
+marketing tagged), **Ad is back to design phase**.
+
+- **Mechanism:** Roam `chat.post`'s `threadKey` (≤64 chars): the first message with a key starts a
+  thread, later ones with the same key reply in it. Key = `pds-` + the ad set's Drive id (`rs.rid`;
+  `tok.pm` as a fallback). Nothing is stored on the ad set. The server keeps one flag per key in the
+  share store (`roamthr:<key>`, 400 days) saying the name was posted; a note for an ad set without
+  it (filed before this) posts the bare name first, then replies. A store that cannot answer counts
+  as "posted", so it never doubles the name or holds a note back.
+- **Kinds** (`roam_note`'s `kind`): `start` (PV.go after `dsMakeSet`, `how` ticket|start) ·
+  `send` (`design-done`) · `reopen` (`copy-open` with a person picked) · `done` (`copy-done`,
+  `approved`, `task-done`) · `back` (`design-open`). Client: `roamKind` / `roamWorthy` /
+  `roamPicWorthy` in share-link.js; only send and reopen carry the picture. The old one-message
+  format (bold name · market · audience, ENG/ARABIC copy check, the Overview and Content Review
+  lines) is gone; replies carry market · audience (· Arabic) in italics.
+- **The content team has no tokens** (`dsPub` gives `tok` to `dd` only), but their approval is the
+  note that names the package link. So dsApi `rsstep` answers `links: {pm, ct, key}` (`dsLinks`)
+  and `roamNote` takes it as a 7th argument. The share-store `rs_step` (api/share.py) does not; a
+  legacy share-store ad set's Done note goes without the link.
+- The Tracker's **Already approved** button (direct `rsstep`, not `rvStep`) posts the Done note too.
+- **Not tested live:** no message was posted to Roam. The text was checked on a copy of the new
+  `roam_note` logic (all five kinds); the privacy hook blocks running anything that loads
+  api/share.py, and the running :8790 dev server holds the old module.
+
+**A copy cut short, and the wrong Arabic (same day, live case on Damac Island 2).** Log: 11:56 Added
+International EUR (Broad with Arabic, Design 2–4 without), dropped again the same minute; 12:09 added
+again; 12:10 "Copied 3 designs". EUR then held only Design 2 ARB, Design 3 ARB, Design 4 ENG. Causes:
+(1) the 11:56 run made the files for Design 1 ENG + ARB and Design 2–3 ENG and was cut short before its
+single `dsWrite` at the end, so the ad set never recorded them; the 12:10 run found each file by name
+and `continue`d. (2) The cell lookup tried `audRoot` first, so every design read EUR · Broad's Arabic
+(on), though Design 2–4's own cells had it off. Fix: `dupJobs(rs, ph, from, to, root)` is the one job
+list — the design's own cell first, then the audience's; `rsdup` writes `rs` after EVERY copy, and a
+file already in the target folder whose `review.rid` is this ad set and that no item names is ADOPTED
+(it is complete: the file is written after its pictures and clips). The card button shows whenever
+`dupJobs` is not empty: **Copy the rest from <market>** on a card with parts. Verified on :8791: Intl
+(Broad Arabic on, Design 2 off) copied Broad ENG + ARB and Design 2 ENG only; with Broad ENG's item
+removed from the record by hand, the card offered "Copy the rest from Local" (1 project) and the run
+adopted the same sid, no second file. **The live ad set**: once deployed, International EUR's card
+offers Copy the rest from Local — it adopts the four left files (Design 1 ENG + ARB, Design 2–3 ENG).
+Its Design 2 and 3 ARB copies stay (made before the fix, against the plan's Arabic) — remove them
+from the card's ⋯ if not wanted.
+
+**Recheck (same day, by request: "it copies but not entirely everything").** Live Damac Island 2 at
+12:15: International switched on, "Copied 1 design" (Design 4 ENG) — the run before `e87a391` was
+deployed, skipping the files an earlier cut-short run left. At 12:16 the user removed the copies, so
+Drive holds International/ and International EUR/ in the trash (explicitlyTrashed) and the ad set only
+Local. A third cause found on a replica (:8791, "Damac Replica": Local Broad + Design 2–3 ENG/ARB,
+Design 4 ENG only, Design 1 and 4 with a real clip): the settings' `toggle('m', …)` gave a new
+market's cells `arb: a === BROAD`, so Design 2–4 had no Arabic and their ARB copies were not jobs.
+Now a market switched on takes each audience's `arb` / `arbOff` from a cell of the same aud in another
+market. Re-run: Settings › International + International EUR › Copy → "Copied 14 designs" (7 each,
+same as Local; Design 4 shows Start the Arabic as Local does), the four animated copies with their own
+clip files; International's 7 removed (rsset remove), the card offered Copy from Local → 7 again.
+
+**The Tracker draws stale previews itself (same day, by request: "why are they still missing").**
+Live after the deploy: Design 1 and 4 ENG still had their 11:08 / 11:51 previews (no `thumbV`), no
+`adstudio-bg-0` (the 1:1 plays the clip), because the redraw only happened when their designer opened
+them in CAS. The home cannot draw: `CAS_ENG` (index.html) is a stub, so `AV.heal` returned at once.
+Now `healEng(own)` (share-link.js) loads CAS in a hidden same-origin iframe
+(`<casFile>?ws=heal…&headless=1`, off screen, aria-hidden) the first time a page's Tracker has a stale
+job, and waits up to 40 s for `window.pdsStudioLast` — set by the `StudioBase` constructor, since a
+top-level `class` is no `window` property (`W.StudioBase` is undefined). `StudioBase.goHome` returns
+on `headless=1`, so the studio's "nothing open → go home" never moves the frame. `AV.heal` then draws
+with that engine (`eng.shNorm`, `eng.rvThumb` → `thumbVid` fetches the clip from Drive) and writes
+the preview after HEAL_QUIET as before. No frame-blocking headers on Vercel. Engine map: wire
+home → cas, check `self`. Verified on :8791 (Damac Replica): opening the ad set page alone saved
+Local Broad and Design 4 ENG at `thumbV` 2 (16 KB, the clip's frame), the five plain designs untouched;
+cache busted first (`fetch(…, {cache: 'reload'})`), as a stale studio-base.js has no `pdsStudioLast`.
+
+**An emptied design leaves no placeholders (same day, by request).** Damac Island 2: Local · Broad ·
+Design 4 ENG was removed, but Design 4 kept Start the English / Start the Arabic in all three markets.
+Cause: the settings save `rsCells(rs)` as the plan, and rsCells adds every item's aud, so a further
+design reaches `rs.plan` the first time the settings are saved while it has a project — and nothing
+took it out again. Now `rsCells` keeps a plan cell with `dsgOf(aud) >= 2` only while some item (any
+market, any phase) has that aud — covering plans already written — and `rsset remove` drops the aud
+from `rs.plan` when the removed item was its last. Design 1 (the audience itself) keeps its
+placeholders as before. A design still held in one market keeps its placeholders in the others (the
+copy needs those cells). Add a design's next number is the highest shown + 1, so it offers the removed
+number again. Verified on :8791 (Damac Replica): removing Local's Design 4 kept it (International and
+EUR held one); removing those two took Design 4 out of the plan and off all three cards ("3 designs",
+Add a design → Design 4); with three Design 4 cells written back into the plan by hand, the page still
+showed Design 1–3 only.
+
+**Animated previews kept going black (same day, by request: "keeps on disappearing").** Live data
+showed every saved preview good at the time of checking — the black ones come and go. Two writers
+could produce them: `rvThumb` in the designer's CAS tab (`shThumb`, after every save) and the Tracker's
+hidden studio (`AV.heal`, which also PAINTS its redraw on the page at once). When `thumbVid` could not
+get the frame (clip still downloading, `loadeddata` slower than 10 s, a background tab) it returned
+the assets unchanged and the design was drawn on black — saved with `thumbV` 2, so nothing healed it.
+Now `thumbVid` returns null for an animated design without a frame; `rvThumb` returns undefined (no
+write, no paint; `roamPic` falls back to the plain assets). `vidFrame` waits 20 s, and `VFRAME` (by
+Drive file id) / `VFRAME_B` (by blob) keep one frame per clip, so a save every few seconds decodes the
+clip once. A tab opened before 1.47 still writes the old way until it is reloaded. Also found: the
+hidden studio wrote `provident-ws` (its `heal…` id) into the TAB's sessionStorage — same origin, same
+tab — so the next CAS opened in that tab used the hidden workspace (seen live). runtime.js skips the
+write on `headless=1`. Verified on :8791: an animated design with an unreadable clip and a version-0
+preview kept its preview (stored and painted 1347 bytes, `thumbV` 0); a black version-0 preview with a
+real clip became the clip's frame (16 KB, `thumbV` 2); the tab's `provident-ws` stayed `mytab123`.
+
+**The Ad sets list marks language and Static/Animated (same day, by request).** CAS `asScan` gives
+each audience `navTitle` (the folder name without " · Arabic"), `lang` ('EN' | 'AR') and `anim` (any
+tile with `t.anim`); the nav row shows `.as-nav-k` with `.as-nav-l` (EN/AR) and `.as-nav-t` (Static, or
+Animated with a play icon, `data-anim`); the pane's headings keep the full name; All audiences' sub
+adds "· N animated". CAS only (OPS has no Ad sets window). Contrast measured on :8791, light and dark,
+unselected and selected rows: lowest 6.21:1 (Static, light), all others 9.9:1 and up.
+
+**First names on every hand-off; previews version 3 (same day).** By request ("just mention their
+first names, goes the same site wide", on "Translation check · with Fatemaelzahraa Abdullah Noureldien
+Mohamed"): `firstName(name, email)` (first word of the name, else the email's local part) behind
+`toName` — so `withWho`, `itState`, the stepper subs, `rsBarWhere`, the Send receipt — plus the ticket's
+"For …" / "Waiting for …" (share-link.js), `toWho` (post-flow.js) and the home's hub rows (index.html).
+Activity log lines keep full names (the record of who did what). Verified on :8791 with a four-word
+name: Tracker "Arabic with Fatemaelzahraa", "Translation check · with Fatemaelzahraa", PM view "Arabic
+with Fatemaelzahraa", the full name nowhere on either page.
+Checking the live site after b56b747: Palm Central by Nakheel's Teaser · Local · Broad · Design 3 ENG
+(animated) had a black preview saved at 12:41 — before the fix — with `thumbV` 2, so nothing redrew it.
+`THUMB_V` is now 3: every animated preview from before is redrawn once more, safely, since a frameless
+one can no longer be drawn. The hidden studio's leftover `provident-ws` (heal…) was cleared from the
+user's live tab by hand.
+Audit of every animated preview on the live site (all ad sets on this computer's list): 19 animated
+designs; two black — Palm Central Teaser · Local · Broad · Design 3 ENG (7% lit) and DAMAC Hills Lilac
+Local · Broad ENG (14% lit), both `thumbV` 2 written ~12:41 by the Tracker's redraw under the old
+10-second frame grab (a dozen designs redrawn at once). Their clips are fine: 10–20 MB MP4s decoding in
+2–4 s. `THUMB_V` 3 redraws them. The audit also found Palm Central Design 2 ENG with Video chosen
+(`bgVid`) and NO clip on Drive (`bgClip` missing — upload never finished), which the first version of
+the rule would have frozen: `thumbVid` now returns the plain assets (the photo) when there is no clip
+anywhere, or when the frame failed but the design has a photo (`a.bg0.img`); null only for a clip whose
+frame failed on a design with no photo. Verified on :8791: bad clip + photo → drawn on the photo (v3);
+Video with no clip + photo → drawn on the photo (v3); bad clip, no photo → kept its preview (v0).
+
+## Performance marketing's list: language and type only, a kind filter, the MVP video (2026-11-23, by request)
+From four annotated screenshots of the PM view. **CAS `asVals`:** a nav row's `<s>` line (variants ·
+images) is gone; it shows only when it says something (`subOn`: the content team's word, or "This
+project" in the designer's overview). **All | Static | Animated** (`.p-seg.as-nav-kf`, `_asKind`,
+`asKf`) sits under All audiences when the folder holds both kinds; it filters the nav (`navShow`,
+groups with nothing left drop out, their line becomes "n audiences · animated") and All audiences,
+never the downloads. **MVP video:** `RV.vidRows()` (share-link.js, role pm only) lists `rs.video`;
+CAS draws them as a last nav group (`.as-nav-vg`, `asVids`), a row opens `vidOpen`. The player has
+**Download both** (`data-vdl="both"`: one zip, `StudioBase.prototype.zip`; logged "Reel 9:16 and
+Square 1:1"). `RV.download('*')` puts every video's two sizes in the package zip
+("<title>_9x16.mp4"), logs "… and the MVP video", and says so in the button's tip. **Tracker:** a
+pm/ct page (`pmV`) shows `.rvd-gal` where the audiences would be: the phase's projects as 1:1
+previews with name (market · audience), EN/AR and Static or the Animated chip, nothing pressable.
+Verified on :8791 (Damac Replica, PM link, a test video uploaded to the stand-in): rows read
+"Broad / EN / Animated"; Animated left 4 audiences, Static 14 (All audiences 14 variants); the
+video row opened the player (reachable by `elementFromPoint`), Download both gave one 14.6 MB zip;
+Download 3 of 9's zip held both MP4s beside the images (animated recording stubbed). Tracker PM
+preview: 18 designs · 4 animated. Contrast light and dark ≥ 6.2:1.
+
+## Tracker previews draw at once (2026-11-24, by request: "make the Tracker previews load faster")
+
+An ad set's page on the home's Tracker drew from the list card (no previews) and waited for its own
+`rsinfo full=1` — every project file read again — before the gallery showed thumbnails or Animated.
+Now `dsInfo1` keeps `e.proj` (sum + thumb) on every read (the list already read each file; in
+memory only, `listKeep` still drops it), `AV.open`'s first draw uses it, and the gallery's Animated
+mark falls back to `d.anim`. A cold open (link, reload) reads `localStorage`
+`provident-tracker-previews` (`prevAll` / `prevKeep`: per ad set, newest first, capped ~1.5 MB),
+written after the list read and each full read. Measured locally with every Drive request delayed
+3 s: previews 0.1 s, full read 6.2 s.
+
+## The PM download carries everything, or names what it could not (2026-11-24, by request)
+"On PM link, the download package downloads everything in an adset, including animated and mvp
+videos." It already did (images, `anRecord` MP4s since 11-17, `rs.video` since 11-23), but
+`RV.download` had no per-file protection: a tile whose `load()` rejected, or an animated tile whose
+`t.anim()` rejected (clip gone from Drive: `dsClipGet` HTTP 404) or whose `anRecord` threw, fell to
+the outer catch, "Could not zip", nothing saved. Now each is caught alone and pushed to `missing`
+(also projects that failed to load, `proj.gone`, and video sizes with no file id); the zip saves
+what it has and `ui.flash(t, 12000)` names up to six missing files. `ui.flash` takes an optional
+duration. A per-audience Download carries `vidFor(rs, a)`: videos whose `aud` matches the
+audience by `vidRoot` (drops " · Unbranded" / " · Design n", the Status MVP-cell rule) or have no
+audience; `'*'` carries every video. Tips on the package and audience buttons name the animated MP4s
+and the MVP video. CAS's own `.as-dl` buttons stay hidden on the PM link (`html.rv-pm`), so
+`RV.download` is the only download there. Verified on :8791 (Damac Lagoons, as PM, real clicks):
+Family Download = 8 images + both `_animated.mp4` recorded + Family and All-audiences videos, not
+the Investor one; Download package = 14 images + 2 animated + 5 videos, note named the Investor
+1:1 (bad id); clip deleted from the stand-in → 17 files, note named both animated ads.
+
+---
+# LIKENESS: A VARIETY ROW ON STATUS AND A LINE AT SEND TO COPY CHECK (2026-11-25, branch cas-similarity)
+
+By request, after performance marketing forwarded Meta's Creative Insights report (Nov 2026): 12
+identical pairs on our account, flagged pairs at 79–84% similar, 45.8% of spend in medium or high
+fatigue; above 65% Meta shows both ads to the same people. Spec: `docs/cas-similarity-check-spec.md`.
+All of it is in share-link.js (section "LIKENESS") plus one static block in CAS's `Component`.
+
+- **What is compared** (`simPairs(rs, proj)`): English items grouped by phase | market | `audRoot`
+  (Design 1, Design 2…, Unbranded run in ONE Meta ad set), every pair inside a group, plus every item
+  of a phase against the previous phase's same group (`cross`). Never sizes of one design, never
+  ARB, never Family vs Investor.
+- **The score** (`simScore`, 0–100) blends four parts, each 0–1, renormalised over the parts known
+  (below 0.35 of weight known: no score):
+  picture .10 — the preview Status already has (`rv.thumb`, the 1:1 at .2), 32 px: strong-edge cells
+  by gradient SIZE (a navy and a white version of one layout keep their edges), 3x3 tolerant overlap,
+  .75 edges + .25 a 4x4x4 colour histogram (`simPic`, cached per preview);
+  photo .30 — `fnv(rec.u)` of `adstudio-bg-0`, exact bytes, so a recrop is the same photo;
+  layout .35 — multiset Jaccard of `type:cluster` over variant 0's visible modules;
+  message .25 — half same angle (`adRead`), half Jaccard of the hero's words.
+  `SIM_LINE` 65 = Meta's line.
+- **Calibrated on the report's eight pairs** (slides 27–30, phone screens cropped from the PDF; the
+  crops are NOT in the repo — the report is Meta's to us). The picture part could not separate them
+  (79–84% pairs .46–.61, 47–48% pairs .49–.61), hence its small weight. With states rebuilt by hand:
+  Open House light/dark 66 (flagged), the recropped beach ~90, Investor Day vs a bare house photo 6.
+  **Not caught:** the Rockefeller pairs (Meta 79%), two different photos of one tower under
+  different headlines (29) — that needs to see what a photo shows.
+- **Where the parts come from:** `SP.simSum(st)` rides `rvSum` as `sum.sim` = {v, ly, an, hw, ph}
+  on every save and preview. `ph` is known only in the designer's own tab (`IS().getRec`), so the
+  Drive store keeps the stored one when a summary arrives without it (`simKeepPh` in dsApi save and
+  thumb; also in `simCheck`). A design saved before this has its layout and headline worked out from
+  its state in `dsInfo1` (`simLite`, memory only, no write). The Upstash store's `clean_sum` drops
+  `sim` (as it drops `brand` and `anim`): Drive ad sets only.
+- **`adRead` is not reachable from share-link.js** — `Component` is not a global (a page's
+  `typeof Component` is "undefined"). A `static {}` block right above `Component.adRead` hands it over
+  as `StudioBase.adRead`. On the home page (no CAS) the angle is `undefined` = not known, and the
+  message part falls back to the headline's words.
+- **Status:** `AV.simOf(d)` works the pairs out once per change of the page's read (key: each
+  project's sim, preview tail and the items' labels), then redraws; `AV.simRow` puts a **Variety**
+  row under each market · audience card's header once there is a pair: "N distinct of M designs"
+  (`simDistinct`: designs joined by an in-phase pair over the line count once), pairs over the line,
+  matches with the previous phase. A flagged pair is a `<details>`: both previews, the reasons, what
+  to change. CSS `.rvd-vr`/`.rvd-vp*` in the Status sheet; amber = `--ps-warn-q` ground,
+  `--ps-warn` dot. Contrast measured: light 8.45+ text, 4.66 dot; dark 7.02+ text, 6.15 dot.
+- **Send to copy check:** `SP.simCheck()` reads the ad set (`rsinfo` by the designer link, 8 s cap),
+  puts THIS design as it is now in place of its saved summary and preview, and returns a line per
+  pair over the line that includes it, then Meta's reason once. Concatenated onto `rsPrecheck()` in
+  `rvStep` and `sendTo`; the Send to dialog's heading drops "this is missing" when only likeness
+  lines are listed. Never blocks.
+- **Not built (spec items):** the Variety row in CAS's own Ad set tab; designer tags for subject
+  (people / property) and finish (polished / raw).
+- **Verified** on the Drive stand-in (port 8796, the worktree's own server): Palm Springs › Launch ›
+  Local · Family given a branded design, its Unbranded copy on the same photo and a different
+  Design 2 (Payment plan template, another photo); Showcase's Family a copy of Launch's. Status:
+  Launch "2 distinct of 3 designs · 1 pair over 65% alike" (Design 1 and Design 1 · Unbranded, 100%,
+  same layout/photo/headline/angle), Showcase "1 design · 2 matches with Launch". In the Showcase
+  design's own tab, Send to › Copy check listed both matches with Fix it first / Send anyway; Fix it
+  first sent nothing. Seeded designs with empty states show no row (too little known). **Not on real
+  Google Drive.**
+
+## Third flow critique: what is ready, one status, links that name the project (2026-11-25, Revision 1.68)
+
+/impeccable critique of Home › Tracker › ad set page › Roam › Ad set settings: 25/40 again; the
+hand-off had improved, the drag was status and Roam semantics. By request ("run all three") the P0
+and both P1s. **The user's rule** (answering the critique): performance marketing downloads an
+audience's English as soon as it is approved and sets it up on Meta while the rest is made; nothing
+waits on the whole package. So the fix was the wording and scope of the note, not a later trigger.
+
+- **Roam `done`** (share-link.js `roamNote`, api/share.py `roam_note`): the client sends `ready`
+  (English | Arabic | English and Arabic), `left` (what is still to come in that audience,
+  `readyWords`) and `tally` ("k of n audiences complete", or "The whole package is ready"); the
+  label is the audience's (`rsAuds`), not the project's. Server text, one item per line: the head
+  (bold name · italic market · audience), then "[English ready to download](pm link with p) for"
+  the performance marketing tag, then "Still to come: Arabic in translation check · 1 of 4
+  audiences complete". Every reply kind now leads with that head (a mention preview shows only the
+  reply). Send / reopen read "[Translation check](ct link with p) for" the checker (sentence case);
+  back reads "Back to design for" the designer picked, plus "What needs changing:" and the note
+  (sent before, but dropped). An old client (no `ready`) still gets "Ready to download".
+- **Links name the project**: `#share=<token>&p=<sid>`. `SP.shareInit` keeps `m[2]` as `_shP`
+  (goCas passes it on), `RS.start` hands it to `RsView.want`, and `RV.view` sets `sh._asSel` once
+  (`this.picked`). With no `p` the content team opens on `ctQueue()[0]` (before: the nav's first
+  row, the English an Arabic checker has nothing to do with). Home's content-team and PM rows carry it.
+- **PM's Home**: `rsMine` for the pm role = not open, not launched, `pmReady(rsAuds(rs))` not
+  empty (`lgDone`: copy approved, or task Done). `inboxCas` sub "English ready · n of N
+  audiences", verb **Download what is ready**. index.html's pm override was `!!x.ready` only; now
+  `x.ready || x.mine`.
+- **One status** (index.html): `signedOff(x)` (a campaign, ready or at stage ready) is the test
+  `isLate` and `dueEl` read; `dueEl` says "Deadline <tkDay>" with no colour for a signed-off ad set
+  (Kanban card, Kanban list, Home rows). The Kanban card adds `.cd-ms` "n deliverables missing"
+  (`shortOf` over `tkCount`), like Progress's `.tk-short`. A post ready past its date stays late
+  (the seed's Overdue lane of 2 is the two ready posts).
+- `.rv-pill[data-s="ready"]` text is ink: green on its own wash was 4.39 light / 4.04 dark; now
+  15.9 / 11.0.
+- **Verified** on :8790 (seeded stand-in): Kanban Ready cards read "Ready to run · 2 deliverables
+  missing · Deadline Thu, Nov 19", no red; PM Home "4 things are waiting" including Sobha "English
+  ready · 2 of 2 audiences" and Palm Springs "3 of 7", links with `&p=`; the Arabic checker's
+  Check the translation opened on "Family · AR · To check"; approving it (Roam call stubbed in the
+  page) sent `ready` English and Arabic, `tally` 2 of 2 audiences complete, both links with `&p=`.
+  The server text was checked on a copy of the new branch (the privacy hook blocks loading
+  api/share.py). **Not done:** a real Roam post; the CAS editor's Ad set tab path (`SP.rvStep`)
+  calls the same `roamNote` but was not clicked. P2s left: guard copy on Done / Already approved,
+  the phase ×, "No video" vs MVP video Missing, MVP video offered on Arabic projects.
+
+## CASV on demand: the site offers to install it (2026-11-26, by request, Revision 1.78)
+
+"By default it doesn't load it, but if a user wants to add an MVP video … it will prompt if they want to install CASV, then a progress bar."
+
+- `share-link.js` › `CasvGet.ensure({why})` (also `CasvGet.up()`, `CasvGet.at()`). CASV answering on its address (a `no-cors` fetch of the page: any answer means it is there) → true at once. Otherwise the dialog **Install CASV on this Mac?** (not a Mac → **CASV needs a Mac**, Close only). A custom non-localhost `provident-casv-local` skips it.
+- **Install CASV** copies the one line (`curl -fsSL …/video-studio/tools/video-dev/casv-local.sh | bash`) — a web page cannot start an installer, so pasting it in Terminal is the one manual step — and shows the two Terminal steps, the line with **Copy**, and a bar (`stBar`) that runs until the installer's feed answers on `127.0.0.1:8793`, then follows its `pct`/`text`. `state:error` → red text and **Try again**. Done (or CASV answering anyway) → **CASV is installed** with **Open CASV**, which resolves true on that click so the caller's new tab is not a blocked pop-up.
+- Callers: Add video › **Make a new one in CASV** (before reading CASV's outbox), CAS's **Edit in CASV** (`anToCasv`, before its blank window), the home's **Video Studio** row (`a[data-casv]`, index.html).
+- The installer itself (Apple's tools, `~/Provident Video Studio`, login item `ae.provident.casv`, Higgsfield CLI, the app) is on the `video-studio` branch: docs/notes/video-studio.md. CASV's code is not on main.
+- Tested: the dialog on a local copy of the home page with a test install feeding the bar (steps, 46 %, error + Try again, installed + Open CASV → true); CASV answering → true in 8 ms with no dialog. Not tested: CAS's Edit in CASV and Add video clicks end to end, and Chrome's local-network permission prompt on the live site (the save window already reads localhost from the site).
+
+---
+# THE PM DOWNLOAD: NOTHING HIDDEN, TWO FOLDERS, HALF THE WAIT (2026-11-26, by request, Revision 1.80)
+
+"Anything hidden on the design is not part of the export; there were hidden design that was
+included in the package download. Also create subfolders in the zip: Static, Animated; MVP stays
+in the root. Any way of speeding up the time to save the MVP and animated?"
+
+- **The leak was `storyOn`.** It sat in share-link.js's `LOCAL` (per-tab keys, never sent). In
+  OPS that is a view switch; in CAS it is the carousel's **Story 9:16** eye and `sizesFor` leaves
+  a hidden Story out of the export. Dropped by `shPub`, it never reached a link, `normState`
+  filled it back in as `true`, and `RV.build` listed every page's 9:16 — up to ten hidden designs
+  per carousel in PM's window and zip. `localKeys(eng)` now keeps `storyOn` out of the local list
+  for an engine with `storyShown` (CAS), in both `shPub` and `shLocal` (both, or a co-editor's
+  tab would overlay its own value and push it back). OPS is unchanged.
+  **An ad set saved before this still shows the hidden Story until its designer opens the project
+  and saves** (their tab holds the value; the next sync sends it).
+- Checked and already right, on the stand-in: a hidden Portrait 3:4 / Horizontal (`ptOn`, `wide`)
+  leaves the tiles and the zip; a hidden component (`v.hidden`) is in no size's ops, linked or
+  detached.
+- **Folders.** `RV.download`'s `put(dir, name, pre, data)`: `Static/` for the images,
+  `Animated/` for the `_animated.mp4`s, the MVP videos at the root. The duplicate-name prefix
+  (market + audience) is per folder. CAS's own `asDownload` (the designer's Ad sets window) stays flat.
+- **Speed.** (1) `CampaignStudio.anRecordSet(state, vi, sizeKeys, …)`: one play of the clip, each
+  tick paints every size into its own canvas + `MediaRecorder` (the first is the dialog's canvas);
+  `anRecord` is a wrapper. `anExport` and `RV.download` record a design's 1:1 and 9:16 together
+  (the download groups tiles by `info.st` + `vi`; an engine without `anRecordSet` falls back).
+  (2) The MVP videos (`vidGet`) and the clips (`t.anim()`) are asked of Drive when the download
+  starts, in parallel, instead of one by one at the end. The zip was already store-only.
+- Measured on :8791 (Damac Lagoons, PM link, a 6 s clip): both MP4s in 5.2 s (153 frames, 0 lost;
+  1080×1080 and 1080×1920, 5.1 s each) against about 10.5 s before; second download 0.13 s.
+- `window.__rv` is the open review on localhost only (a test handle, as `__casAn`).
+- Not done: faster-than-real-time encoding (WebCodecs + an MP4 muxer) — the recording is still
+  as long as the clip.
+
+## The send button names the usual step and opens one sheet (2026-11-27, branch home/streamline, NOT on main)
+
+By request, after the sandbox review ("Hand-off strip first"). The complaint: Send to… made the
+designer pick from six tasks, then a person, then a note, for what is nearly always a copy check.
+
+- **`usualTask(it)`** (share-link.js): `copy` while the design has not been sent (and the copy is
+  not approved), `done` when a designer task sits on an approved project, else `''`.
+  **`usualLabel`**: Send to copy check / Send for translation check / Mark done / Send to….
+- **`adtNext`** names the strip and Ad set tab button with it; the ad set page tile (`.rvd-snd`) too.
+- **`sendToDlg(rs, it, miss, { pre })`**: with a usual step and a picker available
+  (`providentAccess.willAsk`), it goes straight to access.js's picker as the one sheet: title is
+  the step, `warn` is the pre-check list (`.acx-pk-w`, the button reads Send anyway), the note box,
+  and Back is labelled **Something else** and shows the old task list. With no picker (not signed
+  in) or for Done / a reopen, the list opens with that step's own question already open, so nothing
+  sends on one press without a confirmation.
+- Verified on :8797 (seeded stand-in, ad set page): tile reads Send to copy check; one sheet; a
+  send with a note landed "Copy check · with Priya"; Something else shows the list with focus on
+  Copy check; the warn variant through `providentSendTo`. **Not verified:** the CAS editor's strip
+  (the editor does not open on the dev server's seed), real Drive, Roam. OPS is unchanged: its
+  button already names the step; its picker still has no note.
+
+**Next design (same day).** `adtNext` gains `{ open: sid, label: 'Next: <audience> · EN|AR' }`: once
+this project is sent, another project of the same phase that is unsent (`!design`, `!copy`, not
+Done) and the viewer's (`toMine`) is offered before Create next audience; an approved English still
+offers Make the Arabic first. It opens `rsLink(sid)` in a new tab (the strip's `rsFlow`, the Ad set
+tab's `data-opn`). **Not run in a browser**: the editor does not open on the dev seed.
+
+## The ad set page, quieter (2026-11-27, branch home/streamline, NOT on main)
+
+By request, after My work and All work. `AV` detail page only; the structure of 2026-11-16
+(audience > design > look > language) is kept, and less of it is drawn at once.
+
+- **The brief leads** the main column (`briefHtml(rs.ticket, true)`, class `rvd-bf`), open, for
+  designers and the admin. Performance marketing and the content team keep it in the side column.
+- **The four counters are gone** from the phase card (`steps` is still computed, not drawn): the
+  phase tabs and the Waiting on chips say the same.
+- **What is not started steps back.** In an audience that has work in it, a design nobody has
+  started and an unbranded look nobody has started are collected (`later`) under one
+  `details.rvd-ns` "n not started yet" at the audience's foot, above Add a design. Its open state
+  is kept per audience across redraws (`this.nsOpen`, a capturing `toggle` listener on the view's
+  element). An audience with nothing started keeps its Start tiles in view; its unbranded row
+  that could only say "Start the English first" is left out (`!(u && u.c)`).
+- **Activity shows the latest three** (was six); Show all as before.
+- **Drive location** moved into the fold with Remove and Delete (`details.rvd-out`, now "Drive
+  location, remove or delete"). Team links and Access stay in the side column.
+- Verified on :8797 (seed): Palm Springs, Showcase: main column brief > phase > audiences > video >
+  activity; Family shows its one started row and "2 not started yet", which opens, holds its Start
+  tiles, and stays open or closed across a redraw; the two unstarted audiences show one Branded
+  row each; Save is still in the fold; page height 2504 > 2322 px at 1440. Samana (no fold) and
+  Preview as pm draw. **Not exercised:** a mixed ad set with a planned unbranded cell, the content
+  team's and view-only pages, a phone, real Drive.
+
+## No team links: one address, the app (2026-11-27, branch home/streamline, NOT on main)
+
+By request: "team links is what made them confused, I want them to go to my app and see everything
+there, no more needing to send them multiple links."
+
+- **`appLink()`** = `StudioBase.linkBase() + '/index.html'`. **`linkRows()`** no longer lists the
+  designer / content team / performance marketing links: it draws one row, "Everyone opens it in
+  the app", with that address to copy. Every panel that called it follows (the review panel's
+  `.rv-dd`, now "The app's address and Drive location"; the Ad set tab's fold, now "Where the teams
+  open it"; the share dialog's `.shl-lks-h`; the review-created dialog).
+- **The ad set page's Team links card is not drawn** (`links` is still built, unused). Access stays.
+- **A filed ticket** (`PV.done`) no longer shows the designer link or Copy designer link: "it is on
+  their My work"; the button reads See all work.
+- **Roam** (`roamNote`, `roamStart`): `link` and `ctlink` are both `appLink()`, so every note
+  links the app and not a team's tokened view. The server's note text was not read or changed; it
+  formats whatever link it is given.
+- The tokens are unchanged and still do the work inside the app: My work's Check the copy / Open
+  the package (`href(x)`), the ad set page's header button for ct and pm, `&p=` deep links.
+- **Left as it was:** the editor's Share panel (Copy designer link / Copy edit link), OPS's Copy
+  link on a post page, old links already sent (they still open).
+- **Verified on :8797** (seeded stand-in), after the popup was closed: the ad set page has no Team
+  links and no copy buttons; a send from a tile called `roamnote` with `link` and `ctlink` both the
+  app's index.html (kind send), and a filed ticket's start note the same; the filed-ticket panel
+  says "it is on their My work" with no link, foot File another / See all work; signed in as the
+  English checker, My work showed 5 cards, the just-sent design among them, each with Check the
+  copy; Preview as pm: Open the package / Download what is ready.
+- **The CAS editor, at last** (New campaign > Start designing opens it on the dev server): the
+  strip read **Send to copy check**; pressing it opened the one sheet with the editor's own
+  pre-check ("no background photo", "the QR code is switched on but none has been added"), Priya
+  preselected, the note, Something else, **Send anyway to Priya**; sending left the Ad set tab's
+  receipt "Sent to Copy check ... with Priya" and Undo. **Next: was not exercised**: that ad set
+  had no second unsent design, so the strip had nothing to offer.
+
+## The ad set page is built around what must be delivered (2026-11-27, branch home/streamline)
+
+By request: "go to the adset details page, go through the flow and simplify it, you know all the
+deliverables designers are required to produce." The minimum per design is the Static in English
+(and Arabic where the audience has it), the Animated version and the MVP video (`dlRows`). The page
+showed the two static tiles and step segments, and never said what else was owed; the Animated /
+MVP video ticks lived only in the editor's Ad set tab.
+
+- **`dlChips(a)`** in `lookRow`: under a started look's two tiles, "Also to deliver" and a chip per
+  non-static cell of `dlRows(rs, a)` (Animated EN / AR, MVP video EN / AR; not-needed cells are not
+  drawn). A designer link (`rs.tok.dd`, not view-only, not pm/ct) gets buttons, `data-a="dltick"`;
+  others get the same chips as text. Ticked reads as Ready (green wash, tick), else Pending.
+- **`dltick`** in `AV.click`: `rsset` with `dl: { key, id, on }`, the editor tab's own write; the
+  page redraws from `r.rs.dl` and focus returns to the chip.
+- **Counts**: each audience's head says "k of n ready" (every `dlRows` cell of its started designs,
+  plus 3 or 6 for a planned branded design nobody has started); the section head says "k of n
+  deliverables ready" for the phase. One sentence under it states the minimum (`.rvd-need`).
+- **Quieter rows**: the look head lost its four step segments (label, then step and who has it);
+  a Start tile shows only its title, the how-it-works line is its tooltip (CSS, `.rvd-lkc .rvd-ph`).
+- **One column** when the side holds only the fold (`data-one` on `.rvd-cols`; the side is drawn at
+  the foot of the main column). With an access request, or for pm/ct, the two columns stay.
+- Verified on :8797 (seed, admin, Palm Springs Showcase): chips drawn; a real click ticked Animated
+  EN (audience 1 > 2 of 12, phase 1 > 2 of 18), unticked back, focus kept; Preview as pm draws its
+  gallery with no chips; 0 contrast failures on the new text in dark and light (each reloaded); no
+  sideways scroll at 1440. **Not exercised:** a phone, the content team's and view-only pages, an
+  unbranded look's chips, real Drive. The Google Drive bar at the top of the page is unchanged.
+
+## Ad set settings, shorter (2026-11-27, branch home/streamline, by request)
+
+`rsSettings`. The two tabs (Campaign | Plan), validation, the discard question and the sticky
+footer are as they were; less is said and one switch is gone.
+
+- **No Video switch.** The MVP video is in every campaign's minimum, so `d.video` is `true` in the
+  dialog and a save writes it: an ad set that had it off gets its Video section at its next save.
+  (`data-vidon` and `.rsp-vid` code is left, undrawn.)
+- Lead: "For the whole campaign, and everyone working on it." (it spoke of links).
+- Brand help is one short line per choice; the QR line is one short sentence.
+- Plan: the phases help is one line about Broad; the count reads "n designs to make across k
+  phases, each with its Animated version and MVP video".
+- **Arabic by phase is folded** per audience tile: `details.rss-arpd`, its summary "Arabic in every
+  phase" / "Arabic in 2 of 3 phases"; open state kept across the dialog's redraws (`arOpen`, a
+  capturing `toggle` listener).
+- Verified on :8797: both tabs draw; Cancel with nothing changed closes at once; the fold opens,
+  stays open through a refused toggle (its lock message shows); a brief edit saved and showed on
+  the page with the Video section; a changed name then Cancel asked Discard / Keep editing.
+  **Not exercised:** a phone, a ticket's settings, real Drive.
+
+# FEWER DRIVE TRIPS TO OPEN A PROJECT AND TO SAVE (2026-11-30, branch, not on main)
+
+`dsApi1`'s `get` reads with `fast` (metadata and body at once) and reuses `dsResolve`'s read; a
+write's `dsResolve` takes the project's ad set id (`review.rid`) from the cache and reads only the ad
+set fresh (again from Drive if the ad set no longer lists the project); `rsset` names the file from
+the metadata that read brought; `shareOpenLink` fetches all pictures at once. Open: 7 trips → 3.
+Ad set settings › Save: 4 → 2. Details and numbers: `cas.md`, "CAS OPENS FASTER…".
+
+# CARRY A DESIGN TO THE OTHER LANGUAGE, KEEPING ITS WORDS (2026-11-30, branch claude/loving-grothendieck-f52892)
+
+By request: "a design was done on english, and arabic was generated, then revision was done on
+english but arabic translation check is already done … what i need is to just carry over design
+from english, or vice versa". Before, the only way was to delete the Arabic, make it again and send
+it back through Translation. Decided with the user: whole project (every variant/page, every size);
+new parts come with the source's words and are listed, Claude writing the Arabic for those lines
+only; removed parts are dropped; the review step is never changed, Reopen is offered only when new
+parts were added to an approved project; the button is in the Ad set tab's header. share-link.js only.
+
+- **`carryTwin(rs, it)`**: the other language of the same market, audience and phase. `SP.carryOn()`
+  returns it for a designer (`rs.tok.dd`) in a campaign ad set, else null; `adtRender` draws
+  **Carry design to Arabic / English** (`data-a="carry"`, `adt-q`) beside Already approved.
+- **`carryMerge(C, src, tgt)`** (local test handle `window.__carryMerge`): a copy of the source
+  state; the target's `CARRY_KEEP` (pid, campaign, font, copyStatus, copyLog), its look's `fA`/`wA`
+  and its `qr.rsq`; then every word component (`COPY_TYPES` + `cust`) takes the target's
+  `CARRY_WORDS` (text, sub, chips, cols, f, serif) when the same id has the same type (and, for
+  `cust`, the same field keys) on the same page. Carousel pages match by index; `s.modules` (pages
+  without their own list) matches the target's `s.modules`. Returns kept / added (no match: a new
+  id, a Turn into, a page the target lacks) / dropped (target parts the design no longer draws) /
+  counts (chips or cols differ in number; the target's are kept).
+- **`carryDesign()`**: flushes this tab's pending save (as rvStep does), `get`s the target by its
+  own sid, merges, shows **`carryDlg`** (the summary, `.rnx-row` rows; the "Write the Arabic for the
+  new parts" box for an Arabic target), then: `carryPhotos` (a slot whose stored hash differs is
+  `putRec` into the target's store, a slot the design no longer has is cleared, `adstudio-qr` is
+  never touched; the target's old pictures are fetched first for Undo, because dsPutRec reuses the
+  file name), `carryClips` (a variant's `bgClip.f` copied into the target's Assets), `carryWriteAr`
+  (arClaude → arTranslator on a sub-state of the added modules only), one `save` with
+  `{kind:'design', text:'Carried the design from the English (n kept, n new, n removed)'}`, retried
+  on a stale base, then the target's preview (`rvThumb(state, own photos)` + `thumb`).
+  Done offers Open the Arabic/English, Reopen translation/copy check (`rvStep('copy-open:'+sid)`,
+  only with new parts on an approved target) and Undo (saves the previous state and re-uploads
+  the old pictures).
+- **The same picture is recognised by the hash its own project stored** (`_sh.imgs[slot]`), or by
+  hashing this tab's copy: a picture pulled from the store serialises differently, so hashing the
+  local copy alone called an unchanged photo new and re-uploaded it.
+- Verified on the Drive stand-in (:8791, signed in as a designer, a real campaign made from New ›
+  A campaign, Arabic made with Make the Arabic, the Arabic hand-edited and marked Already approved):
+  the English revised (styles, S/M/L, centred, gap, Scaling 83, order, Tags removed, a Body added, a
+  third key fact, a new photo, and the hook's English changed); a real click on Carry design to
+  Arabic → the summary (6 kept, Body new, Tags removed, key facts 3 vs 2) → Carry the design: the
+  Arabic file's six kept parts' words identical byte for byte to before, its pid/campaign/font/
+  copyStatus/copyLog identical, its design (state minus words and kept keys) deep-equal to the
+  English, the English unchanged, the Body written in Arabic (Google Translate, since the stand-in
+  has no Claude key), the item still approved, the open Arabic tab pulled it and drew it mirrored.
+  The reverse (Arabic design → English) the same, with the English hook's "AED 2.1M" kept; Undo put
+  the English state back byte for byte. Carousel merge checked through `__carryMerge` (page
+  matching, Turn into as new, an extra page, a dropped part, a tag count). Whole-file diff: 243
+  lines added to share-link.js, none on an artwork path; no studio file touched.
+- **Not exercised:** real Google Drive; a real Claude call for the new parts (the stand-in has no
+  key, so the Google fallback ran); a video background carry; the old share store (non-Drive ad
+  sets) path; a phone width.
+- **Known limits:** Undo re-uploads the target's old pictures from a downloaded copy, so they come
+  back as the same picture under a new hash (other tabs fetch it once more); a video background the
+  carry replaced is not restored by Undo (dsClipPut overwrote the target's file).
+
+## Add video is one dialog (2026-11-30, by request)
+
+"redesign the UI of this" (screenshot of the ad set page's Add video mid-upload, routed from the
+Inbox; the user called it CASV). Mock https://claude.ai/artifact/838PRDno1FKP5aNP633oDN, approved
+"Yes, build it". Architecture PDF Revision 1.94.
+- `vidAdd(id, rs, by, after, rep, want)` is the whole flow; `vidAddFrom` and the first chooser are
+  gone. "Make a new one in CASV" is the last tile of the From CASV list; it runs the old logic
+  (`casvEnsure`, the QR on CASV's inbox, `#new=`, a 3 s outbox poll) and the new video lands in the
+  list, picked, without closing the dialog.
+- Layout: header band (`.vda-h`: icon, title, "MVP video · <ad set>", ×), Name + Audience in one row,
+  `.vda-seg` switch (From CASV with a count | Your files), poster cards (`part=poster` from the outbox,
+  object URLs revoked on close), two shaped drop slots (`[data-slot]`, native file drop — these are
+  OS files, not an in-app drag), a per-file checklist while saving (`[data-row]` wait/run/done/skip,
+  indeterminate bar: `dsUpsert` has no byte progress). The footer line (`.vda-st`) says what is
+  next when there is no message. Add is disabled until a video or both files are chosen.
+- Opens on From CASV when CASV answered; on Your files when it did not, or when the video being
+  replaced was added from files. Close and Escape do nothing while saving.
+- Choosing flags a wide Reel or a tall Square at once; the save still refuses a wide Reel.
+- Verified on share-dev :8793 with the real CASV outbox (8794, read only): add from two files, add
+  from CASV with a 119 MB `.casv`, Replace titled and filled; light and dark contrast; 375 px bottom
+  sheet. Not tried: Safari, a drop from Finder, CAS's Ad set tab, the live site.
+
+## The ad set page: MVP video on every ad set, tick boxes, no empty band (2026-11-30, reported)
+
+Three reports from the user via the Inbox (on the live site, current main):
+- "the place holder is not set to create an MVP video": `vidOn` waited for `rs.video.on`, which
+  only a settings save sets since 28f1ec5 took the Video switch out — ad sets made before it (their
+  DAMAC Hills Lilac) showed no video section at all. `vidOn = rs => !!rs` now; the section is
+  headed **MVP video**, its placeholder says **Make the MVP video** (**Add another video** once one
+  exists) and opens the same Add video dialog.
+- "make these controls more obvious": the Also to deliver chips (099d288) were grey labels. A
+  designer's chip is now a card-coloured button with a ring and a 16px check box, the lead says
+  "· tick when delivered", ticked fills green. Read-only chips (PM, CT) keep the dot.
+- "why the stats are not showing?": the four step counters left the phase card in 9545064 ("counters
+  out", streamline) but `.rvd-now`'s top hairline stayed, so the card showed an empty band between
+  two lines. `.rvd-phs+.rvd-now` drops it. The user then asked for the counters back ("Yes, bring
+  them back", Rev 1.96): `steps` sits between the tabs and Waiting on again, drawn only when the
+  phase has audiences (an empty phase keeps the single line).
+- The "Open in the studio" box over a tile is the browser's own tooltip (a `title`), not ours.
+
+## A design made outside CAS (2026-12-04, by request)
+
+"on CAS, give option to upload on an adset a design created from outisde CAS". Plan agreed with
+the user first ("Yes, build it"): same steps as a CAS design, one slot per Meta shape, files in the
+audience's Drive folder, the package carries them.
+- **It is an ad set item**, not a side list like Video: same cell (phase, market, audience,
+  language), same `design` / `copy` / `task` / `to` fields, so Send to…, copy check, approval,
+  Undo, Change audience, Remove, rsAuds and dlRows all work unchanged. The item carries `ext: 1`.
+- **Its file is a stand-in project**: `<name>.outside.json` in the cell's own folder
+  (`<Market>/<Audience>/<Language>`), app `provident-outside-design`, `state: { campaign, outside: 1 }`,
+  `ext: { name, files: { sq|pt|st|ls: { f, name, w, h, bytes, type, mp4?, mp4Bytes? } } }` and a
+  normal review block (rid, sum with `ext: 1`, thumb, log). Every read of a project file (rsget,
+  rsinfo, dsResolve, Remove's dsTrashProject, Change audience's dsMove) works on it as is.
+- **The images are named like CAS exports** beside it (`<name>_Variant A_feed.jpg`, `…_Portrait_3x4`,
+  `…_Story`, `…_Landscape_1.91x1`, animated `…_Story_animated.mp4`), so a synced folder reads as
+  exports too. `.outside.json`, not `.adstudio.json`, so nothing opens it as a project.
+- **op `rsext`** (designer only): a new one takes `cell`, a replace takes `sid`; uploads with
+  dsUpsert (overwrite by name), trashes what a replace drops (a removed shape, a .png replaced by a
+  .jpg, a removed MP4), renames the stand-in when the name changes, logs on both files. The
+  thumbnail is drawn in the page (320 px tall JPEG of the first shape).
+- **The window** (`extAdd`, Tracker's ad set page only): **Upload** beside each Start slot (`.rvd-phw`),
+  the tile (`data-a="extopen"`, tagged **Made outside CAS**, no ext icon) reopens it as **Replace
+  the files**, read from Drive first. Built on Add video's `.vda-*` chrome plus `.xda-*`. A shape
+  off its ratio by more than 3% is flagged "Meta may crop it", never refused. Animated MP4 only on
+  the Feed and Story (where CAS animates).
+- **RV.build** gives it a stand-in json and a `Variant A` folder of its Drive files (lazy, sized from
+  the stored w × h), so the Ad sets window and RV.download read it like any design; `extMp4` maps
+  an image to its MP4 for the package's `Animated/`. RV.projOf returns null (no studio to open).
+- **Not done to it**: rsdup (Copy designs to another market) skips it; AV.heal never redraws its
+  preview (the heal drew a blank CAS state over it and marked it stale for having `sum.anim`);
+  opening its sid link in the studio says it has no project.
+- **CAS**: `asXOnly()` — an audience holding only outside designs shows its images even in the
+  words view (the content team's default), and the words editor says the words are in the images.
+- Verified on share-dev :8797 with the Drive stand-in: upload 3 shapes + a Story MP4, wrong-ratio
+  warning, replace (add Horizontal, remove Portrait — trashed on Drive), PM window tiles, the zip
+  (Static/ three images, Animated/ the MP4, byte sizes match), the content team's view, Send to
+  copy check, light and dark. Not tried: Safari, a real Finder drop, a real MP4 playing, the live site.
+
+## Add video: "Failed to fetch" on a big Reel from CASV (2026-12-04, reported)
+
+The user, via the Inbox: "fix this" (Add video from CASV, The Grounds by Aldar, a red "Failed to
+fetch"). The helper's log (`~/Library/Logs/Provident/casv.log`) showed `GET /api/outbox/file?…
+&part=9x16` answered 200 and then `BrokenPipeError` while streaming: the page dropped the 57 MB read
+part-way, every time about 4 s after the dialog opened; the Square was never asked for. Successful
+adds the same morning read both sizes in the same second. Not reproduced afterwards from the same
+Chrome (the whole file in 35–114 ms, on the live Tracker page too). The likely cause: the read was
+`r.blob()` into one 57 MB Blob (and the Square's, the 97 MB `.casv`'s, then a copy of each for the
+upload), and Chrome keeps Blobs in one store for the whole browser, shared with CASV's own tab and
+its video media. The disk was 97% full (7 GB free), so that store has little room to spill to.
+Unconfirmed (chrome://blob-internals can't be opened from the tools).
+- `casvRead(id, part, label, onBytes)`: reads the outbox file with a stream reader into page memory,
+  joined once into a Uint8Array (no Blob), shows "n of m MB · from the Video Studio", checks the
+  length, retries once; a 404 says to send it again.
+- `dsPutBig(parent, name, body, type)`: create empty, then a media upload (as `dsClipPut`), overwrite
+  by name; takes a File, Blob or Uint8Array. Add video uses it for both sizes and the `.casv`.
+- One file at a time: read, upload, let go, then the next (it used to read both before uploading).
+- Every failure names its step: "Taking the Reel 9:16 from the Video Studio failed: the connection
+  dropped …", "Uploading the Reel 9:16 to Drive failed: …", "Opening the ad set's Video folder on
+  Drive failed: …", "Saving the video to the ad set failed: …" (`vdaWhy` turns a bare "Failed to
+  fetch" into "the connection dropped"). A failed row turns red (`data-s=bad`).
+- Verified on share-dev :8797 with the real outbox (read only): From CASV with the 57 + 56 MB sizes
+  and the 97 MB `.casv`, byte-exact on the stand-in, about 1 s; a read that drops once recovers; a
+  read that keeps dropping and a dropped Drive upload each name their step; Your files with the
+  same two MP4s. Not tried: the live site with real Drive. serve.py (video-studio) unchanged.
+
+## Deliverables are counted, not ticked: Also delivers in the phase strip (2026-12-04, by request)
+The user did not see why the "Also to deliver" tick boxes (099d288 / b158b43) sat under each design:
+"i still dont understand whats the purpose of these tick boxes below", "but why are they on single
+design set?", "i remember an instruction i gave, that MVP doesnt need to have arabic at least for
+now", then, on the phase strip, "shouldnt it be included here? then it auto updates what
+deliverables are ready on this adset?". Three faults: MVP video AR was drawn against the
+English-only rule of 2026-11-21; Animated EN stayed unticked beside a design's Animated badge; and
+the MVP video repeated on every design though there is one per campaign. Mocked on the live page
+first (the user's "Yes, build it").
+- **`dlRows(rs, a, an)`** now has two rows, Static and Animated. Animated is on when a project of
+  that language has its badge (`an`: sid → true, from `sum.anim`) or a hand mark in
+  `rs.dl[key]['anim-ENG'|'anim-ARB']` (cell `auto` / `hand`). The video row is gone; old
+  `video-*` ticks stay in rs.dl and nothing reads them.
+- **`dlVid(rs)`**: the campaign's one MVP video, done once `vidList(rs)` holds one.
+- **Ad set page** (`AV.detHtml`): `anM` merges `d.anim` and each `proj[sid].sum.anim`. Under the four
+  steps, `.rvd-also` "Also delivers": Animated on/n over every started design's cells and
+  "MVP video · English" 0/1 or 1/1 (`data-i="3"`, green). Per audience "k of n ready" counts
+  Static + Animated (a planned design owes 2, or 4 with Arabic); the section's total adds the
+  video once. `dlChips` and its row are gone; `.rvd-need` reads "…and an Animated version. The
+  campaign delivers one MVP video, in English. The counts above update by themselves."
+- **Outside PDS**: the tile's ⋯ menu has **Mark as animated** / **Not animated** (`anMark`, the same
+  `dltick` → rsset dl write) only for a design with no badge of its own; the hand mark shows the
+  same Animated badge (`anBadge`), its title naming who marked it.
+- **All work** (`dlv` from the inbox rows): `video` is `{ e: [0|1, 1] }` once per ad set (it was
+  one per design); `anim` follows the badge or hand mark. index.html already treats video as
+  English only (TK_EN), so it needed no change.
+- **CAS's Ad set tab** chips (`.adt-dl`): Static and Animated only; the open project's own badge
+  (`rvSum().anim`) counts at once; a badge-ticked chip is not a button.
+- Verified on :8797 (seed, admin): Samana — Animated 0/2, MVP video 0/1, 0 of 7; a real click on
+  ⋯ › Mark as animated → 1/2, 1 of 7, the badge with "marked by"; Palm Springs Showcase — MVP video
+  1/1 with its video, a project given `sum.anim` in the Drive stand-in → Animated 1/2, no Mark item
+  on it; All work's dlv video `[1,1]`; light and dark. Not checked: CAS's Ad set tab chips (the
+  editor opened onto Projects on the test server), Safari, the live site.
+

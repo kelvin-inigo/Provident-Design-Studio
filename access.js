@@ -32,8 +32,8 @@
   // the same campaigns as the Meta ads on email, SMS and WhatsApp: its own name and its own
   // column under Roles, and 'pm' everywhere else — its home, queue, ad set link and downloads.
   const ROLE = { admin: 'Admin', designer: 'Designer', pm: 'Performance marketing', dmt: 'Digital Marketing Team', smm: 'Social media manager', ct: 'Content team',
-                 cten: 'Content team · English', ctar: 'Content team · Arabic' };
-  const SEGL = { designer: 'Designer', smm: 'Social media', cten: 'Copy · English', ctar: 'Copy · Arabic', ct: 'Content team', pm: 'Performance', dmt: 'Digital' };
+                 cten: 'Content team · English', ctar: 'Content team · Arabic', ai: 'AI Engineers' };
+  const SEGL = { designer: 'Designer', smm: 'Social media', cten: 'Copy · English', ctar: 'Copy · Arabic', ct: 'Content team', pm: 'Performance', dmt: 'Digital', ai: 'AI Engineers' };
   const ROLE_SUB = {
     designer: 'Both studios: design, export, Status',
     pm: 'Set up campaigns as tickets, and follow them on Status',
@@ -41,26 +41,48 @@
     smm: 'Draft organic posts in OPS and send them to a designer',
     ct: 'Check the copy of posts, and of campaigns through their links',
     cten: 'Check the English copy of posts and campaigns',
-    ctar: 'Check the Arabic translation of campaigns'
+    ctar: 'Check the Arabic translation of campaigns',
+    ai: 'The engine page: how PDS is built, every commit and deployment, live'
   };
-  const ROLES = ['designer', 'smm', 'cten', 'ctar', 'pm', 'dmt'];
+  // AI ENGINEERS (ai, 2026-11-18, by request) open the engine page (capability 'arch'). TEAM ROLES
+  // THE ADMIN NAMES (x-<slug>, same day): typed under Let in as when a request fits no team; they
+  // start with no capability and get theirs under Roles. Their names come with the role map
+  // (perms._names) and are merged into the lists below by names().
+  const ROLES = ['designer', 'smm', 'cten', 'ctar', 'pm', 'dmt', 'ai'];
   const WANT = { designer: ['Design', 'Designer'], smm: ['Draft organic posts', 'Social media manager'], cten: ['Check English copy', 'Content team · English'],
                  ctar: ['Check Arabic copy', 'Content team · Arabic'], ct: ['Check copy', 'Content team'], pm: ['File campaigns', 'Performance marketing'],
-                 dmt: ['Email, SMS and WhatsApp', 'Digital Marketing Team'] };
+                 dmt: ['Email, SMS and WhatsApp', 'Digital Marketing Team'], ai: ['Check the PDS architecture', 'AI Engineers'] };
   // WHAT EACH ROLE OPENS (2026-11-03, by request): the admin edits it under Access › Roles; the
   // server keeps it (acc:perms) and sends it with every sign-in. These are its defaults, and
   // what a page uses before the server has answered. The admin has everything; ct (the older
   // either-language content role) has a copy capability when either language's role has it.
-  const PERM_ROLES = ['designer', 'smm', 'cten', 'ctar', 'pm', 'dmt'];
-  const PERMS0 = { 'design-cas': ['designer'], 'design-ops': ['designer'], tickets: ['designer', 'pm', 'dmt'], posts: ['designer', 'smm'], 'copy-en': ['cten'], 'copy-ar': ['ctar'] };
+  const PERM_ROLES = ['designer', 'smm', 'cten', 'ctar', 'pm', 'dmt', 'ai'];
+  const PERMS0 = { 'design-cas': ['designer'], 'design-ops': ['designer'], tickets: ['designer', 'pm', 'dmt'], 'view-adsets': ['ai'], posts: ['designer', 'smm'], 'copy-en': ['cten'], 'copy-ar': ['ctar'], arch: ['ai'] };
   const CAPS = [
     ['design-cas', 'Design campaign ads', 'Open and edit projects in the Campaign Ads Studio'],
     ['design-ops', 'Design organic posts', 'Open and edit posts in the Organic Post Studio'],
     ['tickets', 'File campaign tickets', 'Start a campaign for the designers'],
+    ['view-adsets', 'View ad sets', 'See every campaign on Status, its steps and its activity. Nothing to edit or download'],
     ['posts', 'Draft organic posts', 'Start a post for the designers'],
     ['copy-en', 'Approve English copy', 'Picked to check the words before anything goes out'],
-    ['copy-ar', 'Approve the Arabic translation', 'Picked to check the Arabic version of campaigns']
+    ['copy-ar', 'Approve the Arabic translation', 'Picked to check the Arabic version of campaigns'],
+    ['arch', 'See the engine', 'How PDS is built, every commit and every deployment, live']
   ];
+  const CUSTOM = k => /^x-[a-z0-9-]+$/.test(String(k || ''));
+  let namesAt = '';
+  // the admin's named roles, from the role map: labels, Roles columns, Let in as and Preview as
+  function names(p) {
+    const n = (p && p._names && typeof p._names === 'object') ? p._names : null, key = n ? JSON.stringify(n) : '';
+    if (!n || key === namesAt) return;
+    namesAt = key;
+    [ROLES, PERM_ROLES].forEach(l => { for (let i = l.length - 1; i >= 0; i--) if (CUSTOM(l[i]) && !n[l[i]]) l.splice(i, 1); });
+    Object.keys(n).sort().forEach(k => {
+      if (!CUSTOM(k)) return;
+      ROLE[k] = SEGL[k] = String(n[k]); ROLE_SUB[k] = 'A team role you named: it opens only what Roles gives it';
+      if (ROLES.indexOf(k) < 0) ROLES.push(k);
+      if (PERM_ROLES.indexOf(k) < 0) PERM_ROLES.push(k);
+    });
+  }
   const LS_PERMS = 'provident-acc-perms';
   const roleWord = r => ({ pm: 'performance marketing', designer: 'a designer', smm: 'a social media manager', ct: 'the content team',
                            cten: 'the content team (English)', ctar: 'the content team (Arabic)' }[r] || r);
@@ -69,7 +91,8 @@
                set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const D = () => window.providentDrive;
-  const base = () => (window.StudioBase && StudioBase.shareBase ? StudioBase.shareBase() : '') + '/api/share?op=';
+  // StudioBase is a class, so it is never on window: asked there, every address sent these calls to its own origin (2026-11-24). The office server answers them itself since 2026-11-26
+  const base = () => (typeof StudioBase !== 'undefined' && StudioBase.shareBase ? StudioBase.shareBase() : '') + '/api/share?op=';
   const initials = (n, e) => { const w = String(n || '').trim().split(/\s+/).filter(Boolean); return ((w.length ? (w[0][0] + (w.length > 1 ? w[w.length - 1][0] : '')) : String(e || '?')[0]) || '?').toUpperCase(); };
   // GOOGLE ACCOUNT PHOTOS (2026-11-11, by request): each person's photo where their initials were.
   // The server keeps the photo Google reports at each sign-in (accme, acclist, accteam carry it);
@@ -101,6 +124,7 @@
 
   // ── icons: Material Symbols Rounded, wght 300 (the studio's family) ─────────────────────
   const P = {
+    help: 'M508.5-267.21q11.81-11.83 11.81-28.97 0-17.13-11.83-28.94-11.83-11.8-28.96-11.8-17.13 0-28.94 11.83-11.81 11.83-11.81 28.96 0 17.13 11.83 28.94 11.83 11.8 28.96 11.8 17.13 0 28.94-11.82ZM480.07-100q-78.84 0-148.21-29.92t-120.68-81.21q-51.31-51.29-81.25-120.63Q100-401.1 100-479.93q0-78.84 29.92-148.21t81.21-120.68q51.29-51.31 120.63-81.25Q401.1-860 479.93-860q78.84 0 148.21 29.92t120.68 81.21q51.31 51.29 81.25 120.63Q860-558.9 860-480.07q0 78.84-29.92 148.21t-81.21 120.68q-51.29 51.31-120.63 81.25Q558.9-100 480.07-100Zm-.07-60q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Zm3.24-171.23q27.68 0 47.91 17.43 20.24 17.43 20.24 43.57 0 22-12.93 39.38-12.92 17.39-29.54 32.39-21.78 19.32-38.35 42.51-16.57 23.18-17.72 51.64-.39 10.93 7.69 18.31 8.08 7.38 18.84 7.38 11.54 0 19.54-7.69t10.23-18.84q4-20.62 17.04-36.73 13.04-16.12 28.25-30.65 21.87-21.32 38.17-46.48 16.31-25.17 16.31-56.14 0-47.54-37.46-78.12Q534-703.84 484-703.84q-35.69 0-67.31 15.8-31.61 15.81-49.23 46.12-5.46 9.31-3.5 19.59 1.95 10.29 10.55 15.62 10.95 6.09 22.49 3.48 11.54-2.62 19.61-13.15 12.16-15.77 29.43-25.31t37.2-9.54Z',
     logout: 'M212.31-140Q182-140 161-161q-21-21-21-51.31v-535.38Q140-778 161-799q21-21 51.31-21h238.08q12.76 0 21.38 8.62 8.61 8.61 8.61 21.38t-8.61 21.38q-8.62 8.62-21.38 8.62H212.31q-4.62 0-8.46 3.85-3.85 3.84-3.85 8.46v535.38q0 4.62 3.85 8.46 3.84 3.85 8.46 3.85h238.08q12.76 0 21.38 8.62 8.61 8.61 8.61 21.38t-8.61 21.38q-8.62 8.62-21.38 8.62H212.31Zm492.38-310H393.85q-12.77 0-21.39-8.62-8.61-8.61-8.61-21.38t8.61-21.38q8.62-8.62 21.39-8.62h310.84l-76.92-76.92q-8.31-8.31-8.5-20.27-.19-11.96 8.5-21.27 8.69-9.31 21.08-9.62 12.38-.3 21.69 9l123.77 123.77q10.84 10.85 10.84 25.31 0 14.46-10.84 25.31L670.54-310.23q-8.92 8.92-21.19 8.81-12.27-.12-21.58-9.43-8.69-9.3-8.38-21.38.3-12.08 9-20.77l76.3-77Z',
     check: 'm382-354 339.38-339.38q8.93-8.93 21.2-9.12 12.27-.19 21.58 9.12 9.3 9.3 9.3 21.38 0 12.08-9.3 21.39L407.31-294.15q-10.85 10.84-25.31 10.84-14.46 0-25.31-10.84L195.85-455q-8.93-8.92-8.81-21.19.11-12.27 9.42-21.58 9.31-9.31 21.39-9.31 12.07 0 21.38 9.31L382-354Z',
     eye: 'M480.09-336.92q62.76 0 106.79-43.93 44.04-43.92 44.04-106.68 0-62.76-43.93-106.8-43.92-44.03-106.68-44.03-62.77 0-106.8 43.92-44.03 43.93-44.03 106.69 0 62.76 43.92 106.79 43.93 44.04 106.69 44.04ZM480-392q-38 0-64.5-26.5T389-483q0-38 26.5-64.5T480-574q38 0 64.5 26.5T571-483q0 38-26.5 64.5T480-392Zm.11 172q-129.96 0-237.38-71.08-107.42-71.07-164.27-189.38-3-5.39-4.5-11.06-1.5-5.67-1.5-11.99 0-6.33 1.5-12 1.5-5.67 4.5-11.06 56.85-118.31 164.16-189.38 107.3-71.07 237.27-71.07 129.96 0 237.38 71.07 107.42 71.07 164.27 189.38 3 5.39 4.5 11.06 1.5 5.67 1.5 12 0 6.32-1.5 11.99t-4.5 11.06q-56.85 118.31-164.16 189.38Q610.08-220 480.11-220Z',
@@ -108,6 +132,8 @@
     person: 'M480-492.31q-57.75 0-98.87-41.12Q340-574.56 340-632.31q0-57.75 41.13-98.87 41.12-41.13 98.87-41.13 57.75 0 98.87 41.13Q620-690.06 620-632.31q0 57.75-41.13 98.88-41.12 41.12-98.87 41.12ZM180-247.69v-28.16q0-29.38 15.96-54.42 15.96-25.04 42.66-38.5 59.3-29.07 119.65-43.61 60.35-14.54 121.73-14.54t121.73 14.54q60.35 14.54 119.65 43.61 26.7 13.46 42.66 38.5Q780-305.23 780-275.85v28.16q0 25.3-17.73 43.04-17.73 17.73-43.04 17.73H240.77q-25.31 0-43.04-17.73Q180-222.39 180-247.69Z',
     shield: 'M480-114.23q-6.46 0-12.69-1-6.23-1-12.08-3Q320-163.08 240-286.35q-80-123.27-80-266.11v-181.46q0-22.82 13.13-41.04 13.14-18.21 33.95-26.27l227.69-85q12.84-4.62 25.23-4.62 12.39 0 25.23 4.62l227.69 85q20.81 8.06 33.95 26.27Q800-756.74 800-733.92v181.46q0 142.84-80 266.11-80 123.27-214.31 168.12-5.85 2-12.08 3-6.23 1-12.69 1Z',
     send: 'M792.15-449.08 175.38-189.39q-18.07 7.23-33.73-3.11Q126-202.85 126-221.92v-516.16q0-19.07 15.65-29.42 15.66-10.34 33.73-3.11l616.77 259.69q22.31 9.85 22.31 30.92 0 21.08-22.31 30.92ZM186-264l474-196-474-196v139.23L428.31-480 186-420.77V-264Zm0 0v-392 392Z',
+    plus: 'M450-450H230q-12.75 0-21.37-8.63-8.63-8.63-8.63-21.38 0-12.76 8.63-21.37Q217.25-510 230-510h220v-220q0-12.75 8.63-21.37 8.63-8.63 21.38-8.63 12.76 0 21.37 8.63Q510-742.75 510-730v220h220q12.75 0 21.37 8.63 8.63 8.63 8.63 21.38 0 12.76-8.63 21.37Q742.75-450 730-450H510v220q0 12.75-8.63 21.37-8.63 8.63-21.38 8.63-12.76 0-21.37-8.63Q450-217.25 450-230v-220Z',
+    close: 'M480-437.85 277.08-234.92q-8.31 8.3-20.89 8.5-12.57.19-21.27-8.5-8.69-8.7-8.69-21.08 0-12.38 8.69-21.08L437.85-480 234.92-682.92q-8.3-8.31-8.5-20.89-.19-12.57 8.5-21.27 8.7-8.69 21.08-8.69 12.38 0 21.08 8.69L480-522.15l202.92-202.93q8.31-8.3 20.89-8.5 12.57-.19 21.27 8.5 8.69 8.7 8.69 21.08 0 12.38-8.69 21.08L522.15-480l202.93 202.92q8.3 8.31 8.5 20.89.19 12.57-8.5 21.27-8.7 8.69-21.08 8.69-12.38 0-21.08-8.69L480-437.85Z',
     refresh: 'M480-160q-133.85 0-226.92-93.08Q160-346.15 160-480t93.08-226.92Q346.15-800 480-800q71.69 0 133.85 29.31 62.15 29.31 106.15 82.38V-770q0-12.77 8.62-21.38Q737.23-800 750-800t21.38 8.62Q780-782.77 780-770v192.31q0 15.36-10.39 25.75-10.4 10.4-25.76 10.4H551.54q-12.77 0-21.39-8.61-8.61-8.62-8.61-21.39 0-12.77 8.61-21.38 8.62-8.62 21.39-8.62h137.69q-35.08-57.08-91.96-90.77Q540.38-740 480-740q-108.33 0-184.17 75.79Q220-588.42 220-480.13q0 108.28 75.83 184.21Q371.67-220 480-220q73.38 0 135.65-38.08 62.27-38.07 95.66-102.38 6.23-10.92 17.73-15.73 11.5-4.81 23.04-.73 12.3 4.07 17.11 15.8 4.81 11.74-1.42 22.27-40.69 79.31-115.61 128.08Q577.23-160 480-160Z'
   };
   const ic = (k, cls) => '<svg class="acx-i' + (cls ? ' ' + cls : '') + '" viewBox="0 -960 960 960" aria-hidden="true"><path d="' + P[k] + '"/></svg>';
@@ -134,6 +160,7 @@
   const perms = () => {
     let p = (A.me && A.me.perms) || (A.list && A.list.perms) || (A.quiet && A.quiet.perms) || A.teamPerms || null;
     if (!p) { try { p = JSON.parse(localStorage.getItem(LS_PERMS) || 'null'); } catch (e) {} }
+    names(p);
     return Object.assign({}, PERMS0, p || {});
   };
   // can(cap[, raw role]): the admin (not previewing) has everything
@@ -147,11 +174,27 @@
   // gated, so there the account is looked up quietly (A.quiet) when Google is already signed in.
   const copyLang = () => { const r = rawRole() || viewAs() || (A.quiet && A.quiet.status === 'active' ? A.quiet.role : null);
     return r === 'cten' ? 'en' : r === 'ctar' ? 'ar' : null; };
+  // VIEW AD SETS (2026-11-18, by request): a role that takes no part in a campaign (the roles the
+  // admin names, AI Engineers, social media) follows it without touching it. Designers,
+  // performance marketing and the content team have their own ad set views (OWN_VIEW) and are
+  // not changed by any of this. sees(k): does this role have campaigns ('cas') or posts ('ops')
+  // on Home and Status at all; viewOnly(): an ad set's page is read-only for it — no step, no
+  // setting, no download, no way into the studio (share-link.js draws it so and refuses the rest).
+  const OWN_VIEW = ['designer', 'admin', 'pm', 'ct'];
+  const viewOnly = () => { const r = role(); return !!r && OWN_VIEW.indexOf(r) < 0 && !can('design-cas'); };
+  const sees = k => { const r = role(), own = OWN_VIEW.indexOf(r) >= 0;
+    if (!r) return true;
+    if (k === 'cas') return own || can('design-cas') || can('tickets') || can('view-adsets');
+    return r === 'pm' ? false : own || r === 'smm' || can('design-ops') || can('posts') || can('copy-en') || can('copy-ar'); };
   // LIMITED in this studio: CAS is the designer's (and the admin's); performance marketing, the
   // social media manager and the content team get Home's setup and Status there. OPS is open to
   // all but performance marketing, which gets OPS's Status only.
   // The home page (index.html) carries CAS's Status and setup, so CAS's limits apply there.
-  const lim = () => { const r = role(); return !!r && (CAS || HOME ? ['pm', 'smm', 'ct'].indexOf(r) >= 0 : r === 'pm'); };
+  // AI Engineers and the roles the admin names (2026-11-18) are limited like performance marketing
+  // unless Roles lets them design in this studio
+  const lim = () => { const r = role(); if (!r) return false;
+    if (['designer', 'pm', 'smm', 'ct', 'admin'].indexOf(r) < 0) return !can(CAS || HOME ? 'design-cas' : 'design-ops');
+    return CAS || HOME ? ['pm', 'smm', 'ct'].indexOf(r) >= 0 : r === 'pm'; };
   // NOT THIS STUDIO AT ALL (2026-10-30, by request): the social media manager works in OPS only
   // and sees nothing of CAS — signed in, CAS shows a page that sends them to OPS
   // since Roles (2026-11-03): a designer or social media manager whose role cannot design
@@ -196,7 +239,7 @@
   async function check(tryQuiet) {
     const d = D();
     if (tryQuiet) {
-      if (!d || !(await d.ensure())) { A.phase = 'signin'; return draw(); }
+      if (!d || !(await d.ensure())) { A.phase = 'signin'; A.err = (d && d.takeErr && d.takeErr()) || A.err; return draw(); }
     }
     try {
       const me = await post('accme');
@@ -232,10 +275,12 @@
   // (window.providentAccess.now) refuse them too, so a hidden button cannot be pressed by
   // other means. The server still holds the data rules: Drive sharing, the review links.
   const PM_BLOCK = ['pick', 'proj', 'startcell', 'addopen', 'addproj', 'addx', 'approve', 'relab', 'relabsave', 'rmproj', 'delset', 'overview', 'settings'];
+  const VIEW_OK = ['back', 'refresh', 'actcat', 'actmore', 'jump', 'phtab', 'vid', 'gsign', 'gdref', 'gdre', 'gdsw'];
   function apply() {
     const h = document.documentElement, r = role();
     if (r) h.setAttribute('data-acc-role', r); else h.removeAttribute('data-acc-role');
     h.toggleAttribute('data-acc-lim', lim());
+    h.toggleAttribute('data-acc-view', viewOnly());
     const cl = copyLang(); if (cl) h.setAttribute('data-acc-copy', cl); else h.removeAttribute('data-acc-copy');
     h.toggleAttribute('data-acc-isadmin', !!(A.me && A.me.admin && A.phase === 'in'));
     h.toggleAttribute('data-acc-preview', !!viewAs());
@@ -265,6 +310,8 @@
     const t = e.target && e.target.closest && e.target.closest('[data-a],.rsp-go,.p-sbf button,.rc-c');
     if (!t || (HOME && !t.closest('[data-rv-arch],[data-rs-plan]'))) return;
     if (t.matches('.rsp-go,.p-sbf button,.rc-c') || PM_BLOCK.indexOf(t.dataset.a) >= 0 || (role() === 'ct' && t.dataset.a === 'newt')) { e.preventDefault(); e.stopPropagation(); }
+    // a view-only role: only what changes the view (VIEW_OK), never a step, a setting or a file
+    else if (viewOnly() && t.dataset.a && t.closest('[data-rv-arch]') && VIEW_OK.indexOf(t.dataset.a) < 0) { e.preventDefault(); e.stopPropagation(); }
   }, true);
 
   // ── the gate ─────────────────────────────────────────────────────────────────────────────
@@ -392,6 +439,8 @@
     }
     if (c.parentNode !== sb || sb.lastElementChild !== c) sb.appendChild(c);
     const html = '<span class="acx-av">' + avIn(A.me.name, A.me.email) + '</span><span class="acx-me-t" title="' + esc((A.me.name ? A.me.name + ' · ' : '') + A.me.email + ' · ' + (ROLE[A.me.role] || '')) + '"><b>' + esc(A.me.name || A.me.email) + '</b><small>' + esc(ROLE[A.me.role] || '') + '</small></span>' +
+      // HELP (2026-11-18): the home's support page, opened on this studio's guides
+      '<a class="acx-me-out" href="index.html#/help?a=' + (CAS ? 'cas' : 'ops') + '" title="Help: the guides for your role" aria-label="Help">' + ic('help') + '</a>' +
       '<button type="button" class="acx-me-out" data-x="out" title="Sign out of ' + esc(A.me.email) + '" aria-label="Sign out">' + ic('logout') + '</button>';
     if (c._h !== html) { c.innerHTML = html; c._h = html; }
   }
@@ -413,11 +462,23 @@
   const people = () => ((A.list && A.list.users) || []).filter(u => u.status !== 'pending');
   // THE ROLE IS A DROPDOWN (2026-10-30, by request): five roles side by side ran wider than the
   // table. One select per person; each option's tooltip says what that role can do.
+  // NEW ROLE… (2026-11-18, by request): the last choice turns the dropdown into a field for the
+  // team's name, in place; Add makes the role (op accrole) and picks it
+  const phoneQ = () => { try { return matchMedia('(max-width:640px)').matches; } catch (e) { return false; } };
   function seg(name, val, sel) {
+    if (A.naming && A.naming.k === name && A.naming.e === val)
+      return '<form class="ac-nr" data-ac="newrole" data-k2="' + name + '" data-e="' + esc(val) + '"><input class="ac-nr-in" name="n" required minlength="2" maxlength="40" placeholder="Name the team" aria-label="New role name" autocomplete="off"' + (A.naming.v ? ' value="' + esc(A.naming.v) + '"' : '') + '>' +
+        '<button type="submit" class="acx-ghost"' + (A.naming.busy ? ' disabled' : '') + '>' + (A.naming.busy ? 'Adding…' : 'Add role') + '</button><button type="button" class="acx-link" data-ac="nrcancel">Cancel</button>' +
+        (A.naming.err ? '<span class="ac-nr-err" role="alert">' + esc(A.naming.err) + '</span>' : '') + '</form>';
+    const std = ROLES.filter(k => !CUSTOM(k)), mine = ROLES.filter(CUSTOM);
+    const opt = k => '<option value="' + k + '"' + (sel === k ? ' selected' : '') + ' title="' + esc(ROLE_SUB[k] || '') + '">' + esc(ROLE[k] || k) + '</option>';
     return '<span class="ac-dd"><select class="ac-sel" aria-label="Role" data-k="' + name + '" data-e="' + esc(val) + '" title="' + esc(ROLE_SUB[sel] || '') + '">' +
-      ROLES.map(k => '<option value="' + k + '"' + (sel === k ? ' selected' : '') + ' title="' + esc(ROLE_SUB[k]) + '">' + esc(ROLE[k]) + '</option>').join('') +
+      std.map(opt).join('') + (mine.length ? '<optgroup label="Roles you named">' + mine.map(opt).join('') + '</optgroup>' : '') +
+      // ON A PHONE the person row is one line, so removing someone is the picker's last choice
+      // (as an iOS menu puts its destructive action last); it still asks first (2026-11-26)
+      (name === 'role' && phoneQ() ? '<optgroup label="—"><option value="__rm">Remove access…</option></optgroup>' : '') +
       (sel && ROLES.indexOf(sel) < 0 ? '<option value="' + esc(sel) + '" selected>' + esc(ROLE[sel] || sel) + '</option>' : '') +
-      '</select></span>';
+      '<option value="__new">New role…</option></select></span>';
   }
   const LOGW = {
     request: e => 'tried to sign in for the first time',
@@ -430,19 +491,23 @@
     decline: e => 'was declined',
     revoke: e => 'lost access',
     remove: e => 'was taken off the list',
-    perms: e => 'changed what the roles open'
+    perms: e => 'changed what the roles open',
+    'role-add': e => 'named a new role, ' + (ROLE[e.role] || e.name),
+    'role-rename': e => 'renamed a role to ' + e.name,
+    'role-remove': e => 'removed the role ' + e.name
   };
   const LOGK = { request: 'ask', retry: 'ask', note: 'ask', outside: 'bad', grant: 'good', add: 'good', role: 'good', decline: 'bad', revoke: 'bad', remove: 'bad' };
   function adminHtml() {
     if (!A.list) return A.listErr ? '<div class="ac-empty"><b>Couldn’t load who has access</b><span>' + esc(A.listErr) + '</span><button type="button" class="acx-btn" data-ac="reload">' + ic('refresh') + 'Try again</button></div>'
       : '<div class="ac-load"><i></i><i></i><i></i></div>';
+    perms();   // merges the named roles into the lists before anything is drawn
     const R = reqs(), Pp = people(), L = A.list.log || [];
     const tabs = [['req', 'Requests', R.length], ['ppl', 'People', Pp.length + 1], ['roles', 'Roles', null], ['log', 'Activity', null]];
     let h = '<div class="ac-top"><div class="ac-tabs" role="tablist">' + tabs.map(([k, l, n]) =>
       '<button type="button" role="tab" aria-selected="' + (A.tab === k) + '" data-ac="tab" data-v="' + k + '"' + (A.tab === k ? ' data-on' : '') + '>' + l + (n != null ? '<s' + (k === 'req' && n ? ' data-hot' : '') + '>' + n + '</s>' : '') + '</button>').join('') + '</div>' +
       '<div class="ac-pv"><label for="ac-pvs">' + (HOME ? 'Preview the home as' : 'Preview the studio as') + '</label><span class="ac-dd ac-dd-eye">' + ic('eye') +
         '<select id="ac-pvs" class="ac-sel" data-pv="1" title="Opens the studio as that role, or that person, would see it, until you end the preview"><option value="" selected disabled>Choose a role or a person</option>' +
-        '<optgroup label="A role">' + ['designer', 'smm', 'cten', 'ctar', 'pm', 'dmt'].map(k => '<option value="' + k + '" title="' + esc(ROLE_SUB[k]) + '">' + esc(ROLE[k]) + '</option>').join('') + '</optgroup>' +
+        '<optgroup label="A role">' + PERM_ROLES.map(k => '<option value="' + k + '" title="' + esc(ROLE_SUB[k]) + '">' + esc(ROLE[k]) + '</option>').join('') + '</optgroup>' +
         (() => { const pp = people().filter(u => u.status === 'active' && u.role && ROLE[u.role] && u.role !== 'admin' && String(u.email || '').toLowerCase() !== me());
           return pp.length ? '<optgroup label="A person">' + pp.map(u => '<option value="' + esc(u.role + '|' + String(u.email).toLowerCase() + '|' + (u.name || '')) + '" title="' + esc(u.email) + '">' + esc((u.name || u.email) + ' \u00b7 ' + ROLE[u.role]) + '</option>').join('') + '</optgroup>' : ''; })() +
         '</select></span></div></div>';
@@ -461,10 +526,16 @@
     } else if (A.tab === 'roles') {
       const cur = perms(), ed = A.permEd || cur, dirty = !!A.permEd && JSON.stringify(A.permEd) !== JSON.stringify(cur);
       const same = JSON.stringify(PERM_ROLES.map(r => CAPS.map(c => (ed[c[0]] || []).indexOf(r) >= 0))) === JSON.stringify(PERM_ROLES.map(r => CAPS.map(c => PERMS0[c[0]].indexOf(r) >= 0)));
+      const named = PERM_ROLES.filter(CUSTOM);
       h += '<p class="ac-rl-lede">What each role opens in the studios and on the home. A change applies to everyone with that role the next time their page checks in, within five minutes. You always have everything.</p>' +
+        '<div class="ac-nm"><span class="ac-nm-l">Roles you named</span>' + (named.length ? named.map(k => '<span class="ac-nm-c">' + esc(ROLE[k]) +
+          '<button type="button" data-ac="rmrole" data-r="' + esc(k) + '" aria-label="Remove the role ' + esc(ROLE[k]) + '" title="Remove this role (only while nobody has it)">' + ic('close') + '</button></span>').join('') : '<span class="ac-dim">None yet. Pick New role… under Let in as, or name one here.</span>') +
+          '<span class="ac-rl-sp"></span>' + (A.naming && A.naming.k === 'roles' ? seg('roles', '', '') : '<button type="button" class="acx-ghost" data-ac="nrstart">' + ic('plus') + 'Name a role</button>') + '</div>' +
         '<div class="ac-rl-wrap"><table class="ac-rl"><thead><tr><th scope="col"><span class="ac-sr">Capability</span></th>' + PERM_ROLES.map(r => '<th scope="col" title="' + esc(ROLE_SUB[r]) + '">' + esc(SEGL[r]) + '</th>').join('') + '</tr></thead><tbody>' +
         CAPS.map(c => '<tr><th scope="row"><b>' + esc(c[1]) + '</b><small>' + esc(c[2]) + '</small></th>' + PERM_ROLES.map(r => {
           const on = (ed[c[0]] || []).indexOf(r) >= 0, was = (cur[c[0]] || []).indexOf(r) >= 0;
+          // a team that works on ad sets has its own view of them: nothing to switch here
+          if (c[0] === 'view-adsets' && OWN_VIEW.indexOf(fam(r)) >= 0) return '<td><span class="ac-own" title="' + esc(ROLE[r] + ' already works on ad sets, in its own view') + '">Own view</span></td>';
           return '<td><label class="ac-ck"' + (on !== was ? ' data-ch' : '') + '><input type="checkbox" data-perm="' + c[0] + '" data-r="' + r + '"' + (on ? ' checked' : '') + ' aria-label="' + esc(SEGL[r] + ': ' + c[1]) + '"><i aria-hidden="true">' + ic('check') + '</i></label></td>';
         }).join('') + '</tr>').join('') +
         '<tr class="ac-rl-fix"><th scope="row"><b>Let people in</b><small>Answer access requests and change roles</small></th><td colspan="' + PERM_ROLES.length + '"><span class="ac-dim">Only you, the admin</span></td></tr>' +
@@ -481,7 +552,7 @@
         '<tr data-st="active"><td><div class="ac-p"><span class="acx-av">' + avIn(A.me.name, adm) + '</span><span><b>' + esc(A.me.name || adm) + '</b><small>' + esc(adm) + '</small></span></div></td><td><span class="ac-role">Admin · you</span></td><td>now</td><td></td></tr>' +
         Pp.map(u => {
           const act = u.status === 'active';
-          return '<tr data-st="' + esc(u.status) + '"><td><div class="ac-p"><span class="acx-av">' + avIn(u.name, u.email) + '</span><span><b>' + esc(u.name || u.email) + '</b><small>' + esc(u.email) + '</small></span></div></td>' +
+          return '<tr data-st="' + esc(u.status) + '"><td><div class="ac-p"><span class="acx-av">' + avIn(u.name, u.email) + '</span><span><b>' + esc(u.name || u.email) + '</b>' + (u.name ? '<small>' + esc(u.email) + '</small>' : '') + '</span></div></td>' +
             '<td>' + (act ? seg('role', u.email, u.role) : '<span class="ac-st">' + esc({ declined: 'Declined', revoked: 'Access removed' }[u.status] || u.status) + '</span>') + '</td>' +
             '<td class="ac-num">' + (u.last ? esc(when(u.last)) : '<span class="ac-dim">not yet</span>') + '</td>' +
             '<td class="ac-end">' + (act ? '<button type="button" class="acx-ghost ac-no" data-ac="revoke" data-e="' + esc(u.email) + '">Remove access</button>'
@@ -510,8 +581,11 @@
     if (!root) { root = document.createElement('div'); root.className = 'ac'; host.appendChild(root); root.addEventListener('click', onAdmin); root.addEventListener('submit', onAdmin); root.addEventListener('change', e => { if (e.target.matches('select[data-k], input[data-perm]')) onAdmin(e); else if (e.target.matches('select[data-pv]') && e.target.value) { const v = e.target.value; e.target.value = ''; preview(v); } }); force = true; if (!A.list) loadList(); }
     if (!force) return;
     const ae = document.activeElement, keepEm = ae && ae.id === 'ac-em' ? ae.value : null;
+    const nr = root.querySelector('.ac-nr-in'); if (nr && A.naming) A.naming.v = nr.value;
+    const nrFocus = !!(nr && ae === nr);
     root.innerHTML = adminHtml();
     if (keepEm != null) { const i = root.querySelector('#ac-em'); if (i) { i.value = keepEm; i.focus(); } }
+    if (nrFocus || (A.naming && A.naming.focus)) { const i = root.querySelector('.ac-nr-in'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } if (A.naming) A.naming.focus = false; }
   }
   async function savePerms() {
     A.permBusy = true; drawAdmin(true);
@@ -523,6 +597,33 @@
       window.dispatchEvent(new CustomEvent('provident-access', { detail: { phase: A.phase, perms: true } }));
     } catch (e) { A.listErr = e.message; }
     A.permBusy = false; drawAdmin(true); loadList();
+  }
+  // the role map the server answers after a named role changes: everywhere at once
+  function takePerms(p) {
+    if (!p) return;
+    if (A.list) A.list.perms = p; if (A.me) A.me.perms = p;
+    try { localStorage.setItem(LS_PERMS, JSON.stringify(p)); } catch (e) {}
+    names(p); teamP = null;
+    window.dispatchEvent(new CustomEvent('provident-access', { detail: { phase: A.phase, perms: true } }));
+  }
+  async function roleCall(body, btn) {
+    if (btn) btn.disabled = true;
+    try { const j = await post('accrole', body); takePerms(j.perms); A.listErr = ''; return j; }
+    catch (e) { A.listErr = e.message; drawAdmin(true); return null; }
+    finally { if (btn) btn.disabled = false; }
+  }
+  async function nameRole(form) {
+    const N = A.naming, i = form.querySelector('.ac-nr-in'), name = (i && i.value || '').trim();
+    if (!N || name.length < 2) return;
+    N.v = name; N.busy = true; N.err = ''; drawAdmin(true);
+    let j = null;
+    try { j = await post('accrole', { action: 'add', name }); }
+    catch (e) { N.busy = false; N.err = e.message; N.focus = true; drawAdmin(true); return; }
+    takePerms(j.perms); A.naming = null; A.listErr = '';
+    if (N.k === 'pick') A.pick = Object.assign({}, A.pick, { [N.e]: j.key });
+    else if (N.k === 'add') A.addRole = j.key;
+    drawAdmin(true);
+    if (N.k === 'role') await change(N.e, 'role', j.key); else loadList();
   }
   async function change(email, action, rl, btn) {
     if (btn) btn.disabled = true;
@@ -544,12 +645,21 @@
     if (t.dataset.k) {   // a role dropdown: it acts on change, never on the click that opens it
       if (t.tagName === 'SELECT' && e.type !== 'change') return;
       const em = t.dataset.e, v = t.tagName === 'SELECT' ? t.value : t.dataset.v;
+      if (v === '__new') { A.naming = { k: t.dataset.k, e: em, focus: true }; drawAdmin(true); return; }
       if (t.dataset.k === 'pick') { A.pick = Object.assign({}, A.pick, { [em]: v }); drawAdmin(true); }
       else if (t.dataset.k === 'add') { A.addRole = v; drawAdmin(true); }
+      else if (t.dataset.k === 'role' && v === '__rm') {
+        if (confirm('Remove ' + em + '’s access? They are signed out of the studio the next time it checks, within five minutes.')) change(em, 'revoke', null, t);
+        else drawAdmin(true);
+      }
       else if (t.dataset.k === 'role') change(em, 'role', v, t);
       return;
     }
     const a = t.dataset.ac, em = t.dataset.e;
+    if (a === 'newrole') { nameRole(t); return; }
+    if (a === 'nrcancel') { A.naming = null; drawAdmin(true); return; }
+    if (a === 'nrstart') { A.naming = { k: 'roles', e: '', focus: true }; drawAdmin(true); return; }
+    if (a === 'rmrole') { roleCall({ action: 'remove', key: t.dataset.r }, t); return; }
     if (a === 'tab') { A.tab = t.dataset.v; drawAdmin(true); }
     else if (a === 'permundo') { A.permEd = null; drawAdmin(true); }
     else if (a === 'permdef') { A.permEd = JSON.parse(JSON.stringify(PERMS0)); drawAdmin(true); }
@@ -589,7 +699,7 @@
   // which team a step goes to: a post's draft to a designer, a design to the content team (an ad
   // set's English to English copy, its Arabic to Arabic copy); every other step names nobody
   // since Roles (2026-11-03) each list is the roles that have that capability
-  const withCap = (...caps) => ['designer', 'smm', 'pm', 'dmt', 'cten', 'ctar', 'ct'].filter(r => caps.some(c => can(c, r)));
+  const withCap = (...caps) => ['designer', 'smm', 'pm', 'dmt', 'cten', 'ctar', 'ct', 'ai'].concat(PERM_ROLES.filter(CUSTOM)).filter(r => caps.some(c => can(c, r)));
   const TEAMS = {
     get designer() { return { roles: withCap('design-cas', 'design-ops'), word: 'designer', head: 'Which designer picks it up?' }; },
     get 'designer-cas'() { return { roles: withCap('design-cas'), word: 'designer', head: 'Which designer picks it up?' }; },
@@ -604,7 +714,14 @@
     const post = rs && rs.kind === 'post';
     if (act === 'ticket') return 'designer-cas';
     if (act === 'draft-done') return 'designer-ops';
+    // a project sent to the Arabic, the animated version or the video goes to a designer
+    if (/^task-(arabic|animated|video)$/.test(act)) return 'designer-cas';
     if (act === 'design-done') return post ? 'copy' : it && it.lang === 'ARB' ? 'copy-ar' : 'copy-en';
+    // REOPENED BY A DESIGNER (2026-11-23, by request): a CAS copy check reopened from Send to… goes
+    // to the language's checker, picked like a first send; it used to go back to whoever approved
+    // it, which was the designer when they had pressed Already approved. The content team
+    // reopening their own check is asked nothing.
+    if (act === 'copy-open' && !post && role() !== 'ct') return it && it.lang === 'ARB' ? 'copy-ar' : 'copy-en';
     // the copy approved, or a designer finishing without a copy check: the post is ready for social media
     if (post && (act === 'copy-done' || (act === 'approved' && role() !== 'smm'))) return 'smm';
     return null;
@@ -624,9 +741,16 @@
     if (list.length > 1) list = list.filter(p => p.email !== mine).concat(list.filter(p => p.email === mine));
     // a finished post goes back to whoever drafted it, unless someone else is picked
     const pre = k === 'smm' && it && it.draft && it.draft.em ? it.draft.em : '';
-    const to = await pickDlg({ T, list, err, k, pre, title: opt.title || T.head, lead: opt.lead || '', go: opt.go || 'Send' });
+    const o = { T, list, err, k, pre, title: opt.title || T.head, lead: opt.lead || '', go: opt.go || 'Send', back: !!opt.back, note: !!opt.note, noteV: opt.noteV || '',
+      // ONE SHEET FOR THE USUAL STEP (2026-11-27): what is missing shows above the people, and Back can be named
+      warn: (opt.warn || []).filter(Boolean), warnHead: opt.warnHead || 'Before it goes:', backLabel: opt.backLabel || 'Back' };
+    const to = await pickDlg(o);
     if (to === undefined) return null;
+    // Back (2026-11-21): Send to… shows its task list again
+    if (to === 'back') return 'back';
     if (to) out.to = { email: to.email, name: to.name || '' };
+    // A NOTE FOR THEM (2026-11-21, by request): typed under the people, sent with the step
+    if (o.note && o.noteV.trim()) out.note = o.noteV.trim();
     return out;
   }
   function pickDlg(o) {
@@ -636,21 +760,45 @@
       const w = document.createElement('div'); w.className = 'acx-pk'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'acx-pk-h');
       const draw2 = () => {
         w.innerHTML = '<div class="acx-pk-in"><h2 id="acx-pk-h">' + esc(o.title) + '</h2>' + (o.lead ? '<p class="acx-pk-l">' + esc(o.lead) + '</p>' : '') +
+          (o.warn.length ? '<div class="acx-pk-w" role="group" aria-label="' + esc(o.warnHead) + '"><p>' + esc(o.warnHead) + '</p><ul>' + o.warn.map(m => '<li>' + esc(m) + '</li>').join('') + '</ul></div>' : '') +
           (o.list.length ? '<div class="acx-pk-list" role="radiogroup" aria-label="' + esc(o.title) + '">' + o.list.map(p =>
-            '<button type="button" role="radio" aria-checked="' + (p.email === sel) + '" class="acx-pk-p" data-e="' + esc(p.email) + '"' + (p.email === sel ? ' data-on' : '') + '>' +
+            '<button type="button" role="radio" aria-checked="' + (p.email === sel) + '" tabindex="' + (p.email === sel ? 0 : -1) + '" class="acx-pk-p" data-e="' + esc(p.email) + '"' + (p.email === sel ? ' data-on' : '') + '>' +
             '<span class="acx-av">' + avIn(p.name, p.email) + '</span><span class="acx-pk-t"><b>' + esc(nameOf(p)) + (p.email === mine ? ' <s>you</s>' : '') + '</b><small>' + esc(p.email) + '</small><small>' + esc(SEGL[p.role] || ROLE[p.role] || '') +
             (p.last ? ' · last in ' + esc(when(p.last)) : ' · not signed in yet') + '</small></span><i class="acx-pk-r" aria-hidden="true">' + ic('check') + '</i></button>').join('') + '</div>'
             : '<p class="acx-pk-l">' + esc(o.err || ('Nobody is on the ' + o.T.word + ' yet. The admin adds people in Access.')) + ' It goes to the whole ' + esc(o.T.word) + ' instead.</p>') +
-          '<div class="acx-row acx-pk-f"><button type="button" class="acx-ghost" data-pk="no">Cancel</button><button type="button" class="acx-btn" data-pk="go">' + ic('send') +
-          esc(o.list.length && sel ? o.go + ' to ' + nameOf(o.list.find(p => p.email === sel) || {}).split(' ')[0] : o.go) + '</button></div></div>';
+          (o.note ? '<label class="acx-pk-nl" for="acx-pk-nt">Note for them <s>optional</s></label><textarea id="acx-pk-nt" class="acx-pk-nt" rows="2" maxlength="300" placeholder="Anything they should know before they start">' + esc(o.noteV) + '</textarea>' : '') +
+          '<div class="acx-row acx-pk-f">' + (o.back ? '<button type="button" class="acx-ghost acx-pk-bk" data-pk="back">' + ic('back') + esc(o.backLabel) + '</button>' : '') + '<button type="button" class="acx-ghost" data-pk="no">Cancel</button><button type="button" class="acx-btn" data-pk="go">' + ic('send') +
+          '<span class="acx-pk-gt">' + esc(o.list.length && sel ? o.go + ' to ' + nameOf(o.list.find(p => p.email === sel) || {}).split(' ')[0] : o.go) + '</span></button></div></div>';
       };
-      const done = v => { document.removeEventListener('keydown', key, true); w.remove(); res(v); };
-      const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(undefined); } };
+      const from = document.activeElement;
+      // ON A PHONE (2026-11-21): the sheet sits on the visible screen, above the keyboard (share-link.js)
+      const unfit = window.providentVvFit ? window.providentVvFit(w) : () => {};
+      const done = v => { unfit(); document.removeEventListener('keydown', key, true); w.remove(); if (v !== 'back') { try { if (from && from.isConnected) from.focus(); } catch (x) {} } res(v); };
+      // KEYBOARD (2026-11-21): Escape closes (or goes Back from Send to…), the arrows move the
+      // choice through the people as a radio group does, and Tab stays inside the dialog
+      const key = e => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(o.back ? 'back' : undefined); return; }
+        const ps = [...w.querySelectorAll('[data-e]')];
+        if (/^Arrow(Up|Down|Left|Right)$/.test(e.key) && e.target.closest && e.target.closest('[data-e]') && ps.length) {
+          e.preventDefault();
+          const i = ps.findIndex(p => p.dataset.e === sel), n = ps[(i + (/Down|Right/.test(e.key) ? 1 : ps.length - 1)) % ps.length];
+          sel = n.dataset.e; draw2(); const b = w.querySelector('[data-e="' + CSS.escape(sel) + '"]'); if (b) b.focus(); return;
+        }
+        if (e.key === 'Tab') {
+          const f = [...w.querySelectorAll('button,textarea')].filter(b => !b.hasAttribute('data-e') || b.dataset.e === sel);
+          const i = f.indexOf(document.activeElement);
+          if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+          else if (!e.shiftKey && (i < 0 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+        }
+      };
+      w.addEventListener('input', e => { if (e.target.id === 'acx-pk-nt') o.noteV = e.target.value; });
       w.addEventListener('click', e => {
-        if (e.target === w) return done(undefined);
+        // a tap beside it never throws away a note being written
+        if (e.target === w) { if (o.noteV && o.noteV.trim()) { const t = w.querySelector('#acx-pk-nt'); if (t) t.focus(); return; } return done(undefined); }
         const p = e.target.closest('[data-e]'); if (p) { sel = p.dataset.e; draw2(); const b = w.querySelector('[data-e="' + CSS.escape(sel) + '"]'); if (b) b.focus(); return; }
         const b = e.target.closest('[data-pk]'); if (!b) return;
         if (b.dataset.pk === 'no') return done(undefined);
+        if (b.dataset.pk === 'back') return done('back');
         const who = o.list.find(p => p.email === sel) || null;
         if (who) { try { localStorage.setItem(LS_TO + o.k, who.email); } catch (x) {} }
         done(who);
@@ -668,7 +816,7 @@
       A.on = on === true;
       if (!A.on) { A.phase = on === 'down' ? 'error' : 'off'; apply(); return; }
       const d = D();
-      if (d && d.valid && d.valid()) await check(false); else { A.phase = 'signin'; apply(); }
+      if (d && d.valid && d.valid()) await check(false); else { A.phase = 'signin'; A.err = (d && d.takeErr && d.takeErr()) || ''; apply(); }
       return;
     }
     if (!gated()) {
@@ -714,20 +862,43 @@
   window.providentAccess = {
     // { role, admin, preview, pending } — role null while nobody is signed in or the gate is off
     now() {
-      return { role: role(), copy: copyLang(), raw: rawRole(), lim: lim(), studio: CAS ? 'cas' : 'ops', admin: !!(A.me && A.me.admin && A.phase === 'in' && !viewAs()), preview: viewAs(), previewWho: viewWho(), previewKey: viewRaw(),
+      return { role: role(), copy: copyLang(), raw: rawRole(), lim: lim(), view: viewOnly(), studio: CAS ? 'cas' : 'ops', admin: !!(A.me && A.me.admin && A.phase === 'in' && !viewAs()), preview: viewAs(), previewWho: viewWho(), previewKey: viewRaw(),
                pending: A.list ? reqs().length : 0, gated: A.on === true && gated(), only: only(), blocked: blocked(), email: (viewWho() && viewWho().email) || me() };
     },
+    // WHO IS OPENING THIS LINK (2026-11-16, by request): an ad set link checks the account's role
+    // against the link's own (share-link.js, linkGate). { on: false } when the access check is
+    // off or unreachable (the link opens as it always did); { on: true, out } signed out;
+    // { on: true, email, name, role, admin, status } signed in. The admin previewing a role is
+    // judged as that role.
+    async who() {
+      const on = await status();
+      if (on !== true) return { on: false };
+      const d = D();
+      let signed = false; try { signed = !!(d && (d.ensure ? await d.ensure() : d.valid && d.valid())); } catch (e) {}
+      if (!signed) return { on: true, out: true };
+      try {
+        const m = await post('accme'), pv = m.admin ? viewAs() : null;
+        return { on: true, email: String(m.email || '').toLowerCase(), name: m.name || '', role: pv || m.role || null, admin: !!m.admin && !pv, status: m.status || '' };
+      } catch (e) { return { on: true, err: e.message || String(e), code: e.code }; }
+    },
+    roleName: r => ROLE[r] || r || '',
     team, handOff, me,
+    // whether a step opens the person picker at all (share-link.js: the one-sheet send needs to know)
+    willAsk: (rs, it, act) => !!teamFor(rs, it, act) && (A.on === true || !!(A.quiet && A.quiet.status === 'active')),
     // a person's Google photo (or ''), and the inside of an avatar circle: photo or initials
     photo: (n, e) => photoOf(n, e), avIn,
     // the share service as the signed-in person (the home reads the Content Hub's tasks with it)
     call: (op, body) => post(op, body),
     // what each role opens (Access › Roles): can('tickets'), can('design-ops', 'smm'), perms()
     can, perms, caps: () => CAPS.slice(),
+    // campaigns ('cas') or posts ('ops') on Home and Status for this role; the ad set page read-only
+    sees, viewOnly, viewOk: a => VIEW_OK.indexOf(a) >= 0,
     attach(shell) { A.host = shell; apply(); },
     signIn: () => signIn(false),
     preview: r => preview(r || null),
     phase: () => A.phase,
+    // the last sign-in failure's words (the home's own gate shows them)
+    err: () => A.err,
     signOut
   };
 
@@ -737,9 +908,15 @@ html.acx-hold .p-shell{visibility:hidden}
 html[data-acc-role="smm"] .p-ws:not([data-on]),html[data-acc-role="smm"] .p-sec-l0,html[data-acc-role="smm"] .p-top > .p-seg:not(.p-seg-mode){display:none !important}
 .acx-a{text-decoration:none}
 .acx-pk{position:fixed;inset:0;z-index:4100;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--ps-app) 55%,transparent);backdrop-filter:blur(2px)}
-.acx-pk-in{width:min(440px,100%);max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;padding:24px;border-radius:16px;background:var(--ps-card);color:var(--ps-ink);box-shadow:0 0 0 1px var(--ps-line);font-family:var(--ps-font)}
+.acx-pk-in{width:min(480px,100%);max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;padding:24px;border-radius:16px;background:var(--ps-card);color:var(--ps-ink);box-shadow:0 0 0 1px var(--ps-line);font-family:var(--ps-font)}
 .acx-pk h2{font:500 20px/1.25 var(--ps-font);margin:0 0 6px}
 .acx-pk-l{font:400 14px/1.5 var(--ps-font);color:var(--ps-ink-2);margin:0 0 16px}
+.acx-pk-w{margin:0 0 16px;padding:10px 14px;border-radius:8px;background:var(--ps-warn-q);font:400 13.5px/1.45 var(--ps-font);color:var(--ps-ink)}.acx-pk-w p{margin:0 0 4px;font-weight:500}.acx-pk-w ul{margin:0;padding-left:18px}
+.acx-pk-nl{display:block;margin:16px 0 6px;font:500 13px/1.3 var(--ps-font);color:var(--ps-ink)}
+.acx-pk-nl s{text-decoration:none;font-weight:400;color:var(--ps-dim)}
+.acx-pk-nt{display:block;margin:0 0 20px;box-sizing:border-box;width:100%;min-height:64px;resize:vertical;padding:10px 12px;border:0;border-radius:12px;background:var(--ps-fill);font:400 14px/1.45 var(--ps-font);color:var(--ps-ink)}
+.acx-pk-nt::placeholder{color:var(--ps-dim)}
+.acx-pk-nt:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
 .acx-pk-list{display:grid;gap:8px;margin:14px 0 20px}
 .acx-pk-p{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:12px 14px;border-radius:12px;border:0;cursor:pointer;
   background:var(--ps-fill);color:var(--ps-ink);font:inherit;box-shadow:inset 0 0 0 1px transparent;transition:background-color var(--ps-motion) var(--ps-ease)}
@@ -751,7 +928,16 @@ html[data-acc-role="smm"] .p-ws:not([data-on]),html[data-acc-role="smm"] .p-sec-
 .acx-pk-r{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--ps-line);color:transparent}
 .acx-pk-r .acx-i{width:16px;height:16px}
 .acx-pk-p[data-on] .acx-pk-r{background:var(--ps-link);box-shadow:none;color:var(--ps-app)}
-.acx-pk-f{display:flex;gap:8px;justify-content:flex-end}
+.acx-pk-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:flex-end}
+.acx-pk-f [data-pk=go]{min-width:0;max-width:100%}
+.acx-pk-gt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.acx-pk-f .acx-pk-bk{margin-right:auto;display:inline-flex;align-items:center;gap:2px;padding:0 14px 0 8px;box-shadow:none;color:var(--ps-ink-2)}.acx-pk-f .acx-pk-bk:hover{color:var(--ps-ink);background:var(--ps-fill)}.acx-pk-bk .acx-i{width:18px;height:18px}
+.acx-pk-t b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+@media (max-width:640px){.acx-pk{place-items:end stretch;padding:12px 0 0}.acx-pk-in{width:100%;max-height:100%;border-radius:20px 20px 0 0;padding:20px 16px 0}
+.acx-pk-f{position:sticky;bottom:0;z-index:2;margin:0 -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--ps-card);box-shadow:0 -1px 0 var(--ps-line)}
+.acx-pk-nt{margin-bottom:16px}}
+@media (pointer:coarse){.acx-pk-nt{font-size:16px}.acx-pk-f button{min-height:44px}}
+@media (max-width:480px){.acx-pk-f{flex-wrap:wrap}.acx-pk-f [data-pk=go]{order:-1;flex:1 1 100%;justify-content:center}.acx-pk-f [data-pk=no]{flex:1 1 0;justify-content:center}.acx-pk-bk{margin-right:0;flex:1 1 0;justify-content:center}}
 .acx-pk .acx-av{width:36px;height:36px}
 #acx{position:fixed;inset:0;z-index:4000;display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);background:var(--ps-app);color:var(--ps-ink);font-family:var(--ps-font);overflow:auto}
 #acx .acx-l{display:flex;flex-direction:column;min-height:100vh;padding:40px clamp(28px,6vw,72px);box-sizing:border-box}
@@ -819,7 +1005,7 @@ html[data-acc-role="smm"] .p-ws:not([data-on]),html[data-acc-role="smm"] .p-sec-
 .acx-me{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 6px 2px 4px;border-top:1px solid var(--ps-hair)}
 .acx-me .acx-av{width:30px;height:30px;font-size:11.5px}
 .acx-me-t{min-width:0;flex:1}.acx-me-t b,.acx-me-t small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acx-me-t b{font-size:13px}.acx-me-t small{font-size:11.5px}
-.acx-me-out{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:var(--ps-ink-2);cursor:pointer}
+.acx-me-out{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:var(--ps-ink-2);cursor:pointer;text-decoration:none}
 .acx-me-out:hover{background:var(--ps-fill);color:var(--ps-ink)}
 html[data-acc-lim] .acx-me{margin-top:auto}
 @media (max-width:760px){.acx-me{flex:1 0 100%;margin-top:6px}}
@@ -843,6 +1029,7 @@ html[data-acc-lim] .rvd-ph,html[data-acc-lim] [data-a=settings]{display:none !im
 /* the content team's CAS is its copy requests on Status: no Home, no tickets */
 html[data-acc-role="ct"][data-acc-only] .p-sbn .p-nav2:first-child,html[data-acc-role="ct"][data-acc-only] .rva-new{display:none !important}
 html[data-acc-lim] [data-a=proj]{pointer-events:none;cursor:default}
+html[data-acc-view] .rva-new,html[data-acc-view] .rva-add{display:none !important}
 html[data-acc-lim] .rsp-tk{background:var(--ps-primary);color:var(--ps-primary-i);box-shadow:none}
 html[data-acc-lim] .rsp-tk:hover{background:var(--ps-primary-h)}
 html:not([data-acc-isadmin]) .p-nav2-acc,html[data-acc-preview] .p-nav2-acc{display:none}
@@ -881,6 +1068,7 @@ html:not([data-acc-isadmin]) .p-nav2-acc,html[data-acc-preview] .p-nav2-acc{disp
 .ac .ac-ck input:checked + i{background:var(--ps-ink);box-shadow:none}
 .ac .ac-ck input:checked + i .acx-i{opacity:1}
 .ac .ac-ck input:focus-visible + i{outline:2px solid var(--ps-link);outline-offset:3px}
+.ac .ac-own{font:400 12.5px/1.3 var(--ps-font);color:var(--ps-ink-2);white-space:nowrap}
 .ac .ac-ck[data-ch]::after{content:'';position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--ps-warn)}
 .ac .ac-rl-bar{position:sticky;bottom:12px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:16px;padding:12px 12px 12px 20px;border-radius:14px;font:400 14px/1.4 var(--ps-font);background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-hair)}
 .ac .ac-rl-bar[data-on]{box-shadow:inset 0 0 0 1.5px var(--ps-warn)}
@@ -906,6 +1094,20 @@ html:not([data-acc-isadmin]) .p-nav2-acc,html[data-acc-preview] .p-nav2-acc{disp
 .ac .ac-sel option{background:var(--ps-card);color:var(--ps-ink)}
 .ac .ac-dd::after{content:'';position:absolute;right:16px;top:50%;width:7px;height:7px;margin-top:-6px;border-right:1.5px solid var(--ps-ink-2);border-bottom:1.5px solid var(--ps-ink-2);transform:rotate(45deg);pointer-events:none}
 .ac .ac-add .ac-sel{min-width:240px}
+.ac .ac-nr{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;max-width:100%}
+.ac .ac-nr-in{width:220px;max-width:100%;height:36px;box-sizing:border-box;padding:0 14px;border:0;border-radius:9999px;background:var(--ps-fill);color:var(--ps-ink);font:400 14px/1 var(--ps-font);box-shadow:inset 0 0 0 1px var(--ps-line)}
+.ac .ac-nr-in::placeholder{color:var(--ps-dim)}
+.ac .ac-nr-in:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
+.ac .ac-nr-err{flex-basis:100%;text-align:right;font:400 12.5px/1.4 var(--ps-font);color:var(--ps-bad)}
+.ac .ac-add .ac-nr{justify-content:flex-start}
+.ac .ac-nm{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 16px;padding:10px 12px 10px 16px;border-radius:16px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-hair)}
+.ac .ac-nm-l{font:500 14px/1 var(--ps-font);margin-right:4px}
+.ac .ac-nm-c{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 4px 0 12px;border-radius:9999px;background:var(--ps-fill);font:500 13px/1 var(--ps-font)}
+.ac .ac-nm-c button{display:inline-grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:none;color:var(--ps-ink-2);cursor:pointer}
+.ac .ac-nm-c button:hover{background:var(--ps-fill-h);color:var(--ps-ink)}
+.ac .ac-nm-c button:focus-visible{outline:2px solid var(--ps-ink);outline-offset:1px}
+.ac .ac-nm-c .acx-i{width:16px;height:16px;fill:currentColor}
+.ac .ac-nm .acx-ghost .acx-i{width:18px;height:18px;fill:currentColor}
 .ac .ac-seg{display:inline-flex;gap:2px;padding:3px;border-radius:9999px;background:var(--ps-fill)}
 .ac .ac-seg button{height:30px;padding:0 12px;border:0;border-radius:9999px;background:transparent;color:var(--ps-ink-2);font:500 13px/1 var(--ps-font);cursor:pointer;white-space:nowrap}
 .ac .ac-seg button:hover{color:var(--ps-ink)}
@@ -945,6 +1147,34 @@ html:not([data-acc-isadmin]) .p-nav2-acc,html[data-acc-preview] .p-nav2-acc{disp
 }
 @media (max-width:520px){
   .ac .ac-tabs{display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none}.ac .ac-tabs::-webkit-scrollbar{display:none}.ac .ac-tabs button{flex:none;padding:0 11px;font-size:13px;gap:6px}
+}
+
+/* ── A PHONE (2026-11-26, the home-screen app pass) ──
+   One line per person: who, then their role as a trailing picker (Remove access… is its last
+   choice). The preview picker fits its column (its longest name made it 559px wide and the page
+   576px on a 375 screen). Every field is 16px, so iOS does not zoom when it is tapped; every
+   control is 44px. */
+@media (max-width:640px){
+  .ac .ac-pv{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .ac .ac-pv .ac-dd,.ac .ac-dd-eye{display:flex;width:100%;min-width:0}
+  .ac .ac-sel,.ac .ac-dd-eye .ac-sel,.ac .ac-add .ac-sel{width:100%;min-width:0;height:44px;font-size:16px}
+  .ac .ac-add{gap:8px;padding:12px}
+  .ac .ac-add label{flex:1 0 100%}
+  .ac .ac-add input{flex:1 0 100%;height:44px;font-size:16px}
+  .ac .ac-add .ac-dd{flex:1 1 0;min-width:0}
+  .ac .ac-add button[type=submit]{height:44px;flex:none}
+  .ac .ac-nr-in{font-size:16px}
+  .ac .ac-tabs button{height:40px}
+  .ac .ac-pv .acx-ghost,.ac .acx-btn,.ac .acx-ghost{min-height:44px}
+  .ac .ac-t tr{grid-template-columns:minmax(0,1fr) minmax(0,168px);align-items:center;gap:6px 12px;padding:10px 0}
+  .ac .ac-t td:nth-child(2){justify-self:end;width:100%;min-width:0}
+  .ac .ac-t td:nth-child(2) .ac-dd{width:100%;min-width:0}
+  .ac .ac-t td:nth-child(2) .ac-sel{height:40px;padding-left:10px;padding-right:28px;font-size:16px;background:transparent;text-align:right;text-align-last:right;color:var(--ps-ink-2)}
+  .ac .ac-t td:nth-child(2) .ac-dd::after{right:10px}
+  .ac .ac-t td:nth-child(2) .ac-role,.ac .ac-t td:nth-child(2) .ac-st{display:block;text-align:right}
+  .ac .ac-t tr[data-st=active] .ac-end{display:none}
+  .ac .ac-t .acx-av{width:36px;height:36px}
+  .ac .ac-p{gap:10px}
 }
 `;
   const st = document.createElement('style'); st.id = 'acx-css'; st.textContent = css;

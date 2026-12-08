@@ -42,7 +42,10 @@ class StudioBase {
     }
     return null;
   }
-  constructor(host, key) { this.host = host; this.key = key; }
+  // StudioBase.last (window.pdsStudioLast from another window — a top-level class is no window
+  // property): the studio's engine, for a page that loads the studio hidden to draw with it
+  // (share-link.js healEng: the home's Tracker redraws previews it cannot render itself)
+  constructor(host, key) { this.host = host; this.key = key; StudioBase.last = this; try { window.pdsStudioLast = this; } catch (e) {} }
 
   // ---------- DCLogic surface, backed by host.state[this.key] ----------
   get props() { return this.host.props; }
@@ -442,6 +445,8 @@ class StudioBase {
   // ONE HOME (2026-11-02): the studios' Home and Status live on the site's index.html now
   // (#/, #/status, #/item/<cas|ops>/<id>); every way back to them goes through here
   static goHome(route) {
+    // a studio loaded hidden to draw previews (?headless=1) stays where it is
+    if (/[?&]headless=1(&|$)/.test(location.search)) return;
     // already on the home: a hash change, not a reload
     if (document.documentElement.hasAttribute('data-acc-home')) { location.hash = '#/' + (route || ''); return; }
     location.href = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') + 'index.html' + (route ? '#/' + route : '');
@@ -572,7 +577,15 @@ class StudioBase {
     const m = /^#(recent|view)=([\w-]+)$/.exec(location.hash || '');
     if (!m) return;
     history.replaceState(null, '', location.pathname + location.search);
-    if (m[1] === 'view') { try { this.host.setState({ splashView: m[2] }); } catch (e) {} return; }
+    // A home view lives on the start screen, so the project the studio resumed (the last one
+    // open, e.g. a Content Hub carousel) is closed to it — Home's New landed in that project's
+    // editor and a template picked there seemed to open it (2026-11-25). Nothing is discarded:
+    // the project stays stored, and picking a template still asks about unsaved work.
+    if (m[1] === 'view') {
+      try { this.host.setState({ splashView: m[2] }); } catch (e) {}
+      if (this.state && this.state.screen && this.state.screen !== 'splash' && this.upd) this.upd(x => { x.screen = 'splash'; return x; });
+      return;
+    }
     const i = this.savedRecents().findIndex(r => (r.pid || (r.state && r.state.pid)) === m[2]);
     if (i >= 0) this.openRecent(i);
   }
@@ -1184,15 +1197,13 @@ class StudioBase {
   // Read-only: nothing here ever deletes or changes an import.
   static HUB_KEYS = ['provident-cas-endpoint', 'provident-ops-endpoint'];
   static HUB_THUMBS = 3;
-  // The Send endpoint IS the list (…/api/imports). Own studio's URL and token first; with no
-  // token there, the other studio's (one hub, one token, two studios on one computer).
+  // The Send endpoint IS the list (…/api/imports). The URL is per computer; the key is not kept
+  // anywhere in the browser (2026-11-17): hubFetch asks the studio's server for it (epKey, OPS).
   hubCfg() {
+    // a design key an older studio kept in either studio's endpoint record is dropped, once a tab
+    if (!StudioBase._hubScrub) { StudioBase._hubScrub = 1; for (const k of StudioBase.HUB_KEYS) { try { const c = JSON.parse(localStorage.getItem(k) || 'null'); if (c && c.key) { delete c.key; localStorage.setItem(k, JSON.stringify(c)); } } catch (e) {} } }
     const own = (typeof this.epCfg === 'function' && this.epCfg()) || {};
-    let url = own.url || '', key = own.key || '';
-    if (!key) for (const k of StudioBase.HUB_KEYS) {
-      try { const c = JSON.parse(localStorage.getItem(k) || '{}') || {}; if (c.key && (!c.url || c.url === url)) { key = c.key; break; } } catch (e) {}
-    }
-    return { url: String(url).trim().replace(/\/+$/, ''), key };
+    return { url: String(own.url || '').trim().replace(/\/+$/, '') };
   }
   static hubHost(u) { try { return new URL(u).host; } catch (e) { return u || 'the hub'; } }
   // ngrok's free domains answer a browser's request with a warning page unless it carries this
@@ -1204,9 +1215,9 @@ class StudioBase {
   // Same Local Network Access dance as Send (epPost): an https page reading an http:// office
   // address is mixed content unless the request says it is for the local network.
   async hubFetch(url, ms, cache) {
-    const c = this.hubCfg();
     const headers = {};
-    if (c.key) headers.Authorization = 'Bearer ' + c.key;
+    const key = typeof this.epKey === 'function' ? (await this.epKey()).key : '';
+    if (key) headers.Authorization = 'Bearer ' + key;
     StudioBase.hubTunnel(url, headers);
     const ac = new AbortController(), to = setTimeout(() => ac.abort(), ms || 30000);
     const opts = { headers, signal: ac.signal, mode: 'cors', credentials: 'omit', cache: cache || 'no-store' };
@@ -1226,7 +1237,7 @@ class StudioBase {
     return 'Could not reach the hub at ' + host + ' — check you are on the office network and the hub is up.';
   }
   hubRefused(r, url) {
-    if (r.status === 401 || r.status === 403) return 'The hub at ' + StudioBase.hubHost(url) + ' refused the key — set the Design key in Share › Import hub.';
+    if (r.status === 401 || r.status === 403) return 'The hub at ' + StudioBase.hubHost(url) + ' refused the design key — check HUB_DESIGN_KEY on the studio’s server matches the hub’s.';
     if (r.status === 404) return 'Nothing answers at ' + url + ' — the Endpoint URL in Share › Import hub should end in /api/imports.';
     return 'The hub at ' + StudioBase.hubHost(url) + ' answered HTTP ' + r.status + '.';
   }
@@ -2069,6 +2080,47 @@ window.providentDrive = {
       cc.requestCode();
     });
   },
+  // THE REDIRECT FLOW (iPhone / iPad home-screen app). A web app opened from the home screen
+  // runs standalone, where Google's popup opens in a detached sheet that cannot report back to
+  // the page — Google shows "400 … malformed" there. So the whole page goes to Google instead,
+  // Google comes back to <site>/api/gauth (the server exchanges the code and keeps the refresh
+  // token in its cookie, as the popup does), and the server sends the page back where it was
+  // with ?gauth=ok, which back() turns into a silent renew(). Desktop and Safari keep the popup.
+  // localStorage['provident-drive-redirect'] = '1' forces it (tests on a desktop).
+  standalone() {
+    try { if (localStorage.getItem('provident-drive-redirect') === '1') return true; } catch (e) {}
+    return navigator.standalone === true;
+  },
+  async codeRedirect(w) {
+    const u = new URL(location.href); u.searchParams.delete('gauth'); u.searchParams.delete('why');
+    let x;
+    try { x = await this.gpost('begin', { origin: location.origin, back: u.pathname + u.search + u.hash, hint: w ? w.email : '' }); }
+    catch (e) { throw new Error('Google sign-in could not start — check the connection.'); }
+    if (!x.ok || !x.d.url) throw new Error(x.d.error || 'Google sign-in could not start — check the connection.');
+    location.assign(x.d.url);
+    return new Promise(() => {});   // the page is leaving for Google
+  },
+  // Back from Google's page: read ?gauth= once, take it off the address, and renew.
+  back() {
+    let m = '', why = '';
+    try {
+      const u = new URL(location.href);
+      m = u.searchParams.get('gauth') || ''; why = u.searchParams.get('why') || '';
+      if (!m) return;
+      u.searchParams.delete('gauth'); u.searchParams.delete('why');
+      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    } catch (e) { return; }
+    if (m === 'ok') {
+      try { localStorage.setItem(this.KEPT, '1'); } catch (e) {}
+      this.renew().then(ok => { if (ok) this.whoFetch(); });
+    } else {
+      this.backErr = m === 'cancel' ? 'Google sign-in was cancelled.'
+        : why === 'state' ? 'Google sign-in took too long or started in another window — sign in again.'
+        : 'Google sign-in could not finish — sign in again.';
+    }
+  },
+  // the message a failed return left, once (the sign-in screen shows it)
+  takeErr() { const m = this.backErr || ''; this.backErr = ''; return m; },
   // Must be called from a click: Google opens its sign-in popup — unless the server can renew.
   async signIn() {
     // a token from an earlier sign-in, before the account was remembered: learn the account
@@ -2076,6 +2128,10 @@ window.providentDrive = {
     if (this.valid() || (await this.renew())) { if (!this.who()) await this.whoFetch(); return this.tok.at; }
     const id = this.clientId();
     if (!id) throw new Error('Google Drive is not set up on this computer yet — paste the OAuth client ID your admin gave you.');
+    if (this.standalone()) {
+      if (await this.srvOn()) return this.codeRedirect(this.who());
+      throw new Error('Sign-in does not work in the home-screen app on this site. Open PDS in Safari to sign in.');
+    }
     await this.load();
     if (await this.srvOn()) return this.codeIn(id, this.who());
     return new Promise((res, rej) => {
@@ -2200,6 +2256,7 @@ window.providentDrive = {
       async getDirectoryHandle(n) { const f = (await list()).find(x => x.name === n && isDir(x)); if (!f) throw D.notFound(); return node(f); } };
   }
 };
+try { window.providentDrive.back(); } catch (e) {}
 try { window.providentDrive.watch(); } catch (e) {}
 // every page that loads this file gives back the room the old agent crop marks took (2026-11-04)
 try { StudioBase.lsRoom(); } catch (e) {}

@@ -64,12 +64,20 @@ To read and write those files, the studio asks each person to **sign in with Goo
 4. **Authorised JavaScript origins** › **Add URI**:
 
    ```
-   https://provident-design-studio.vercel.app
+   https://design-studio.ngrok-free.dev
    ```
 
    If the studio is ever served from another address, add that address here too. Enter only
    the start of the address, with no path and no slash at the end.
-5. **Authorised redirect URIs:** leave empty.
+5. **Authorised redirect URIs** › **Add URI** (the iPhone home-screen app signs in through it,
+   2026-12-07):
+
+   ```
+   https://design-studio.ngrok-free.dev/api/gauth
+   ```
+
+   Exactly this, with no slash at the end. Another address the studio is served from needs its
+   own `…/api/gauth` here too.
 6. Click **Create**.
 7. Copy the **Client ID** (`…apps.googleusercontent.com`) and send it to the design team.
 
@@ -109,10 +117,12 @@ studio keeps working either way; this only removes the hourly prompt.
    - **Environments:** Production (and Preview if you want previews to use it)
    - Mark it **Sensitive**.
 3. **Redeploy** the latest deployment (Deployments › ⋯ › Redeploy), so it reads the variable.
-4. Nothing changes in Google Cloud: the authorised JavaScript origin from Step 4 is all it
-   needs, and **Authorised redirect URIs stay empty**.
+4. In Google Cloud, the authorised JavaScript origin and the `…/api/gauth` redirect URI from
+   Step 4 are all it needs. The redirect URI is only used by PDS saved to an iPhone's home
+   screen, where Google's sign-in popup cannot report back, so the whole page goes to Google
+   and comes back through `/api/gauth`.
 
-To check it is on, open `https://provident-design-studio.vercel.app/api/gauth?op=status` —
+To check it is on, open `https://design-studio.ngrok-free.dev/api/gauth?op=status` —
 it answers `{"on":true,…}`.
 
 **After this, each person signs in one more time.** Google shows its permission screen once
@@ -145,7 +155,8 @@ signs in once more.
 |---|---|
 | *"Not set up on this computer yet"* | Paste the client ID into the Google Drive box (Using it, step 2). |
 | The sign-in window does not open | Allow pop-ups for the site, then click **Open** again. |
-| Google says **Error 400: redirect_uri_mismatch** or **origin_mismatch** | The address in the browser bar is not in the client's **Authorised JavaScript origins** (step 4). |
+| Google says **Error 400: redirect_uri_mismatch** or **origin_mismatch** | The address in the browser bar is not in the client's **Authorised JavaScript origins** (step 4), or, from the iPhone home-screen app, `<that address>/api/gauth` is not in its **Authorised redirect URIs**. |
+| The iPhone home-screen app says sign-in does not work there | The site has no client secret (Step 7). Sign in from Safari, or finish Step 7. |
 | Google says **access_denied**, or that the app is blocked | The account is not a providentestate.com account, or step 5 is needed. |
 | *"Drive cannot find that folder"* | That account has no access to the folder, or the link is to something else. |
 | *"Your Google sign-in has expired"* | Click **Sign in with Google** in Edit text. Your edits are kept. |

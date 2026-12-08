@@ -19,10 +19,11 @@ area**; it records why things are the way they are and what was tried and reject
 | `docs/notes/reviews-sharing-drive.md` | ad sets, review links, Status, share-link.js, api/share.py, Drive, sign-in and roles |
 | `docs/notes/ops-posts-and-hub.md` | post-flow.js, OPS Home, the Content Hub, Send |
 | `docs/notes/landing-page.md` | root `index.html` |
-| `docs/notes/web-image-studio.md` | `web-image-studio.html` |
+| `docs/notes/video-studio.md` | CASV, the Video Studio (`Provident Video Studio.html`, `video-studio.js`, `tools/video-dev/`); merged from `video-studio` 2026-12-08 |
+| `docs/notes/web-image-studio.md` | `web-image-studio.html` — a standalone tool, detached from PDS (2026-11-17); not in the architecture PDF |
 
 Setup docs: `docs/google-drive-setup.md`, `docs/share-links-setup.md`,
-`docs/studio-access-setup.md`, `docs/studio-endpoint.md`.
+`docs/studio-access-setup.md`, `docs/studio-endpoint.md`, `docs/grok-bot-setup.md`.
 
 ## Files
 
@@ -34,24 +35,40 @@ Setup docs: `docs/google-drive-setup.md`, `docs/share-links-setup.md`,
 | `share-link.js` | edit links, ad set reviews, Status, Drive store (`dsApi`) |
 | `post-flow.js` | OPS posts on Drive (Draft › Design › Copy check › Ready), OPS Home |
 | `access.js` | Google sign-in gate and roles, both studios and the landing page |
+| `engine.js` · `engine-map.json` | the home's **Engine** page (`#/engine`): architecture, the live connection map (from `engine-map.json`), alerts, Share, every commit and deployment; admin and AI Engineers (capability `arch`). Fed by `POST /api/share?op=engine`; named roles by `op=accrole` |
 | `api/share.py`, `api/gauth.py` | Vercel functions (share store on Upstash, Google refresh tokens) |
 | `image-slot.js` · `support.js` · `_ds/` · `fonts/` · `icon-tags.js` · `vendor/` | shared |
-| `ui-design-system/` | the chrome design system; CAS, OPS and the image tool mirror it |
+| `ui-design-system/` | the chrome design system; CAS and OPS mirror it |
+| `docs/architecture/` | the PDS architecture reference for the AI engineers: `pds-architecture.html` → `build.sh` → `PDS-Architecture.pdf`, with a timestamped Changelog (section 17) |
 | `CAS-OPS-GUIDE.md` | the user-facing guide (for Claude Cowork) — update it when a label, button, flow or export name a user sees changes |
-| `tools/` | rembg cut-out service, Photoshop helper, studio-mcp server, share dev server + Drive stand-in |
+| `GROK-BOT-INSTRUCTIONS.md` | the Grok bot's instructions (help, copy, and Part 3: the studio tools) — update it with the guide |
+| `tools/` | rembg cut-out service, Photoshop helper, studio-mcp server (stdio for Claude; `remote.py` over https for the Grok bot), share dev server + Drive stand-in |
 
 Head order in both studios: `runtime.js` → `support.js` → `studio-base.js` (then the
 studio-specific scripts), parser-inserted, never in the helmet.
 
 ## Standing rules
 
+**Keep the architecture PDF current.** Every change that lands on `main` (a feature, route,
+endpoint, auth/role, storage, external service, skill, file move, branch state) is written into the
+matching section of `docs/architecture/pds-architecture.html` in the same pass: raise the revision
+(cover + `@bottom-left` footer), add a row at the top of the section 17 Changelog with the date and
+time in GST (`date "+%d %b %Y, %H:%M"`), the sections touched and the commit, then run
+`docs/architecture/build.sh` and commit the PDF with the change. Never put secret values in it.
+
+**Keep the Engine's map current.** `engine-map.json` is the Engine page's "How it connects": every
+part of PDS and every outside service, and each connection between them. A change that adds,
+removes or rewires one (a new service, endpoint, helper, studio or key) updates it in the same pass,
+with the architecture PDF. Each box's `check` must be one `engine.js` knows (`stateOf0`); a new kind
+of check is added there too. The live page re-reads the file whenever a new deployment goes live.
+
 **Canvas and chrome are separate systems.** Artwork reads `CampaignStudio.PAL` /
 `OrganicStudio.ART` literals; chrome reads `--ps-*` tokens. Never put a `var(--ps-*)` or a
 colour literal at a call site in `buildOps` or a canvas preview style. Merging the two leaked
 the UI's blue into finished posts once.
 
-**A kit change fans out.** Edit `ui-design-system/` first, then mirror into all three
-consumers' stylesheets AND their JS style objects (inline styles beat every rule) in the same
+**A kit change fans out.** Edit `ui-design-system/` first, then mirror into both
+studios' stylesheets AND their JS style objects (inline styles beat every rule) in the same
 pass, then verify in the browser.
 
 **Preview and export share one geometry.** Each template/component has one layout source

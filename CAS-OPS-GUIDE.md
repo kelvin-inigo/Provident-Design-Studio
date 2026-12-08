@@ -56,7 +56,7 @@ Do this once on each Mac that will use the studios, including a teammate's Cowor
 
 | | how | what you get |
 |---|---|---|
-| **Website** | open `https://provident-design-studio.vercel.app` in Chrome | the studios to click through. Nothing to install, but Claude can't drive them, and the helpers below don't work |
+| **Website** | open `https://design-studio.ngrok-free.dev` in Chrome and sign in with your Provident Google account | the studios to click through. Nothing to install, but Claude can't drive them, and the helpers below don't work |
 | **The folder** (recommended for Cowork) | in Terminal: `git clone https://github.com/kelvin-inigo/Provident-Design-Studio.git "$HOME/Documents/Provident Design Studio"`. Without git, use GitHub's **Code › Download ZIP** and unzip it in Documents | everything: the studios, this guide, the Claude tools and the helpers |
 
 Keep the folder as it is. The studios load their fonts and scripts from the folders next to them.
@@ -83,12 +83,14 @@ moves, because it records where the folder is.
 |---|---|---|
 | Background removal | `sh tools/rembg/install.sh` | cuts agent photos out automatically in OPS. Downloads about 1.1 GB once |
 | Edit in Photoshop | `sh tools/photoshop/install.sh` | the **Photoshop** / **Illustrator** button on a picture |
+| Generative fill (CAS and OPS) | `sh tools/genfill/install.sh` | the **Generate** button on the photo. Nano Banana needs Higgsfield's tool signed in (`higgsfield auth login`); Firefly needs Claude Code signed in, with the Adobe connector on your Claude account |
 
 Run these from inside the folder (`cd "$HOME/Documents/Provident Design Studio"` first).
 
 **5. Settings each computer keeps for itself.** Ask the person who set up yours for the values:
-- **Design key**, in OPS's **Share › Import hub**, for **Send** and **From the hub** (OPS only).
-  The hub is `https://provident-content-hub.ngrok-free.dev`, reachable from anywhere.
+- Nothing for the Content Hub: OPS's **Send** and **From the hub** get the hub's design key from
+  the studio's server (`HUB_DESIGN_KEY`) once you're signed in. The hub is
+  `https://provident-content-hub.ngrok-free.dev`, reachable from anywhere.
 - **Google Drive client ID**, in Ad sets' **Google Drive** box. The admin's steps are in
   `docs/google-drive-setup.md`.
 - **Your name** in a campaign's activity comes from your Google account.
@@ -107,16 +109,61 @@ say so and point to the step above.
 - Open `index.html` (the **home page**; on the website it is the first page) in **Chrome** or
   **Edge**. Everything that waits on someone — tickets, hand-offs, copy checks, packages — is
   managed here for both studios. The studios themselves are for designing: opened with nothing in
-  them, CAS and OPS bring you to the home's **Projects**, and their sidebar's **Home**, **Status**,
+  them, CAS and OPS bring you to the home's **Projects**, and their sidebar's **Home**, **Status** (Tracker's Kanban),
   **Projects** and **Access** all come back to this page. The home page has these tabs at the top:
-  - **Home** shows **Next up**: the one campaign or post most worth doing now, with its picture,
-    its step and one button that opens it in its studio. **‹ ›** (or the arrow keys) flip through
-    the rest. Under it, **Also waiting on you** (filter by **Campaign ads** or **Organic posts**)
-    and **With others**. On the right, **Where everything is** shows each stage (**New**,
-    **Design**, **Copy check**, **Ready**) with the work in it, and **Your studios**. Your last
-    saved projects sit at the bottom under **Pick up where you left off**.
-  - **Status** is one board for both studios, in the same four stages. **Only what waits on me**
-    and **Find by name** narrow it. Click a card for its page — the same page the studios had:
+  - **My work** (the home) opens with a greeting, the date and time, and one line saying how much
+    is waiting on you. Under it is one list: everything waiting on you, one card each, with its
+    picture, its step, who sent it and one button that opens it. The greeting counts them
+    ("4 things are waiting on you"), and the tab carries the same number. Under the list, **With others**
+    shows what is in progress elsewhere; **See everything** opens All work. On a computer,
+    **Projects**, **Help**, **Your access** and **Engine** are in the account menu (your picture,
+    top right).
+  - **All work** (once Tracker) is one table of every campaign and post: its name, the step it
+    is at, how much is made, and when it is due. It is in order of what needs attention: what
+    waits on you (tinted, marked **waits on you**), then what is overdue (in red), then the rest
+    by due date. Click a row to open it. The controls: the **Everything** / **Campaigns** /
+    **Posts** chips (and **Content Hub** when there are hub posts), **Find by name**, **Filter**,
+    **Only what waits on me**, **Show finished** for launched and posted work, and **Sort**.
+    **Filter** narrows by **Stage**, **Due** (Overdue, Due this week…), **From** (who last handed
+    it on) and **Still missing** (Static, Animated, MVP video or Copy not in yet); each filter in
+    force shows as a chip under the bar, with **×** to take it off and **Clear all**. **Sort** is
+    **Needs attention** (the order above), **Due date** (signed-off campaigns after the open
+    work), **Last updated**, **Name** or **Stage**; your choice is remembered. There
+    With **Campaigns** picked (and always for performance marketing) each campaign shows its
+    two lines: **Ready** (ticked: for example Static EN, Static AR, Copy) and **Pending** (for
+    example Animated EN, MVP video; one part-way says how far, "Static EN, 5 of 7"). What a
+    campaign does not need is not listed. There
+    is no Progress or Kanban view any more; an old Status or Kanban link opens this table. The
+    paragraphs below that describe Progress, Kanban and their filters are the previous design.
+  - **Tracker** has two views, switched at its top right: **Progress** (the default) and
+    **Kanban**. Status is no longer its own page: its board, with every control, is Tracker's
+    **Kanban**, and an old Status link opens it. Wherever this guide says *Status*, it means
+    **Tracker › Kanban**. The board's controls sit above both views and work on both: the
+    **Everything** / **Campaign ads** / **Organic posts** / **Content Hub** chips, **Find by name**,
+    **Filter**, **Only what waits on me** and **Show closed**. What you pick stays when you switch
+    views. **Progress** shows the work as rows, in order of what needs attention: what waits on
+    you (ringed, with **Waits on you** under its name), then what is overdue, what is in progress,
+    what is **Signed off** with deliverables still missing, and what is all in; by due date inside
+    each. The last stage is called **Signed off** everywhere (the board's column, **Filter ›
+    Stage**, Home's **Where everything is**); a campaign says **Ready to run** only when nothing is
+    missing. In **Filter › Due**, a signed-off campaign past its deadline is under **Signed off,
+    past deadline**, not **Overdue**, so Overdue counts the same work as the Overdue lane. Each
+    campaign shows what it still needs in English and Arabic: **Static**, **Animated**, **MVP video**
+    and **Copy**, each **Done**, **1 of 2** (designs), **Missing** or **Not needed** (**MVP video** and **Copy** are
+    English only, one cell across both rows: the Arabic words come from the Google Translate rail), and how many
+    are done in all, and every organic post with its picture and its four steps
+    A campaign's line says how many audiences and designs it has (**1 audience · 4 designs**: an
+    audience's **Design 2**, **3**… and its unbranded version are designs of it). A video added in
+    the ad set's **MVP video** section counts as **MVP video** for the audience it was added for, or for
+    every audience when added for **All audiences**. A design with the **Animated** badge (a video
+    behind it) counts as **Animated** in its language.
+    (**Draft**, **Design**, **Copy check**, **Ready**). It only shows; **Open the ad set**, **Open
+    the ticket** or **Open the post** takes you to its page. A campaign shows its deliverables
+    once the Kanban has been read on that computer.
+  - **Kanban** (once **Status**) is one board for both studios, in the same four stages. **Only what waits on me**
+    and **Find by name** narrow it, and so do the kind chips (**Everything**, **Campaign ads**,
+    **Organic posts**, and **Content Hub** when the hub has posts) and **Filter** (see *Organising
+    Status* below). Click a card for its page — the same page the studios had:
     a campaign's ticket or ad set page (brief, audiences, **Pick up**, **Ticket settings**,
     phases, Remove, Delete) or a post's page (progress, the step buttons such as **Send to
     designer**, **Send to copy check** and **Approve copy**, Copy link, the brief, activity). A step
@@ -142,6 +189,19 @@ say so and point to the step above.
     as before and attaches the design to that hub post.
   - **Access**: the admin gets the whole Access panel (requests to let in, people and their roles,
     activity, and Preview as). Everyone else sees their role and what it lets them do.
+  - **Help** is the support page, for everyone (even before signing in, when it shows only how
+    to get in). It shows only the guides for what your role opens, following Access › Roles:
+    a switch of the studios you use, **CAS + CASV**, **OPS** and **Home**, beside **Search help**
+    (it finds a guide by the words on its buttons); **Start here** (your role's first three
+    guides); then the chosen studio's guides by job, **Getting around** (each view you use,
+    captured, with its parts numbered: point at a number to ring that part) and **Something not
+    working?**. Open a guide (**Watch**) for its walkthrough: the real screens play step by step,
+    moving in on the part each step names and ringing it, with the steps listed beside it. A
+    guide's small bars fill as you watch it on this computer. **Pause**, **‹ ›**, a click on a
+    step or on its bar, and the arrow keys and space move it. The screens are captured from the
+    test server, so the names in them are demo names (**Demo data**). The admin sees every guide;
+    **Preview the home as** shows one role's Help. In CAS and OPS, the **?** beside your name at
+    the foot of the sidebar opens Help on that studio's guides.
 - **New** (top right) follows your role: a designer picks **A campaign** or **An organic post**;
   performance marketing gets **New ticket**. **A campaign** is CAS's campaign setup, on the home
   page (**File as ticket**, or **Start designing**, which opens CAS on its first audience).
@@ -151,12 +211,59 @@ say so and point to the step above.
   under the lists reads them again now.
 - Safari and Firefox work too, but they can't use a **Source folder**. Exports then download as a
   zip instead.
-- **On an iPad or a phone** (Safari or Chrome) the studios fit the screen. On a tablet held
-  upright and on a phone the top bar has two rows: **Projects**, the folder, **Save** and
-  **Share** on top, then **Ad set | Design** (CAS) or **Guided | All controls** (OPS), the theme,
-  **Undo** and **Redo**. On a phone the step that moves the work on (**Add to an ad set**,
-  **Save to Drive** and the like) sits at the foot of the screen, over **Components /
-  Component / Layout** (CAS) or **Template / Slide** (OPS).
+- **On an iPad** (Safari or Chrome) the studios fit the screen. Held upright, the top bar has two
+  rows: **Projects**, the folder, **Save** and **Share** on top, then **Ad set | Design** (CAS) or
+  **Guided | All controls** (OPS), the theme, **Undo** and **Redo**.
+- **On a phone** a project opens in **Ad set** (CAS) or **Guided** (OPS); **Design** and **All
+  controls** are one tap away in the top bar. The top bar is one row: **‹** (back to Home), the
+  mode switch, **Undo** and **Redo**, and **⋯** (More). More holds the rest: the project's name
+  (type to rename it), the step that moves the work on (**Add to an ad set**, **Save to Drive**…),
+  **Preview**, **Share and export**, **Save**, **Source folder**, **Projects** and
+  **Appearance** (Light or Dark). In Design / All controls the foot bar is **Components /
+  Component / Layout / Variants** (CAS) or **Template / Slide / Look** (OPS). Each opens a sheet
+  from the foot of the screen over the lower half: the canvas stays live above it, so tap a
+  component on the canvas to edit it. Drag the sheet's handle up for the full height, down to put
+  it away, or tap its tab again. **Variants** holds Provident / Unbranded, **Add Variant** and
+  **All variants**; **Look** holds **Post look**. **Share and export** opens as a sheet too. With
+  the keyboard up the foot bars step aside, and a tap on the page puts the keyboard away. CAS's
+  Ad set screen scrolls as one page, the preview first.
+- **On an iPhone's home screen.** In Safari open the site, tap **Share**, then **Add to Home
+  Screen**. The **PDS** icon opens the site full screen, without Safari's bars, and it works like
+  an app: links between Home and the studios stay inside it, and swiping from the left edge goes
+  back. The app keeps its own sign-in, so sign in with Google once inside it: **Sign in with
+  Google** (or **Continue with Google**) opens Google's page in the app, and after you pick your
+  account and allow access it brings you back to where you were, signed in. If it says sign-in
+  does not work in the home-screen app on this site, open PDS in Safari and tell the admin.
+- **On a computer, as a Chrome app.** In Chrome on the site, click your photo (top right) ›
+  **Install PDS as an app**, or the install icon at the right of Chrome's address bar. PDS then
+  opens in its own window with its own icon in the Dock and Launchpad, and CAS and OPS open inside
+  it. CASV is a separate app (see the Video Studio, below).
+- **The home site on a phone** (My work, All work, an ad set's or post's page): the menu is a
+  rounded bar that floats over the foot of the page, shown as icons: **My work** (house), **All
+  work** (lines), **New** (the round navy **+** in the middle), **Projects** (folder) and **More**
+  (three dots). The page you are on has the shaded pill. **New** opens a sheet: **A campaign** or
+  **An organic post**. **More** opens a sheet with your account, **Access** (admin), **Engine**,
+  **Help**, **Appearance** (Light or Dark) and **Sign out**. The top bar is the wordmark, centred;
+  a page you open from another (an ad set, a post, a help guide) has **‹** at the top left to go
+  back, and the bar shows that page's own name once its title has scrolled away.
+  - **My work** opens with the greeting, the date and time, and how much is waiting on you. Each
+    card is the picture, the due date, the name, the step and one button. **With others** is a
+    list of name, step and due date.
+  - **All work** is **Find by name** with a filter button at its end (one **Filter and view**
+    sheet: Only what waits on me, Show finished, Stage, Due, From, Still missing, Sort by), then
+    **Everything | Campaigns | Posts**, then one list: each
+    row is the name, its step and its due date. The detail (who has it, the audience) is on the
+    item's page. Scrolling down leaves only the search row; scrolling up brings the rest back.
+  - **A post's page** keeps its two buttons (**Open in the studio** and the usual move, for
+    example **Send to copy check**) in a bar just above the menu. The other moves (**Send to
+    SMM**, **Back to draft**) and **Drive folder**, **Hide on this computer** and **Delete for
+    everyone** are rows you tap.
+  - **Projects** has **Find by name** with a round button that opens **Open a file**, then
+    **Everything | Campaign ads | Organic posts**; tap a group's name to fold or open it.
+  - **Send to…**, the person picker and **Settings** open as sheets from the bottom, their
+    buttons always in view. With the keyboard up, the field you are typing in stays above it.
+    After a send, the line saying what was sent sits just above the menu bar, with **Undo** and
+    a **×** to put it away.
 - Keep both `.dc.html` files in this folder. They load their scripts and fonts from here, and the
   two studios link to each other.
 - People show with their Google account photo wherever their initials were (the account menu, Status cards, Access, the hand-off picker, the activity logs). Someone who hasn't signed in since 11 November 2026 still shows initials until they next sign in.
@@ -184,10 +291,13 @@ use your **@providentestate.com** account. What you see next depends on what the
 | **Social media manager** | **OPS only.** Draft and design posts (guided and All controls), Status, and hand a post to a designer or straight to the content team. Their home's **Next up** is the posts ready to publish: **Open the files** shows every exported image with **Download** each and **Download all**, and **Posted** closes the post once it is published (on Next up and on every row of Also waiting on you). **With others** lists the posts with the designer or the content team. CAS does not open for them: it shows a page with **Open the Organic Post Studio**. |
 | **Content team · English** | Only what is handed to them, from both studios, on the home page and Status (nobody else's work). A post waiting on their copy check carries the check in its own page (the words beside every page); they never open the OPS editor — a link into OPS brings them to the post's page. A campaign waiting on you opens its content-team link in a new tab, where only **Approve English copy** shows. A campaign's page (**Details**) shows its steps, activity, details and brief, without the audiences or the team links. Opening CAS itself goes to the home page. |
 | **Content team · Arabic** | The same, but in a campaign's content-team link only **Approve translation** shows (the Arabic projects). |
-| **Everyone but the admin** | The top bar shows only the pages you use: **Home** and **Status** for everyone, **Projects** for people who design (designers, social media), **Access** for the admin. Your role and **Sign out** are in the account menu (your Google account photo, or your initials). |
-| **Performance marketing** | The home page: **New ticket** (the only button is **File as ticket**) and **Status**, campaigns only (no organic posts anywhere). No editor, no Recent, no Component usage. On Status you can follow every campaign and edit a ticket you filed, but you can't pick it up, open a project or approve copy. A campaign's page (**Details**) shows its steps, activity, details and brief, without the audiences or the team links; **Open the package** is the way to the images. Opening CAS or OPS goes to the home page. |
+| **Everyone but the admin** | The top bar shows only the pages you use: **My work**, **All work** and **Help** for everyone, **Projects** for people who design (designers, social media), **Access** for the admin. Your role and **Sign out** are in the account menu (your Google account photo, or your initials). |
+| **Performance marketing** | The home page: **New ticket** (the only button is **File as ticket**) and **All work**, campaigns only (no organic posts anywhere). No editor, no Recent, no Component usage. On Status you can follow every campaign and edit a ticket you filed, but you can't pick it up, open a project or approve copy. A campaign's page (**Details**) shows its steps, activity, details and brief, without the audiences or the team links; **Open the package** is the way to the images. Opening CAS or OPS goes to the home page. |
 | **Digital Marketing Team** | Runs the same campaigns as the Meta ads on email, SMS and WhatsApp. It sees and does exactly what **Performance marketing** does (above): file tickets, follow campaigns on Status, open an ad set's performance-marketing link to see the finished ads, change words in **Edit text**, download and **Launch**. It has its own name and its own column (**Digital**) under Access › Roles. |
-| **Admin** | Everything a designer has, plus **Access** on the home page (CAS's sidebar row opens it there too). There is one admin. |
+| **AI Engineers** | The **Engine** page on the home (they land on it): how PDS is built, every commit and every deployment, live. They also have **View ad sets** (below) from the start: campaigns on Status, read-only, no posts, no editor. marketing.ads@ and ai.engineer1@ are let in as AI Engineers from the start. |
+| **A role the admin named** | A team that fits none of the above (for example Video production). It opens only what the admin ticks for it under Access › Roles; until then Home and Status are there but list no campaigns or posts. |
+| **A role with View ad sets** | For people who follow campaigns without working on them (for example a CMO or Video Creatives). **Status** lists every campaign with its stage (no organic posts, unless the role also has a posts capability), and Home lists them under **In progress**; nothing ever waits on them. A campaign opens on its ad set page marked **View only**: the phases and the four steps, every audience with its designs and looks and where each stands, the video (it plays, and its comments can be read) and the whole **Activity** log with its filters. There is no Pick up, Start, Add, Remove, Delete, Move, settings, Approve or Launch, no Download, no Drive folder or team links, no way into the studio, and no comment box. If a team link is sent to them it says **This isn't your view**. |
+| **Admin** | Everything a designer has, plus **Access** and **Engine** on the home page (CAS's sidebar row opens Access there too). There is one admin. |
 
 **Hand-offs name a person.** Each team has two people. Whenever you send work on — **File as
 ticket** (to a designer), **Send to designer**, **Send to copy check**, **Send for translation
@@ -195,12 +305,13 @@ check** — a window asks **who** picks it up, listing that team's people with t
 emails (someone who hasn't signed in yet shows their email). The studio remembers who you chose last.
 From then on the post or campaign reads **With Sara** instead of "With the content team", it shows
 as **Your turn** only for that person, and the activity says "→ Sara". Sending something **back**
-(Back to design, Reopen copy check) returns it to whoever did that step. Only an English copy person
+(Back to design, or the content team reopening their own check) returns it to whoever did that
+step; a designer reopening an approved copy or translation check picks the checker. Only an English copy person
 is offered for an English project, and only an Arabic one for the translation; for a post, both.
 
 The team is set up already: exec10.media (social media manager), exec1.content (English copy),
 exec2.content (Arabic copy), exec4.graphics and exec5.graphics (designers),
-digitalmarketing.lead1 (performance marketing). They can sign in straight away; their names fill in
+digitalmarketing.lead1 (performance marketing), marketing.ads and ai.engineer1 (AI Engineers). They can sign in straight away; their names fill in
 from Google the first time they do. The admin can still change or remove anyone in **Access**.
 
 - **First time?** Sign in anyway. You land on **Waiting for access**, and the admin sees your
@@ -216,11 +327,15 @@ from Google the first time they do. The admin can still change or remove anyone 
 
 - **Requests**: everyone who signed in but hasn't been let in, with how often they tried and their
   note. Pick their role from the dropdown (Designer, Social media manager, Content team · English,
-  Content team · Arabic, Performance marketing or Digital Marketing Team), then press **Let in**, or **Decline**.
+  Content team · Arabic, Performance marketing, Digital Marketing Team, AI Engineers, or a role you named), then press **Let in**, or **Decline**.
+  **A team that isn't listed?** Pick **New role…** at the end of the dropdown, type the team's name
+  (say "Video production") and press **Add role**: it is made and picked for that person. The same
+  works under **People** and **Add someone**. A new role opens nothing until you tick what it may do
+  under **Roles**.
 - **People**: everyone with access. Change a role from its dropdown, or **Remove access** (they're
   shut out within five minutes). Declined or removed people can be let in again, or **Forget** removes them from the list.
 - **Preview the home as** is a dropdown beside the tabs. Choose **a role** (Designer, Social media
-  manager, Content team · English, Content team · Arabic, Performance marketing, Digital Marketing Team) to see the home and
+  manager, Content team · English, Content team · Arabic, Performance marketing, Digital Marketing Team, AI Engineers, or a role you named) to see the home and
   studios as that role does, or **a person** (everyone let in, listed by name and role) to see
   exactly what waits on them — their Status, their "Waits on you", and in OPS the view they get
   (for the content team, the copy check). A line under the top bar says **Viewing as** that person
@@ -232,15 +347,64 @@ from Google the first time they do. The admin can still change or remove anyone 
   **Add someone** lets in an @providentestate.com email before they've signed in.
 - **Roles**: what each role opens. One row per capability (Design campaign ads, Design organic
   posts, File campaign tickets, Draft organic posts, Approve English copy, Approve the Arabic
-  translation), one tick box per role. Change the ticks, then **Save changes** (**Discard** drops
+  translation, See the engine, and **View ad sets**), one tick box per role, including AI Engineers and every role you
+  named. **Roles you named** above the table lists those; **Name a role** adds one, and × removes one
+  nobody has any more. Change the ticks, then **Save changes** (**Discard** drops
   them, **Back to defaults** restores the studio's own). It reaches everyone with that role within
   five minutes: what **New** offers, **Your studios** and **Projects** on the home, whether the
   Campaign Ads Studio opens for them, and who appears in the "Which designer" and "Who checks the
-  copy" pickers. **Let people in** is always the admin's alone. Each person sees their own role's
+  copy" pickers. **View ad sets** is for a role that takes no part in a campaign: tick it and
+  that role follows every campaign on Status and opens each ad set read-only (designs, steps,
+  video, Activity; nothing to edit or download). Designers, performance marketing, the Digital
+  Marketing Team and the content team show **Own view** in that row, because they already work on
+  ad sets in their own way and the tick changes nothing for them. A named role with nothing ticked
+  sees no campaigns or posts at all. **Let people in** is always the admin's alone. Each person sees their own role's
   list on their Access page.
 - **Activity**: every sign-in attempt (including accounts from outside Provident) and every decision.
 - **Preview the studio as**: see the studio exactly as that role sees it. A bar
   at the bottom says you're previewing; **Back to Access** returns.
+
+**Engine (the admin and AI Engineers).** **Engine** at the top of the home page is PDS's own
+status page, kept live while it is open:
+- **In production**: the deployment the site runs now, its commit and when it went live; a build in
+  progress or a failed one shows under it.
+- The services the studios lean on (the studio server, Google sign-in, the share store, the GitHub
+  feed), each with a dot: green answering, amber slow or nearly full, red down.
+- **How it connects**: a map of every part of PDS and every outside service it talks to, in four
+  lanes (this Mac and the office; the browser; PDS's server on Vercel; outside services such as
+  Google, Upstash, Anthropic, Roam and GitHub). Each box says how its check went just now, and each
+  line is coloured by whether that connection works: green moving dashes working, amber slow or
+  partly working, red not working, grey dots not set up or not running here. Hover a box to follow
+  its lines. **Check this Mac** also checks the helpers on your own Mac (cut-outs, Photoshop, CASV,
+  the studio tools); Chrome may ask to let the page reach your local network. The server-side
+  checks (Upstash, Anthropic, Roam) run at most every five minutes; while the studio server itself
+  isn't answering, they say "Unknown" rather than an old result. The map updates by itself: it is
+  read again whenever a new version of PDS goes live, and its heading says which commit last
+  changed it.
+- **Alerts**: while the home is open (any page), you're told when a connection stops working: a
+  note in the corner, a red number on **Engine** in the top bar and in the tab's title, and a red
+  line at the top of the Engine page with **Show on the map**. You're told again when it answers
+  again. **Turn on desktop alerts** (Engine, top right) also sends a desktop notification when the
+  tab is in the background. Amber (slow) and grey (not set up) never alert.
+- **Share** (Engine, top right): the page's link with **Copy link**, and who the AI Engineers are.
+  The admin also gets **Let an engineer in**: type their @providentestate.com email, press **Let in
+  as AI Engineer**, then **Email them the link** opens a ready email in your own mail app (nothing is
+  sent for you). The link opens only after they sign in with Google, and only for the admin and AI
+  Engineers.
+- **Every day since the first commit**: one bar per day since 10 September 2026, taller for more
+  commits, darker on days something was shipped to Vercel. Click a bar to jump to that day.
+- **Timeline**: every commit on main, newest first, by day, with its time, its area (CAS, OPS, Home,
+  Server…), its commit id (opens it on GitHub) and, when Vercel shipped it, **Live**, **Deployed**,
+  **Replaced**, **Building** or **Failed**. **Find a commit** searches the messages; the chips
+  narrow it: **All | Deployed**, and an area (CAS, OPS, Home, Server…), which combine. The bar stays
+  at the top while you scroll, says how many are shown ("3 of 411 · deployed · OPS") and has
+  **Clear**. New commits slide in at the top as they are pushed.
+- **How PDS is built**: each part of PDS, its files, what it does and when it last changed; click one
+  to see only its commits. **Architecture reference** opens the PDF.
+- **Endpoints**: every address on the site this page and Access use (`/api/share?op=engine` feeds
+  this page, `op=accrole` names roles, `op=accstatus`, `op=accme`, `op=health`, `/api/gauth?op=status`),
+  what each is for, who may call it, and a dot for how it answered just now.
+Work on a Mac shows here once it is pushed to GitHub.
 
 ## 2. Projects: new, open, save
 
@@ -283,14 +447,20 @@ nothing in it goes there.
 - **From the hub** (OPS only; sidebar, under Library) lists what the Content Hub has received from **Send**,
   newest first, with a few of the sent images on each card. Click one to open it as a project:
   its words, layout and the photos it was sent with all come back. A delivery made in the other
-  studio (an older CAS delivery) opens there. The hub keeps its copy; nothing is deleted. It uses the **Endpoint URL** and
-  **Design key** from **Share › Import hub**; **Refresh** asks the hub again.
+  studio (an older CAS delivery) opens there. The hub keeps its copy; nothing is deleted. It uses the **Endpoint URL** from
+  **Share › Import hub** and the design key from the studio's server; **Refresh** asks the hub again.
 - If there's unsaved work when you leave, the studio asks first.
 
 ### Share an edit link
 
 **Share › Share an edit link** makes a link to the open project that other people can open, look
 at and change. It works the same in CAS and OPS.
+
+A link opens on the site it was made on: one made on the office server's address
+(`design-studio.ngrok-free.dev`) opens there, one made on the Vercel site opens on Vercel. This
+goes for edit links, ad set and review links, and a post's **Copy link**. The office server only
+lets Provident Google accounts in, so make a review link for someone outside the company on the
+Vercel site.
 
 1. Press **Share an edit link** and **Make the link** (type your name if you're not signed in with Google). The project and its
    photos are uploaded, and the link is copied.
@@ -410,13 +580,84 @@ and a copy of its design becomes the Arabic, laid out right to left, with no que
 Ad set tab's **Arabic copy** card has **Write the Arabic** to run it again after the layout
 changed. Undo puts the English back. The content team checks the Arabic at the translation step.
 
+#### Carrying a design to the other language
+
+When the English is revised after its Arabic was made (or the Arabic after the English), you don't
+have to make the Arabic again and send it back for translation. In the **Ad set** tab's header,
+**Carry design to Arabic** (on the English project) or **Carry design to English** (on the Arabic)
+puts this project's design on the other language of the same audience and keeps that project's
+own words exactly as they are.
+
+- **What goes across:** the components and their order, style variants, S / M / L / XL, alignment,
+  spacing, floating graphics, Scaling, each size's own layout, the look, the QR's placement,
+  co-branding, the photos and graphics, and a video background.
+- **What stays:** every word of the other project, its Arabic typeface, its campaign name, its
+  history and its review step. An approved Arabic stays approved.
+- **Before it runs,** a summary lists how many parts keep their words, any **new** part the other
+  language has no words for yet, any part this design **removed** (taken out of the other one
+  too), and any **Check** where this design has more or fewer tags or key facts than the other
+  keeps. For new parts on the Arabic, **Write the Arabic for the new parts** (ticked) has Claude
+  write those lines only; the approved lines are never sent. A part changed with **Turn into**
+  counts as new.
+- **Afterwards:** **Open the Arabic** (or English) to look at it, **Reopen translation check** (or
+  copy check) when new parts were added to an approved project, and **Undo**, which puts the other
+  project back as it was. The other project's Activity says "Carried the design from the English".
+- It works on the whole project: every variant or carousel page (matched by page number) and
+  every size. Arabic's taller type can need more room than the English settings give it; the
+  coverage chip under the canvas shows it.
+
 When every audience is done, performance marketing downloads the package from their link. They
-don't have to wait for the Arabic: once an audience's English copy is approved, its button reads
-**Download English** and saves just the English images (the zip ends in `- English`). Each
+don't have to wait for the approvals: anything the designer has marked **Design done** (sent for
+review) can be downloaded straight away, whatever its copy check says. If only an audience's
+English is designed so far, its button reads **Download English** and saves just the English
+images (the zip ends in `- English`). Images that aren't approved yet can still change. Each
 download (the package, or one audience) shows in the ad set's **Activity** with who and when. Once
 the ads are running, they press **Launch** on the home's Next up card (or on its row under Also waiting on you): the campaign reads
 **Launched** on its page, the log says who launched it, and it leaves everyone's Home for the **Closed** column on Status (shown with **Show closed**).
 A phase added later (say Ad Fatigue 01) brings it back once that phase is ready.
+
+#### Broad reach or audience-based
+
+A campaign starts **broad**: its first waves tell the key facts to everyone, so there is one
+design per market, in English and Arabic, and no audience-based designs. The setup on Home has
+**Reach: Broad reach | Audience-based** (Broad reach is the default). A broad ad set plans one
+audience called **Broad**.
+
+Reach is set **per phase**. In **Ad set settings**, every phase under **Phases** has a **Broad**
+button: pressed, that phase makes only the Broad audience; not pressed, it makes the audiences
+ticked under **Audiences** (Family, Investor…). A phase added after a broad one starts broad too.
+So the usual run is phase 1 and 2 with **Broad** pressed, then, on the third phase, tick the
+audiences you want and un-press **Broad** on that phase. A project already made always stays
+where it is, whatever the reach.
+
+**A new market starts from the designs you already made.** Switch on **International** or
+**International EUR** under **Markets** in **Ad set settings**, keep **New market** on **Copy the
+Local designs** (the default) and press **Save changes**: every
+Local design of that phase (Design 1, Design 2…) is copied into the new market as its own project,
+with its pictures and its video background, so the **Animated** version comes too. The English is
+always copied, and the Arabic too: a market you switch on starts with the same Arabic settings as
+Local (you can still turn a design's **AR** off before saving). The copies start **In design**: change
+their words, prices and currency for the new market, then send them on as usual. A market that was
+switched on before it had anything to copy shows **Copy from Local** on its card on the ad set
+page; press it to copy the designs in. A market that is missing some designs (one added to Local
+later, or a copy that was interrupted) shows **Copy the rest from Local**, which copies only what is
+missing. Pick **Start from scratch** under **New market** instead to
+leave the new market empty and make its designs yourself.
+
+#### The minimum deliverables
+
+Every design has two deliverables, in English and in Arabic when the audience has Arabic:
+**Static**, and **Animated** (the same CAS design with a video as its background instead of the
+photo, 1:1 and 9:16, made in CAS). The campaign also has one **MVP video**, in English only (the
+short key-facts video, made only in the Video Studio, CASV, and added in the ad set's **MVP video**
+section). The **Ad set** tab shows the design's own at the top, under the steps, as **To deliver**:
+one chip each (Static EN, Animated EN, and the Arabic ones when the audience has Arabic). **Static**
+turns green by itself when the project is sent on, and **Animated** when the design has a video
+behind it. For an animated version made outside PDS, click **Animated** to mark it. The chips only
+show what is still owed: they never stop a project being sent to **Done**.
+The tab is now: the status and steps, the **Brief**, **Copy**, **Audiences** (with **Ad set
+settings**), **Video**, and **Activity** folded at the foot. An audience with no Arabic has three
+steps, with no Translation step.
 
 #### Phases
 
@@ -443,8 +684,8 @@ settings with a new phase added, the page opens on that phase. **Create next aud
 A phase that has projects can't be dropped.
 
 **Arabic per phase.** An audience's **AR** covers every phase. When an ad set has more than one
-phase, each Arabic audience tile in **Ad set settings** also has an **Arabic in** row with one
-chip per phase: untick a phase (an Ad Fatigue round, say) and that audience is English only there.
+phase, each Arabic audience tile in **Ad set settings** also has a line, **Arabic in every phase**;
+open it for one chip per phase: untick a phase (an Ad Fatigue round, say) and that audience is English only there.
 Its Arabic tile on that phase's tab reads **Not needed in <phase>**, and Translation is skipped.
 In CAS's **Ad set** tab the **AR** on each audience is the current phase's Arabic. A phase that
 already has an Arabic project for that audience can't be unticked.
@@ -464,13 +705,16 @@ To run both in one ad set, pick **Mixed** under **Brand** in **Ad set settings**
 the top right of the ad set's header on Status). Every audience is then branded and can **also**
 run unbranded, with its own words:
 
-**More than one design for an audience.** Each audience card on Status ends with **Add a design**.
+**More than one design for an audience.** Each audience card on Status ends with **Add a design**,
+under its last design.
 It opens a new window on a new project for the next design, for example
 **Local · Investor · Design 2** (then Design 3, and so on). Each design has its own steps, copy
 check, Arabic (when the audience has one) and Drive folder (`Local/Investor · Design 2/English`),
 and the performance-marketing link shows and downloads it as its own audience. On Status the
 designs sit in their audience's card one under the other, each tagged **Design 1**, **Design 2**…;
-the audience is done when every design is. **Change audience** also offers the ad set's designs, to
+the audience is done when every design is. Remove every project of a design (from each tile's ⋯) and the design goes
+away entirely, in every market: no empty **Start the English** placeholders are left behind. To
+make it again, press **Add a design**. **Change audience** also offers the ad set's designs, to
 move a project you already made into one. In a pasted copy reply, a block named
 `Investor design 2:` fills Design 2. CAS also recognises a second design on its own: adding a
 project to an ad set (**Add to an ad set**, or **Use an existing design** on a ticket) as an
@@ -479,12 +723,27 @@ audience that already has an English design makes it that audience's next design
 for the **Phase**. It starts on the Status tab you added the project from, otherwise on the
 newest phase.
 
-- Each audience card on Status ends with **Start the unbranded**. Press it once the audience's
-  English exists: the English project opens in a new window and a copy of its design is saved
+**Variety: are the designs different enough?** Meta shows ads that look over about 65% alike to
+the same people, so a near-copy buys no new reach (its Creative Insights report, November 2026,
+found 12 identical pairs on our account). Each audience card on Status shows a **Variety** row
+once it holds two designs, for example **2 distinct of 3 designs · 1 pair over 65% alike**. It
+compares the English designs that run together: Design 1, Design 2… and the Unbranded version of
+each, in the same phase and market. A later phase (Ad Fatigue 01, say) is also compared with the
+phase before it, since a refresh that looks like what it replaces changes nothing. It does not
+compare a design's sizes with each other (they are one ad) or the English with the Arabic.
+Open a flagged pair to see both previews and what they share: **same photo**, **same layout**,
+**same headline**, **same angle** (the angle is the one Ad sets › Details reads), **looks the
+same**. To fix one, change the photo, the layout or the angle of one of the two designs. The
+score is an estimate made in PDS, not Meta's own number. It cannot tell two different photos of
+the same building apart, and nothing is ever blocked by it. It works on ad sets stored on Google
+Drive.
+
+- On Status, each design in an audience's card has an **Unbranded** row under its **Branded** one,
+  with a **Start the unbranded** slot. Press it once that design's English exists: the English project opens in a new window and a copy of its design is saved
   on the unbranded look as its own audience, for example **Local · Family · Unbranded**.
 - That unbranded version has its own steps, copy check, Arabic (when its branded audience has
-  one) and Drive folder (`Local/Family · Unbranded/English`), in every phase. On Status it sits in
-  its audience's card, under the branded part; each part is tagged **Branded** or **Unbranded**.
+  one) and Drive folder (`Local/Family · Unbranded/English`), in every phase. On Status it is the
+  **Unbranded** row of its design, under the **Branded** row, in its audience's card.
 - Its words: give it its own block in the Copy card, named for it (`Family unbranded:`). An
   unbranded project picks the block whose name says unbranded.
 
@@ -492,17 +751,17 @@ An Arabic copy keeps its English project's look.
 
 ### The roles, and the four steps of each audience
 
-A campaign covers every project of one ad set, for each market, audience and language, under
-**one set of links**. The links are in the Ad set tab, under **Links for the teams**, and on the
-ad set's Status page under **Team links**. There, **Copy** puts a line ready to send on the
-clipboard (`Content Review: <link>` for the content team, `AdSet Overview: <link>` for
-performance marketing), and the button beside it opens that team's view in a new tab.
+A campaign covers every project of one ad set, for each market, audience and language.
+**There are no team links to send.** Everyone opens the app, signs in, and finds the campaign
+under **My work** when it is their turn (or under **All work** any time); the content team's
+**Check the copy** and performance marketing's **Open the package** buttons are there. The Ad
+set tab's **Where the teams open it** and the Roam notes give the app's one address.
 
 | who | the link opens | they can |
 |---|---|---|
-| **Designer** | the ad set's overview, with each project one click from the full studio | design, mark steps done, add projects, put work back in progress |
+| **Designer** | the ad set's overview, with each project one click from the full studio | design, mark steps done, add projects, send work back to design |
 | **Content team** | the words of every project beside its images | change the words, approve the English copy and the translation |
-| **Performance marketing** | every project's images, always the latest | change the words in **Edit text**, download each audience when it's done |
+| **Performance marketing** | every project's images, always the latest | change the words in **Edit text**, download each audience once the designer sends it for review |
 
 **Markets:** Local, International, International EUR. **Audiences:** for Residential, Family and
 Investor. For Commercial, Investor and Hybrid (an end user who rents but may buy a commercial
@@ -516,10 +775,54 @@ steps: **Design › ENG copy check › Translation › Done**.
 2. **Design.** The top bar, beside **Ad set | Design**, always shows where this project stands
    in its campaign: four small bars for the four steps, the step it is on, and its market,
    audience and language (for example *Design · Local · Family · EN*). Beside it is the one
-   thing to do next. When the design is ready, press **Send to copy check** (an Arabic project
-   says **Send for translation check**). It first lists anything missing: empty words, a page or
-   variant with no background photo, a QR code switched on with none added, or copy covering
-   more than 40% of a canvas. Fix them, or press OK to send anyway. While the content team has
+   thing to do next. When the design is ready, press **Send to copy check** (**Send for
+   translation check** on an Arabic project). One sheet opens with the person already chosen,
+   anything missing listed, and the note box; press **Send to** and their name. For any other
+   task press **Something else** in that sheet (or **Send to…** where the button says that).
+   The ad set page counts what is delivered by itself; there is nothing to tick. Under the four
+   steps, **Also delivers** shows **Animated** (designs with their **Animated** badge, in English
+   and in Arabic where it applies) and **MVP video · English** (one for the whole campaign, done
+   once a video is in the **MVP video** section). Each audience says **k of n ready**. For an
+   animated version made outside PDS, open the design's **⋯** and press **Mark as animated**
+   (**Not animated** takes it back).
+   **A design made outside CAS:** beside every **Start the English** / **Start the Arabic** slot is
+   **Upload**. It opens **Upload a design**: a **Name**, then one slot per shape (**Feed 1:1**,
+   **Portrait 3:4**, **Story 9:16**, **Horizontal 1.91:1**). Drop a PNG or JPG into each shape the ad
+   runs in; the Feed and Story also take **Add the animated MP4**. A file that is not the slot's
+   shape is flagged (**Meta may crop it**) but still uploads. Press **Upload design**. It becomes a
+   tile tagged **Made outside CAS** and goes through the same steps as a CAS design: **Send to copy
+   check**, approval, the package. The content team reads its words in the images. Click the tile
+   to see its files or **Save the files** after changing them; its **⋯** holds **Change audience**,
+   **Already approved** and **Remove** as usual. Its files sit in the audience's Drive folder.
+   On the ad set page the **Brief** is at the top. Designs and unbranded versions nobody has
+   started are folded under **n not started yet** at the foot of their audience; open it to
+   start one. **Drive location** is under **Drive location, remove or delete** at the side.
+   Once it is sent, the same button offers **Next:** and the name of another design in this
+   phase you have not sent yet; it opens in a new tab.
+   The list is grouped: **Next** (**Copy check**, or **Translation check** on an Arabic
+   project, **Arabic**, **Animated**, **MVP video**), **Back** (**Design**) and **Finish**
+   (**Done**, which asks **Mark done?** before it goes). Any order works, and you can send it back.
+   Then pick who gets it, in the same dialog (the content team for a copy check, a designer for
+   Arabic, Animated and MVP video); **Back** returns to the list. After the first hand-off,
+   **Send to…** stays in the **Ad set** tab's header, and a line under the step says what was
+   sent, when, and who has it. Each project on the ad set page (Tracker › **Open the ad set**)
+   also has its own **Send to…** button, so you can hand work on without opening the studio; the
+   line saying what was sent stays on that page until you leave it.
+   Under the people there is a **Note for them** box (optional): what they should know before
+   they start. **Design** (back to design) has no one to pick, since it goes back to whoever did
+   that step, so it asks **What needs changing?** in the list instead. A copy or translation check
+   that was already approved (**Reopens it**) asks **What should they check again?** in the list,
+   then who checks it: the English or Arabic copywriter, as on the first send.
+   The note shows on the project's tile, in the **Ad set** tab and in that person's queue on Home.
+   Sent it to the wrong task or person? Press **Undo** on the line saying what was sent. It
+   puts the project back where it was, for 30 minutes, as long as nobody has moved it on since.
+   A Chrome alert already shown stays, and so does a message already posted to the Paid Ads Hub.
+   Sending to **Copy check** from the studio first lists, in the dialog, anything missing: empty
+   words, a page or variant with no background photo, a QR code switched on with none added (or
+   an empty ADM number when ADM & CN is chosen), or copy covering more than 40% of a canvas.
+   It also lists any design this one **looks over 65% alike** (see **Variety** below), with what
+   they share: the same photo, layout, headline or angle. Press **Fix it first**, or **Send anyway**. The person you pick gets a Chrome alert only if
+   they have that ad set open; either way it waits in their queue on Home. While the content team has
    it, the current bar turns amber and the step reads **Copy check**; the button moves on to
    **Create next audience** or **Make the Arabic**. **Back to design** is in the **Ad set** tab.
    Clicking the status opens the Ad set tab. The editor's bar has no Campaign ads | Organic posts
@@ -535,31 +838,63 @@ steps: **Design › ENG copy check › Translation › Done**.
 
    **Already approved.** For an ad that was signed off before it came into the studio, the designer
    can skip the content team: **Already approved** (in the Ad set tab's header, the review panel,
-   and under each project in Status) marks it designed and approved in one step, after asking once.
+   and in each project's **⋯** menu on Status) marks it designed and approved in one step, after asking once.
    The activity log says who marked it. **Reopen copy check** undoes it.
 6. **Done.** An audience is done when its design, English copy and translation are signed off.
    The ad set is **Package ready** when every audience is.
-7. **Performance marketing** opens their link. A bar at the top shows the ad set's progress and
-   one row per audience. Each finished audience has **Download**, which zips its English and Arabic
-   images, named the way an export names them. **Download package** (or **Download finished
-   audiences** before then) takes every finished audience. Images are rendered from the projects as
+7. **Performance marketing** opens their link. Their home lists every ad set with an audience
+   whose English (or Arabic) is approved under what is waiting on them, saying **English ready ·
+   n of n audiences**, with **Download what is ready**, which opens the package on that audience.
+   A bar at the top shows the ad set's progress and
+   one row per audience. Each audience the designer has sent for review has **Download**, which
+   zips its designed images (English and Arabic once both are), named the way an export names
+   them, approved or not, with its animated ads as MP4 and the MVP video made for it (or for
+   All audiences). **Download package** (or **Download 1 of 2** before then) takes every
+   audience that has been sent for review, every animated ad, and every MVP video (both sizes).
+   Inside the zip the images are in a **Static** folder, the animated ads in an **Animated**
+   folder, and the MVP video sits beside the two folders. A canvas the designer has hidden
+   (Portrait 3:4, Horizontal 1.91:1, a carousel's Story 9:16) is not in the zip, and neither is
+   a hidden component.
+   If a file cannot be read (a clip gone from Drive, a video not fully uploaded), the zip still
+   comes and a note names what is missing: try again, then tell the designer. Images are rendered from the projects as
    they are now. **Images | Edit text** at the top switches to the words: change them as the
    content team does, the images update as you type, and your name goes beside the change. Words
    are all it can change. There is no side panel on this link: the bar's **See details**
-   holds the steps, the dates and each audience.
+   holds the steps, the dates and each audience. On the home's **Tracker**, performance
+   marketing's (and the content team's) page of an ad set shows the phase's designs as a grid of
+   previews: name, **EN**/**AR**, **Static** or **Animated**.
 
 The **Ad set** tab lists every audience, with its progress (**AR** on a tile plans or drops its
 Arabic version; **Ad set settings** changes the rest, see below), then the brief and files from
 the ticket, the **Activity** — who changed what, including each step — and **Links for the teams**.
 In a campaign project the floating **Changes** button is gone: the Ad set tab carries all of it.
 
-**Roam message.** Pressing **Send to copy check** (or **Send for translation check**) also posts
-to the **Paid Ads Hub** channel in Roam, from the Content Engine bot: the master design as a
-picture, the ad set's name, market and audience in bold, **ENG copy check** or **ARABIC copy check**, then Dennis in performance marketing with
-an **Ad Set Overview** link (the PM link), then the copywriter for that language (Sana for English,
-Fatema for Arabic) with a **Content Review** link (the content team's link). If Roam cannot be
-reached, the step still goes through and the studio says Roam was not told; if only the picture
-fails, the message goes without it and the studio says so.
+**Roam messages: one thread per ad set.** The Content Engine bot keeps each ad set in one thread
+of the **Paid Ads Hub** channel in Roam. Filing the ticket (**File as ticket**) or pressing **Start
+designing** posts the ad set's name in bold, with who filed it (and for whom) or who started it,
+and an **Ad Set Overview** link. Everything after that is a reply in that message's thread. Each
+reply starts with the ad set's name in bold and the audience in italics, so a mention makes sense
+on its own, then says what happened and for whom:
+
+- **Translation check for @Fatema** (Arabic) or **Copy check for @Sana** (English), when the
+  design is sent to it. The words are the link, and it opens the check on that very project. The
+  master design rides along as a picture. A designer reopening an approved check (**Send to… ›
+  Translation check**, **Reopen it**) posts **Translation check reopened**, with a **Check
+  again:** line holding what was typed. The content team reopening their own check posts nothing.
+- **English ready to download for @Dennis** (or **Arabic**, or **English and Arabic**), when the
+  copy or translation is approved, the designer marks it **Already approved**, or sends it to
+  **Done**. Performance marketing does not wait for the whole package: an audience's English can
+  go on Meta while its Arabic is checked. The link opens that audience in **Open the package**.
+  The next line says what is still to come in the audience (for example **Still to come: Arabic
+  in translation check**) or **This audience is complete**, then how many audiences are complete,
+  or **The whole package is ready**.
+- **Back to design for @designer**, when it is sent back, with a **What needs changing:** line
+  when a note was typed.
+
+An ad set filed before 23 November 2026 gets its name posted the first time one of these happens,
+and its thread starts there. If Roam cannot be reached, the step still goes through and the studio
+says Roam was not told; if only the picture fails, the message goes without it and the studio says
+so. Sent from the ad set page (Tracker), the picture is the design's thumbnail from its last send.
 
 **Chrome notifications.** When someone else presses a step button (Send to copy check, Approve,
 Back to design, Reopen), everyone who has that ad set open gets a Chrome notification, whether
@@ -589,15 +924,15 @@ Things to know:
   content team's words go on top of the latest design.
 - A review started before ad sets (one project) opens as an ad set of one, with its old links.
 
-### Status: every campaign (the home page)
+### Status: every campaign (Tracker › Kanban on the home page)
 
-The home page's **Status** lists every campaign filed, picked up or
+The home page's **Tracker › Kanban** (once **Status**) lists every campaign filed, picked up or
 opened as the designer on this computer: **Open tickets** first (waiting for a designer), then
 **In design**, then **Package ready**. **New ticket** files one. An open ticket's page shows its
 brief, files, deadline and audiences, and **Pick up**. A ticket filed on another computer is
 listed once you paste its designer link in **Add a campaign link**. Each card says whether the ads are **Provident** (branded: the
 wordmark and QR) or **Unbranded** — or **Mixed** when its projects differ — and so does the
-ad set's Details.
+top of the ad set's page.
 
 The page refreshes itself every minute while it is on screen, and again as soon as you come
 back to the window. A step someone takes elsewhere shows up without a reload.
@@ -628,14 +963,27 @@ Ad sets on Drive you have not signed in for, and missing ones, are not counted; 
 How full the share store is lives on `share-admin.html` now, not here.
 
 Open one to see its record:
-- **At the top:** the name, its product, its status, the dates, **Drive folder** (once a link is
-  saved) and **Open the ad set**.
-- **Progress:** the four steps, counted in audiences, and one line saying what is still waiting.
-- **Audiences:** each audience's own four steps, who signed off and when, and its English and
-  Arabic projects. Each project opens in the full studio. Under each project:
+The page is laid out the way an ad set is built: the campaign, then its phase, then each audience,
+its designs, each design's look (branded or unbranded) and its languages.
+
+- **At the top:** the campaign's card. The name, its product, its status, the dates, one line of
+  facts (markets, how many projects and audiences, the sizes), **Drive folder** (once a link is
+  saved) and **Ad set settings**.
+- **The phase:** a tab per phase and **Add phase**. Under the tabs, the four steps counted for that
+  phase, and **Waiting on**: a chip for each audience not done yet, with what it waits for. Press a
+  chip to jump to it in the list below.
+- **Audiences:** one card per market and audience, in the plan's order, started or not. Inside a
+  card, each design has its own block (**Design 1**, **Design 2**…), and each design has one row
+  per look: **Branded** and, in a Mixed ad set, **Unbranded**. At the left of a row, the look's name
+  with its four step bars, and under it the step it is on and who it is with; then **English** and **Arabic** side by side. A project that exists
+  is a tile that opens it in the full studio. A place nothing fills yet is a dashed slot that says
+  how it starts: **Start the English**, **Start the Arabic**, **Start the unbranded**. Where the
+  audience has no Arabic, the place says **Not needed**.
+  The **⋯** button at the end of a project's tile holds its actions:
   **Change audience** (its market, audience and language — **Set its audience** on a project that
-  has none, shown as "Project") and **Remove**, which takes it out of the ad set. The project
-  itself is not deleted and its own edit link keeps working. **Change audience** also has an
+  has none, shown as "Project"), **Already approved**, and **Remove**, which takes it out of the ad set. Its folder in the ad
+  set's Google Drive folder (the project, its pictures and exports) goes to Drive's trash, where it
+  can be restored for 30 days, with the audience and market folders it leaves empty. **Change audience** also has an
   **Ad set** field: pick **Move to <another ad set>** (and its phase, when it has more than one),
   then **Move**. The project leaves this ad set and joins the other one with its steps, and its
   Drive folder moves into the other ad set's folder at its new market, audience and language.
@@ -652,16 +1000,52 @@ Open one to see its record:
   changes** applies it for everyone on the ad set's links, and the Activity lists what changed.
   It won't drop an audience that already has a project, or switch off Arabic where there is an
   Arabic project: move the project with **Change audience**, or remove it, first. Also in the Ad
-  set tab, under **Audiences**.
+  set tab, under **Audiences**. It has two tabs: **Campaign** (name, product, brand, deadline,
+  brief, video, QR) and **Plan** (phases, markets, audiences, Arabic). **Save changes** stays at
+  the bottom as you scroll. Closing with unsaved changes asks **Discard your changes?**
+  (**Keep editing** or **Discard**).
+- **Remove or delete this ad set** (at the foot of the side column) opens **Remove from this
+  list** and **Delete for everyone**.
+- **Tracker › Progress** says **Signed off · N deliverables missing** for an ad set the content
+  team has approved but that still lacks deliverables (an Animated version, the MVP video…). It
+  is a warning only; the package is not held back.
+- **One QR code for the whole ad set:** **Ad set settings** › **QR code** › **Upload a QR code**
+  (**Replace** / **Remove** once there is one), then **Save changes**. Every design in the ad set
+  takes it into its QR the next time it is opened ("QR code filled from …"), Status and its
+  downloads already show it, and **Make a new one in CASV** starts the new video with it. A design
+  whose QR you replace by hand keeps that one until the ad set's QR changes. Removing the ad
+  set's QR leaves each design with the last one it took.
 - **Ad set links:** one row per team, with **Copy link**.
-- **Activity:** every step and every word changed in every project, newest first.
-- **On the right:** **Details** and **Google Drive**.
+- **Each link is for its own team.** The content team's link opens for the content team (English
+  or Arabic), performance marketing's for performance marketing and the Digital Marketing Team, the
+  designer's for designers. Designers and the admin open all three. Anyone else signed in sees
+  **This isn't your view** with **Request access**, which asks for that view of this ad set only.
+- **Access** (on the right, under Team links, when someone has asked): each request with **Allow**
+  and **Decline**, and everyone already let in with **Remove**. Allowing lets that person open that
+  link of this ad set; it gives nothing in any other ad set. When the access check is off, every
+  link opens as before.
+- **MVP video** (on every ad set): a card with each video and **Make the MVP video** (**Add another
+  video** once one is there). The **⋯** on a
+  video's tile holds **Replace video** and **Remove**.
+- **Activity:** every step and every word changed in every project, newest first, under its day,
+  one line each. The latest six show; **Show all** lists the rest. The buttons above it show one
+  kind at a time: **Progress** (designs done, copy approved, sent on), **Projects** (added,
+  removed, moved, the ticket), **Edits** (words and photos changed in a project; **Show the
+  changes** opens the old and new words) and **Video and downloads**. A kind with nothing in it
+  has no button.
+- **On the right:** **Access** requests when there are any, and **Drive location, remove or delete**. The **Brief** is at the top.
 
 To add an ad set from another computer, paste its **designer** link into the box at the top.
 **Remove from this list** only removes it from this computer, and it stays removed. Opening one of
 its projects no longer brings it back; paste its designer link to add it again. The links keep
-working. **Delete this ad set for everyone** ends it: its three links stop working and its review
-history goes. Its projects stay, each on its own edit link. The record
+working. **Delete for everyone** ends it: its three links stop working and its review history goes. On
+Google Drive, every project's folder, the **Video** folder and the ad set's record go to Drive's
+trash (restorable for 30 days), then the campaign folder itself if nothing else is left in it.
+
+**Drive follows Status.** Whatever changes on the ad set page changes in its Drive folder too:
+**Change audience** and **Move to** move the project's folder, renaming a phase renames its folder,
+a new project gets its own folder, and **Remove** (a project or a video) and **Delete for everyone**
+send their files to Drive's trash. The record
 (status, dates, log, links) is kept even after a project expires. Full-size photos expire after
 60 days unused; the project and its previews stay.
 
@@ -672,18 +1056,40 @@ history goes. Its projects stay, each on its own edit link. The record
 An ad set can also deliver a **video**. The video is made in the **Video Studio (CASV)**, which runs
 on the designer's own computer, and reaches the ad set through CAS.
 
-**Turn it on.** Status › the ad set › **Ad set settings** › **Video** › **Includes a video**. The ad
-set page then shows a **Video** section with an **Add video** placeholder. Only the designer and the
-admin see Add video.
+**CASV not on this Mac yet?** Anything that opens CASV (**Make a new one in CASV**, **Edit in CASV**,
+the home's **Video Studio** row) asks **Install CASV on this Mac?**. Press **Install CASV**: it copies
+one line. Open Terminal (⌘ Space, type Terminal, Return), paste it with ⌘V and press Return; the
+progress bar shows on the page. If Apple asks to install its Command Line Tools, click Install. When
+it is done press **Open CASV**. From then on CASV starts with the Mac, updates itself, and is also in
+Applications › **Provident Video Studio**. To generate video, sign in once with the line the
+installer prints at the end.
+
+**CASV as its own app.** In CASV, the file menu (the video's name, top left) › **Install CASV as an
+app** gives it its own window and **CASV** icon, separate from PDS. Applications › **Provident Video
+Studio** then updates CASV and opens that window. CASV's **provident.** wordmark opens PDS in its own
+window or tab.
+
+**It is always on.** Every campaign delivers the MVP video, so there is no switch in **Ad set
+settings** any more. Every ad set page, old or new, shows an **MVP video** section with a **Make
+the MVP video** placeholder, which opens Add video. Only the designer and the admin see it.
 
 **The designer adds it.**
 1. In the Video Studio press **Send to CAS**, name the video and press **Record and send**. It records
    the **Reel 9:16** and then the **Square 1:1** (twice the video's length) and keeps both on that
    computer.
-2. In Status, open the ad set and press **Add video**. Under **From CASV on this computer** pick the
-   video, choose its **Audience** (or All audiences) and press **Add video**. Both sizes are uploaded
-   into the ad set's Drive folder, in **Video**.
-3. On another computer, use **Or choose the two files** and pick the Reel and the Square.
+2. In Status, open the ad set and press **Add video**. One window opens: **Name** and **Audience**
+   at the top, then a switch between **From CASV** and **Your files**.
+   - **From CASV** lists the videos sent from the Video Studio on this computer, with a poster and
+     when each was sent. Pick one, choose its **Audience** (or All audiences) and press **Add
+     video**. Both sizes are uploaded into the ad set's Drive folder, in **Video**; the window shows
+     each file as it goes (Reel 9:16, Square 1:1, then the Video Studio project).
+   - **Make a new one in CASV** (the last tile of that list): opens the Video Studio on this
+     computer in a new tab and starts a new, empty video named after the ad set. If a video is open
+     there it asks first, and keeps that one: **Reopen the last video** (on the empty timeline)
+     brings it back. Make the video and press **Send to CAS**; it shows up in the list, picked and
+     named. Then choose its audience and press **Add video**.
+3. On another computer, switch to **Your files** and drop (or choose) the MP4s into the **Reel 9:16**
+   and **Square 1:1** slots. A wide video in the Reel slot is refused.
 
 **The project is saved with it.** Send to CAS also packs the Video Studio project and the media it
 uses into one file. Add video (or Replace video) saves that file in the ad set's Drive folder, in
@@ -692,6 +1098,14 @@ any computer that runs the Video Studio: open the video's tile and press **Open 
 then switch to the Video Studio and press **Open it**. It replaces the project open there, so it
 asks first. The Drive copy is only as new as the last Send to CAS; choosing the two files by hand
 saves no project.
+
+In the Video Studio, the video's **name** (top left, beside the wordmark) is a menu: rename it,
+**Start a new video**, **Open a project file** (a `.casv` from Downloads or Drive; you can also
+drop one on the window), **Start from a video script**, **Reopen the last video**. **Export** holds
+**Export the video** and **Save this frame**. The right side reads **Selected · Brand · Queue**:
+Brand is the wordmark, collaboration logo and QR code; Queue is everything being generated.
+When the Grok bot has built a video for you, the Video Studio asks **Open … from the Grok bot?**;
+the video you had open is kept under Reopen the last video.
 
 **Everyone reviews it.** Click the video's tile. The window plays it, with **Reel 9:16 | Square 1:1**
 at the top.
@@ -702,11 +1116,52 @@ at the top.
   downloads are written to the ad set's Activity.
 - Performance marketing also has a **Video** button in the bar of **Open the package**.
 
+**Remove a video.** The **⋯** on its tile, or **Remove** in its window. Its comments go with it,
+and the Reel, the Square and its `.casv` project go to Google Drive's trash (restorable for 30
+days), then the **Video** folder if it is empty.
+
 **Back to the designer.** When the designer has the home page, Status or the ad set open on the
 computer that made the video, the comments are sent to the Video Studio on their own (the video does
 not need to be opened) and show as numbered pins on its timeline and under **Comments from CAS**
 within a few seconds. A page that is already open picks up new comments when it is reloaded. After the changes, **Send to CAS** again and use **Replace video** in the window: the
 comments stay and the version number goes up.
+
+**Start a video from a script.** The video-script skill in Claude writes the script as a Markdown
+file (.md): the script table (voiceover and on-screen text per scene) and the image map (which
+brochure page each scene uses, and how to crop it). In the Video Studio press the page icon in the
+top bar (**Start from a video script**), or **Or start from a video script** on an empty timeline,
+and choose the script and its brochure PDF together. It lays out a first cut: the photo from each
+page the script names, cut to its scene's time and framed from the crop words; the on-screen lines
+as texts; the last scene as the end card. **Whole video › From the script** lists what is still
+needed (a missing developer logo, lines that still say [NEED: …], pages with no photo), each with a
+**Scene** link; **Voiceover** and **Music** open the Generate panel with the script's lines, mood
+and length filled in; **Queue N camera moves** queues each photo's move from the script (free until
+**/animate-photos** runs in Claude). **Export video** and **Send to CAS** ask first while a text
+still says [NEED: …].
+
+**Turn a photo into video.** Select a photo on the timeline; under **Selected › Animate this
+photo** choose a **Camera move** (each button plays the move on the photo), **Length**, **Model**,
+**Quality**, an optional **Extra direction**, and **People in it** (**Yes** when the photo has
+people, so their faces and clothes are kept and only small movements are asked for).
+- **Extend to 9:16** (or **1:1** in a Square video) shows when the photo is wider than the video, for
+  example a landscape photo in a Reel, and is on (**Yes**) by default: instead of cropping the sides,
+  Nano Banana 2.1 adds more of the scene above and below the photo, then the clip is made from that.
+  The photo itself is kept exactly as it is. It adds 2 credits, included in the total you confirm.
+  **No** crops the photo to the frame as the canvas shows it.
+- **Prompt** shows exactly what Higgsfield gets, in 14 parts (scene, references, location, first
+  frame, format, optics, camera, action, performance, physics, lighting, audio, style, and what
+  must not change). The studio fills it from the choices above (**The studio's template**); type in
+  it to change it (**Edited by you**). It must stay under 2,500 characters.
+- **Have Claude write it from the photo** (just under **Length**) is free: Claude looks at the
+  photo, describes what it sees, and writes the 14 parts from that. The prompt comes back to the
+  clip in about a minute, marked **Written by Claude from the photo**. The first time, Claude must be
+  signed in on the computer: run `python3 tools/video-dev/serve.py --claude-login` in Terminal once. If the camera move, length or People change
+  afterwards, the box says so: **Have Claude write it again**, or **Back to the studio's template**.
+- **Generate now** shows the exact credits and waits for a yes. **Or add it to the queue for
+  Claude** waits for **/animate-photos**, which writes the prompt from the photo first when the box
+  still holds the studio's template. Either way the finished clip takes the photo's place.
+- If it says the local server is an older copy, restart the Video Studio's server
+  (`python3 tools/video-dev/serve.py`) and press it again.
 
 ## 3. CAS: build an ad
 
@@ -734,6 +1189,9 @@ What's on the screen, from left to right:
 - **Edit its words:** click the component on the canvas, then type in **This component**.
   - Headline, hook and body take line breaks (Enter), up to 4 lines.
   - Tag chips and spec rows have one field per item. Use **+** to add one and × to remove one.
+  - **AED becomes the Dirham sign on the ad.** Type "AED" as usual ("From AED 2.6M"); the canvas and
+    every export draw the UAE Dirham sign in its place. The field, the layers list and the Copy view
+    keep "AED", so the ad text Meta shows is unchanged.
 - **Change its style:** **This component** → **Style**. Each tile is your component, with your
   words, drawn in that style — click the one you want. Hover a tile to see what it's for.
 
@@ -758,6 +1216,15 @@ What's on the screen, from left to right:
   - Divider: the size is the line's weight.
   - Spacer: the size scales the gap you dragged.
   - Graphic: preset heights. Dragging a corner overrides them; picking a size resets the drag.
+- **Same size on every page (carousel):** select a graphic (an uploaded SVG or PNG) and turn on
+  **Same size on every page** under **This component**. Every page's graphic in the same place
+  (the first graphic on each page, then the second …) takes this one's size, and while it is on,
+  resizing it on any page — a corner drag or S / M / L / XL — resizes the others. A different file
+  on another page fits the same box. Where it sits stays per page.
+- **Guides while you drag a floating graphic:** the padding shows as a dashed box and the canvas's
+  centre lines appear; on the 9:16 the Reels header, footer and action rail are shaded. The graphic
+  snaps to the centre (across and down) and to the padding edges, and the line it snapped to turns
+  solid. It can still go past the padding. Hold **Alt (⌥)** while dragging to place it freely.
 - **Eyebrow colour:** **This component** → **Ink**: Canvas ink, Brass, Soft or Mute, or type a
   hex code. The rule, frame or dot follows the label's colour.
 - **Older projects:** a style that was removed opens as the nearest new style, with the size or
@@ -786,6 +1253,56 @@ What's on the screen, from left to right:
 - **Background photo:** use **Background image** → **Photo**.
   - Double-click the photo on the canvas to reframe it.
   - **Image opacity** dims it.
+- **Video background (the Animated deliverable):** **Background image** › **Background** ›
+  **Video**. The video you have sits on top (its name, length, and whether it is saved on Drive;
+  **×** removes it). Under it, one list of the ways to get one — **Add a video**, or **Replace
+  it** once there is one:
+  - **Generate from the photo** opens a few settings in place: **Camera move**, **Length** (5 or
+    10 s), **Quality** (Draft or Full) and **Model** (Kling, Cinema or Seedance). **See the price**
+    asks Higgsfield first and spends nothing; **Generate · N credits** spends them, or **Cancel**.
+    It takes a few minutes and lands on the design by itself; keep working. The clip is made at
+    9:16 from the photo (the 1:1 plays its centre). It needs CASV running on the same computer,
+    signed in to Higgsfield.
+    - **Extend to 9:16** shows when the photo is wider than 9:16 (a landscape photo). **Yes**, the
+      default: nothing is cropped. Nano Banana 2.1 adds more of the scene above and below the photo
+      first, keeping the photo itself as it is, then the clip is made from that taller frame. It adds
+      2 credits, included in **See the price**. **No** crops the centre of the photo to 9:16, as before.
+  - **Upload a clip:** an MP4 from this computer (Higgsfield or anything else).
+  - **Edit in CASV:** like Edit in Photoshop. CASV opens a fresh video with only this photo (no
+    wordmark, and its library shows only this video's media). Edit it, then press **Send back to
+    CAS** at the top: it records the 9:16, and CAS places it behind the design by itself. CAS shows
+    **Waiting for CASV** meanwhile; **Stop waiting** stops watching.
+  - The video plays behind the design on the **1:1** and the **9:16**. The other sizes, and every
+    still image, keep the photo, so keep the photo too. The video is framed by the photo: reframe
+    the photo on the canvas and the video moves with it.
+  - **Reframe the video on the 1:1 or the 9:16:** double-click that size's picture (not a
+    component) and drag the video; scroll to zoom it. **Esc**, or a click off the picture, finishes.
+    From then on that size's video keeps its own framing; the photo, the stills and the other size
+    keep theirs. **Export animated** records each size exactly as framed. A new or removed clip
+    starts from the photo's framing again.
+  - **Saved with the project:** when the project is in an ad set on Drive, the video goes into
+    the project's **Assets** folder (`video-background-variant-a.mp4`), so another computer, Status
+    and performance marketing get it too.
+  - **Share** › **Animated** › **Export animated** records the 1:1 and 9:16 as MP4 video
+    (`…_feed_animated.mp4`, `…_Story_animated.mp4`), beside the stills. Both sizes record together, so it
+    takes as long as the clip plays once; keep the tab in front.
+  - **Where it shows:** on Status the design's tile says **Animated**; in the performance
+    marketing view the Feed and Story tiles say **Animated** and play on their own while they are
+    on screen, like a GIF, and so does the enlarged image; the **Preview** (placement preview)
+    plays the video in the phones by itself, in the studio and in the performance marketing view.
+    (Status shows the badge only: it cannot draw designs.)
+  - **Content team:** in Edit text the previews of an animated design say **Animated** and play
+    on their own too.
+  - **A video added before clips were saved to Drive** (before 17 Nov 2026) is only on the computer
+    it was added on. Open the project there once: it goes up to Drive by itself, and then it shows
+    and plays for everyone.
+  - **Performance marketing's download** puts the animated ads in the zip's **Animated** folder
+    (`…_feed_animated.mp4`, `…_Story_animated.mp4`); the stills are in **Static**. They are recorded
+    in the browser at download time, so a dialog shows each design as it records; a design's 1:1
+    and 9:16 record together, so it takes as long as its clip plays once (a second
+    download of an unchanged design in the same tab is instant). Keep the tab in front; Cancel
+    stops the download. Use Chrome.
+  - **Photo** turns the video off without forgetting it.
   - **Overlap image** sits in front of the headline, for a parallax look. Drop a photo and its background is removed for you (10–20 seconds), or drop a PNG already cut out. If background removal is not running on that computer the line under the picture says so, and a picture that still has its background is flagged "background not removed".
 - **Layout** (right rail) lists the choices in words. **Point at one and the canvas shows it**,
   outlined and tagged Preview, before anything changes; click to keep it, move away to drop it.
@@ -797,11 +1314,31 @@ What's on the screen, from left to right:
     covers (amber over the brand's 40%).
   - Click another canvas (the 9:16, say) and the choices apply to that one. On a canvas you
     separated with the link button they change only that size, and say "this size only".
+  - **Arrangement**: **Stacked** keeps the copy in the top and bottom stacks. **Free** lets every
+    component float exactly where it is, so you can drag each one anywhere on that canvas and set
+    its width with the two grips on its sides (the copy rewraps). Nothing moves when you switch.
+    Free works on the canvas you clicked: on the 1:1, the other sizes keep their own layouts; on
+    another size, that size is separated for you. Components always stay inside the margins (and
+    clear of the Reels buttons on the 9:16). While you drag, the padding, the centre lines and the
+    focal circle show and the component snaps to them; hold Alt (⌥) to place it freely. Picking
+    At the top, Split or At the bottom puts the copy back in the stacks.
+  - **Focal point**: press **Set** and click the subject on the canvas (a face, the building, the
+    view). A pink circle marks the area to keep clear; **Keep clear** sets its size and the eye
+    button shows or hides it. It follows the subject through each size's crop.
+  - **Recommended layout** reads the photo on the canvas you clicked and places the copy on its
+    quietest areas, clear of the focal point, the wordmark and the QR, as a top and a bottom block
+    in reading order. Then it switches that canvas to Free so you can fine-tune it. If no focal
+    point is set it keeps the busiest part of the photo clear. The message says if the copy could
+    not fully clear the subject or is over 40%: shrink Keep clear, step Scaling down or trim the copy.
+    The wordmark and the QR never move.
 
-  Then: **Spacing** (Tight, Medium or Roomy), **Scaling** (the size of all the content,
-  in steps of the type scale, set per canvas size), **Background** (Dark or Light) and **Scrim**
-  (the wash behind the copy: Opacity, Fade and Colour). **Scaling** and **Scrim** fold away and
-  show their setting when closed; the app remembers which ones you leave open. A reset button only
+  Then: **Spacing** (Tight, Medium or Roomy), **Scaling** (the size of the content, set per canvas
+  size: 100% is the default and the top of each slider, with three smaller steps of the type scale,
+  83%, 69% and 58%; uploaded graphics scale with the type, the provident. wordmark and the QR code
+  never do), **Background** (Dark or Light) and **Scrim**
+  (the wash behind the copy: Opacity, Fade and Colour). **Scaling** and **Scrim** are open to start
+  with; you can fold either away and it shows its setting when closed. The app remembers which ones
+  you leave open or closed. A reset button only
   appears once a value has been moved.
   In the middle rail, the style previews show every style at once, two to a row.
 
@@ -886,6 +1423,12 @@ No API key or service is needed: Claude Code reads the screenshot.
     read off the code itself (for example *Opens trakheesi.dubailand.gov.ae/…*), with **Open link**
     beside it: it opens the code's page (the DLD permit card, which names the project) in a new tab.
     *No QR code found in this picture* means the file is probably the wrong one.
+  - **Print: QR code | ADM & CN.** Under the QR code switch, choose what goes in that corner.
+    **ADM & CN** prints the permit numbers instead of the code, and the code is not printed. Type
+    the project's **ADM** permit (numbers only; a pasted "ADM:" is dropped). **CN** is always
+    6323926. The corner shows *ADM: …* over *CN: 6323926* in small capitals, on the same side as
+    the Corner you pick. The switch's name changes to **ADM & CN**, and the panel says *1 to fill in*
+    until the ADM number is typed. Left empty, only the CN line prints.
   - **Typeface:** **English** or **Arabic**. Arabic mirrors the whole ad for right-to-left
     reading: a left-aligned design becomes right-aligned, the logo moves to
     the right (the photo is left as it is, so any sign or logo in it still reads correctly) and the QR code moves to the other corner (the code itself is not flipped, so it
@@ -957,8 +1500,9 @@ The top bar's **Ad set | Design** switch. **Ad set** is this project's place in 
 them from their link):
 
 - **The header** names the audience and language and where it stands, with **Back to design**,
-  **Already approved** and **Overview** (every audience and language of the campaign, rendered
-  from the latest work). The next step itself (**Send to copy check**, **Create next audience**,
+  **Already approved**, **Carry design to Arabic** / **to English** (when the audience has both
+  languages; see *Carrying a design to the other language*) and **Overview** (every audience and
+  language of the campaign, rendered from the latest work). The next step itself (**Send to copy check**, **Create next audience**,
   **Make the Arabic**) is in the top bar, on both tabs.
 - **A project knows its ad set.** Open it from Recent, a saved file or another window, and it
   looks up its campaign by itself (the top bar says *Finding its ad set…*), then follows the ad
@@ -1023,7 +1567,12 @@ Source folder by itself.
 
 
 - **The list on the left** is every audience, grouped under its main folder (Local, International,
-  International EUR — Local comes first). Each one says how many variants and images it holds.
+  International EUR — Local comes first). Each one shows only its language (**EN** or **AR**) and
+  whether it is **Static** or **Animated**; **All audiences** says how many are animated. Under
+  it, **All | Static | Animated** narrows the list (and All audiences) to one kind, when the
+  ad set has both. On performance marketing's link the list ends on **MVP video**: each video
+  of the ad set opens its player, with **Download Reel 9:16**, **Download Square 1:1** or
+  **Download both** (one zip).
 - **Click an audience** to show it on the right: its name and main folder at the top, then one row
   per variant (Variant A, Variant B …). Each row shows its
   **Meta** images: Feed, Portrait 3:4, Story and the Horizontal 1.91:1. A small line under each image
@@ -1079,19 +1628,28 @@ Press **Edit text** to work on the words of the audience on screen, without open
   to see it large: the top line says where it sits (Local › Family › Variant A › Meta · Feed), and
   the arrows or **←** / **→** step through every image in the window in order. **Esc** closes it,
   and **Esc** again closes the window.
-- **Details** beside the **Meta** label opens its images beside an analysis of the ad, read
-  from its saved project:
-  - **Marketing angle** — the theme the copy leans on hardest (Workspace and business, Payment
-    plan and entry price, Location and connectivity, Golden Visa and residency, Investment and
-    returns, Launch and urgency, Lifestyle and luxury), with the words that show it and any
-    other angles it also uses. The headline counts most, then the hook.
+- **Each variant is one row: its ads on the left, its run sheet on the right.** The Feed, 3:4
+  and Story are drawn as large as the window allows; the 1.91:1 sits under them. The run sheet
+  holds everything needed to run the variant, with nothing to open:
+  - **Preview placements** (beside the **Meta** label) shows the variant in the Facebook and
+    Instagram feed, Reels and Story.
+  - **Files** — each image with its size, **how much of it the copy covers** (a small bar with
+    the brand's 40% guide marked; a file over the guide turns amber), and its own **download**
+    button, which saves that one file under its exported name. Click a file's name to see it
+    large.
+  - **Words on Meta** — the primary text, headline, description and button the ad goes out
+    with, from its saved project.
+  - **Angle** — the theme the copy leans on hardest (Workspace and business, Payment plan and
+    entry price, Location and connectivity, Golden Visa and residency, Investment and returns,
+    Launch and urgency, Lifestyle and luxury), with the words that show it and any other angles
+    it also uses. The headline counts most, then the hook.
+  - **Selling points** — every selling point the ad states: its tags, key facts, bullets, hook,
+    price and location label.
   - **Audience** — the market and segment from the folders, the currency, and who the copy
     speaks to (investors, business owners, residency seekers, families…).
-  - **USP** — every selling point the ad states: its tags, key facts, bullets, hook, price
-    and location label.
-  - **Copy ratio to image** — how much of the picture the text, panels and buttons cover, for
-    the format you are looking at, against the brand's 40% guide.
-  The analysis reads the words only; it does not change anything.
+  The sheet reads the words only; it does not change anything. A folder of images with no saved
+  project beside them shows the files and downloads only.
+- On a phone or a narrow window the run sheet moves under the ads.
 - Each variant row shows how many images it holds.
 - **Choose folder** (top of the window) opens the folder picker. It needs Chrome or Edge.
 - The bar has one main button, **Share**. The folder controls sit together in one group:
@@ -1203,8 +1761,8 @@ the project's name, so looking at a template no longer leaves an "Untitled post"
 
 **Delete for everyone** (a post's page, under the brief; the admin, designers and the social media
 manager) takes the post off Status and Home on every computer. Click it once, then click again
-(**Click again to delete …**) within a few seconds. Its files stay in
-its Google Drive folder. **Take off this computer's Status** only hides it here.
+(**Click again to delete …**) within a few seconds. Its Google Drive folder goes to Drive's trash,
+where it can be restored for 30 days. **Hide on this computer** only hides it here.
 
 **What waits on you is on the home page** (`index.html`): the posts **Waiting on you**, most
 urgent first, with their step, who handed them over and when they're due. A post's page there has
@@ -1272,11 +1830,37 @@ folder**. **Notify me** turns on a Chrome notification when the post moves on.
 A post opened from a file, or made before this, says **Not on Drive** with **Save to Drive** (a
 social media manager sees **Send to designer**, which saves it and hands it on in one click).
 
-**Status** (the home page) shows every post in the Drive folder with the campaigns, in four
+**Tracker › Kanban** (the home page; once **Status**) shows every post in the Drive folder with the campaigns, in four
 columns — New (drafts), Design, Copy check, Ready. **Show closed** (beside Only what waits on
 me, with its count) adds a fifth, **Closed**: every campaign that performance marketing launched
 and every post marked posted, the newest first, with how long ago. It is off until you turn it on,
 and this computer remembers your choice.
+
+**Organising the Kanban (Status).** The row under the kind chips holds the controls; the layout choices are
+remembered on this computer, the filters last for the visit.
+- **Overdue** (the button with the red dot and the count; it appears only when something is
+  overdue) decides where overdue work goes: **In its own lane** (the default: one **Overdue** lane
+  at the end of the board, folded until you open it, so the stage columns hold only what is on
+  time), **In its stage** (each card stays in its column, marked overdue, as before) or **Hidden**
+  (off the board; the count stays on the button and the line under the tools says how many are
+  hidden). A signed-off ad set is never overdue: its card says **Deadline** and the day in grey,
+  as Progress does, and **n deliverables missing** when something is not in yet. A post ready to
+  publish past its date still counts as overdue.
+- **Filter** opens **Stage**, **Due** (**Overdue**, **Due this week**, **Due later**, **No date**)
+  and **From** (who last handed it on). Tick as many as you like: ticks in one group widen it,
+  groups narrow each other, and they combine with the kind chips, **Only what waits on me** and
+  **Find by name**. Each option shows how many it would leave, and options that would leave
+  nothing are not listed. Every filter in force is a chip under the tools — click one to remove
+  it, or **Clear all** — beside "n of n shown". Ticking **Overdue** always shows the overdue work,
+  whatever the Overdue button says.
+- **Board | List** switches between the columns and a compact list (Name, Stage, From, Due,
+  Updated; click a heading to sort by it).
+- **View** holds **Sort by** (**Due date** — yours first, then the soonest — **Name**, **Last
+  updated**, and **Stage** when the board is not grouped by stage), **Group by** (**Stage**,
+  **From**, **Kind**) and **Density** (**Comfortable**, **Compact**).
+- The arrow on a column's heading folds it to a narrow rail (its count stays); click the rail to
+  open it. A stage with nothing in it folds by itself. In the list, click a group's heading.
+
 Home's **Where everything is** counts only the four still moving. **Only what waits on me** shows only yours; a
 card with a blue ring and **Waits on you** is yours. Click a card for its page: progress, the step buttons, **Open in
 the studio**, **Copy link**, the brief and files, and everything that happened. Every export is
@@ -1369,8 +1953,8 @@ This is the full editor.
   **Download as PDF** appears when the post has more than one page.
 - Unlike CAS, OPS asks before replacing files that are already there.
 - **Send … + .json** (under the Export button in **Share**, **carousel posts only**) sends the project `.json` and every
-  exported image to the import hub. The first time, press it and type the design key into
-  the **Import hub** fold that opens (the URL is already filled in); both stay on this computer.
+  exported image to the import hub. There is no key to type: the design key comes from
+  the studio's server while you're signed in, and the URL is already filled in.
   A PDF stays local, so Send sends JPEGs. On the website, Chrome asks to allow access to
   your local network the first time: press **Allow**. If the delivery is over the hub's 50 MB,
   the images are sent as JPEGs, compressed just enough to fit. See `docs/studio-endpoint.md`.
@@ -1423,6 +2007,47 @@ This is the full editor.
   - **An SVG opens in Illustrator instead** (the button reads **Illustrator**), so a
     partner mark or graphic stays vector. Save it there as SVG with the same name (⌘S, then OK
     on the SVG options). Saving as `.ai` does not come back.
+- **Generate (CAS, Generative fill):** fills the rest of a size's frame around your photo with
+  AI, so a square photo can fill a 9:16 or a 1.91:1 without stretching or cropping.
+  Press **Generate** in the Photo row (after **Reframe**).
+  - Pick the **Engine**: **Nano Banana 2.1** (Google, through Higgsfield; the default; its card
+    shows the price, e.g. *2 credits each*) or **Firefly** (Adobe, on your Adobe account). The
+    editor remembers your pick. A card that can't run says what to set up.
+  - Pick the size (1:1, 3:4, 9:16, 1.91:1, 2:1). The photo snaps edge to edge; the blurred bands
+    marked *Nano Banana fills this* (or *Firefly fills this*) are what will be generated.
+  - Drag the **crosshair** onto what must stay in view (the building, the person); arrow keys
+    nudge it. Drag the photo to move it in the frame. **Photo size** shrinks it so every side is
+    filled. **Copy margins** shows where the ad's copy sits.
+  - With Nano Banana you can **Describe the surroundings** (optional): "more sky, no people".
+  - Choose 1, 2 or 3 **Variations**. With Nano Banana the button shows the total
+    (**Generate · 6 credits**), and nothing is spent until you press it. Press **Generate**
+    (about a minute), pick one, then
+    **Use on 9:16** (or the size you chose).
+  - **You don't have to wait.** After **Generate**, press **Keep working in the background** (or
+    close the editor): the run carries on and a small pill in the bottom-left corner shows it,
+    e.g. *Master · 9:16 · Nano Banana · 34s*. Carry on editing; you can start another size, up to
+    three runs at once. When it is done the pill turns dark: *Master · 9:16 is ready · Review*.
+    Press it to open the results, pick one and **Use on** that size. Nothing is placed by itself.
+    The **×** on a finished pill throws the results away.
+  - A result only lands on the photo it started from. If you replaced the photo, deleted that
+    variant or opened another project meanwhile, **Use** says so and places nothing.
+  - Reloading the page keeps the run (while the helper is running, for up to 2 hours). If the
+    helper was restarted mid-run the pill says *did not finish*, and nothing is placed. That size gets its own photo, like **Edit
+    separately**; the main photo and the other sizes stay as they were. Re-link the size to go
+    back to the shared photo. **Use on 1:1** replaces the main photo.
+  - It needs the helper on that computer, set up once: in Terminal, from the PDS folder,
+    `sh tools/genfill/install.sh`. It then starts with the Mac and works on every PDS address
+    (the Vercel site, the office server's ngrok link, localhost). Without it **Generate** in the
+    editor is greyed out and says so. Nano Banana spends Higgsfield credits on the account signed in on that computer;
+    Firefly spends Adobe generative credits on the Adobe account connected to your Claude account.
+- **Generate (OPS, Generative fill):** the same editor on a page's **Background picture**. Press
+  **Generate** in its row (after **Reframe**), in Guided or All controls. Pick **9:16 story** or
+  **3:4 feed**, set the crosshair, **Generate**, then **Use on** that size. It runs in the
+  background the same way (the pill reads *Background photo · 9:16 story …*).
+  - A page has one background picture for the feed and the story, so the result replaces that
+    picture. A **9:16 story** result also covers the feed (the feed shows its middle).
+  - It is on the background picture only: never the agent photo, a cut-out, a logo or the QR.
+  - Undo does not bring the old picture back; keep the original file if you may want it.
 - **Quality and privacy:** uploads are kept at up to 3840 px, so exports never upscale, and the
   photo's location data is removed.
 
@@ -1435,7 +2060,8 @@ This is the full editor.
 - **Image first:** copy should stay under about 40% of the canvas.
 - **9:16 margins:** the copy stays clear of Instagram's and Facebook's own buttons. The studio sets
   these margins for you.
-- **QR code:** small, in a bottom corner or top right. Banners don't have one.
+- **QR code:** small, in a bottom corner or top right. Banners don't have one. **ADM & CN** can
+  take its place: the two numbers print in the same corner and the code does not.
 
 You don't need to set these; the layouts already follow them.
 
@@ -1454,7 +2080,7 @@ You don't need to set these; the layouts already follow them.
 | Old files are still in the export folder | Exports overwrite but never delete. Remove old files by hand. |
 | A project isn't in **Projects** | Only saved projects are listed. Press **Save**. |
 | **From the hub** says it can't reach the hub | Be on the office network. On the website, press **Allow** when Chrome asks about devices on your local network (and allow Chrome under System Settings › Privacy & Security › Local Network on a Mac). Safari and Firefox can't read the hub from the website. |
-| **From the hub** says the key was refused | Set the **Design key** in **Share › Import hub**. |
+| **Send** or **From the hub** says the key was refused or is not set | The design key lives on the studio's server: the admin sets `HUB_DESIGN_KEY` in Vercel (and in `.env` for the local test server) to the hub's own. |
 | A project from the hub has no photo | It was sent before a photo was added, or the photo was never in the studio (the sent pictures are the finished exports, which aren't put back). Drop the photo again. |
 | ⌘V does nothing after `/cas-component` | Make sure CAS is showing the **editor** (not the project browser or Copy), then press ⌘V again. Claude also saved it in `custom-components/` — open that file and copy its contents if the clipboard was overwritten. |
 | **Share an edit link** says it isn't switched on | The website's share store hasn't been connected. An admin sets it up once: `docs/share-links-setup.md`. |

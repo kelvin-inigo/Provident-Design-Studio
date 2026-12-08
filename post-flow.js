@@ -122,7 +122,7 @@
   const role = () => { try { const n = window.providentAccess && window.providentAccess.now(); return n && n.role; } catch (e) { return null; } };
   const may = k => { const r = role(); return !r || r === 'admin' || STEPS[k].roles.indexOf(r) >= 0; };
   const fidOf = tok => { tok = String(tok || ''); return tok[0] === 'R' ? tok.slice(tok.indexOf('.') + 1) : ''; };
-  const projLink = sid => StudioBase.shareBase() + '/' + encodeURIComponent(StudioBase.SESSIONS['provident-smp-studio'] ? StudioBase.SESSIONS['provident-smp-studio'].file : 'Provident Organic Studio.dc.html') + '#share=' + sid;
+  const projLink = sid => StudioBase.linkBase() + '/' + encodeURIComponent(StudioBase.SESSIONS['provident-smp-studio'] ? StudioBase.SESSIONS['provident-smp-studio'].file : 'Provident Organic Studio.dc.html') + '#share=' + sid;
   const day = t => t ? new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
   const dueDay = d => d ? new Date(d + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
   const overdue = d => d && new Date(d + 'T23:59') < new Date();
@@ -157,7 +157,8 @@
   }
   // WHO IT IS WITH (2026-10-30): the person the last hand-off named (it.to), else the team
   const myEm = () => { try { const n = window.providentAccess && window.providentAccess.now(); if (n && n.email) return n.email; } catch (e) {} const w = StudioBase.shareWho && StudioBase.shareWho(); return w && w.email ? String(w.email).toLowerCase() : ''; };
-  const toWho = it => it && it.to ? (it.to.email && it.to.email === myEm() ? 'you' : (it.to.name || String(it.to.email || '').split('@')[0])) : '';
+  // first names on every hand-off, as share-link.js toName (2026-11-23)
+  const toWho = it => it && it.to ? (it.to.email && it.to.email === myEm() ? 'you' : (String(it.to.name || '').trim().split(/\s+/)[0] || String(it.to.email || '').split('@')[0])) : '';
   // a ready post names the social media manager it went to
   const waitOf = (rs, k) => { const it = stage(rs).it; return k === 3 && it && it.to ? 'With ' + toWho(it) + ' to download' : k > 0 && k < 3 && it && it.to ? 'With ' + toWho(it) : STEPS[k].wait; };
   // the landing page's queue (StudioBase.inboxSave): every post, judged for the signed-in person
@@ -477,9 +478,30 @@
   };
   // every export also goes up to the team's files folder on Drive, in its template's folder. A
   // file another project put there under the same name is never replaced: this one gets " (2)".
-  async function exportsUp(eng, files) {
+  // THE SOURCE FOLDER CAN BE THE POST'S OWN DRIVE FOLDER (2026-12-07, a Top Agents export landed
+  // twice): Google Drive for desktop syncs the folder to the Mac, so the export's local write
+  // reaches Drive by itself, and this upload then made a second file of the same name beside it
+  // (Finder shows it as "… (1).png"). When the Source folder carries the post folder's name, the
+  // renders the sync has brought up since the export began are left to it; only what has not
+  // arrived after ~30 s is uploaded here. `t0` is when the export's own write began.
+  async function syncedBySource(eng, dir, pics, t0, say) {
+    const f = eng.folderApi && eng.folderApi();
+    if (!f || !f.handle || !f.name) return new Set();
+    let dn = '';
+    try { dn = (await K.dsMeta(dir)).name || ''; } catch (e) { return new Set(); }
+    const norm = t => String(t || '').normalize('NFC').trim().toLowerCase();
+    if (!dn || norm(dn) !== norm(f.name)) return new Set();
+    const want = new Set(pics.map(p => String(p.name).split('/').pop())), got = new Set();
+    say('waiting for Google Drive for desktop to sync "' + f.name + '"');
+    for (let i = 0; i < 12 && got.size < want.size; i++) {
+      if (i) await new Promise(r => setTimeout(r, 2500));
+      try { (await dsList(dir)).forEach(x => { if (want.has(x.name) && Date.parse(x.modifiedTime || '') >= t0 - 5000) got.add(x.name); }); } catch (e) { break; }
+    }
+    return got;
+  }
+  async function exportsUp(eng, files, t0) {
     if (!dsOn() || !files || !files.length) return;
-    const pics = files.filter(f => /\.(jpe?g|png|svg|pdf|webp)$/i.test(String(f.name || '')) && !/(^|\/)Assets\//.test(String(f.name || '')));
+    let pics = files.filter(f => /\.(jpe?g|png|svg|pdf|webp)$/i.test(String(f.name || '')) && !/(^|\/)Assets\//.test(String(f.name || '')));
     if (!pics.length) return;
     const say = t => { const s0 = eng.state.exportStatus || ''; eng.setState({ exportStatus: s0 + (s0 ? ' · ' : '') + t }); };
     const D0 = D();
@@ -490,6 +512,11 @@
       const st = eng.state, rs = eng.postRs && eng.postRs(), path = fileDest(st);
       const where = path.concat(rs ? (rs.name || 'Post') : (eng.shName ? eng.shName() : eng.projName()) || 'Post');
       const dir = rs && rs.folder ? await placePost(rs, path) : await destDir(where);
+      const synced = t0 ? await syncedBySource(eng, dir, pics, t0, say) : new Set();
+      if (synced.size) {
+        pics = pics.filter(f => !synced.has(String(f.name).split('/').pop()));
+        if (!pics.length) { say('on Google Drive through the synced Source folder'); return; }
+      }
       const have = await dsList(dir), key = 'provident-ops-out:' + (st.pid || 'x');
       let mine = {}; try { mine = JSON.parse(lsGet(key) || '{}') || {}; } catch (e) {}
       const taken = new Set(have.map(x => x.name));
@@ -546,8 +573,8 @@
       const rec = proto.recordSaved;
       if (rec) proto.recordSaved = async function () { const r = await rec.apply(this, arguments); try { await this.postSaved(); } catch (e) {} return r; };
       proto.deliver = async function (files, name, opt) {
-        const r = await deliver.call(this, files, name, opt);
-        if (r !== false && !this._ep) await exportsUp(this, files);
+        const t0 = Date.now(), r = await deliver.call(this, files, name, opt);
+        if (r !== false && !this._ep) await exportsUp(this, files, t0);
         return r;
       };
     }
@@ -883,6 +910,7 @@
     if (a === 'card') { this.open(id); this.el.scrollIntoView({ block: 'start' }); }
     else if (a === 'back') { this.det = null; this.draw(); }
     else if (a === 'refresh') this.load(false);
+    else if (a === 'logall') { this.logAll = !this.logAll; this.draw(); }
     else if (a === 'sign') { if (await dsGate('Read the posts on Google Drive')) this.load(false); }
     else if (a === 'mine') { this.mine = !this.mine; lsSet('provident-posts-mine', this.mine ? '1' : '0'); this.draw(); }
     else if (a === 'new') { const h = this.eng.host; if (h) h.setState({ splashView: 'all' }, () => setTimeout(() => { const n = document.querySelector('.pp3-name'); if (n) n.focus(); }, 60)); }
@@ -901,7 +929,7 @@
       // browser that suppresses window.confirm (an embedded pane) made the button do nothing at all
       if (b.dataset.armed !== '1') {
         b.dataset.armed = '1'; b.textContent = 'Click again to delete “' + b.dataset.nm + '” for everyone';
-        b.title = 'It leaves Status and Home on every computer. Its files stay in its Google Drive folder.';
+        b.title = 'It leaves Status and Home on every computer, and its Google Drive folder goes to Drive’s trash (restorable for 30 days).';
         clearTimeout(b._arm); b._arm = setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Delete for everyone'; } }, 6000);
         return;
       }
@@ -916,7 +944,7 @@
         window.alert('Couldn’t delete it: ' + (e.message || String(e))); b.disabled = false; b.textContent = 'Delete for everyone';
       }
     }
-    else if (a === 'remove') { if (window.confirm('Take this post off Status on this computer? It stays on Google Drive.')) { Posts.drop(id); this.items = (this.items || []).filter(x => x.id !== id); this.det = null; this.draw(); } }
+    else if (a === 'remove') { if (window.confirm('Hide this post on this computer? It stays on Google Drive.')) { Posts.drop(id); this.items = (this.items || []).filter(x => x.id !== id); this.det = null; this.draw(); } }
   };
   const STEP_DOT = ['draft', 'design', 'copy', 'ready'];
   function cardHtml(x) {
@@ -975,30 +1003,45 @@
       if (seen.has(k)) return false; seen.add(k); return true;
     }).slice(0, 60);
     const line = e => { const c = e.changes || []; return c.map(y => y.text || ((y.label || y.page || '') + (y.now ? ': ' + clip(y.now, 70) : ''))).filter(Boolean).slice(0, 3).join(' · ') + (c.length > 3 ? ' · +' + (c.length - 3) + ' more' : ''); };
+    // ONE SENTENCE, ONE MAIN BUTTON (2026-11-27, the streamlined home): the header says whose turn it
+    // is and what they do; the steps sit under it; the usual move is a button and the unusual ones
+    // are a quiet line; the brief leads the page; Copy link is gone (everyone opens it in the app)
+    const me = !!waitingOnMe(rs) && !rs.posted;
+    const now = rs.posted ? 'Posted by ' + rs.posted.by + ' · ' + day(rs.posted.at)
+      : st.none ? 'No design yet'
+      : st.k === 3 ? 'Ready to publish' + (it && it.to ? ' · ' + waitOf(rs, 3).toLowerCase() : '')
+      : me ? ['Your turn: finish the draft, then send it to the designer', 'Your turn: design it, then send it for the copy check', 'Your turn: check the copy, then approve it'][st.k]
+      : STEPS[st.k].t + ' · ' + waitOf(rs, st.k).replace(/^With /, 'with ');
+    const open = sid && role() !== 'pm' && !ct ? '<button type="button" class="' + (me || !a.go ? 'p-btn' : 'p-ghost') + '" data-ps="openp" data-sid="' + esc(sid) + '">Open in the studio</button>'
+      : (sid || role() === 'pm' || ct ? '' : '<button type="button" class="p-btn" data-ps="start" data-id="' + esc(x.id) + '">Start the design</button>');
+    const lnk = y => y && sid ? '<button type="button" class="pf-a" data-ps="step" data-act="' + y.act + '" data-sid="' + esc(sid) + '" title="' + esc(y.tip) + '">' + esc(y.label) + '</button>' : '';
+    const other = cc ? '' : [a.alt, a.fin, a.back].map(lnk).filter(Boolean).join('');
+    const shown = this.logAll ? logs : logs.slice(0, 3);
     return '<div class="ps ps-det"' + (cc ? ' data-cc' : '') + '>' +
       '<button type="button" class="p-ghost ps-back" data-ps="back"><svg class="pf-i" viewBox="0 -960 960 960" aria-hidden="true"><path d="' + BACK_D + '"/></svg>All posts</button>' +
       '<header class="psd-h"><span class="psd-th">' + (x.thumb ? '<img src="' + esc(x.thumb) + '" alt="">' : '<i aria-hidden="true"></i>') + '</span>' +
         '<div class="psd-t"><span class="pf-k">Organic post' + (t.deadline ? ' · due ' + esc(dueDay(t.deadline)) : '') + '</span><h2>' + esc(rs.name || 'Post') + '</h2>' +
-        '<p>Started by ' + esc(rs.by || 'someone') + ' · ' + esc(day(rs.created)) + (x.mod ? ' · changed ' + esc(ago(x.mod)) : '') + '</p>' +
-        '<div class="psd-acts">' + (sid && role() !== 'pm' && !ct ? '<button type="button" class="p-btn" data-ps="openp" data-sid="' + esc(sid) + '">Open in the studio</button>'
-          : (sid || role() === 'pm' || ct ? '' : '<button type="button" class="p-btn" data-ps="start" data-id="' + esc(x.id) + '">Start the design</button>')) +
-          (cc ? '' : btn(a.go, 'p-ghost') + btn(a.alt, 'p-ghost') + btn(a.fin, 'p-ghost') + btn(a.back, 'p-ghost')) +
-          (sid ? '<button type="button" class="p-ghost" data-ps="copy" data-link="' + esc(projLink(sid)) + '">Copy link</button>' : '') +
-          (rs.drive ? '<a class="p-ghost" href="' + esc(rs.drive) + '" target="_blank" rel="noopener">Drive folder</a>' : '') + '</div></div></header>' +
+        '<p class="psd-now"' + (me ? ' data-me' : '') + '>' + esc(now) + '</p>' +
+        '<ol class="psd-steps">' + STEPS.map(step).join('') + '</ol>' +
+        '<div class="psd-acts">' + open + (cc ? '' : btn(a.go, open ? 'p-ghost' : 'p-btn')) + '</div>' +
+        (other ? '<p class="psd-or"><span>Or</span>' + other + '</p>' : '') + '</div></header>' +
       // THE CONTENT TEAM'S COPY CHECK, IN THE PAGE (2026-11-04, by request): OPS framed with cc=1,
       // the words beside every page; Approve copy and Back to design are inside it
       (cc ? '<section class="psd-cc" data-sid="' + esc(sid) + '"><iframe class="psd-ccf" title="Copy check" src="' + esc(projLink(sid).replace('#', '?cc=1#')) + '"></iframe></section>' : '') +
       '<div class="psd-cols"><div>' +
-        '<section class="psd-card"><h3>Progress</h3><ol class="psd-steps">' + STEPS.map(step).join('') + '</ol></section>' +
-        '<section class="psd-card"><h3>Activity</h3>' + (logs.length ? '<ul class="psd-log">' + logs.map(e => '<li><b>' + esc(e.by || '') + '</b><span>' + esc(line(e)) + '</span><s>' + esc(ago(e.at || 0)) + '</s></li>').join('') + '</ul>' : '<p class="ps-none">Nothing yet</p>') + '</section>' +
-      '</div><aside>' +
         '<section class="psd-card"><h3>Brief</h3>' + (t.brief ? '<p class="psd-brief">' + esc(t.brief) + '</p>' : '<p class="ps-none">No brief</p>') +
           ((t.files || []).length ? '<ul class="psd-files">' + t.files.map(f => '<li><a href="https://drive.google.com/file/d/' + esc(f.id) + '/view" target="_blank" rel="noopener">' + esc(f.name) + '</a></li>').join('') + '</ul>' : '') + '</section>' +
-        '<button type="button" class="pf-a psd-rm" data-ps="remove" data-id="' + esc(x.id) + '">Take off this computer’s Status</button>' +
+      '</div><aside>' +
+        '<section class="psd-card"><h3>Activity</h3>' + (logs.length ? '<ul class="psd-log">' + shown.map(e => '<li><b>' + esc(e.by || '') + '</b><span>' + esc(line(e)) + '</span><s>' + esc(ago(e.at || 0)) + '</s></li>').join('') + '</ul>' +
+          (logs.length > 3 ? '<button type="button" class="pf-a psd-more" data-ps="logall">' + (this.logAll ? 'Show less' : 'Show all ' + logs.length) + '</button>' : '') : '<p class="ps-none">Nothing yet</p>') + '</section>' +
+      '</aside></div>' +
+      '<footer class="psd-foot">' +
+        (rs.drive ? '<a class="pf-a" href="' + esc(rs.drive) + '" target="_blank" rel="noopener">Drive folder</a>' : '') +
+        '<button type="button" class="pf-a psd-rm" data-ps="remove" data-id="' + esc(x.id) + '" title="It stays on Google Drive and for everyone else">Hide on this computer</button>' +
         // DELETE FOR EVERYONE (2026-11-04, by request: clearing out empty "Untitled post" drafts):
-        // dsApi rsdel marks the post deleted, so discover() skips it; its files stay in its Drive folder
+        // dsApi rsdel marks the post deleted, so discover() skips it, and sends its files to Drive's trash
         (['admin', 'designer', 'smm'].indexOf(role()) >= 0 ? '<button type="button" class="pf-a psd-rm psd-del" data-ps="delete" data-id="' + esc(x.id) + '" data-nm="' + esc(rs.name || 'this post') + '">Delete for everyone</button>' : '') +
-      '</aside></div></div>';
+      '</footer></div>';
   };
 
   // ── markup hosts mount from the shell's render ──────────────────────────────────────────
@@ -1208,12 +1251,17 @@
 @keyframes psPulse{50%{opacity:.5}}
 @media (prefers-reduced-motion:reduce){.ps-load i{animation:none}}
 .ps-back{display:inline-flex;align-items:center;gap:6px;height:32px;margin:0 0 20px;padding:0 14px 0 10px}
-.psd-h{display:grid;grid-template-columns:96px minmax(0,1fr);gap:20px;align-items:start;margin:0 0 24px}
-.psd-th{display:block;width:96px;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:var(--ps-fill)}.psd-th img{width:100%;height:100%;object-fit:cover;display:block}
+.psd-h{display:grid;grid-template-columns:132px minmax(0,1fr);gap:24px;align-items:start;margin:0 0 24px}
+.psd-th{display:block;width:132px;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:var(--ps-fill)}.psd-th img{width:100%;height:100%;object-fit:cover;display:block}
 .psd-t h2{margin:2px 0 6px;font:500 28px/1.2 var(--ps-font);letter-spacing:-.01em}
 .psd-t p{margin:0;font:400 13.5px/1.4 var(--ps-font);color:var(--ps-ink-2)}
+.psd-t .psd-now{margin:0 0 16px;font:400 15px/1.4 var(--ps-font);color:var(--ps-ink-2)}.psd-t .psd-now[data-me]{color:var(--ps-ink);font-weight:500}
+.psd-t .psd-steps{max-width:720px}
+.psd-or{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin:12px 0 0}
+.psd-more{margin-top:12px}
+.psd-foot{display:flex;flex-wrap:wrap;gap:8px 24px;margin:24px 0 0;padding-top:16px;border-top:1px solid var(--ps-hair)}.psd-foot a{color:var(--ps-ink-2)}.psd-foot .psd-del{margin-left:auto}
 .psd-acts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}.psd-acts a{text-decoration:none;display:inline-flex;align-items:center}
-.psd-cols{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.psd-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
 .psd-cc{margin:0 0 20px;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--ps-line);background:var(--ps-card)}
 .psd-ccf{display:block;width:100%;height:calc(100vh - 110px);min-height:560px;border:0}
 /* the copy check carries the post's name and its steps itself, as CAS's content-team window does */

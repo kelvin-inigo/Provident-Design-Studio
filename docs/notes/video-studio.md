@@ -1,4 +1,9 @@
-# Video Studio — prototype (branch `video-studio`, local only, never pushed)
+# Video Studio — prototype (branch `video-studio`; merged into main 2026-12-08 by request)
+
+Merged into `main` on 2026-12-08 ("merge video-studio into main"), so the page is on the site too.
+It still needs `tools/video-dev/serve.py` on the designer's Mac for generation, the outbox and the
+inbox; the installer (`casv-local.sh`) still follows the `video-studio` branch. Older lines below
+that say "local only" or "never pushed" describe the branch before the merge.
 
 Started 2026-11-12 by request: a simple video editor beside CAS and OPS. Lives in a worktree
 (`.claude/worktrees/video-studio`); nothing in CAS, OPS or the shared scripts was changed.
@@ -984,6 +989,11 @@ By request ("have the image extension generative fill (firefly) built in CASV as
   the clip is pointed at it with Fill, zoom 100, centred. The original stays in Your media; Undo
   points the clip back.
 - CASV's key handler returns early while `.gf-ov` is open (Delete would otherwise remove the clip).
+- **In the background (2026-12-08, main):** the run belongs to the page, so the editor can be closed
+  and a pill bottom left (`.gf-tray`) shows it; `extendPhoto` passes `owner: 'casv:<clip id>'`,
+  `title: 'Clip photo'` and `current()` (the clip's photo now). No `kind`, so no reload survival here:
+  a CASV photo is a blob URL of the page. The pill sits over the timeline's track names; move it with
+  `--gf-tray-b` if that ever matters. See `docs/notes/cas-genfill.md`.
 - This is separate from the animate queue's own Nano Banana extend (`EXT_*` in serve.py), which
   still runs for wide photos sent to be animated. An already-extended photo needs none.
 - Verified on :8797: the editor opens over CASV with Firefly chosen, bands above and below for a wide

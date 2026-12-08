@@ -30,7 +30,11 @@ language — under one record (`rs:<rid>`) and three role links (`rvt:<token>`).
 
 Every request is /api/share?op=...  (create, part, save, get, rev, sync, chunk; for ad sets
 rsmake, rsadd, rsget, rsstep, rsset, rsinfo; pvput and pv for photo previews; adminlist and admindel for share-admin.html,
-which need SHARE_ADMIN_KEY set in the deployment).
+which need SHARE_ADMIN_KEY set in the deployment). Signed-in ops, POST with the Google token (ACC_OPS):
+accme, accreq, acclist, accset, accteam, accperms, accrole (the admin names a team role), hubteam,
+hubkey, hubpush, hubtasks, hubseen, hubok, roamnote, arcopy, and engine (the home's Engine page:
+commits and Vercel deployments from GitHub; the admin and roles with 'arch'). The full table is in
+docs/architecture/pds-architecture.html, section 11.
 """
 import base64
 import fnmatch
@@ -296,6 +300,8 @@ def do_save(k, base, state, entry, burst, slots):
     s = store()
     if isinstance(s, Memory):
         return s.save(k, base, state, entry, burst, slots, TTL)
+    if hasattr(s, 'save'):  # the office server's disk store (tools/office-server/store_disk.py)
+        return s.save(k, base, state, entry, burst, slots, TTL, LOG_MAX)
     args = ['EVAL', SAVE_LUA, 5, k + 'rev', k + 'state', k + 'imgs', k + 'log', k + 'rid',
             base, state or '', entry or '', burst or '', TTL, LOG_MAX]
     for sl, v in slots:
@@ -632,7 +638,8 @@ def rs_step(sid, role, rs, d):
     prev = it.get(field)
     it[field] = dict({'by': by, 'at': now}, **({'em': em} if em else {})) if done else None
     to = d.get('to') if isinstance(d.get('to'), dict) else None
-    if done and to and to.get('email'):
+    # a copy check a designer reopens (2026-11-23) names its checker in the picker too
+    if to and to.get('email'):
         it['to'] = {'email': str(to['email'])[:120].lower(), 'name': str(to.get('name') or '')[:80], 'by': by, 'at': now}
     elif not done:
         it['to'] = {'email': prev.get('em'), 'name': prev.get('by'), 'by': by, 'at': now} if prev and prev.get('em') else None
@@ -644,7 +651,7 @@ def rs_step(sid, role, rs, d):
     put_rs(rs)
     arb = it.get('lang') == 'ARB'
     text = ('Marked the Arabic approved — signed off before the review' if arb else 'Marked it approved — signed off before the review') if act == 'approved' else {('design', True): 'Arabic laid out, ready for the translation check' if arb else 'Marked the design done',
-            ('design', False): 'Put the Arabic back in progress' if arb else 'Put the design back in progress',
+            ('design', False): 'Sent the Arabic back to design' if arb else 'Sent it back to design',
             ('copy', True): 'Approved the translation' if arb else 'Approved the English copy',
             ('copy', False): 'Reopened the translation check' if arb else 'Reopened the copy check'}[(field, done)]
     rs_log(rs['rid'], by, [{'kind': 'step', 'page': item_label(it), 'text': text}])
@@ -1068,7 +1075,11 @@ ACC_LOG = 400
 # smm (social media manager) and ct (content team) arrived with OPS's posts (2026-10-30):
 # the social media manager drafts a post in OPS, the designer finishes it, the content team
 # checks the copy. Both studios read the same list.
-ACC_ROLES = ('designer', 'pm', 'smm', 'ct', 'cten', 'ctar', 'dmt')   # ct = either language; cten / ctar = one
+ACC_ROLES = ('designer', 'pm', 'smm', 'ct', 'cten', 'ctar', 'dmt', 'ai')   # ct = either language; cten / ctar = one
+# ai, AI Engineers (2026-11-18, by request): the engine page — PDS's architecture, every commit and
+# deployment, live (op 'engine'). TEAM ROLES THE ADMIN NAMES (2026-11-18, by request): a request
+# whose team is none of these can be let in as a role the admin types; it is kept in acc:roles as
+# 'x-<slug>' -> {name, by, at}, starts with no capability, and gets them under Access › Roles.
 # dmt, the Digital Marketing Team (2026-11-09): email, SMS and WhatsApp on the same campaigns; the
 # studios treat it as pm (access.js fam), Roles gives it its own column
 _acc_seen = {}
@@ -1128,6 +1139,9 @@ ACC_SEED = {
     'exec5.graphics@providentestate.com': 'designer',
     'digitalmarketing.lead1@providentestate.com': 'pm',
 }
+# THE AI ENGINEERS (2026-11-18, by request), let in once as AI Engineers (acc:seed-ai), on the same
+# terms as the team above: a later change or removal under Access sticks.
+ACC_SEED_AI = ('marketing.ads@providentestate.com', 'ai.engineer1@providentestate.com')
 # the admin is also on a team for hand-offs: a designer unless the deployment says otherwise
 ACC_ADMIN_ROLE = 'designer'
 
@@ -1136,15 +1150,36 @@ ACC_ADMIN_ROLE = 'designer'
 # under Roles. One JSON map, capability -> roles that have it (acc:perms); a capability missing
 # from the stored map keeps its default. The admin has everything and is never in a list; ct
 # (the older either-language content role) has a copy capability when cten or ctar has it.
-ACC_PERM_ROLES = ('designer', 'smm', 'cten', 'ctar', 'pm', 'dmt')
+ACC_PERM_ROLES = ('designer', 'smm', 'cten', 'ctar', 'pm', 'dmt', 'ai')
 ACC_PERMS = {
     'design-cas': ['designer'],
     'design-ops': ['designer'],
     'tickets': ['designer', 'pm', 'dmt'],
+    # VIEW AD SETS (2026-11-18): a role outside the campaign process follows every ad set on Status,
+    # read-only. The page draws it so (access.js viewOnly, share-link.js); ad sets live on Drive, so
+    # this server is not on the path of a write to one and Drive's own sharing is the lock.
+    'view-adsets': ['ai'],
     'posts': ['designer', 'smm'],
     'copy-en': ['cten'],
     'copy-ar': ['ctar'],
+    'arch': ['ai'],
 }
+
+
+def acc_customs():
+    """The team roles the admin named: {'x-<slug>': {name, by, at}}."""
+    try:
+        d = json.loads(store().cmd('GET', 'acc:roles') or '{}')
+    except ValueError:
+        d = {}
+    return {k: v for k, v in (d if isinstance(d, dict) else {}).items() if ACC_CUSTOM_RE.match(k) and isinstance(v, dict) and v.get('name')}
+
+
+ACC_CUSTOM_RE = re.compile(r'^x-[a-z0-9][a-z0-9-]{0,30}$')
+
+
+def acc_role_ok(r, customs=None):
+    return r in ACC_ROLES or (isinstance(r, str) and ACC_CUSTOM_RE.match(r) and r in (customs if customs is not None else acc_customs()))
 
 
 def acc_perms():
@@ -1153,28 +1188,37 @@ def acc_perms():
     except ValueError:
         d = {}
     d = d if isinstance(d, dict) else {}
-    # a role added after the map was saved (dmt) keeps its defaults: the map names the roles it knew
+    customs = acc_customs()
+    # a role added after the map was saved (dmt, ai) keeps its defaults: the map names the roles it knew
     known = d.get('_roles') if isinstance(d.get('_roles'), list) else ['designer', 'smm', 'cten', 'ctar', 'pm']
+    every = list(ACC_PERM_ROLES) + sorted(customs)
     out = {}
     for k, v in ACC_PERMS.items():
         got = d.get(k) if isinstance(d.get(k), list) else v
-        out[k] = [r for r in ACC_PERM_ROLES if r in got or (r in v and r not in known)]
+        out[k] = [r for r in every if r in got or (r in v and r not in known)]
+    # the named roles travel with the map, so every page that knows the map can label them
+    out['_names'] = {k: v['name'] for k, v in customs.items()}
     return out
 
 
 def acc_users():
     try:
-        raw, seeded = store().pipe([['GET', 'acc:users'], ['GET', 'acc:seed1']])
+        raw, seeded, seed_ai = store().pipe([['GET', 'acc:users'], ['GET', 'acc:seed1'], ['GET', 'acc:seed-ai']])
         d = json.loads(raw or '{}')
         d = d if isinstance(d, dict) else {}
     except ValueError:
-        d, seeded = {}, '1'
-    if not seeded:
+        d, seeded, seed_ai = {}, '1', '1'
+    if not seeded or not seed_ai:
         now = int(time.time() * 1000)
-        for em, rl in ACC_SEED.items():
+        for em, rl in (ACC_SEED.items() if not seeded else ()):
             if em not in d and em != acc_admin():
                 d[em] = {'email': em, 'name': '', 'role': rl, 'status': 'active', 'first': None, 'n': 0, 'by': 'seed', 'at': now}
-        store().pipe([['SET', 'acc:users', json.dumps(d, separators=(',', ':'))], ['SET', 'acc:seed1', '1']])
+        # the AI engineers, once: let in (or out of a waiting request) as AI Engineers
+        for em in (ACC_SEED_AI if not seed_ai else ()):
+            u = d.get(em)
+            if em != acc_admin() and (not u or u.get('status') == 'pending'):
+                d[em] = dict(u or {'email': em, 'name': '', 'first': None, 'n': 0}, role='ai', status='active', by='seed', at=now)
+        store().pipe([['SET', 'acc:users', json.dumps(d, separators=(',', ':'))], ['SET', 'acc:seed1', '1'], ['SET', 'acc:seed-ai', '1']])
     return d
 
 
@@ -1249,7 +1293,7 @@ def acc_req(d):
         raise Fail(409, 'The admin declined this request.')
     u['note'] = str(d.get('note') or '').strip()[:400]
     want = d.get('want')
-    u['want'] = want if want in ACC_ROLES else None
+    u['want'] = want if want in ACC_ROLES else None   # a request names one of the standard teams
     u['status'] = 'pending'
     u['asked'] = int(time.time() * 1000)
     acc_put(users)
@@ -1283,11 +1327,16 @@ def acc_setperms(d):
     if not isinstance(want, dict):
         raise Fail(400, 'Send the roles for each capability.')
     cur = acc_perms()
+    every = list(ACC_PERM_ROLES) + sorted(acc_customs())
+    cur.pop('_names', None)
     for k, v in want.items():
+        if k == '_names':
+            continue
         if k not in ACC_PERMS or not isinstance(v, list):
             raise Fail(400, 'Unknown capability.')
-        cur[k] = [r for r in ACC_PERM_ROLES if r in v]
-    store().cmd('SET', 'acc:perms', json.dumps(dict(cur, _roles=list(ACC_PERM_ROLES)), separators=(',', ':')))
+        cur[k] = [r for r in every if r in v]
+    store().cmd('SET', 'acc:perms', json.dumps(dict(cur, _roles=every), separators=(',', ':')))
+    cur = acc_perms()
     acc_log({'email': me, 'name': '', 'what': 'perms', 'by': me})
     return ok({'ok': True, 'perms': cur})
 
@@ -1307,7 +1356,7 @@ def acc_set(d):
     now = int(time.time() * 1000)
     u = users.get(email)
     if act == 'add':
-        if role not in ACC_ROLES:
+        if not acc_role_ok(role):
             raise Fail(400, 'Pick a role.')
         u = users.setdefault(email, {'email': email, 'name': '', 'first': None, 'n': 0})
         u.update(role=role, status='active', by=me, at=now)
@@ -1315,11 +1364,11 @@ def acc_set(d):
         if not u:
             raise Fail(404, 'Nobody with that email has signed in or been added.')
         if act == 'grant':
-            if role not in ACC_ROLES:
+            if not acc_role_ok(role):
                 raise Fail(400, 'Pick a role.')
             u.update(role=role, status='active', by=me, at=now)
         elif act == 'role':
-            if role not in ACC_ROLES:
+            if not acc_role_ok(role):
                 raise Fail(400, 'Pick a role.')
             u.update(role=role, by=me, at=now)
         elif act in ('decline', 'revoke'):
@@ -1351,8 +1400,8 @@ def acc_team(d):
 
 # ── SEND TO COPY CHECK TELLS ROAM (2026-11-09, by request) ───────────────────────────────────
 # When a designer sends a CAS ad set project to the copy check, share-link.js calls op
-# 'roamnote' and the Content Engine bot posts to one Roam channel: the ad set's name, performance
-# marketing tagged over the PM link, that language's copywriter tagged over the content review link. ROAM_API_KEY lives in
+# 'roamnote' and the Content Engine bot posts to one Roam channel. Since 2026-11-23 each ad set is
+# one thread there (roam_note: its name, then the checks, Done and back to design as replies). ROAM_API_KEY lives in
 # Vercel env and the local .env only. The channel and the always-tagged people can be changed
 # there too; the defaults below are the ones agreed (Paid Ads Hub; Sana English, Fatema
 # Arabic, Dennis always). Nothing is sent without a signed-in, active sender.
@@ -1429,6 +1478,19 @@ def roam_plain(v, n=120):
     return ' '.join(str(v or '').replace('<', '').replace('>', '').split())[:n]
 
 
+def roam_rooted(tkey, mark=False):
+    """Has this ad set's name been posted (its thread started)? A store that cannot answer says
+    yes, so it never doubles a name or holds a note back."""
+    try:
+        if mark:
+            store().cmd('SET', 'roamthr:' + tkey, '1')
+            store().cmd('EXPIRE', 'roamthr:' + tkey, 400 * 86400)
+            return True
+        return bool(store().cmd('GET', 'roamthr:' + tkey))
+    except Exception:  # noqa: BLE001
+        return True
+
+
 def roam_note(d):
     email, name = acc_who(d.get('tok'))
     me = acc_users().get(email)
@@ -1448,24 +1510,76 @@ def roam_note(d):
                 rid = roam_id(em)
                 out.append('<@' + rid + '>' if rid else '@' + em.split('@')[0])
         return ' '.join(out)
-    # the format the user asked for (2026-11-10): name, then PM tagged over the ad set overview,
-    # then the language's copywriter tagged over the content review link
+    # ONE THREAD PER AD SET (2026-11-23, by request): the ad set's first note (a ticket filed, or
+    # Start designing) posts its name to the channel; every later note replies in that message's
+    # thread. Roam's chat.post threadKey does it: the first message with a key starts the thread,
+    # later ones with the same key reply in it. The key is the ad set's id; a flag in the share
+    # store says the name has been posted, so an ad set from before this posts its name first.
     title = roam_plain(d.get('name')) or 'An ad set'
-    label = roam_plain(d.get('label'))
+    label = roam_plain(d.get('label')).replace('*', '').replace('_', ' ')
     pm, ct = url(d.get('link')), url(d.get('ctlink'))
+    kind = d.get('kind') if d.get('kind') in ('start', 'send', 'reopen', 'done', 'back') else 'send'
+    key = re.sub(r'[^A-Za-z0-9_.-]', '', str(d.get('key') or ''))[:56]
+    tkey = 'pds-' + key if key else ''
+    by = roam_plain(d.get('by'), 60)
+
+    def root_text(how=''):
+        return '  \n'.join(['**' + title.replace('*', '') + '**'] + ([how] if how else []))
     # Roam reads text as GitHub markdown, where a lone newline is a space: end each line with
     # two spaces (a hard break) so it stays one line per item
-    text = '  \n'.join([
-        '**' + title.replace('*', '') + (' · ' + label.replace('*', '') if label else '') + '**',
-        'ARABIC copy check' if lang == 'ARB' else 'ENG copy check',
-        tags(os.environ.get('ROAM_TAG_ALL') or ROAM_TAGS['ALL']) + ' - ' + ('[Ad Set Overview](' + pm + ')' if pm else 'Ad Set Overview (no link)'),
-        tags(os.environ.get('ROAM_TAG_' + lang) or ROAM_TAGS[lang]) + ' - ' + ('[Content Review](' + ct + ')' if ct else 'Content Review (no link)')])
+    if kind == 'start':
+        to = d.get('to') if isinstance(d.get('to'), dict) else {}
+        to = roam_plain(to.get('name') or str(to.get('email') or '').split('@')[0], 60)
+        how = ('New ad set — ticket filed' + (' by ' + by if by else '') + (' for ' + to if to else '')) if d.get('how') == 'ticket' \
+            else 'New ad set — ' + (by + ' started designing' if by else 'design started')
+        text = root_text(how + (' · [Ad Set Overview](' + pm + ')' if pm else ''))
+    else:
+        # EVERY REPLY STANDS ON ITS OWN (2026-11-25, /impeccable critique): a mention's preview shows
+        # only the reply, so each one leads with the ad set's name and the audience, then one line
+        # saying what happened and for whom, the link inside it. Sentence case, one separator (—).
+        head = '**' + title.replace('*', '') + '**' + (' · _' + label + '_' if label else '')
+        note = roam_plain(d.get('note'), 300).replace('*', '')
+        if kind in ('send', 'reopen'):
+            # the check: Translation check (Arabic) or Copy check (English), the content review link
+            # inside it (it opens on this project), that language's checker tagged
+            again = kind == 'reopen'
+            what = ('Translation check' if lang == 'ARB' else 'Copy check') + (' reopened' if again else '')
+            text = '  \n'.join(
+                [head, ('[' + what + '](' + ct + ')' if ct else what) + ' for ' + tags(os.environ.get('ROAM_TAG_' + lang) or ROAM_TAGS[lang])]
+                + (['Check again: ' + note] if again and note else []))
+        elif kind == 'done':
+            # WHAT IS READY, NOT "THE PACKAGE" (2026-11-25, by request): performance marketing takes an
+            # audience's English as soon as it is approved and sets it up on Meta while the rest is made.
+            # The note names what is ready in this audience (the link opens on it), what is still to
+            # come, and how many audiences are complete.
+            ready = d.get('ready') if d.get('ready') in ('English', 'Arabic', 'English and Arabic') else ''
+            left, tally = roam_plain(d.get('left'), 60), roam_plain(d.get('tally'), 60)
+            what = (ready + ' ready to download') if ready else 'Ready to download'
+            state = ' · '.join(['Still to come: ' + left if left else 'This audience is complete'] + ([tally] if tally else []))
+            text = '  \n'.join(
+                [head, ('[' + what + '](' + pm + ')' if pm else what) + ' for '
+                 + tags(os.environ.get('ROAM_TAG_ALL') or ROAM_TAGS['ALL']), state])
+        else:
+            # back to design: the designer picked in the hand-off is tagged, with what needs changing
+            to = d.get('to') if isinstance(d.get('to'), dict) else {}
+            who = tags(to.get('email')) if to.get('email') else ''
+            text = '  \n'.join([head, 'Back to design' + (' for ' + who if who else '')]
+                               + (['What needs changing: ' + note] if note else []))
     if os.environ.get('ROAM_DRY') == '1':
-        return ok({'ok': True, 'dry': True, 'text': text, 'pic': bool(roam_pic_bytes(d.get('pic')))})
-    body = {'groupId': os.environ.get('ROAM_GROUP_ID') or ROAM_GROUP, 'text': text}
-    # the master design rides along as an image (item.upload, scope item:write); a picture that
-    # will not upload never holds the message back
-    pic, pic_err = roam_pic_bytes(d.get('pic')), ''
+        return ok({'ok': True, 'dry': True, 'text': text, 'key': tkey, 'root': kind != 'start' and bool(tkey) and not roam_rooted(tkey),
+                   'pic': kind in ('send', 'reopen') and bool(roam_pic_bytes(d.get('pic')))})
+    group = os.environ.get('ROAM_GROUP_ID') or ROAM_GROUP
+    # an ad set whose name was never posted (filed before 2026-11-23) gets it now, so the note
+    # below lands in a thread under its name rather than starting one of its own
+    if tkey and kind != 'start' and not roam_rooted(tkey):
+        if roam_call('chat.post', {'groupId': group, 'text': root_text(), 'threadKey': tkey}).get('ok'):
+            roam_rooted(tkey, True)
+    body = {'groupId': group, 'text': text}
+    if tkey:
+        body['threadKey'] = tkey
+    # the master design rides along with a check as an image (item.upload, scope item:write); a
+    # picture that will not upload never holds the message back
+    pic, pic_err = roam_pic_bytes(d.get('pic')) if kind in ('send', 'reopen') else None, ''
     if pic:
         try:
             item = roam_upload(*pic)
@@ -1476,6 +1590,8 @@ def roam_note(d):
     r = roam_call('chat.post', body)
     if not r.get('ok'):
         raise Fail(502, 'Roam did not take the message (%s).' % (r.get('error') or 'no reason given'))
+    if tkey and kind == 'start':
+        roam_rooted(tkey, True)
     if pic_err:
         return ok({'ok': True, 'pic': False, 'why': pic_err})
     return ok({'ok': True})
@@ -1616,6 +1732,21 @@ def hub_ok(d):
     return ok({'ok': True, 'task': t})
 
 
+def hub_design_key(d):
+    """OPS'S DESIGN KEY COMES FROM THE SERVER (2026-11-17, by request): HUB_DESIGN_KEY lives in
+    the environment (Vercel env; .env for tools/share-dev), never in a studio file or a browser's
+    storage. OPS asks for it at Send time ({tok}) and holds it in memory only; Send still goes
+    straight to the hub, because a delivery (up to 50 MB) does not fit through a Vercel function.
+    Only a signed-in account the admin has let in gets it."""
+    email, _ = acc_who(d.get('tok'))
+    if email != acc_admin() and (acc_users().get(email) or {}).get('status') != 'active':
+        raise Fail(403, 'Only an account the admin has let in can send to the Content Hub.')
+    key = (os.environ.get('HUB_DESIGN_KEY') or '').strip()
+    if not key:
+        raise Fail(503, 'The Content Hub\'s design key is not set on this site (HUB_DESIGN_KEY).')
+    return ok({'key': key})
+
+
 def hub_team(d):
     """The designers, for the hub's picker: name and email only."""
     hub_key_ok(d)
@@ -1739,9 +1870,224 @@ def ar_copy(d):
     return ok({'lines': [str(x) for x in out], 'by': 'Claude'})
 
 
+# ── TEAM ROLES THE ADMIN NAMES (2026-11-18, by request) ───────────────────────────────────────
+# {tok, action: add, name} -> a new role 'x-<slug>'; {action: rename, key, name}; {action: remove,
+# key} only while nobody active has it. Answers the role map (perms, with _names) to redraw from.
+def acc_role(d):
+    me, _ = acc_need_admin(d)
+    act, customs = d.get('action'), acc_customs()
+    name = re.sub(r'\s+', ' ', str(d.get('name') or '')).strip()[:40]
+    if act in ('add', 'rename') and len(name) < 2:
+        raise Fail(400, 'Name the role (two letters or more).')
+    if act == 'add':
+        taken = [v['name'].lower() for v in customs.values()] + [n.lower() for n in ACC_ROLE_NAMES.values()]
+        if name.lower() in taken:
+            raise Fail(409, 'There is already a role called %s.' % name)
+        slug = re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')[:24] or 'role'
+        key, i = 'x-' + slug, 2
+        while key in customs:
+            key, i = 'x-%s-%d' % (slug, i), i + 1
+        customs[key] = {'name': name, 'by': me, 'at': int(time.time() * 1000)}
+    else:
+        key = str(d.get('key') or '')
+        if key not in customs:
+            raise Fail(404, 'That role is not one you added.')
+        if act == 'rename':
+            customs[key]['name'] = name
+        elif act == 'remove':
+            held = [u['email'] for u in acc_users().values() if u.get('role') == key and u.get('status') in ('active', 'pending')]
+            if held:
+                raise Fail(409, '%d %s this role. Give them another one first.' % (len(held), 'person has' if len(held) == 1 else 'people have'))
+            customs.pop(key)
+        else:
+            raise Fail(400, 'Unknown change.')
+    store().cmd('SET', 'acc:roles', json.dumps(customs, separators=(',', ':')))
+    acc_log({'email': me, 'name': name or key, 'what': 'role-' + act, 'by': me, 'role': key})
+    return ok({'ok': True, 'key': key, 'perms': acc_perms()})
+
+
+# the standard roles' names, so a named role cannot borrow one
+ACC_ROLE_NAMES = {'designer': 'Designer', 'pm': 'Performance marketing', 'smm': 'Social media manager', 'ct': 'Content team',
+                  'cten': 'Content team · English', 'ctar': 'Content team · Arabic', 'dmt': 'Digital Marketing Team', 'ai': 'AI Engineers'}
+
+
+# ── THE ENGINE: PDS'S COMMITS AND DEPLOYMENTS, LIVE (2026-11-18, by request) ──────────────────
+# For the admin and anyone whose role opens 'arch' (AI Engineers by default). Reads the public
+# repository on GitHub: every commit on main since the first, and every deployment Vercel reports
+# there, with its state. GITHUB_TOKEN (Vercel env, a read-only token; never this repo) lifts
+# GitHub's limit from 60 an hour per address to 5000, and lets an unchanged answer (304) cost
+# nothing; without it the feed still works, more slowly. Kept per server instance: the commit
+# list, ETags, and every deployment state that can no longer change.
+ENGINE_REPO = os.environ.get('ENGINE_REPO') or 'kelvin-inigo/Provident-Design-Studio'
+_eng = {'commits': [], 'deploys': [], 'etag': {}, 'states': {}, 'at': 0, 'rate': {}, 'err': ''}
+ENG_FINAL = ('success', 'failure', 'error', 'inactive')
+
+
+def gh(path, etag_key=None):
+    """GitHub's REST API -> (status, json or None). 304 when unchanged since the last ETag."""
+    base = (os.environ.get('ENGINE_GITHUB_BASE') or 'https://api.github.com').rstrip('/')
+    h = {'Accept': 'application/vnd.github+json', 'User-Agent': 'pds-engine', 'X-GitHub-Api-Version': '2022-11-28'}
+    tok = (os.environ.get('GITHUB_TOKEN') or '').strip()
+    if tok:
+        h['Authorization'] = 'Bearer ' + tok
+    if etag_key and _eng['etag'].get(etag_key):
+        h['If-None-Match'] = _eng['etag'][etag_key]
+    req = urllib.request.Request(base + path, headers=h)
+    try:
+        with urllib.request.urlopen(req, timeout=8) as r:
+            hd, code, body = r.headers, r.status, r.read()
+    except urllib.error.HTTPError as e:
+        hd, code, body = e.headers, e.code, b''
+    except Exception as e:  # noqa: BLE001
+        raise Fail(502, 'GitHub could not be reached (%s).' % e.__class__.__name__)
+    if hd.get('X-RateLimit-Remaining') is not None:
+        _eng['rate'] = {'left': int(hd.get('X-RateLimit-Remaining') or 0), 'limit': int(hd.get('X-RateLimit-Limit') or 0),
+                        'reset': int(hd.get('X-RateLimit-Reset') or 0) * 1000, 'token': bool(tok)}
+    if code == 304:
+        return 304, None
+    if code in (403, 429) and _eng['rate'].get('left') == 0:
+        raise Fail(429, 'GitHub\'s hourly limit for this server is used up; it resets at %s UTC.%s' % (
+            time.strftime('%H:%M', time.gmtime(_eng['rate']['reset'] / 1000)), '' if tok else ' Setting GITHUB_TOKEN in Vercel lifts it.'))
+    if code >= 400:
+        raise Fail(502, 'GitHub answered HTTP %d for %s.' % (code, path.split('?')[0]))
+    if etag_key and hd.get('ETag'):
+        _eng['etag'][etag_key] = hd.get('ETag')
+    return code, json.loads(body or b'null')
+
+
+def eng_commit(c):
+    cm = c.get('commit') or {}
+    au = cm.get('author') or {}
+    return {'sha': c.get('sha', ''), 'msg': str(cm.get('message') or '')[:1200], 'at': au.get('date') or '', 'by': au.get('name') or '',
+            'login': (c.get('author') or {}).get('login') or ''}
+
+
+def eng_refresh():
+    """Bring the commits and deployments up to date (see the interval below)."""
+    # every 30 s with a token; every 3 min without one, so 60 reads an hour last (GitHub counts
+    # even an unchanged answer when there is no token)
+    if time.time() - _eng['at'] < (30 if (os.environ.get('GITHUB_TOKEN') or '').strip() else 180):
+        return
+    _eng['at'] = time.time()
+    repo = '/repos/' + ENGINE_REPO
+    code, page = gh(repo + '/commits?sha=main&per_page=100', 'c1')
+    if code == 200 and isinstance(page, list):
+        have = {c['sha'] for c in _eng['commits']}
+        fresh = [eng_commit(c) for c in page]
+        if not _eng['commits'] or fresh[-1]['sha'] not in have:
+            # the first read, or more than a page since the last: walk back to the beginning
+            out, n = fresh, 2
+            while len(page) == 100 and n <= 20 and not (have and out[-1]['sha'] in have):
+                code, page = gh(repo + '/commits?sha=main&per_page=100&page=%d' % n)
+                page = page if isinstance(page, list) else []
+                out += [eng_commit(c) for c in page]
+                n += 1
+            known = {c['sha'] for c in out}
+            _eng['commits'] = out + [c for c in _eng['commits'] if c['sha'] not in known]
+        else:
+            known = {c['sha'] for c in fresh}
+            _eng['commits'] = fresh + [c for c in _eng['commits'] if c['sha'] not in known]
+    # the commit that last changed the Engine's map (engine-map.json)
+    code, mc = gh(repo + '/commits?sha=main&path=engine-map.json&per_page=1', 'm1')
+    if code == 200 and isinstance(mc, list) and mc:
+        _eng['map'] = eng_commit(mc[0])
+    code, deps = gh(repo + '/deployments?per_page=100', 'd1')
+    if code == 200 and isinstance(deps, list):
+        _eng['deploys'] = [{'id': x.get('id'), 'sha': x.get('sha', ''), 'env': x.get('environment') or '', 'at': x.get('created_at') or '',
+                            'by': (x.get('creator') or {}).get('login') or ''} for x in deps]
+    # each deployment's latest state; a final one is never asked again
+    asked = 0
+    for x in _eng['deploys']:
+        st = _eng['states'].get(x['id'])
+        if st and st['state'] in ENG_FINAL:
+            continue
+        if asked >= 8:
+            break
+        asked += 1
+        code, sts = gh(repo + '/deployments/%s/statuses?per_page=1' % x['id'], 's%s' % x['id'])
+        if code == 200 and isinstance(sts, list) and sts:
+            s0 = sts[0]
+            _eng['states'][x['id']] = {'state': s0.get('state') or '', 'at': s0.get('created_at') or '',
+                                       'url': s0.get('environment_url') or s0.get('target_url') or ''}
+
+
+# ── THE CONNECTIONS ONLY THE SERVER CAN SEE (2026-11-18, by request: "show also live status if
+# connections are working"): the share store, Anthropic and Roam (each key checked with a call that
+# costs nothing), and which keys the deployment has. Names only, never values. Every 5 minutes.
+_links = {'at': 0, 'v': {}}
+
+
+def eng_links():
+    if time.time() - _links['at'] < 300 and _links['v']:
+        return _links['v']
+    out = {}
+
+    def ms(t0):
+        return int((time.time() - t0) * 1000)
+    t0 = time.time()
+    try:
+        store().cmd('PING')
+        out['store'] = {'s': 'ok', 't': 'Answering · %d ms' % ms(t0)}
+    except Fail as e:
+        out['store'] = {'s': 'bad', 't': e.msg[:140]}
+    key = (os.environ.get('ANTHROPIC_API_KEY') or '').strip()
+    if not key:
+        out['anthropic'] = {'s': 'off', 't': 'No key: the Arabic falls back to Google Translate'}
+    else:
+        t0 = time.time()
+        req = urllib.request.Request('https://api.anthropic.com/v1/models?limit=1', headers={'x-api-key': key, 'anthropic-version': '2023-06-01'})
+        try:
+            with urllib.request.urlopen(req, timeout=6):
+                out['anthropic'] = {'s': 'ok', 't': 'Key accepted · %d ms' % ms(t0)}
+        except urllib.error.HTTPError as e:
+            out['anthropic'] = {'s': 'bad' if e.code in (401, 403) else 'warn', 't': 'Key refused' if e.code in (401, 403) else 'HTTP %d' % e.code}
+        except Exception as e:  # noqa: BLE001
+            out['anthropic'] = {'s': 'bad', 't': 'Not reachable (%s)' % e.__class__.__name__}
+    if not (os.environ.get('ROAM_API_KEY') or '').strip():
+        out['roam'] = {'s': 'off', 't': 'No key: Send to copy check posts nothing'}
+    else:
+        t0 = time.time()
+        try:
+            roam_call('user.list?limit=1')
+            out['roam'] = {'s': 'ok', 't': 'Key accepted · %d ms' % ms(t0)}
+        except Fail as e:
+            out['roam'] = {'s': 'bad', 't': e.msg[:140]}
+    have = lambda k: bool((os.environ.get(k) or '').strip())  # noqa: E731
+    out['keys'] = {k: have(k) for k in ('HUB_PUSH_KEY', 'HUB_DESIGN_KEY', 'GITHUB_TOKEN', 'GOOGLE_CLIENT_SECRET', 'ACCESS_ADMIN')}
+    out['at'] = int(time.time() * 1000)
+    _links.update(at=time.time(), v=out)
+    return out
+
+
+def engine(d):
+    email, _ = acc_who(d.get('tok'))
+    if email != acc_admin():
+        u = acc_users().get(email) or {}
+        if u.get('status') != 'active' or u.get('role') not in acc_perms().get('arch', []):
+            raise Fail(403, 'The engine page is for the admin and AI Engineers.')
+    try:
+        eng_refresh()
+        _eng['err'] = ''
+    except Fail as e:
+        _eng['err'] = e.msg
+        if not _eng['commits']:
+            raise
+    have = str(d.get('have') or '')
+    shas = [c['sha'] for c in _eng['commits']]
+    commits = _eng['commits'][:shas.index(have)] if have in shas else _eng['commits']
+    deps = [dict(x, **(_eng['states'].get(x['id']) and {'state': _eng['states'][x['id']]['state'], 'stateAt': _eng['states'][x['id']]['at'],
+                                                        'url': _eng['states'][x['id']]['url']} or {})) for x in _eng['deploys']]
+    try:
+        links = eng_links()
+    except Exception as e:  # noqa: BLE001  never let a probe stop the feed
+        links = {'err': e.__class__.__name__}
+    return ok({'repo': ENGINE_REPO, 'commits': commits, 'full': have not in shas, 'total': len(shas), 'deploys': deps, 'links': links, 'mapAt': _eng.get('map'),
+               'rate': _eng['rate'], 'err': _eng['err'], 'at': int(time.time() * 1000)})
+
+
 ACC_OPS = {'accme': acc_me, 'accreq': acc_req, 'acclist': acc_list, 'accset': acc_set, 'accteam': acc_team, 'accperms': acc_setperms,
            'hubpush': hub_push, 'hubtasks': hub_list, 'hubteam': hub_team, 'hubseen': hub_seen, 'hubok': hub_ok, 'roamnote': roam_note,
-           'arcopy': ar_copy}
+           'arcopy': ar_copy, 'hubkey': hub_design_key, 'accrole': acc_role, 'engine': engine}
 
 
 # Named route, not app: Vercel's Python runtime treats a module-level `app` as a WSGI/ASGI app.

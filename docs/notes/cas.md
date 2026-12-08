@@ -3976,3 +3976,347 @@ the request against a fake Claude endpoint with the current SDK (2.8.0, Python 3
 beta header, `fallbacks`, cached system, schema, the line roles; in CAS on the stand-in, both
 paths on a real layout (7 lines, one Undo each) — Claude (dry) and the fallback with the call
 failing. **Not exercised:** a real Claude call (no key here) and the Arabic card's look.
+
+# "AED" DRAWS AS THE UAE DIRHAM SIGN ON THE CANVAS (2026-11-18, by request)
+
+By request: wherever "AED" is typed in CAS, the ad shows the UAE Dirham sign (U+20C3, Unicode
+18.0, unveiled by the CBUAE 27 Mar 2025) instead. The source is npm `dirham` 1.5.3
+(github.com/pooyagolchian/dirham, MIT), **vendored** in `vendor/dirham/` because this machine has
+no JS toolchain: only `dirham-sans.woff2` (1 KB, the package's `dist/fonts/sans/`; **replaced
+2026-11-19 by `dirham-sans.ttf` + the cap-height `dirham-sans-cap.woff`, see below**), its LICENSE, the
+sign's SVG and a README with the tarball's integrity hash.
+
+**The copy keeps "AED"; only the artwork draws the sign.** The fields, the layers rail, the Copy
+view, the price parser (`/(AED|USD|EUR…)\s?\d/`), review links, the Arabic translation and the ad
+text all still read and write "AED" — Meta's text and most phones have no glyph for U+20C3 yet,
+and rewriting stored copy would break every one of those readers. `CampaignStudio.aed(t)` swaps
+"AED" as a word of its own (`AED 2.6M`, `AED2.6M`, `(AED)`; never `DAED` or `AEDX`; case as typed)
+and is called at exactly four places, so measuring and drawing cannot disagree:
+- `meas()` — CampaignStudio overrides StudioBase's, so every wrap, centre and box width is the
+  sign's width (narrower than "AED": a centred hook moved 12.8 px at 35 px).
+- `renderOpsToCanvas` and `renderOpsToSvg` text ops. The ops themselves still carry "AED".
+- `elsView` (built-in components) and the `cust` element map in the editor.
+
+**The face leads every canvas stack.** `@font-face 'Dirham-Sans'` (CAS stylesheet, after Readex
+Pro) has `unicode-range: U+20C3` and `font-weight: 100 1000` (one weight, never synthesised bold).
+A second static block after the look wrapper wraps `StudioBase.applyFont` again and prefixes
+`'Dirham-Sans',` to `providentFont` and `providentFontHead` (`dirhamStack`), so the canvas, the
+preview box and `meas()` all name it. It has no space glyph, so it is never the primary font:
+`fontAsc`, line boxes and every other glyph are the stack's own. **Proven: op census with the
+swap off, 4 templates x dark/light x left/centre x sq/pt/st/ls/bn/bs = 96 groups, 1,194 ops, 0
+differing against the pre-change file.** With it on, 46 groups differ, every one containing AED;
+the 26 AED groups that do not are left-aligned runs with nothing after them. Preview DOM width
+against `meas()`: within 0.02 canvas px.
+- A canvas never pulls a webfont: `dirhamReady()` loads it once with the sign as the probe text,
+  `ensureFont` waits for it, and the shell `forceUpdate`s when it lands (the first layout can
+  otherwise measure the fallback box).
+- The SVG export names `Dirham-Sans` first and, when a run draws the sign, embeds the woff2 as a
+  data URI in a `<style>` in `<defs>` (`dirhamFace()` fetches it once at boot; from disk the fetch
+  fails and the SVG falls back to naming the family).
+- The font has one weight. The sign reads heavier than Light 300 figures beside it; the package's
+  SVG weight variants could be drawn as paths if that is ever wanted.
+- CAS only. OPS's stacks are untouched (the face is not declared there).
+
+## Scaling and Scrim open by default (2026-11-18, by request)
+
+The user: "on CAS you had Scale and Scrim hidden by default, show it by default". Both `details`
+in the Layout column carry `data-def="1"` now. `accBind` still lets a stored choice win, so a
+computer that has toggled either keeps what it chose; `data-acc` keys are unchanged.
+
+## Animated export: a stuttering pass is recorded again (2026-11-18, by request)
+
+The user sent a 1:1 `_feed_animated.mp4` (The Vault by Imtiaz) and asked to "fix this glitch on 1:1
+video background". Measured by seeking the file at 30 steps a second: 19 repeated frames between
+0:04 and 0:06 (0 to 3 a second elsewhere), just before a scene cut in the clip at 5.23 s; the 9:16
+of the same export had them spread evenly (about 4 a second, a lower frame rate, no freeze). No
+spatial fault was found in single frames. My reading: a real-time hitch during the first job.
+- `anRecord` measures it: more than 0.12 s between two painted frames (clip time or wall time) is
+  time lost, summed in `_anLast.lost`. It also waits for `canplaythrough` before starting.
+- `anExport` records that size once more when `lost > 0.25` and keeps the pass that lost less.
+- Still real time: a muxer with explicit timestamps (WebCodecs) would remove the cause, and there is
+  none in `vendor/`. Not built.
+- Not tested: an actual export after the change (needs sign-in and a clip). The script passes a
+  syntax check only. Whether this was the glitch the user saw is not confirmed.
+
+**THE SIGN IS SET TO THE FIGURES' CAP HEIGHT (2026-11-19, by request: "make the same height").**
+The package draws U+20C3 one em tall, 90/1000 above the baseline and 100 below, so beside "2.6M"
+it stood 1.4x the figures' height and hung under the line. `size-adjust` could only shrink it
+toward the baseline (it would still hang), so the outline itself is rebuilt:
+`vendor/dirham/make-cap.py` (standard library; no fontTools or brotli here) scales the one glyph to
+716/1000 — Google Sans Flex's H and M, measured in the browser at 300 and 400 — puts its bottom on
+the baseline, adds 60-unit sidebearings and writes `dirham-sans-cap.woff` (WOFF 1.0, 1.5 KB). The
+package's `dirham-sans.ttf` is kept as the source; the woff2 is gone. Measured: the sign's ink
+ascent 71.6 at 100px, descent 0 — the capitals' 71.6 exactly; the SVG export embeds the same file
+(`font/woff`). Unbranded looks keep this height, which is Google Sans Flex's, not their own face's.
+Only runs holding AED move (the sign is narrower: 94.3 per 100px against 114.9); the face's
+`unicode-range` is still U+20C3 alone, so nothing else can.
+
+# ADM & CN CAN TAKE THE QR'S CORNER (2026-11-18, by request)
+
+By request, "similar to the QR code": the All-variants dock's QR block now asks **Print: QR code |
+ADM & CN**. ADM & CN prints the project's ADM permit over the company's CN licence in the code's
+corner and does not draw the code. ADM is typed (digits only — `admDigits` strips anything else,
+so a pasted "ADM: 2026…" keeps its number); **CN is fixed, `CampaignStudio.CN_NO = '6323926'`**, the
+same number OPS's reel thumbnail carries.
+
+- **State:** `qr.mode` (`'qr'` | `'adm'`, missing = `'qr'`, so no saved project moves) and `qr.adm`
+  beside `qr.show` / `qr.corner`. The show switch still means local (printed) vs international
+  (nothing); the mode only chooses what is printed. Unbranded and banners print neither, as before.
+- **Geometry:** `CampaignStudio.qrBox(st, tk)` is now the ONE source of the code's box (buildOps'
+  frame, rail clearance and the mirror's corner swap included); the QR op reads it, and
+  `admEls(st, tk, pal)` lays the numbers out inside the same box: tracked caps (`trackOf`) at the
+  eyebrow size, Light 300 (`ADM_W`; it was Medium 500 for a day and was asked to be lighter,
+  2026-11-19), `pal.ink`, ADM over CN on the eyebrow's 1.25 lead, hugging the
+  corner's outer edge (left corner → flush left, right and top → flush right), last line on the
+  box's bottom (bottom corners) or first on its top (Top). Two lines at the eyebrow lead are
+  shorter than the code, so every cluster, scrim and `qrTopRes` reserve that clears the code
+  clears them. A blank ADM prints CN alone (OPS's blank chip draws nothing either).
+- **Preview:** `admEls` through `elsView` in an inset-0 box beside each plate's `.qrbox`
+  (`admShow`, `v.<size>.admEls`); `mirView` reflects them with the tree, `mirrorOps` in the
+  export. `qrShow` is false in ADM mode.
+- **Needs:** the dock's "1 to fill in" and `rsPrecheck` (share-link.js, before Copy check) ask for
+  the ADM number in ADM mode instead of the QR file.
+- **Proven:** QR-mode op census against the pre-change file over 4 templates x dark/light x
+  left/centre x 6 sizes x 3 corners x Latin/Arabic = 576 groups, 7,188 ops, 0 differing (so the
+  `qrBox` refactor moved nothing). ADM mode, editor against export: left edges within 0.06 canvas
+  px in every corner and size, Arabic within 0.14; the right edge differs by about a pixel
+  because a DOM range includes the trailing tracking unit that no glyph fills.
+
+## Generative fill (2026-11-20)
+
+The **Generate** button in the Photo row and its Firefly editor (`genfill.js`, helper
+`tools/genfill/serve.py` on :7315). Full record in `docs/notes/cas-genfill.md`.
+
+# CAS: SAME SIZE ON EVERY PAGE, DRAG GUIDES AND SNAPPING (2026-11-25)
+
+By request: "make the uploaded svg/png the same size throughout the pages" on a carousel, and
+"when dragging, show guides like safe line, padding … centre (vertical, horizontal) snapping".
+CAS only; buildOps and both renderers untouched (whole-file diff: zero artwork-path lines).
+
+- **`x.gSame`** (project switch, carousel only, off by default): **Same size on every page**, a
+  `.p-tgl` in the Graphic group (`gSameShow` / `gSameToggle`). `CampaignStudio.syncGSize(x, vi, id)`
+  copies the graphic's `gsize` / `gscale` / `gaspect` to the graphic in the SAME POSITION
+  (`gIndexOf`: nth graphic in the page's list) on every other page, and each detached size's
+  `gscale` / `gaspect` onto the matching detached size of that page (a linked size stays linked).
+  Called by the corner drag (`gDrag`), the S/M/L/XL presets (`setSize`) and on switching on.
+  The size is the BOX, aspect included — a different file on another page fits the same box.
+  Placement (`gfloat` / `gpos`) stays per page. Pages remain disconnected otherwise; this is a
+  write-time copy, not a shared record, so turning it off leaves every page where it is.
+- **Guides** (`CampaignStudio.gGuides(cwEl, tk, sizeKey, hair)`): a chrome-only overlay appended to
+  the `[data-cwpx]` canvas element on pointer down and removed on pointer up — never in state or an
+  export. Canvas px (the element is laid out at tk.W and shrunk with a transform), hairline =
+  `tk.W / cw`. Dashed padding box (`tk.pad`), dashed centre lines that go solid when snapped; on
+  9:16 the Reels header (pad top 260), footer (460) and the rail strip (`railR`, lower two-thirds)
+  are tinted. Colour `--ps-guide` #FF3C78, one hue in every theme (it sits over artwork), added to
+  `ui-design-system/` (css + tokens.json) and both studios' first `:root`.
+- **Snapping** (`gSnap`): the floating graphic's centre to W/2 and H/2, its edges to the padding,
+  within `GSNAP_PX` (8) screen px. It can still be dragged past the padding (the centre clamp 0..1
+  is unchanged). Alt places freely. The corner drag shows the guides but does not snap.
+- All guide edges are left/right symmetric, so the Arabic mirror needs no flip.
+- Verified on share-dev 8791 (admin, 3-page carousel): toggle by real click synced L to all three;
+  a real corner drag wrote gscale .6452 / gaspect .5 to all three; a move snapped to exactly .5/.5
+  and to the padding (x .3489 = (80 + w/2)/1080), Alt gave .358; overlay gone after pointer up;
+  9:16 bands and rail drawn. Not exercised: the mirrored (Arabic) drag with a real pointer.
+
+# CAS: FREE LAYOUT, THE RECOMMENDED LAYOUT AND SCALING STEPS (2026-11-25, branch `cas-free-layout`)
+
+By request, for layout variety (Meta flagged our ads as 79–84% alike off the same templates):
+components placed anywhere, an automatic layout around a focal point, and Scaling reworked.
+**SUPERSEDES** the per-size `SCALE_RANGE` above (*Scaling is per size*, *Scaling is stepped*) for
+the four Meta sizes.
+
+## Free layout — the graphic float model, extended to every component
+
+- `isFloatG(eff, m)` no longer requires a graphic: any component but a spacer floats when the record
+  (`eff`: the variant, or a detached size's own) has `gfloat[id]`; `gpos[id]` is its CENTRE as a
+  fraction of the canvas. New per-record map **`fw[id]`**: a floating TEXT component's width as a
+  fraction of the content column (`FW_MIN` .3–1, absent = the column). `fw` is in `IDMAPS` and
+  `detachRec` copies it. `isFreeT` = floating and not a graphic; `isFreeRec` = any text floats.
+- **`freeBox(eff, m, v, tk, innerW, ov)`** is the one geometry: width `fw x column`, height `modPx`
+  at that width, centred on `gpos`, **clamped inside the margins**; on a canvas with `railR` a box
+  reaching the lower two-thirds stops short of the rail (narrowing and rewrapping if it must;
+  mirrored, on the left of the Latin frame, as `railBox`). Graphics keep their own `floatBox` (no
+  clamp), so a floating graphic saved before this draws exactly as it did.
+- **buildOps** draws a floating text component through the ONE `drawMod`, in a box centred in the
+  margin band (`cctr(w)` — where a centred stack puts it, so `center` centres inside the box), then
+  `CampaignStudio.shiftOps(ops, from, dx)` carries it to its x (x, clip.x, poly pts, grad vec).
+  Both renderers draw ops, so no renderer changed. The preview pins the wrap at the same box
+  (`position:absolute`, `left/top/width` in cq) and builds the component at `{ x0, w }`.
+- **scrimStops(…, eff)**: floating text leaves the clusters; its boxes join into RUNS
+  (`freeRuns`: boxes within four stack gaps of each other, like a stack) and each run extends the
+  band of the half its centre is in. The cover readout adds the runs' heights, the stack's own
+  measure. A floating graphic is untouched (buildOps still passes it in the list, the preview
+  leaves it out — that pre-existing mismatch is recorded, not changed).
+- **Layout › Arrangement › Free** (`layoutFree`): `buildOps` with `this._boxRec` set records each
+  component's laid-out box, and every component is floated at exactly that box — **nothing moves**
+  (verified: 0 differing ops on 1:1, 3:4, 9:16, 1.91:1, left and centred, starting from each size).
+  **Stacked** (`layoutStack`) clears the record's `gfloat` and `fw`; the Copy presets
+  (At the top / Split / At the bottom) also bring floating TEXT back into the stacks.
+- **Scope (`freeScope`)**: Free and Recommended act on the selected canvas only, because a position
+  is a fraction of ONE canvas's shape. A linked size gets its own record first (`detachRec`, layout
+  only; the photo stays shared). On the 1:1 — whose record the linked sizes read — every shown
+  linked size is detached first, so it keeps exactly what it shows. The note says which happened.
+- **Canvas gestures** (pointer events): the body of a floating text component moves it
+  (`freeMove`: 4px threshold, the release click swallowed, guides + `gSnap`, Alt frees it, the
+  centre clamped so the box can travel only as far as the margins allow); the selected one has two
+  side grips (`fHandles` / `freeSize`, `data-gdir`, chrome `--ps-primary`, sized in SCREEN px via
+  `scr(n)` = n x tk.W / on-screen width — the canvas is a transform, `--z` is not defined there):
+  the far edge and the TOP stay put, the copy rewraps. Mirrored, the pointer delta runs through
+  `mirS`, as every other canvas gesture.
+
+## The focal point and the Recommended layout
+
+- `v.focal = { x, y, r }` on the VARIANT: x/y fractions of the PHOTO (so it follows the subject
+  through each size's crop — `bgRect` is buildOps' crop maths), r the keep-clear radius as a
+  fraction of the canvas's shorter side (`FOCAL_R` .22; the rail slider 10–40%). `focalPx` maps it.
+  Set by **Focal point › Set** then a click on any canvas of the variant (`fpPick`, a chrome layer
+  over the canvas). `state.focalPick` / `focalShow` are on-screen state, deleted by `normState`.
+- The ring (`fpRing` / `fpDot`, `--ps-guide`) and the drag guides (`gGuides(…, focal)`) are CHROME:
+  never an op, kept out of the Arabic mirror (the photo is never mirrored, so screen coordinates).
+  `_assetView.bg[vi]` / `[vi_sz]` now carry each photo's pixel size and crop for this.
+- **`planLayout(st, vi, sz, assets)`** (pure; `recommendLayout` writes the result through
+  `freeScope` and switches to Free):
+  - busyness map: the photo as this canvas crops it, Sobel energy per 12px cell, normalised to its
+    90th percentile, flipped on an Arabic ad into the Latin frame; a summed-area table gives any
+    box's mean in O(1). No focal point: the busy-weighted centroid of the busiest cells is kept
+    clear and stored as the focal point.
+  - hard rules: inside the margins; in the 9:16's lower two-thirds inside the rail-safe span; off
+    the wordmark's row and its 80 clear space; off the QR (+ one stack gap) and the top-right QR's
+    reserved row; off the other block (two gaps); reading order — the top block ends above the
+    bottom one; no width below a component's longest word / chip / button label (`minW`).
+  - cost: mean busyness + focal overlap (10 + 40 x the share of the circle covered, so an
+    impossible case covers the least of it) + a near-miss halo + **the scrim band the block forces**
+    (`min(y+h, H-y)/H` x 1.2 — the wash is full width from the nearer edge, which is the brand's
+    top/bottom clusters in one number) + narrowness + wrong half + off-centre-on-left; the pair pays
+    3x every point of band beyond `COVER_MAX`.
+  - search: every cut of the ordered list into a top and a bottom block (the designer's clusters
+    first, every split point, one block); widths 1, the rail guard, .8, .65, .5, .4 of the column;
+    left/centre/right in the allowed span; y in H/160 steps; the bigger block's best 40 positions
+    each with the other block's best answer. 5–50 ms.
+  - Verified on a synthetic photo (quiet sky, busy subject right of centre, busy ground): Latin
+    9:16 / 3:4 / 1.91:1 clear of a 12–20% circle, 0 text outside the margins; a 1:1 with five
+    components and a centred subject reports "could not fully clear". With this copy in Arabic the
+    1:1 and 9:16 return no plan — the copy is taller than the space inside the margins (the stack
+    already overflows the wordmark's clear space there) — and the message says to step Scaling down.
+
+## Scaling
+
+- `SCALE_RANGE` for `sq`, `pt`, `st`, `ls` is **[57.8, 100]**: 100% is the default and the TOP of
+  every slider, three rungs below (83 / 69 / 58). **Why the 9:16 knob sat at the far right at 100%:**
+  it was the only size whose range ENDED at 100 (50–100, against 80–130 elsewhere). Saved values
+  above 100 on these sizes now open at 100. The banners keep their own ranges (bn 80–130, bs 80–150).
+- `tkFor`'s `FIXED` adds **`logo` and `qr`** (the wordmark, its clear-space row, the co-brand
+  lockup and the QR never scale) and **`railR`** — the action rail is platform geometry, and being
+  scaled it slid the 9:16 QR toward the rail (806 -> 876 at 58%) and cut the bottom cluster's
+  clearance from 170 to 98. A 9:16 saved below 100% therefore redraws its QR and bottom-cluster
+  width where the rail rule puts them.
+- **Uploaded graphics scale** (`tk.sk`, the scaling step): `graphicW(ov, m, innerW, tk)` and the
+  S/M/L/XL preset heights in `graphicH` multiply by it; the corner drag divides by it so the handle
+  stays under the pointer. Verified: logo 41/50px and QR 86/104px fixed at 100/83/69/58% on all four
+  sizes; a gscale .4 graphic 368 -> 307 -> 256 -> 213 on the 1:1.
+
+## Verified (share-dev 8791, `?ws=freelayout`, `_FREE` / `_PRE` copies served from the main checkout)
+
+- **Op census against the pre-change file, both warm, fonts loaded (Readex Pro and the unbranded
+  faces forced first — a cold face measures Latin in the fallback and mirrors every x): 3,072
+  builds, 512 groups, 36,840 ops, 0 differing** — 4 templates x dark/light x left/centre x
+  Latin/Arabic x branded/unbranded x QR right/left/top x logo as built/flipped, plus a floating
+  graphic and a detached 9:16 with its own clusters and alignment, x sq/pt/st/ls/bn/bs.
+- Preview vs export for free components: every text op's x within 0.1 canvas px of its DOM run
+  (0.3 mirrored), baseline offset 0.34–0.36em on all four sizes, as in the stacked layout.
+- Real pointer drags: a move (also on the mirrored frame — 40 screen px right, the Latin x down),
+  a width grip (rewrapped to two lines, top held, selection kept); grips 10x26 screen px and hit by
+  `elementFromPoint`.
+- New chrome in both themes (reloaded into each): lowest contrast 6.21:1 light, 6.47:1 dark.
+- Not covered: a real photo library (the planner was tuned on one synthetic photo), the phone
+  layout of the rail, and banners (bn/bs) as Recommended targets beyond the margin rules.
+
+
+# CAS'S AD SET TAB, STREAMLINED AND CORRECTED (2026-11-27, branch home/streamline, NOT on main)
+
+By request, with two marked-up screenshots of the tab: "can this side bar be streamlined and I feel
+it's not working as intended", and on the Deliverables card "I don't feel this is accurate, or
+should it be here, or somewhere else". All in share-link.js (`adtRender`, CSS in `injectCss`); the
+studio file is untouched, so no artwork path moved.
+
+- **The step line was wrong for an audience with no Arabic.** `rsAuds` marks Translation `done`
+  when `engOnly`, so the tab drew a ticked Translation before anything had happened. `stepsOf(a)`
+  leaves that step out; the tab's stepper, the audience tiles' segments and the top bar's segments
+  (`rsBarSegs`) read it. `a.steps` itself is unchanged (counts and the ad set page still use it).
+- **Deliverables moved into the status card** as chips (`dlc`, `.adt-dl`): "To deliver k of n",
+  then Static EN (/ AR), Animated EN (/ AR), MVP video EN (/ AR). Static follows the project (ready
+  once sent for its check; it used to read "Missing" while being designed); Animated and MVP video
+  are buttons with `data-dl` / `data-dlk`, the tab's existing tick handler. Not-needed cells are
+  not drawn (the card had a whole "Not needed" column). `dlCardHtml` is no longer called.
+- **The brief follows the status card**, open, above Copy (it sat fourth, under Deliverables).
+- **Copy**: the paragraph and numbered list under the box are hidden (`.cw-br .cw-key`); the box's
+  own placeholder shows the same format and the "i" keeps the tip.
+- **Lower half** is Audiences (with Ad set settings), Video, **Activity folded** (`details`), and
+  the Drive folder link. "Where the teams open it" is gone from the tab.
+- Verified in the real editor on :8797 (New campaign > Start designing, an English-only Broad
+  audience): three steps, none ticked; top bar three segments; chips "To deliver 0 of 3", a click
+  on Animated EN made it 1 of 3; brief 16px under the status card; the copy help hidden; no
+  script errors. One reload in between came up with no ad set at all because the dev server reset
+  connections and share-link.js did not load; a clean reload was fine.
+  **Not exercised:** an audience with Arabic, an Arabic project, a multi-audience ad set, a phone.
+- Seen and left: a Broad audience made from New campaign starts with Arabic off (the form's Arabic
+  button was not pressed), though broad phases are meant to run in English and Arabic.
+
+
+# CAS OPENS FASTER, SAVES AD SET SETTINGS FASTER, AND NO LONGER HANGS ON A FIGURES ROW (2026-11-30, branch claude/vigorous-shaw-26693d, NOT on main)
+
+By request (Inbox): "make it faster on loading ad design on CAS, also when modifying adset settings".
+Measured first, on real projects from disk (Dubai Creek Harbour, 2 pages, 5 photos, 8 MB; Talay
+Option 1, 2 pages, 14.5 MB) put into the demo "Palm Springs by Nakheel" ad set (9 projects) on the
+Drive stand-in with `DRIVE_DELAY_MS=200`, Chrome at 1440, a project link opened in a new workspace.
+Main-thread work was never the problem on this Mac (no stall over 60 ms); the waits are Drive round
+trips made one after another, plus one real hang.
+
+- **Opening a project link waited for 7 Drive trips in a row**: the project's metadata, then its
+  body; the ad set's metadata, then its body; the project's metadata AGAIN (op `get` read it with
+  `fresh` true right after `dsResolve` had); then the pictures 3 at a time (two waves). Now `get`
+  asks `dsResolve` for a `fast` read (metadata and body at once, `dsRead1`'s existing mode — the page
+  reloads into the project straight after, so no later write trusts those cache entries), takes that
+  same read instead of a second one, and fetches all pictures at once (`pool(slots, 8)`): **3 trips**.
+- **A write no longer re-reads the project file to find its ad set** (`dsResolve`): a project's
+  `review.rid` does not change, so a cached copy answers; the ad set itself is still read fresh, and
+  if it no longer lists the project the file is read again (`again`). Every save, step and setting
+  is one trip shorter.
+- **Ad set settings › Save read the ad set's metadata twice**: `rsset` asked Drive for the file name
+  on every save, name changed or not. It now uses the metadata the fresh read just brought (`DSC`).
+  With the point above: **4 trips → 2** (read, write). A rename still renames the file (tested both
+  ways, file name and log line follow).
+- **runtime.js: the shipped 3 MB `.image-slots.state.json` was downloaded 3 times** on the first
+  reload of every new workspace — the studio asks for the store several times while it boots and each
+  ran the one-off seed clean-up. Concurrent asks now share one read (`storeRead` / `readStore`), and a
+  store that starts empty is marked clean at once (`seed-purged-v1`), so a new workspace downloads
+  nothing. An old workspace that never ran the clean-up still runs it once (tested: one download, the
+  shipped photo removed, the user's own kept). Reaches OPS too: checked there (boots, store survives a
+  write and a reload, no download).
+- **A HANG, NOT A SLOW LOAD: the figures row's fit loop** (`modLayout`, the plain/row/icon figures
+  branch): `while (measure() > iw && figPx > E) figPx = C.typeAt(figPx, -1)`. `typeAt` stops at the
+  ladder's 24px floor, and on a scaled-down size (Talay: `scaleBy` st 70/79) the label rung `E` is
+  below 24, so a row still too wide at 24 stepped 24 to 24 forever — 40 million `measureText` calls in
+  20 s, the tab frozen (found from the preview path: `renderVals › mkCanvas › scrimStops › clusterH ›
+  modPx › modLayout`). The loop now ends when a step cannot shrink; every row that fitted before takes
+  exactly the same steps. The guard fires 24 times per render on Talay. (`buildOps`' own spec loop at
+  the figures ladder already had a step counter.)
+
+Numbers (same server, both builds warm, `_PRE` = HEAD served alongside):
+
+| path | before | after |
+|---|---|---|
+| open DCH project link → all 8 photo slots drawn | 2.23 s (Drive 1.44 s, 9 MB seed downloads) | 1.24 s (Drive 0.62 s, 0) |
+| open Talay project link | hangs (renderer frozen > 60 s) | 1.58 s |
+| Ad set settings › Save (brief changed) | 0.85 s, 4 trips | 0.45 s, 2 trips |
+| Ad set settings › Save with a rename | — | 0.65 s |
+At a real Drive trip (~300–500 ms from Dubai) the open saves ~1.2–2 s and a settings save ~0.6–1 s.
+
+Proven: **op census against `_PRE` (both warm, same workspace): 1,920 builds, 28,830 ops, 0
+differing** — 4 templates + the DCH project + the Talay state × dark/light × left/centre × scale
+100/70 × spec style (as built, row, boxrow, glass, icon) × sq/pt/st/ls/bn/bs × each page. A design
+edit autosaves (rev 4 → 5, the change on Drive).
+Not changed, seen: the first boot before any Drive request is ~0.3 s warm / ~0.9 s cold (React from
+unpkg and the first mount, ~420 ms); the reload into the project is ~0.4 s. (The home does NOT download
+`.image-slots.state.json`: two downloads first logged here came from a console call of
+`StudioBase.sidecar()` on the home, which has no runtime.js; checked on a real load, local and ngrok.)

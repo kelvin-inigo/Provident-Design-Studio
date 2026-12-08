@@ -18,6 +18,18 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import urllib.parse
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+# OPS's design key (op 'hubkey') comes from the repo's .env. Only these names are read from it —
+# the rest of .env (Roam, live stores) stays out of the dev server unless the shell exports it.
+# A value already in the environment wins.
+ENV_KEYS = ('HUB_DESIGN_KEY',)
+try:
+    with open(os.path.join(ROOT, '.env'), encoding='utf-8') as fh:
+        for line in fh:
+            k, sep, v = line.strip().partition('=')
+            if sep and k.strip() in ENV_KEYS and v.strip():
+                os.environ.setdefault(k.strip(), v.strip().strip('"\''))
+except OSError:
+    pass
 if not (os.environ.get('KV_REST_API_URL') or os.environ.get('UPSTASH_REDIS_REST_URL')):
     os.environ['SHARE_DEV'] = '1'
 spec = importlib.util.spec_from_file_location('share', os.path.join(ROOT, 'api', 'share.py'))
@@ -34,6 +46,9 @@ if os.environ.get('GAUTH_REAL') != '1':
     os.environ.setdefault('GOOGLE_CLIENT_SECRET', 'dev-secret')
     os.environ['GAUTH_TOKEN_URL'] = 'http://127.0.0.1:%d/gauth-mock/token' % PORT
     os.environ['GAUTH_REVOKE_URL'] = 'http://127.0.0.1:%d/gauth-mock/revoke' % PORT
+    # the redirect flow (iPhone home-screen app): Google's page is a stand-in that sends the page
+    # straight back to redirect_uri with code 'dev-code' (or ?deny=1 in the auth URL: cancelled)
+    os.environ['GAUTH_AUTH_URL'] = '/gauth-mock/auth'
 # Sign-in to the studio (api/share.py, op=acc*): the dev admin is the Drive stand-in's fixed
 # account, and the server checks tokens against the stand-in's /drive/v3/about.
 os.environ.setdefault('ACCESS_ADMIN', 'kelvin.inigo@providentestate.com')
@@ -79,6 +94,13 @@ class H(SimpleHTTPRequestHandler):
             else:
                 code, d = 400, {'error': 'invalid_grant'}
             out, ctype, extra = _j.dumps(d).encode(), 'application/json', []
+        elif u.path == '/gauth-mock/auth':
+            f = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+            back = {'state': f.get('state', '')}
+            back.update({'error': 'access_denied'} if f.get('deny') else {'code': 'dev-code'})
+            GMOCK['auth'] = {k: f.get(k, '') for k in ('redirect_uri', 'prompt', 'login_hint', 'access_type', 'scope')}
+            code, ctype, out = 302, 'text/plain', b''
+            extra = [('Location', f.get('redirect_uri', '/') + '?' + urllib.parse.urlencode(back))]
         elif u.path == '/gauth-mock/revoke':
             GMOCK['revoked'] += 1
             code, ctype, out, extra = 200, 'application/json', b'{}', []
@@ -190,7 +212,7 @@ main{width:min(520px,calc(100vw - 32px))}h1{font-weight:400;font-size:24px;margi
 button{height:44px;padding:0 20px;border:0;border-radius:999px;background:#fff;color:#131519;font:500 15px system-ui,sans-serif;cursor:pointer}
 button:disabled{opacity:.6;cursor:default}ol{margin:20px 0 0;padding-left:20px;color:#b8bcc6;font-size:13.5px}</style>
 <main><h1>Fill with demo data</h1>
-<p>Local test server only. Adds 7 campaigns and 7 posts across every stage (ticket, design, copy check, translation, ready), the team's names, 3 access requests, and 12 saved projects on this computer. Run it once after the server starts; it starts empty each time.</p>
+<p>Local test server only. Adds 8 campaigns and 7 posts across every stage (ticket, design, copy check, translation, ready), the team's names, 3 access requests, and 12 saved projects on this computer. Run it once after the server starts; it starts empty each time.</p>
 <button id="go" type="button">Fill it</button><ol id="log"></ol></main>
 <script src="/tools/share-dev/seed.js"></script>''').replace('__ROOT__', _j.dumps(drive_mock.SEED['id'])).replace('__ADMIN__', _j.dumps(share.acc_admin())).encode()
         self.send_response(200)
@@ -223,6 +245,13 @@ button:disabled{opacity:.6;cursor:default}ol{margin:20px 0 0;padding-left:20px;c
 
     def do_OPTIONS(self):
         if self.is_api(): return self._api('OPTIONS')
+        if self.is_drive():   # a page on another port (CASV, 2026-12-01) calls the stand-in directly, as it would googleapis.com
+            self.send_response(204)
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.send_header('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS')
+            self.send_header('Access-Control-Allow-Headers', 'Authorization, Content-Type')
+            self.send_header('Access-Control-Max-Age', '600')
+            self.end_headers(); return
         self.send_error(405)
 
     def end_headers(self):

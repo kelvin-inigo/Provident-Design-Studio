@@ -7,7 +7,7 @@ related_targets: []
 
 # Landing page (index.html)
 
-Scope: the site's front door at provident-design-studio.vercel.app. Mode: Operate — a daily start screen for the studio's own staff, not a pitch.
+Scope: the site's front door at design-studio.ngrok-free.dev. Mode: Operate — a daily start screen for the studio's own staff, not a pitch.
 Audience: designers, the social media manager, the content team (English / Arabic), performance marketing, and the one admin.
 Job: show the signed-in person the one thing most worth doing next across both studios, the rest of their queue, and the studio they work in; the admin also sees who has signed in and who is waiting for access.
 Content: real renders only (the studios' Status previews, recent saved projects, preview/ template renders). No invented claims.

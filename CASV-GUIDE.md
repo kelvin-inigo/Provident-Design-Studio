@@ -119,6 +119,9 @@ press for anything it cannot do itself.
   **Captions** (**Show On / Off**, from a voiceover's script).
 - **Extend photo** (a photo): CAS's Generative fill (Firefly or Nano Banana) widens the photo to
   9:16 or 1:1; the result is a new photo in Your media and the clip uses it.
+  It runs in the background: press **Keep working in the background** (or close it) and carry on;
+  a pill in the bottom-left corner shows *Clip photo · 9:16 …*, then *is ready · Review*. Nothing
+  changes on the clip until you pick one and press **Use on**. (A reload loses a CASV run.)
 - **Animate this photo** (a photo's Selected panel on Edit) says where its take stands; **Open on
   Generate** goes to the Generate page (key 3).
 - **The Script page** (page bar, 1): the script as **scene cards** on the left (**Scenes**): the

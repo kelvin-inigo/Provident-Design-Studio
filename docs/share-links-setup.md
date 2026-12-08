@@ -34,7 +34,7 @@ Nothing secret goes into the repository. The token lives only in Vercel's enviro
 3. Open that link in a private window. It asks for a name and opens the project. Change a word.
    Within a few seconds the change shows in the first window, and the **Changes** panel lists it.
 
-To check the function directly, open `https://provident-design-studio.vercel.app/api/share?op=rev&id=abcdefgh`.
+To check the function directly, open `https://design-studio.ngrok-free.dev/api/share?op=rev&id=abcdefgh`.
 It should answer *"This shared link has expired or was never made."* If instead it says the store
 is not connected, step 1.4 or 1.5 is missing.
 
@@ -92,7 +92,7 @@ and it is still full, delete old links there or move the store to pay-as-you-go.
   12 random letters and digits, so it can't be guessed, but anyone it is forwarded to can edit.
 - The function only stores and returns project data. It never reads any other part of the site.
 - **See what takes the space, and delete links:** open `share-admin.html` on the site
-  (`https://provident-design-studio.vercel.app/share-admin.html`). It needs one more environment
+  (`https://design-studio.ngrok-free.dev/share-admin.html`). It needs one more environment
   variable in the Vercel project, **`SHARE_ADMIN_KEY`** — any long random string you make up
   (Settings › Environment Variables, then redeploy). Type that key into the page; it is kept on that
   computer only. The page lists every link with its size, largest first, and a Delete button.
