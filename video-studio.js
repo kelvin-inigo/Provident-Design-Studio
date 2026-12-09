@@ -6251,13 +6251,17 @@
       '<div class="p-seg mk-seg" role="radiogroup" aria-label="Platform">' + seg(pvPlat, [['fb', 'Facebook'], ['ig', 'Instagram']], 'plat') + '</div>' +
       '<s>' + (sq ? 'Feed 1:1 · centred in Reels and Story' : 'Reels and Story 9:16 · Feed shows the Square 1:1') + '</s>' +
       '<div class="p-seg mk-seg" role="radiogroup" aria-label="Phone appearance" title="The phone\'s own appearance. Reels and Stories stay dark in both apps.">' + seg(pvMode, [['light', 'Light'], ['dark', 'Dark']], 'mode') + '</div>' +
-      '<span class="vs-sp"></span><button class="p-ghost" data-pv="play">' + ico(playing ? 'pause' : 'play_arrow') + (playing ? 'Pause' : 'Play') + '</button>' +
-      '<button class="p-ghost" data-pv="close">Close ' + ico('close') + '</button></div>' +
+      '<span class="vs-sp"></span><button class="p-ghost" data-pv="close">Close ' + ico('close') + '</button></div>' +
       '<div class="mk-stage"><div class="mk-row">' + phones.map(p =>
         '<figure class="mk-fig"><figcaption><b>' + p[1] + '</b><s>' + p[2] + '</s></figcaption>' +
         (PV[pvPlat + ':' + p[0]] || '').replace(/\[\[([a-z]+)\]\]/g, (m, k) => esc(c[k] || '')) + '</figure>').join('') + '</div>' +
+      // THE TIMELINE UNDER THE PHONES (2026-12-09, by request: "in preview window give me a timeline control"):
+      // Play or Pause, a scrub bar and the time; dragging seeks the video, and all three phones follow it
+      '<div class="mk-tp"><button class="vs-ib" data-pv="play" id="pvPlay" aria-label="' + (playing ? 'Pause' : 'Play') + '" title="Play or pause (Space)">' + ico(playing ? 'pause' : 'play_arrow') + '</button>' +
+        '<div class="vs-mpbar" id="pvBar" role="slider" tabindex="0" aria-label="Position in the video" aria-valuemin="0" aria-valuemax="' + total().toFixed(2) + '"><i></i><b></b></div>' +
+        '<span class="vs-mpt2" id="pvTime"></span></div>' +
       '<div class="mk-note">The video plays here exactly as it exports, only smaller. A Reel is cover-cropped and loses a little of its width at each side; a Story is shown whole; the Feed shows the Square 1:1 version, so check it there before exporting Square. The app chrome is drawn here, with no Meta logo art.</div></div>';
-    pvShots = Array.from(pv.querySelectorAll('canvas.mk-shot'));
+    pvShots = Array.from(pv.querySelectorAll('canvas.mk-shot')); pvPl = null;
     pvShots.forEach(k => {
       const feed = !!k.closest('[data-view="feed"]');
       k.width = 540; k.height = feed ? 540 : 960; k._feed = feed;
@@ -6279,8 +6283,18 @@
     }
     return pvSq;
   }
+  let pvPl = null;
+  function pvBarPaint() {
+    const bar = pv.querySelector('#pvBar'); if (!bar) return;
+    const L = total() || 1, f = clamp(T / L, 0, 1);
+    bar.querySelector('i').style.transform = 'scaleX(' + f + ')'; bar.querySelector('b').style.left = (f * 100) + '%';
+    bar.setAttribute('aria-valuenow', T.toFixed(2)); bar.setAttribute('aria-valuetext', fmt(T) + ' of ' + fmt(total()));
+    pv.querySelector('#pvTime').innerHTML = fmt(T) + ' <s>/ ' + fmt(total()) + '</s>';
+    if (pvPl !== playing) { pvPl = playing; const b = pv.querySelector('#pvPlay'); b.innerHTML = ico(playing ? 'pause' : 'play_arrow'); b.setAttribute('aria-label', playing ? 'Pause' : 'Play'); }
+  }
   function pvMirror() {
     if (!pvOn || pvBusy) return;
+    pvBarPaint();
     const sqPic = P.size === '9x16' && pvShots.some(k => k._feed) ? pvSquare() : null;
     pvShots.forEach(k => {
       if (k._feed && sqPic) { k.getContext('2d').drawImage(sqPic, 0, 0, k.width, k.height); return; }
@@ -6291,11 +6305,18 @@
   }
   function pvOpen() { if (!total()) { toast('Add a video first.'); return; } pvOn = true; pv.hidden = false; sel = null; renderAll(); pvRender(); }
   function pvClose() { pvOn = false; pv.hidden = true; if (playing) pause(); }
+  { let pvD = false;
+    const pvAt = e => { const r = pv.querySelector('#pvBar').getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1) * total(); };
+    pv.addEventListener('pointerdown', e => { const bar = e.target.closest('#pvBar'); if (!bar || e.button) return; pvD = true; if (playing) pause(); bar.setPointerCapture(e.pointerId); seek(pvAt(e)); e.preventDefault(); });
+    pv.addEventListener('pointermove', e => { if (pvD) seek(pvAt(e)); });
+    const end = () => { pvD = false; }; pv.addEventListener('pointerup', end); pv.addEventListener('pointercancel', end);
+    pv.addEventListener('keydown', e => { if (!e.target.closest('#pvBar') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return; e.preventDefault(); e.stopPropagation(); if (playing) pause(); seek(clamp(T + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 1 / 30), 0, total())); });
+  }
   pv.addEventListener('click', e => {
     const b = e.target.closest('[data-pv]'); if (!b) return;
     const k = b.dataset.pv;
     if (k === 'close') return pvClose();
-    if (k === 'play') { playing ? pause() : play(); }
+    if (k === 'play') { playing ? pause() : play(); return pvBarPaint(); }
     else if (k === 'plat') pvPlat = b.dataset.v; else if (k === 'mode') pvMode = b.dataset.v;
     pvRender();
   });

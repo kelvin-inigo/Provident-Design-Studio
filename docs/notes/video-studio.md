@@ -1891,3 +1891,10 @@ Measured on the user's own edit (8794 project `ckmxy3n508nbgd`, copied to 8796).
 - Track keys end `|v2`, so every track made by the old tracker is redone once (the stand test is `/\|stand(\||$)/`).
 - Proved on 8796 (served from this worktree, test state filed under `_work/8796-removed/`): "Why here?" stands on the lawn at its layout and drifts with the orbit; "Private & gated" tracked on both clips under it (68 + 13 frames) and is visible on every frame across the cut. Only the tracked-text path changed (`trkNow` is called only for `isTrk` texts), so other texts are untouched.
 - Still true: these clips move slowly, so the motion is small; no occlusion or shadow.
+
+## A timeline under the Placement preview's phones (2026-12-09)
+
+- The 8 Dec request "in preview window give me a timeline control" meant the **Placement preview** (`pvRender`, the Feed / Reels / Story overlay); it was routed as the Media page's preview, so 18a3bf4 built `#mpBar` there (kept). Correction from the Inbox on 9 Dec.
+- `.mk-tp` under `.mk-row`: `#pvPlay` (moved down from the top bar), `#pvBar` (the `.vs-mpbar` look, `role="slider"`), `#pvTime`. `pvBarPaint()` runs at the top of `pvMirror()` (so every drawn frame moves it) and after Play/Pause; pointerdown on the bar pauses and `seek()`s, pointermove keeps seeking; ← / → (⇧ one second) while it has focus. All three phones are `pvMirror` copies of `#cv`, so they follow the seek with no extra code.
+- The phones are 60 px shorter than CAS's (`.mk-ov .mk-row .mk-phone` `calc(100vh - 270px)`, in CASV's own sheet; `video-preview.css` is generated from CAS and not edited) so the bar and the note fit: 1440×900 stage content 843 of 843.
+- **Proved on 8797** with real input: drag 260 → 420 on the bar → 0:18.70 with all three phones on that frame; Play advanced the time and the button turned to Pause, Pause back. Canvas hashes at 0.5/3/10/20/27 s identical to `2faca97` as `_PRE`.
