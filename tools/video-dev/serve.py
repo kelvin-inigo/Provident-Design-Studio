@@ -1233,7 +1233,7 @@ class H(SimpleHTTPRequestHandler):
                 return self._json(404, {'error': 'not found'})
             fg = os.path.join(WORK, wid + '.fg.png')
             if not os.path.exists(fg):
-                import urllib.request
+                # no local 'import urllib' here: it makes urllib local to all of do_GET and breaks /api/hf/file
                 try:
                     with open(fp, 'rb') as f:
                         req = urllib.request.Request('http://127.0.0.1:7311/cutout', data=f.read(), method='POST',
