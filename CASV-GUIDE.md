@@ -271,7 +271,9 @@ press for anything it cannot do itself.
   on a wide enough window), **Safe zones**, **Picture only** and **Save this frame**.
 - **Picture only** (**F**) folds the timeline away so the picture fills the screen; **F** again brings it back.
 - **Safe zones** shows the Reel interface over the picture (never exported). **Preview** shows it in
-  the Facebook and Instagram feeds.
+  the Facebook and Instagram feeds (Feed, Reels and Story phones side by side). Under the phones: **Play**
+  or **Pause**, a bar to drag through the video (all three phones follow it; ← → step a frame while it
+  has focus) and the time.
 - **Export › Export the video** records it and saves the MP4 to Downloads (the size the switch shows).
 - **Send to CAS**: name it, **Record and send** records the Reel and then the Square and hands them
   to CAS. On the ad set page in CAS: **Add video**, pick it under **From CASV on this computer**,
