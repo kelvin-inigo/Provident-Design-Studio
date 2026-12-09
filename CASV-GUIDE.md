@@ -202,9 +202,10 @@ press for anything it cannot do itself.
   text *in* the video's 3D space: it stands upright on the ground under it, like a sign planted on
   the lawn, and as the camera flies or turns you see it from the camera's changing angle. Place it
   over open ground (a lawn, a plaza, a road) with its foot where it should stand. **Pinned to a point** carries the
-  text with that place but keeps it upright and the same size. CASV follows the clip under the
-  text's start, in a second or two (the line under Effect says so), and keeps the result with the
-  text. Move the text or change its timing and it is followed again once you stop; **Follow again**
+  text with that place but keeps it upright and the same size. CASV follows every clip under the
+  text, in a second or two each (the line under Effect says so), and keeps the result with the
+  text. At a cut, or a cut or whip pan inside a clip, the text starts again where you laid it out
+  and follows the new shot. A standing text starts exactly where you put it. Move the text or change its timing and it is followed again once you stop; **Follow again**
   redoes it by hand. It needs a wall with some detail (windows, balconies, tiles): plain sky, water,
   or leaves and people passing in front make it slip. The wash stays flat on the screen. Needs
   OpenCV on the Mac once (`tools/video-dev/casv-track-install.sh`); without it the line says so

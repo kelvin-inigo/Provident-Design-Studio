@@ -1385,7 +1385,21 @@
   // upright on its foot line like a sign, and answers the homography from the flat box to that card as
   // each frame's camera sees it; drawn exactly like 'glue'.
   const isTrk = t => (t.anim === 'glue' || t.anim === 'stand' || t.anim === 'pin') && !t.call && !t.comp;
-  function trkClip(t) { const a = clipAt(t.at + .01), m = a && media[a.c.mid]; return m && m.kind === 'video' ? a : null; }
+  // ACROSS CUTS (2026-12-09, user: "tracking text is really not working"): a text that runs over a cut
+  // was tracked only on the clip under its start, so after the cut it sat still. Each video clip under
+  // the text now has its own track (`tx.trks`, by clip id), from where the text is laid out at the moment
+  // that clip takes over; `tx.trk` (one clip, 2026-12-08) is still read for the clip it was made on.
+  function trkSegs(t) {
+    const st = clipStarts(), e = t.at + t.dur, out = [];
+    P.clips.forEach((c, i) => {
+      const s0 = st[i], s1 = s0 + clipLen(c), m = media[c.mid];
+      if (Math.min(e, s1) - Math.max(t.at, s0) < .12 || !m || m.kind !== 'video') return;   // a sliver at a cut stays flat
+      out.push({ c, start: s0, i, from: Math.max(t.at, s0), to: Math.min(e, s1) });
+    });
+    return out;
+  }
+  const trkGet = (t, a) => (t.trks && t.trks[a.c.id]) || (t.trk && t.trk.mid === a.c.mid && Math.abs((t.trk.t0 || 0) - ((a.c.in || 0) + (Math.max(t.at, a.start) - a.start) * (a.c.rate || 1))) < .02 ? t.trk : null);
+  const trkSt = t => Object.keys(TRK).filter(k => k.split('|')[0] === t.id).map(k => TRK[k]);
   function clipFrame(c) {              // drawCover's mapping for a clip: canvas = source × s + (ox, oy)
     const g = G(), m = media[c.mid] || {}, el = vel[c.id], sw = (el && el.videoWidth) || m.w, sh = (el && el.videoHeight) || m.h; if (!sw || !sh) return null;
     const s = (c.fit !== 'fit' ? Math.max(g.w / sw, g.h / sh) : Math.min(g.w / sw, g.h / sh)) * (c.z || 100) / 100;
@@ -1403,42 +1417,53 @@
   }
   const ap3 = (M, x, y) => { const w = M[6] * x + M[7] * y + M[8]; return [(M[0] * x + M[1] * y + M[2]) / w, (M[3] * x + M[4] * y + M[5]) / w]; };
   function trkLine(t) {
-    if (!trkClip(t)) return 'Put the text over a video clip: it follows the wall or place behind it.';
-    const s = TRK[t.id];
-    if (s && s.st === 'wait') return 'Following the surface behind the text…';
-    if (s && s.st === 'err') return s.msg;
-    if (t.trk) return (t.anim === 'stand' ? 'Stands on the ground behind the text as the camera moves (' : 'Follows the surface behind the text (') + t.trk.frames.length + ' frames). Move the text and it is followed again.';
+    if (!trkSegs(t).length) return 'Put the text over a video clip: it follows the wall or place behind it.';
+    const ss = trkSt(t), w = ss.find(o => o.st === 'wait'), er = ss.find(o => o.st === 'err');
+    if (w) return 'Following the surface behind the text…';
+    if (er) return er.msg;
+    const sg = trkSegs(t), got = sg.map(a => trkGet(t, a)).filter(Boolean), n = got.reduce((x, k) => x + k.frames.length, 0);
+    if (got.length) return (t.anim === 'stand' ? 'Stands on the ground behind the text as the camera moves (' : 'Follows the surface behind the text (') + n + ' frames' + (sg.length > 1 ? ', ' + sg.length + ' clips' : '') + '). Move the text and it is followed again.';
     return 'It is followed when you stop moving the text.';
   }
   function trkNote(t) { const el = $('#trkNote'); if (el && sel && sel.id === t.id) el.textContent = trkLine(t); }
   function trkAsk(tx, a, key, box, t0, t1) {
-    if (trkAsk.k[tx.id] === key) return; trkAsk.k[tx.id] = key;
-    clearTimeout(trkAsk.t[tx.id]);
-    trkAsk.t[tx.id] = setTimeout(() => {
-      if (drag) { trkAsk.k[tx.id] = ''; return; }            // still being moved: the next paint asks again
-      const o = TRK[tx.id] = { st: 'wait', key }; trkNote(tx);
+    const id = tx.id + '|' + a.c.id;
+    if (trkAsk.k[id] === key) return; trkAsk.k[id] = key;
+    clearTimeout(trkAsk.t[id]);
+    trkAsk.t[id] = setTimeout(() => {
+      if (drag) { trkAsk.k[id] = ''; return; }               // still being moved: the next paint asks again
+      const o = TRK[id] = { st: 'wait', key }; trkNote(tx);
       o.p = fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.c.mid, t0, t1, box, stand: tx.anim === 'stand' }) })
-        .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Tracking failed.'); tx.trk = { key, mid: a.c.mid, box, t0, frames: j.frames }; delete TRK[tx.id]; save(); })
-        .catch(e => { TRK[tx.id] = { st: 'err', key, msg: e.message }; toast(e.message); })
+        .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Tracking failed.'); (tx.trks = tx.trks || {})[a.c.id] = { key, mid: a.c.mid, box, t0, frames: j.frames }; if (tx.trk && tx.trk.mid === a.c.mid) delete tx.trk; delete TRK[id]; save(); })
+        .catch(e => { TRK[id] = { st: 'err', key, msg: e.message }; toast(e.message); })
         .then(() => { dirty = true; trkNote(tx); });
     }, 600);
   }
   trkAsk.k = {}; trkAsk.t = {};
   // → { M (canvas → canvas, start → now), glue } for a tracked text, or null (draw it flat)
   function trkNow(tx, L) {
-    const a = trkClip(tx), f = a && clipFrame(a.c); if (!f) return null;
-    const b = textBox(tx, L), r = a.c.rate || 1, cin = a.c.in || 0, end = Math.min(tx.at + tx.dur, a.start + clipLen(a.c));
-    const t0 = cin + (tx.at - a.start) * r, t1 = cin + (end - a.start) * r;
-    const box = [(b[0] - f.ox) / f.s, (b[1] - f.oy) / f.s, b[2] / f.s, b[3] / f.s].map(Math.round);
-    const key = [a.c.mid, t0.toFixed(2), t1.toFixed(2), box.join(','), P.size].join('|') + (tx.anim === 'stand' ? '|stand' : '');
-    let k = tx.trk;
-    if (!k || k.key !== key) {
-      const s = TRK[tx.id]; if (!(s && s.key === key)) trkAsk(tx, a, key, box, t0, t1);
-      if (!k || k.mid !== a.c.mid || /\|stand$/.test(k.key) !== (tx.anim === 'stand')) return null;   // meanwhile the last track of the same clip and kind carries it
-    }
+    const sg = trkSegs(tx); if (!sg.length) return null;
+    const b = textBox(tx, L);
+    // the clip under the playhead; before the text, its first clip; after it, its last
+    const on0 = sg.find(a => T >= a.from - 1e-6 && T < a.to) || (T < sg[0].from ? sg[0] : sg[sg.length - 1]);
+    let cur = null;
+    sg.forEach(a => {                    // every clip under the text is asked for, so a cut finds its track ready
+      const f = clipFrame(a.c); if (!f) return;
+      const r = a.c.rate || 1, cin = a.c.in || 0, t0 = cin + (a.from - a.start) * r, t1 = cin + (a.to - a.start) * r;
+      const box = [(b[0] - f.ox) / f.s, (b[1] - f.oy) / f.s, b[2] / f.s, b[3] / f.s].map(Math.round);
+      const key = [a.c.mid, t0.toFixed(2), t1.toFixed(2), box.join(','), P.size].join('|') + (tx.anim === 'stand' ? '|stand' : '') + '|v2';   // v2 (2026-12-09): new shots, the card through the laid-out text
+      let k = trkGet(tx, a);
+      if (!k || k.key !== key) {
+        const s = TRK[tx.id + '|' + a.c.id]; if (!(s && s.key === key)) trkAsk(tx, a, key, box, t0, t1);
+        if (k && /\|stand(\||$)/.test(k.key) !== (tx.anim === 'stand')) k = null;   // meanwhile the last track of the same clip and kind carries it
+      }
+      if (a === on0) cur = { a, f, k, r, cin, t0, t1 };
+    });
+    if (!cur || !cur.k) return null;
+    const { a, f, k, r, cin, t0, t1 } = cur;
     // the clip's file time now: the frame on screen when its video is up, else the clock's
     const on = clipAt(T), el = vel[a.c.id];
-    const ft = on && on.c === a.c ? (el && el.readyState >= 2 ? el.currentTime : cin + (T - a.start) * r) : T < a.start ? t0 : t1;
+    const ft = on && on.c === a.c ? (el && el.readyState >= 2 ? el.currentTime : cin + (T - a.start) * r) : T < a.from ? t0 : t1;
     const F = k.frames; let lo = 0, hi = F.length - 1;
     if (ft >= F[hi][0]) lo = hi; else while (hi - lo > 1) { const m = (lo + hi) >> 1; if (F[m][0] <= ft + 1e-3) lo = m; else hi = m; }
     const C = [f.s, 0, f.ox, 0, f.s, f.oy, 0, 0, 1];
@@ -3864,7 +3889,7 @@
     }
     if (b.id === 'iDel') return del();
     if (b.id === 'iDup') return dup();
-    if (b.id === 'trkAgain') { delete it.trk; delete TRK[it.id]; trkAsk.k[it.id] = ''; dirty = true; trkNote(it); return; }
+    if (b.id === 'trkAgain') { delete it.trk; delete it.trks; Object.keys(TRK).forEach(k => { if (k.split('|')[0] === it.id) delete TRK[k]; }); Object.keys(trkAsk.k).forEach(k => { if (k.split('|')[0] === it.id) trkAsk.k[k] = ''; }); dirty = true; trkNote(it); return; }
     if (b.id === 'previewBtn') { seek(it.at); play(); const stopAt = it.at + it.dur; const iv = setInterval(() => { if (!playing || T >= stopAt) { clearInterval(iv); if (playing) pause(); } }, 40); return; }
     if (it.m && (b.dataset.cadd || b.dataset.crm || b.dataset.ck || (b.dataset.k && b.dataset.k[0] === '_'))) {   // a component's lists and flags
       mark();
