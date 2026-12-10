@@ -1016,7 +1016,7 @@ class H(SimpleHTTPRequestHandler):
             open(os.path.join(QUEUE, jid + '.jpg'), 'wb').write(base64.b64decode(m.group(1)))
             # kind 'describe' (CASV, 2026-11-19): no video, only a prompt Claude writes from the photo
             # (status describe -> described); `read` on a video job asks Claude to write it first
-            job = {k: body.get(k) for k in ('id', 'name', 'move', 'move_phrase', 'prompt', 'duration', 'resolution', 'bitrate', 'aspect', 'mode', 'model', 'note', 'people', 'pmode', 'sig', 'read', 'kind', 'extend', 'ext')}
+            job = {k: body.get(k) for k in ('id', 'name', 'move', 'move_phrase', 'prompt', 'duration', 'resolution', 'bitrate', 'aspect', 'mode', 'model', 'note', 'people', 'pmode', 'sig', 'read', 'kind', 'extend', 'ext', 'clip')}
             if job.get('extend'):                    # the same words /animate-photos sends to Nano Banana
                 job['extend_prompt'] = EXT_PROMPT.format(aspect=job.get('aspect') or '9:16')
             job = {k: v for k, v in job.items() if v is not None}

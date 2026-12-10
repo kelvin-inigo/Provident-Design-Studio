@@ -163,6 +163,7 @@ press for anything it cannot do itself.
     people to this photo** paints them in first for about 2 credits; **Walk in**), **Or add it to
     the queue for Claude** (waits for **/animate-photos** in Claude).
   - **Generate this one · about N credits**.
+    If this clip already has a take with the same settings that is still generating or finished but not placed, Generate brings that one in instead and charges nothing. Press Generate again for a new take. A finished take whose download is interrupted keeps coming in on its own; it never shows as failed.
   With nothing ticked the main button takes every ready shot: **Generate N ready · about N credits**.
   Tick several shots (or **Tick all N ready**) to choose; **Copy settings to ticked** gives them the chosen
   shot's model, length and quality, and **Generate N** asks Higgsfield to quote each take, then one
