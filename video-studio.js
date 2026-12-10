@@ -3025,7 +3025,7 @@
     if (!box) return renderLib();
     box.innerHTML = libList(key, M); if (n) n.textContent = libCount(libPick(key, M).length, libAll(key, M).length);
   }
-  const dbRec = r => ({ id: r.id, at: r.at || Date.now(), pid: ownV(r) ? P.id : r.pid, kind: r.kind, name: r.name, blob: r.blob, dur: r.dur, w: r.w, h: r.h, poster: r.poster, peaks: r.peaks, cuts: r.cuts, cutsV: r.cutsV, stripU: r.stripU, stripM: r.stripM, gfx: r.gfx, cm: r.cm, gid: r.gid, gname: r.gname, words: r.words });
+  const dbRec = r => ({ id: r.id, at: r.at || Date.now(), pid: ownV(r) ? P.id : r.pid, kind: r.kind, name: r.name, blob: r.blob, dur: r.dur, w: r.w, h: r.h, poster: r.poster, peaks: r.peaks, cuts: r.cuts, cutsV: r.cutsV, stripU: r.stripU, stripM: r.stripM, gfx: r.gfx, cm: r.cm, gid: r.gid, gname: r.gname, words: r.words, job: r.job });
   async function libRename(id) {
     const m = media[id]; if (!m) return;
     const v = await ask('Rename', 'A name you will recognise. It shows here and on the timeline.', 'Rename', m.name);
@@ -4593,7 +4593,7 @@
   // what every job carries so Claude can write the prompt for exactly these settings
   const jobBase = (c, mv) => ({ name: media[c.mid].name, move: mv[1], move_phrase: mv[2], duration: genDurOf(c), resolution: genMagi(c) ? '1080p' : genRes(c)[0], bitrate: genBit(c), aspect: P.size === '1x1' ? '1:1' : '9:16',
     note: String(c.moveNote || '').trim(), people: pplMode(c) !== 'no' || NOTE_PPL.test(String(c.moveNote || '')), pmode: pplMode(c), sig: promptSig(c), model: genModel(c)[2], mode: c.genMode === 'pro' ? 'pro' : 'std',
-    extend: extOn(c) || undefined, ext: extOn(c) ? extBox(c) : undefined });
+    extend: extOn(c) || undefined, ext: extOn(c) ? extBox(c) : undefined, clip: c.id });
   async function descSend(c) {
     const mv = MOVES.find(x => x[0] === c.move); if (!media[c.mid] || !mv) return;
     const photo = frameFor(c); if (!photo) { toast('The photo is still loading. Try again in a moment.'); return; }
@@ -5846,16 +5846,42 @@
     else if (b.id === 'pxNew') { if (!PX.busy) { pxReset(); pxRender(); $('#pxF').click(); } }
     else if (b.id === 'pxGo') { if (PX.step === 'pick') pxKeep(); else if (PX.step === 'fire') pxFire(); else if (PX.step === 'done') { pxClose(); pxReset(); } }
   });
+  // A finished take is paid for: its download is tried three times here, and again on every poll after
+  // (2026-12-10, bug: one broken download showed "That take did not work" and the take was generated twice).
+  async function jobBlob(j) {
+    let err;
+    for (let k = 0; k < 3; k++) {
+      try {
+        const r = await fetch('/_animate/' + j.video, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+        const b = await r.blob(), n = +r.headers.get('Content-Length') || 0; if (!b.size || (n && b.size !== n)) throw new Error('short download');
+        return b;
+      } catch (e) { err = e; await new Promise(res => setTimeout(res, 1500 * (k + 1))); }
+    }
+    throw err;
+  }
   async function jobToMedia(j) {
-    const blob = await (await fetch('/_animate/' + j.video)).blob();
-    const rec = { id: uid(), kind: 'video', name: (j.name || 'Photo') + ' · ' + (j.move || 'animated'), blob: new File([blob], j.video, { type: 'video/mp4' }) };
+    const have = Object.values(media).find(r => r.job === j.id && ownV(r)); if (have) { GOT[j.id] = 1; return have; }   // already in Your media: no second copy
+    const blob = await jobBlob(j);
+    const rec = { id: uid(), kind: 'video', job: j.id, name: (j.name || 'Photo') + ' · ' + (j.move || 'animated'), blob: new File([blob], j.video, { type: 'video/mp4' }) };
     await probe(rec); media[rec.id] = rec; DB.put(dbRec(rec));
     if (P.casBg) (P.casBg.media = P.casBg.media || []).push(rec.id);
     GOT[j.id] = 1; try { localStorage.setItem(GOTKEY, JSON.stringify(GOT)); } catch (e) {}
     return rec;
   }
+  // the take already made or being made for this clip with these settings (one with no clip id matches by photo name)
+  const takeOf = c => { const m = media[c.mid], sg = promptSig(c), as = P.size === '1x1' ? '1:1' : '9:16';
+    return JOBS.filter(j => j.kind !== 'describe' && j.sig === sg && (j.aspect || '9:16') === as && (j.clip ? j.clip === c.id : m && j.name === m.name) &&
+      (j.status === 'working' || (j.status === 'done' && j.video))).sort((a, b) => (b.at || 0) - (a.at || 0))[0]; };
   async function animSend(c, now) {
     const m = media[c.mid], mv = MOVES.find(x => x[0] === c.move); if (!m || !mv) return;
+    if (now) {                            // never pay twice (2026-12-10): bring in the take that exists instead
+      const t = takeOf(c);
+      if (t) {
+        mark(); c.job = { id: t.id, status: 'working' }; renderAll(); animWatch();
+        toast(t.status === 'done' ? 'This take is already finished, so it is coming in now. Nothing is charged. Press Generate again for a new take.' : 'This take is already generating. It lands here when it is done.');
+        return;
+      }
+    }
     const photo = frameFor(c); if (!photo) { toast('The photo is still loading. Try again in a moment.'); return; }
     const id = uid() + uid().slice(0, 3), prompt = promptOf(c);
     if (prompt.length > PMAX) { toast('The prompt is ' + prompt.length + ' characters; Higgsfield takes ' + PMAX + '. Shorten it under Prompt.'); return; }
@@ -5885,7 +5911,7 @@
     try { await api('/api/animate/cancel', { id: c.job.id }); } catch (e) {}
     JOBS = JOBS.filter(j => j.id !== c.job.id); delete c.job; renderAll();
   }
-  let animT = 0, animSig = '';
+  let animT = 0, animSig = ''; const GOTTRY = {};
   function animWatch() {              // fast while anything is waiting or generating, slow otherwise (CAS or Claude may add a job)
     clearTimeout(animT);
     const busy = JOBS.some(jobActive) || P.clips.some(c => c.job && (c.job.status === 'queued' || c.job.status === 'working'));
@@ -5898,8 +5924,8 @@
     let changed = false; const mine = {};
     for (const c of P.clips) {
       if (!c.job) continue; mine[c.job.id] = 1;
-      if (c.job.status === 'failed') continue;
       const j = JOBS.find(x => x.id === c.job.id);
+      if (c.job.status === 'failed' && !(j && j.status === 'done' && j.video)) continue;   // a done take marked failed by a lost download comes back
       if (!j) { delete c.job; changed = true; continue; }                   // taken off the queue elsewhere
       if (j.status === 'done' && j.video) {
         try {
@@ -5911,7 +5937,10 @@
           delete c.job; changed = true;
           api('/api/animate/placed', { id: j.id }).catch(() => {});
           toast('The animated clip is on the timeline and in Your media.');
-        } catch (e) { c.job = { id: j.id, status: 'failed', error: 'the finished video could not be loaded' }; changed = true; }
+        } catch (e) {                     // finished and paid: keep trying on every poll, never offer to generate it again
+          const n = (c.job.landTry || 0) + 1; c.job = { id: j.id, status: 'working', landTry: n }; changed = true;
+          if (n === 3) toast('The animated clip is finished but did not load yet. CASV keeps trying; nothing is charged again.');
+        }
       } else if (j.status !== c.job.status && !(c.job.status === 'confirm' && j.status === 'queued')) {
         c.job = j.status === 'failed' ? { id: j.id, status: 'failed', error: j.error } : { id: j.id, status: j.status }; changed = true;
       }
@@ -5931,7 +5960,7 @@
     let got = 0;
     for (const j of JOBS) {
       if (j.status !== 'done' || !j.video || mine[j.id] || GOT[j.id]) continue;
-      try { await jobToMedia(j); got++; } catch (e) { GOT[j.id] = 1; }      // a file that will not load is not asked for again
+      try { await jobToMedia(j); got++; } catch (e) { if ((GOTTRY[j.id] = (GOTTRY[j.id] || 0) + 1) >= 3) GOT[j.id] = 1; }   // three polls, then not asked for again this page
     }
     if (got) { changed = true; toast(got === 1 ? 'A finished clip was added to Your media.' : got + ' finished clips were added to Your media.'); }
     const sig = JOBS.filter(jobActive).map(j => j.id + j.status + (j.step || '')).join();

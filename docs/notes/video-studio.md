@@ -1898,3 +1898,13 @@ Measured on the user's own edit (8794 project `ckmxy3n508nbgd`, copied to 8796).
 - `.mk-tp` under `.mk-row`: `#pvPlay` (moved down from the top bar), `#pvBar` (the `.vs-mpbar` look, `role="slider"`), `#pvTime`. `pvBarPaint()` runs at the top of `pvMirror()` (so every drawn frame moves it) and after Play/Pause; pointerdown on the bar pauses and `seek()`s, pointermove keeps seeking; ← / → (⇧ one second) while it has focus. All three phones are `pvMirror` copies of `#cv`, so they follow the seek with no extra code.
 - The phones are 60 px shorter than CAS's (`.mk-ov .mk-row .mk-phone` `calc(100vh - 270px)`, in CASV's own sheet; `video-preview.css` is generated from CAS and not edited) so the bar and the note fit: 1440×900 stage content 843 of 843.
 - **Proved on 8797** with real input: drag 260 → 420 on the bar → 0:18.70 with all three phones on that frame; Play advanced the time and the button turned to Pause, Pause back. Canvas hashes at 0.5/3/10/20/27 s identical to `2faca97` as `_PRE`.
+
+## Never pay twice for a take (2026-12-10)
+
+Inbox bug: "the render is done higgs but it doesnt import it right away on CASV library and it shows error … i ended up generating twice". Jobs `h72cu8liil` and `c3petocuzb` (same photo, same `sig`) both finished on the helper (`done`, MP4 downloaded); the page's one `fetch('/_animate/<id>.mp4')` broke mid-body (BrokenPipe in casv.log at 13:01:52), `jobToMedia` threw, and the clip was set to `failed` with "the finished video could not be loaded" plus a **Try again** that generates (and pays) again. A failed clip was never polled again.
+- `jobBlob`: three tries per poll (checks `ok` and Content-Length). On failure the clip stays `working` (`landTry`) and the next poll tries again; a toast at the third poll says nothing is charged again.
+- A clip saved as `failed` whose helper job is `done` with a video lands on the next poll (recovers takes lost before this fix).
+- Orphan pickup (`GOT`) gives a take three polls (`GOTTRY`) instead of one.
+- `takeOf(c)` / `animSend(now)`: a take for this clip (`job.clip`, new in jobBase and stored by serve.py; older jobs match by photo name) with the same `sig` and aspect that is `working` or `done` with a video is attached instead of creating a job. No price step, no charge.
+- Media records carry `job`; `jobToMedia` reuses one already in Your media instead of a second copy.
+- Proved on 8800 with the page's fetch stubbed: four broken downloads → landed on the second poll, no failure shown; Generate on a photo with an unplaced finished take → no `/api/animate/job` or `/cost`, one download, placed.
