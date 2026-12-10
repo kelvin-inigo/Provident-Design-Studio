@@ -4320,3 +4320,38 @@ Not changed, seen: the first boot before any Drive request is ~0.3 s warm / ~0.9
 unpkg and the first mount, ~420 ms); the reload into the project is ~0.4 s. (The home does NOT download
 `.image-slots.state.json`: two downloads first logged here came from a console call of
 `StudioBase.sidecar()` on the home, which has no runtime.js; checked on a real load, local and ngrok.)
+
+# ARABIC: FLOATING COMPONENTS ARE LAID OUT TOGETHER, SO TALLER COPY NO LONGER COLLIDES (2026-12-10, reported)
+
+Reported via the Inbox ("designs that is not converting well to arabic"), the example the user gave:
+**Equinox Residences Abu Dhabi by Modon** (three English designs, Local · Broad). Every component in
+all three is FLOATING (free layout, 2026-11-25: `gfloat`, `gpos` centre, `fw` width), placed while
+the design was in English. `freeBox` centres a box on `gpos`; Arabic is taller (Readex Pro, leadOf's
++.54) and sets wider, so each box wrapped and grew up AND down into its neighbours. Drawn from the real
+Drive projects with CAS's headless renderer, nothing saved: the eyebrow's second line sat on the
+headline (1:1, 3:4), the "Only 5% Downpayment" pill sat on the spec panel (9:16 — side by side in
+English, but the mirrored Reels rail moves to the left of the pre-image and pushed them across), a
+headline ran into its CTA (Design 3, 3:4). Stacked designs were never affected (the cluster stack
+reflows).
+
+**`freeLay(eff, mods, v, tk, innerW, ov)`** — every floating text box of a record at once; buildOps,
+the preview and scrimStops all read it (no caller reads freeBox directly any more). Latin returns
+freeBox exactly as before. Mirrored: each box is also measured in the Latin face
+(`CampaignStudio.latinDo`, the look's Latin families, globals put back after), starts where it always
+drew, and a small solver parts colliding pairs half each way (upper up, lower down, clamped to the
+margins, ≤40 rounds): a pair overlapping across in Latin keeps its Latin gap capped at one stack gap
+(or the overlap the designer chose); a pair side by side in Latin that now touches gets one stack gap.
+Tried and dropped the same day: anchoring every grown box by its Latin edge (pushed Design 3's 1:1
+headline, which had room, into the floating EQUINOX graphic over it), and a one-way push per canvas
+half (a hook and a price either side of the middle were pushed into each other). Floating GRAPHICS are
+not obstacles to the solver.
+
+Verified on the three Equinox designs (real Drive data, real Arabic copy written for the test, the
+live file against the same methods patched into a second headless CAS — identical source to this
+commit): **English op census 18/18 identical** (3 designs x 6 sizes); Arabic colliding text-box
+pairs old → new: Design 1 9:16 3 (84 px) → 0, 1:1 2 (52) → 1 (16), 3:4 2 (75) → 1 (7), 1.91:1 3 → 2
+(16); Design 2 all ≤ 22 px, 9:16/3:4 0; Design 3 1:1, 9:16, 1.91:1, 3:4 → 0; the two banners
+(940 tall) still collide (Design 1 69 px) — Arabic's taller copy has no room there, as already
+recorded for stacked banners. **Not exercised:** the editor preview in a browser (it reads the same
+freeLay, but no DOM-vs-op probe was run: the stand-in's link open bounces to Projects), a real pointer
+drag of a floating box in Arabic.

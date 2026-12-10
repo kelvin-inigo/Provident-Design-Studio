@@ -11868,6 +11868,65 @@ class CampaignStudio extends StudioBase {
     const x = Math.max(lo, Math.min(hi - w, p.fx * W - w / 2));
     return { x, y: yOf(h), w, h };
   }
+  // ARABIC FREE LAYOUT (2026-12-10, reported: "designs that is not converting well to arabic").
+  // A floating box is centred on its `gpos`, at its `fw` width, both set while the design was
+  // laid out in English. Arabic is taller (Readex Pro, leadOf's extra half em) and sets wider, so
+  // a box wraps and grows UP and DOWN from that centre into its neighbours: Equinox's eyebrow
+  // put its second line on the headline, its pill sat on the spec panel. Mirrored, every
+  // floating text box of a record is laid out together: measured once in the Latin face (the
+  // frame the designer placed it in) and once as drawn. Each box starts where it always drew
+  // (centred: a box with room around it does not move); a pair that now collides is parted half
+  // each way, upper up and lower down, clamped to the margins, until nothing collides (a few
+  // rounds): a pair stacked in Latin keeps its Latin gap (at most one stack gap), a pair side by
+  // side in Latin that the mirrored rail brought across each other gets one stack gap. Tried
+  // and dropped: anchoring each grown box by its Latin edge (pushed a headline with room below
+  // into the graphic over it), and a one-way push per canvas half (a hook and a price either side
+  // of the middle were pushed into each other). Latin is freeBox exactly as before, so no English
+  // design moves. Preview, export and the scrim all read this one function.
+  static latinDo(fn) {
+    const K = ['providentFont', 'providentFontHead', 'providentFontFam', 'providentArabic'], was = K.map(k => window[k]), L = CampaignStudio._look;
+    try {
+      const q = n => "'" + String(n).replace(/'/g, '') + "'";
+      window.providentArabic = false;
+      if (L) { window.providentFont = q(L.fB) + ",'Google Sans Flex',sans-serif"; window.providentFontHead = q(L.fH) + ",'Google Sans Flex',serif"; window.providentFontFam = L.fB; }
+      else { const f = StudioBase.FONTS.latin; window.providentFont = window.providentFontHead = f.stack; window.providentFontFam = f.fam; }
+      return fn();
+    } finally { K.forEach((k, i) => { window[k] = was[i]; }); }
+  }
+  freeLay(eff, mods, v, tk, innerW, ov) {
+    const out = {};
+    mods.forEach(m => { out[m.id] = this.freeBox(eff, m, v, tk, innerW, ov); });
+    if (mods.length < 2 || !CampaignStudio.mirrored()) return out;
+    const pT = tk.pad[0], pB = tk.pad[2], H = tk.H, g0 = tk.gapS || 0, L = {};
+    CampaignStudio.latinDo(() => mods.forEach(m => { L[m.id] = this.freeBox(eff, m, v, tk, innerW, ov); }));
+    const bs = mods.map(m => ({ id: m.id, a: out[m.id], l: L[m.id], y: out[m.id].y }));
+    const acr = (p, q, k) => p[k].x < q[k].x + q[k].w && q[k].x < p[k].x + p[k].w;
+    const pairs = [];
+    bs.forEach((p, i) => bs.slice(i + 1).forEach(q => {
+      if (!acr(p, q, 'a')) return;
+      const [u, d] = p.l.y + p.l.h / 2 <= q.l.y + q.l.h / 2 ? [p, q] : [q, p];
+      // stacked in Latin: keep that gap, at most one stack gap (or the overlap the designer chose);
+      // side by side in Latin: one stack gap, and only once they touch
+      pairs.push({ u, d, side: !acr(p, q, 'l'), need: Math.min(g0, d.l.y - u.l.y - u.l.h) });
+    }));
+    for (let it = 0; it < 40; it++) {
+      let moved = false;
+      pairs.forEach(P => {
+        const { u, d } = P, need = P.side ? g0 : P.need;
+        if (P.side && !(u.y < d.y + d.a.h && d.y < u.y + u.a.h)) return;
+        const o = u.y + u.a.h + need - d.y;
+        if (o <= .5) return;
+        let du = Math.min(o / 2, Math.max(0, u.y - pT)), dd = Math.min(o - du, Math.max(0, H - pB - d.a.h - d.y));
+        du = Math.min(o - dd, Math.max(0, u.y - pT));
+        if (du + dd <= .5) return;
+        u.y -= du; d.y += dd; moved = true;
+      });
+      if (!moved) break;
+    }
+    bs.forEach(b => { out[b.id] = Object.assign({}, b.a, { y: Math.max(pT, Math.min(H - pB - b.a.h, b.y)) }); });
+    return out;
+  }
+
   scrimStops(v, tk, list, clusterOf, ov, qrR, eff) {
     const [pT, pR, pB, pL] = tk.pad, W = tk.W, H = tk.H;
     const center = v.align === 'center';
@@ -11878,8 +11937,9 @@ class CampaignStudio extends StudioBase {
     // the half it sits in, so the wash still sits behind the copy wherever it is placed. A
     // floating GRAPHIC is left exactly as it was (callers decide), so nothing saved moves.
     const flT = eff ? list.filter(m => CampaignStudio.isFreeT(eff, m) && m.type !== 'divider') : [];
+    const flF = flT.length ? this.freeLay(eff, list.filter(m => CampaignStudio.isFreeT(eff, m)), v, tk, innerW, ov) : {};
     if (flT.length) list = list.filter(m => !CampaignStudio.isFreeT(eff, m));
-    const flB = CampaignStudio.freeRuns(flT.map(m => this.freeBox(eff, m, v, tk, innerW, ov)), tk).map(r => ({ y: r.y0, h: r.y1 - r.y0 }));
+    const flB = CampaignStudio.freeRuns(flT.map(m => flF[m.id]), tk).map(r => ({ y: r.y0, h: r.y1 - r.y0 }));
     // unbranded, the scrim takes the look's scrim role; its shape, opacity and fade stay the variant's
     const base = CampaignStudio._look ? CampaignStudio.rgbOf(CampaignStudio._look.pal[4], '#000000')
       : CampaignStudio.rgbOf(v.scrimHex, v.scrimC === 'black' ? '#000000' : CampaignStudio.palOf(v).scrim);
@@ -12698,11 +12758,12 @@ class CampaignStudio extends StudioBase {
     bot.forEach((m, i) => { if (i) y2 += gapB(m); draw(m, y2, guard); y2 += modH(m, guard); });
     // Floating graphics go last, so they sit over the clusters — that is what makes
     // them free to be placed anywhere without the stack deciding for them.
+    const freeF = this.freeLay(eff, floaters.filter(m => m.type !== 'graphic'), v, tk, innerW, gov);
     floaters.forEach(m => {
       if (m.type !== 'graphic') {
         // FREE LAYOUT: laid out by the one drawMod in a box centred in the margin band (where
         // a centred stack puts it, so `center` centres inside the box), then carried to its x.
-        const B = this.freeBox(eff, m, v, tk, innerW, gov);
+        const B = freeF[m.id];
         const from = ops.length, bx0 = cctr(B.w);
         draw(m, B.y, { x0: bx0, w: B.w });
         CampaignStudio.shiftOps(ops, from, B.x - bx0);
@@ -17560,9 +17621,10 @@ class CampaignStudio extends StudioBase {
         document.addEventListener('pointercancel', upFn);
       };
       const freeBoxes = {};
+      const freeF = this.freeLay(eff, ordered.filter(m => isFl(m) && !hid[m.id] && m.type !== 'graphic'), v, tk, colW0, gov);
       const floatMods = ordered.filter(m => isFl(m) && !hid[m.id]).map(m => {
         if (m.type === 'graphic') return mk(m);
-        const B = freeBoxes[m.id] = this.freeBox(eff, m, v, tk, colW0, gov);
+        const B = freeBoxes[m.id] = freeF[m.id];
         const it = mk(m, { x0: B.x, w: B.w });
         const seldF = !!it.selMark;
         it.wrapStyle = Object.assign({}, it.wrapStyle, { position: 'absolute', left: cq(B.x), top: cq(B.y), width: cq(B.w),
