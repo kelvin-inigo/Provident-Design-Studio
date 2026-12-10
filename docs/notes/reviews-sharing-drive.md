@@ -3410,3 +3410,45 @@ first (the user's "Yes, build it").
   on it; All work's dlv video `[1,1]`; light and dark. Not checked: CAS's Ad set tab chips (the
   editor opened onto Projects on the test server), Safari, the live site.
 
+
+## Pictures that fail to reach Drive no longer cut a project off its ad set (2026-12-10, reported)
+
+Reported via the Inbox: "images are disappearing, and sometime i save but it doesnt go to the adset",
+then a screenshot of Equinox Residences Abu Dhabi by Modon stopping at **Load the pictures ·
+Failed to fetch**. Read off the real Drive (read only): the English project's six picture files
+were all there, but in the user's Chrome every `alt=media` download of a picture failed with a
+bare network error while the JSON reads of the same moment went through; ten minutes later all
+of them downloaded fine (12 of 12 in a row, 16 in parallel). So Google Drive's picture transfers
+fail now and then on this network, and three code paths could not survive one failure:
+- **Make the Arabic left an orphan.** `dsReview` writes the project file, then each picture, then
+  the ad set's item. In Local/Broad/Arabic there was a project file created 10:40:59 at rev 1 with
+  no pictures and no Assets folder, and the ad set listed only the two English items: the first
+  picture upload had failed. By then the tab was already the Arabic copy (new pid) and had left the
+  English link, so nothing it saved reached the ad set, and a retry was refused ("This folder
+  already holds…").
+- **A save dropped a picture.** `shSave` took the slots off `S.dirty` before uploading; an upload
+  that threw was never tried again, the next save wrote the state without it, and reopening lost
+  the photo (or brought the old one back).
+- **One failed download stopped the whole open** (the screenshot).
+
+Fixes, `share-link.js` only:
+- **`dsRetry`**: `dsPutRec` and `dsFetchRec` try three more times (0.8, 2, 4 s) on a network error
+  or 429/5xx; no access / not found fail at once. Both are idempotent (dsUpsert overwrites by name).
+  The project file's own create/write is not retried (a repeated create could make a second file).
+- **`dsProject` takes over its leftover**: a single file of the same name whose `review.rid` is this
+  ad set and that no item names is overwritten and reused, never a second file; anything else is
+  still the 409.
+- **`shSave`** puts every slot of a failed attempt back on `S.dirty`.
+- **Make the Arabic / next audience** (`rsNext`): a failure after the tab became the new project
+  shows **Try again** beside Close (`busyDlg.fail(t, again)`), which repeats only the save into the
+  ad set. Drive ad sets only (the old share store would make a second link).
+
+Verified on the Drive stand-in (:8798) with `window.fetch` failing Drive uploads, by calling
+`dsReview` / `shSave` on a stub studio from the home page (the stand-in's link open reloads the tab,
+so the full UI path was not driven): all picture uploads failing reproduced the live leftover exactly
+(rev 1, no pictures, not in the ad set, 4 tries in 6.9 s); the retry with two failures took the
+leftover over (one file, item added, both pictures in Assets, tab bound to it); a save whose upload
+failed kept the slot dirty and the next save put the photo on Drive (same hash). Try again shown and
+re-armed. **Not exercised:** real Google Drive, the download retry on its own, a real click on Make
+the Arabic. The live leftover (Equinox Local/Broad/Arabic) was left as it is: Make the Arabic run
+again after this lands takes it over.

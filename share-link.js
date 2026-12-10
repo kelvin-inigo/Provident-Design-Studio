@@ -1253,7 +1253,24 @@
   }
   // A picture goes up as its own file (at the sharing size, see slimFull); the link's photo map
   // names the file (f) and keeps the crop (m) — the bytes are never in a JSON.
-  async function dsPutRec(id, slot, rec) {
+  // A DRIVE PICTURE TRANSFER IS TRIED AGAIN (2026-12-10, reported). Google Drive's uploads and
+  // downloads of a picture's bytes failed now and then with a bare "Failed to fetch" (a network
+  // error, no HTTP answer) while the JSON reads of the same moment went through. One such error
+  // stopped a whole project open, a save, or Make the Arabic half way. Three more tries, 0.8s,
+  // 2s and 4s apart, on a network error or a 429/5xx; anything else (no access, not found) fails
+  // at once. Both callers are idempotent: dsUpsert finds the file it may already have written.
+  async function dsRetry(fn) {
+    for (let i = 0; ; i++) {
+      try { return await fn(); }
+      catch (e) {
+        const net = e instanceof TypeError || /failed to fetch|network|load failed|answered (429|5\d\d)|rate limit|backend error/i.test((e && e.message) || '');
+        if (!net || (e && e.gdAuth) || i >= 3) throw e;
+        await new Promise(r => setTimeout(r, [800, 2000, 4000][i]));
+      }
+    }
+  }
+  async function dsPutRec(id, slot, rec) { return dsRetry(() => dsPutRec1(id, slot, rec)); }
+  async function dsPutRec1(id, slot, rec) {
     const txt = JSON.stringify(rec), h = fnv(txt), sl = await slimFull(rec);
     const blob = await (await fetch(sl.u)).blob();
     const ext = { 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/svg+xml': 'svg', 'image/gif': 'gif' }[blob.type] || 'bin';
@@ -1294,7 +1311,7 @@
     return f && f.id ? f.id : null;
   };
   async function dsFetchRec(e) {
-    const b = await (await dsFetch('/drive/v3/files/' + e.f + '?alt=media&supportsAllDrives=true')).blob();
+    const b = await dsRetry(async () => (await dsFetch('/drive/v3/files/' + e.f + '?alt=media&supportsAllDrives=true')).blob());
     const u = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
     return Object.assign({}, e.m || {}, { u });
   }
@@ -1302,10 +1319,20 @@
   async function dsProject(main, rid, it, st, by, name, app, rs) {
     const lang = await dsPath(main, it, rs);
     const fname = dsSafe(name) + '.adstudio.json';
-    if ((await dsList(lang, fname)).length) throw dsFail(409, 'This folder already holds ' + fname + ' for ' + dsItemLabel(it, rs) + '.');
     const now = dsNow();
     const doc = { app, state: st, images: {}, review: { meta: { app, name, by, created: now }, rev: 1, imgs: {}, rid,
       log: [{ by, at: now, burst: '', changes: [{ kind: 'note', text: 'Shared the project' }], rev: 1 }] } };
+    const had = (await dsList(lang, fname)).filter(x => x.mimeType !== DS_FOLDER);
+    if (had.length) {
+      // A RUN THAT STOPPED HALF WAY LEFT ITS FILE (2026-12-10, reported): the project file is
+      // written before its pictures and the ad set's item, so a picture that failed to upload left
+      // a file the ad set never listed, and every retry was refused here. A file of THIS ad set
+      // that none of its items names is that leftover: it is taken over, never a second file.
+      const own = had.length === 1 && !(rs.items || []).some(x => x.sid === 'D' + had[0].id) ? await dsRead(had[0].id, true).catch(() => null) : null;
+      if (!own || !own.review || own.review.rid !== rid) throw dsFail(409, 'This folder already holds ' + fname + ' for ' + dsItemLabel(it, rs) + '.');
+      await dsWrite(had[0].id, doc);
+      return 'D' + had[0].id;
+    }
     const f = await dsCreate(lang, fname, dsJson(doc));
     DSC[f.id] = { v: f.version, d: doc, at: now, meta: f };
     return 'D' + f.id;
@@ -2224,11 +2251,12 @@
   SP.shSave = async function () {
     const S = this._sh; if (!S || S.busy) return;
     S.busy = true;
+    let ids = [];
     try {
       const by = StudioBase.shareName() || 'Someone';
       // photos first, so the state never names a picture the store does not hold yet
       const C = IS(), map = {}, photoCh = [];
-      const ids = Array.from(S.dirty); S.dirty.clear();
+      ids = Array.from(S.dirty); S.dirty.clear();
       const sp = this.shSpec();
       for (const sl of ids) {
         if (!sp || !sp.prefix.test(sl)) continue;
@@ -2270,6 +2298,12 @@
       }
       throw new Error('Could not save — others kept saving at the same moment. It will try again.');
     } catch (e) {
+      // A PICTURE THAT DID NOT GO UP STAYS TO BE SAVED (2026-12-10, reported). The slots were taken
+      // off S.dirty before uploading, so an upload that failed was never tried again: the next
+      // save wrote the state without that picture, and reopening the project lost it (or brought
+      // the old one back). Every slot of this attempt goes back on the list; the retry skips the
+      // ones Drive already holds (same file name, overwritten).
+      if (this._sh === S) ids.forEach(sl => S.dirty.add(sl));
       S.err = e.message || String(e);
       if (S.ui) S.ui.status('error', S.err);
       S.lastT = Date.now() + 8000;      // back off before the next try
@@ -2832,7 +2866,17 @@
     return {
       busy: (t, pr) => { $('.shl-st').textContent = t; stBar(el, pr); },
       done: t => { stBar(el, null); $('.shl-st').textContent = t; const g = $('.shl-go'); g.disabled = false; g.textContent = 'Done'; g.onclick = () => el.remove(); g.focus(); },
-      fail: t => { stBar(el, null); $('.shl-st').textContent = t; $('.shl-st').classList.add('bad'); const g = $('.shl-go'); g.disabled = false; g.textContent = 'Close'; g.onclick = () => el.remove(); },
+      // `again`: a Try again button beside Close (the work goes on in the same dialog)
+      fail: (t, again) => {
+        stBar(el, null); $('.shl-st').textContent = t; $('.shl-st').classList.add('bad');
+        const g = $('.shl-go'); g.disabled = false; g.textContent = again ? 'Try again' : 'Close';
+        let x = el.querySelector('.shl-x'); if (x) x.remove();
+        if (again) {
+          x = document.createElement('button'); x.className = 'p-ghost shl-x'; x.textContent = 'Close'; x.onclick = () => el.remove();
+          g.parentNode.insertBefore(x, g);
+          g.onclick = () => { x.remove(); $('.shl-st').classList.remove('bad'); g.disabled = true; g.textContent = 'Working…'; again(); };
+        } else g.onclick = () => el.remove();
+      },
       close: () => el.remove()
     };
   }
@@ -3222,17 +3266,27 @@
       if (this.bindFolder) this.bindFolder();
       if (lang === 'ARB' && StudioBase.ensureFont) StudioBase.ensureFont('arabic').then(() => { try { this.forceUpdate(); } catch (e) {} });
       const by = StudioBase.shareName() || 'Someone', ans = { mode: 'add', by, dd, market, aud, lang, phase };
-      if (isDs(dd)) {
-        const rs = await this.dsReview(dlg, ans);
-        Arch.add(rs.tok.dd, rs.name, rs.product);
-      } else {
-        const id = await this.shCreateRaw(dlg, by);
-        const r = await api('rsadd', { id: dd }, { by, market, aud, lang, sid: id, sum: this.rvSum(this.shPub()), thumb: await this.rvThumb() });
-        const bb = ssGet(this.shKey()) || {}; bb.role = 'dd'; bb.rs = r.rs; ssSet(this.shKey(), bb);
-      }
-      this.shareStart(true);
-      dlg.close();
-      this.rsNextDlg({ label, arb: arbCopy, ub: ubCopy, oldH, oldIt, newIt: { market, aud, lang, phDir: phase !== phBase(S.rs) ? phN(phase) : '' } });
+      const phDir = phase !== phBase(S.rs) ? phN(phase) : '';
+      // SAVING INTO THE AD SET CAN BE TRIED AGAIN (2026-12-10, reported). By this point the tab is
+      // already the new project (new pid, Arabic) and has left the old link, so a failure here
+      // (a picture upload's network error) left a project that saved nowhere — "I save but it
+      // doesn't go to the ad set". Try again repeats only this part; dsProject takes over the
+      // file the failed run left in the folder.
+      const save = async () => {
+        if (isDs(dd)) {
+          const rs = await this.dsReview(dlg, ans);
+          Arch.add(rs.tok.dd, rs.name, rs.product);
+        } else {
+          const id = await this.shCreateRaw(dlg, by);
+          const r = await api('rsadd', { id: dd }, { by, market, aud, lang, sid: id, sum: this.rvSum(this.shPub()), thumb: await this.rvThumb() });
+          const bb = ssGet(this.shKey()) || {}; bb.role = 'dd'; bb.rs = r.rs; ssSet(this.shKey(), bb);
+        }
+        this.shareStart(true);
+        dlg.close();
+        this.rsNextDlg({ label, arb: arbCopy, ub: ubCopy, oldH, oldIt, newIt: { market, aud, lang, phDir } });
+      };
+      const attempt = () => save().catch(e => dlg.fail((e.message || String(e)) + ' — ' + label + ' is not in the ad set yet. Try again, or nothing this tab saves reaches it.', isDs(dd) ? attempt : null));
+      await attempt();
     } catch (e) { dlg.fail(e.message || String(e)); }
     this._rsNextBusy = null; try { this.rvRender(); } catch (e) {}
   };
