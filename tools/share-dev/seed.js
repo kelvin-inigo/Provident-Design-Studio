@@ -194,9 +194,13 @@
     const cur = await new Promise(res => { const g = d.transaction('files').objectStore('files').get(key); g.onsuccess = () => res(g.result); g.onerror = () => res(null); });
     let list = cur; if (typeof cur === 'string') { try { list = JSON.parse(cur); } catch (e) { list = []; } }
     const next = fn(Array.isArray(list) ? list : []);
-    await new Promise(res => { const t = d.transaction('files', 'readwrite'); t.objectStore('files').put(typeof cur === 'string' ? JSON.stringify(next) : next, key); t.oncomplete = res; t.onerror = res; });
+    // always JSON text, as the studios write it (studio-base writeRecents): an array stored as an
+    // object made CAS's loadRecents fail ("recents could not be read") after a seed on a fresh store
+    await new Promise(res => { const t = d.transaction('files', 'readwrite'); t.objectStore('files').put(JSON.stringify(next), key); t.oncomplete = res; t.onerror = res; });
     d.close();
   }
+  // a seeded card is its picture only (state: { pid }): it fills the home's Projects, but opening it
+  // in a studio has no design to load, so the studio returns to Projects
   const recent = (name, th, ts, pages) => { const pid = 'pseed' + Math.random().toString(36).slice(2, 12); return { pid, name, ts, saved: true, seed: true, thumbs: pages ? Array(pages).fill(th) : [th], state: { pid } }; };
 
   async function run() {

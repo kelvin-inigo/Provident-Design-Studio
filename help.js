@@ -40,7 +40,7 @@
   var AREA = {}; H.AREAS.forEach(function (a) { AREA[a.k] = a; });
 
   // ── who sees what ─────────────────────────────────────────────────────────────────────────
-  // ctx (from index.html): { out, admin (the admin, not previewing), raw (the role, or the one
+  // ctx (from index.html): { out, phase (access.js: signin, pending, declined, outside, in…), admin (the admin, not previewing), raw (the role, or the one
   // previewed), name, email, roleLabel, can(cap, role) }
   var FAM = { pm: ['pm', 'dmt'], ct: ['ct', 'cten', 'ctar'], smm: ['smm'], admin: ['admin'] };
   function visFor(a, r, cx) {
@@ -123,7 +123,14 @@
     var v = visible(cx), rk = roleKey(cx), R = rk && H.ROLES[rk], ars = areasFor(cx);
     if (cx.out) {
       var a0 = BY['home-signin'];
-      return '<div class="hp" data-out><header class="hp-hd"><div><h1 class="h1">Help</h1><p class="lede">Sign in with your Provident Google account to see the guides for your role: what you do in each studio, step by step, with the real screens.</p><p class="hp-in"><button class="b b-p b-lg" type="button" data-sign="in">Sign in with Google</button><a class="b b-l" href="#/">Back</a></p></div></header>' +
+      // SIGNED IN BUT NOT LET IN (2026-12-11): a waiting, declined or outside account is already
+      // signed in, so it is not asked to sign in; it is told where it stands (the gate's own words)
+      var ph = cx.phase || (window.providentAccess && window.providentAccess.phase ? window.providentAccess.phase() : '');
+      var WAIT = { pending: 'You are signed in, and your request to use the studios is with the admin. Your role’s guides show here once they let you in.',
+        declined: 'You are signed in, but the admin has not let this account in. Ask them; your role’s guides show here once they do.',
+        outside: 'That account can’t use the studios. Sign in with your Provident Google account to see the guides for your role.' };
+      var lede = WAIT[ph] || 'Sign in with your Provident Google account to see the guides for your role: what you do in each studio, step by step, with the real screens.';
+      return '<div class="hp" data-out><header class="hp-hd"><div><h1 class="h1">Help</h1><p class="lede">' + lede + '</p><p class="hp-in">' + (ph === 'pending' || ph === 'declined' ? '' : '<button class="b b-p b-lg" type="button" data-sign="in">Sign in with Google</button>') + '<a class="b b-l" href="#/">Back</a></p></div></header>' +
         '<section class="hp-sec"><ol class="rows hp-rows">' + row(a0, false) + '</ol></section></div>';
     }
     var start = (R ? R.start : []).filter(function (id) { return BY[id] && vis(BY[id], cx); });

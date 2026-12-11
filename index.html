@@ -1791,7 +1791,7 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
   // the admin previews) through Access › Roles; signed out, only how to get in
   function helpCtx(){
     var n = acc && acc.now && phase === 'in' ? acc.now() : null, r = rawRole();
-    return { out: phase !== 'in' || !(me && me.email), admin: isAdmin(), raw: r, preview: !!(n && n.preview),
+    return { out: phase !== 'in' || !(me && me.email), phase: phase, admin: isAdmin(), raw: r, preview: !!(n && n.preview),
       name: n && n.previewWho ? (n.previewWho.name || n.previewWho.email) : (me && (me.name || me.email)) || '', roleLabel: r ? roleLabel(r) : '',
       can: function(cap, role){ return !!(acc && acc.can && acc.can(cap, role)); } };
   }
@@ -2726,7 +2726,7 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     if (nav === 'home' && !parts[0] && seesEngine() && !isAdmin() && !designs().length && !canStart(data.r).length && (rawRole() === 'ai' || /^x-/.test(rawRole() || ''))) nav = 'engine';
     var host = null;
     document.body.toggleAttribute('data-gate', gated());
-    var hctx = nav === 'help' && window.providentHelp ? helpCtx() : null, hk = hctx ? parts.join('/') + '|' + [hctx.out, hctx.admin, hctx.raw].join('|') : '';
+    var hctx = nav === 'help' && window.providentHelp ? helpCtx() : null, hk = hctx ? parts.join('/') + '|' + [hctx.out, hctx.phase, hctx.admin, hctx.raw].join('|') : '';
     if (hctx) { html = pg._hk === hk && !anim ? null : window.providentHelp.render(parts.slice(1), q, hctx); }
     else if (gated()) { html = viewGate(); nav = 'gate'; }
     else if (nav === 'tracker') html = viewAll();

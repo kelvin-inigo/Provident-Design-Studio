@@ -1298,3 +1298,14 @@ PDS is the ad set's Make the MVP video (`vidCan`). A limited role opening bare C
 `tools/share-dev/seed.js` stores the recents lists as objects where the studios expect JSON text
 ("recents could not be read" in CAS after a seed), and Help tells a waiting (pending) account to
 "Sign in" though it is signed in.
+
+**Follow-up, same day (by request: "fix both"):**
+- **Help for a signed-in account that is not let in**: `helpCtx()` now passes `phase` (and the help
+  page's redraw key includes it), and `help.js`'s signed-out index words it by phase: waiting
+  ("your request … is with the admin"), declined ("the admin has not let this account in"), both
+  without a Sign in button; outside the domain keeps the button. Signed out is unchanged. Verified on
+  :8797 (pending, declined, signed out, cten's guides). help.js has no `?v=` stamp: a browser holding
+  the old copy shows the old words until it refetches.
+- **seed.js** writes the recents lists as JSON text always (`idbPut`), as the studios do; CAS no longer
+  logs "recents could not be read" after a seed on a fresh store. Seeded cards stay picture-only
+  (`state: { pid }`), so opening one in a studio returns to Projects — by design of the seed.
