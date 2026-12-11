@@ -11,10 +11,9 @@
       if (b.getAttribute('aria-label') !== w) b.setAttribute('aria-label', w);
     });
   }
-  var q = 0;
-  function soon() { if (q) return; q = requestAnimationFrame(function () { q = 0; name(); }); }
+  function soon() { name(); }
   function go() { name(); new MutationObserver(soon).observe(document.body, { childList: true, subtree: true }); }
-  if (document.readyState === 'complete') go(); else addEventListener('load', go);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 
 // Layout › Arrangement's tail: the focal point and Recommended layout get icons, and "Copy covers N%"
@@ -34,10 +33,9 @@
     var w = (pct || 0) + '%'; if (cap.style.getPropertyValue('--cas-pct') !== w) cap.style.setProperty('--cas-pct', w);
     var over = !!(sp && sp.hasAttribute('data-over')); if (over !== cap.hasAttribute('data-cas-over')) { if (over) cap.setAttribute('data-cas-over', ''); else cap.removeAttribute('data-cas-over'); }
   }
-  var q = 0;
-  function soon() { if (q) return; q = requestAnimationFrame(function () { q = 0; fix(); }); }
+  function soon() { fix(); }
   function go() { fix(); new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, characterData: true }); }
-  if (document.readyState === 'complete') go(); else addEventListener('load', go);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 
 // Align, Arrangement, Background (Layout) and the Unbranded look's tone switch: icon-only, like Copy
@@ -68,10 +66,9 @@
       });
     });
   }
-  var q = 0;
-  function soon() { if (q) return; q = requestAnimationFrame(function () { q = 0; fix(); }); }
+  function soon() { fix(); }
   function go() { fix(); new MutationObserver(soon).observe(document.body, { childList: true, subtree: true }); }
-  if (document.readyState === 'complete') go(); else addEventListener('load', go);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 
 // Layout › Scrim, opened: Opacity / Fade becomes an icon switch, the slider gets a label with its value,
@@ -109,14 +106,13 @@
       if (is !== s.hasAttribute('data-cas-on')) { if (is) s.setAttribute('data-cas-on', ''); else s.removeAttribute('data-cas-on'); }
     });
   }
-  var q = 0;
-  function soon() { if (q) return; q = requestAnimationFrame(function () { q = 0; fix(); }); }
+  function soon() { fix(); }
   function go() {
     fix();
     new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, characterData: true });
     document.addEventListener('input', soon, true);
   }
-  if (document.readyState === 'complete') go(); else addEventListener('load', go);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 
 // This component › Background image: each group becomes an inspector row. Groups are tagged by their
@@ -151,8 +147,7 @@
       }
     });
   }
-  var q = 0;
-  function soon() { if (q) return; q = requestAnimationFrame(function () { q = 0; fix(); }); }
+  function soon() { fix(); }
   function go() { fix(); new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-on'] }); }
-  if (document.readyState === 'complete') go(); else addEventListener('load', go);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();

@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Provident Campaign Ad Studio</title>
+<!-- NO FLASH OF THE OLD CHROME (2026-12-11): at boot the runtime swaps the template for the
+     rendered app and the helmet re-mounts its sheets into the document head: the studio's inline
+     sheet (the old look) applies at once, the design-system/ links load a moment later (measured:
+     about 75 ms of the old look; the control regroupings also waited for window load). Nothing is
+     shown until every design-system/ link the helmet put in the head has loaded (N of them), or 3s
+     pass, or one fails. Only links that are children of the head count: the copies the parser finds
+     inside the raw template go away at boot. The hold is an inline style on the root element.
+     NEVER write the template's tag name in angle brackets in a comment up here: the runtime finds
+     the template by searching this file's text, and took a comment for it (the page went blank). -->
+<script>(function(){var N=3,d=document,r=d.documentElement,done=0;r.style.visibility='hidden';function out(){if(done)return;done=1;r.style.visibility='';if(!r.getAttribute('style'))r.removeAttribute('style');d.removeEventListener('load',chk,true)}function chk(){var L=d.querySelectorAll('head > link[rel="stylesheet"][href*="design-system/"]');if(L.length<N)return;for(var i=0;i<L.length;i++)if(!L[i].sheet)return;out()}d.addEventListener('load',chk,true);d.addEventListener('error',function(e){if(e.target&&e.target.tagName==='LINK'&&/design-system\//.test(e.target.href||''))out()},true);setTimeout(out,3000)})();</script>
 <!-- HOME-SCREEN WEB APP (2026-11-26): saved to an iPhone's home screen, PDS opens without the
      browser's bars. The status bar is the system's own ("default": legible in both themes, and
      nothing of ours sits under it); web-app.js tells the stylesheets about the keyboard, the
@@ -5919,9 +5929,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .p-shell:has(> .p-over-split) .p-top > .p-flow{display:none !important}
 }
 </style>
-<link rel="stylesheet" href="design-system/pds.css?v=2026121106">
-<link rel="stylesheet" href="design-system/skins/ps-bridge.css?v=2026121106">
-<link rel="stylesheet" href="design-system/skins/cas-skin.css?v=2026121106">
+<link rel="stylesheet" href="design-system/pds.css?v=2026121107">
+<link rel="stylesheet" href="design-system/skins/ps-bridge.css?v=2026121107">
+<link rel="stylesheet" href="design-system/skins/cas-skin.css?v=2026121107">
 </helmet>
 
 <div class="p-shell" data-panel="{{ shPanel }}" data-screen="{{ cwScreen }}">
@@ -21244,6 +21254,6 @@ class Component extends DCLogic {
 }
 
 </script>
-<script src="design-system/skins/cas.js?v=2026121106"></script>
+<script src="design-system/skins/cas.js?v=2026121107"></script>
 </body>
 </html>

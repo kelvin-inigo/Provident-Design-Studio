@@ -14,10 +14,9 @@
       setA(t, 'title', on ? 'Feed + story — click for feed only' : 'Feed only — click to add the 9:16 story');
     });
   }
-  var q = 0;
-  function soon() { if (q) return; q = requestAnimationFrame(function () { q = 0; fix(); }); }
+  function soon() { fix(); }
   function go() { fix(); new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-on'] }); }
-  if (document.readyState === 'complete') go(); else addEventListener('load', go);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 
 // Icon choices (Layout: Bottom / Top …): their word becomes the tooltip once the skin hides it.
@@ -28,8 +27,7 @@
       if (w && b.title !== w) b.title = w;
     });
   }
-  var q = 0;
-  function soon() { if (q) return; q = requestAnimationFrame(function () { q = 0; fix(); }); }
+  function soon() { fix(); }
   function go() { fix(); new MutationObserver(soon).observe(document.body, { childList: true, subtree: true }); }
-  if (document.readyState === 'complete') go(); else addEventListener('load', go);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();

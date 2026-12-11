@@ -3741,5 +3741,20 @@ style objects read them.
   rule names a canvas class (`buildOps`, renderers, previews, `[data-cwpx]`, `.mk-*` mockups).
 - **Retired:** the `_PDS-dummy *` files and `demo/make-dummies.py` (the rollout ran its edits once
   on the real files).
+- **No flash of the old look at start (2026-12-11, traced before and after):** in CAS and OPS the
+  runtime swaps the template for the rendered app at DOMContentLoaded and the helmet re-mounts its
+  sheets into the head. The studio's inline sheet applies at once; the `design-system/` links are
+  script-inserted, so they do not block rendering and landed later (CAS: content visible with 0 of
+  3 skin sheets from 84 to 180 ms; OPS 0 of 4 from 72 to 102 ms), and `cas.js` / `ops.js` /
+  `casv.js` / `casv-brand.js` waited for window `load` and then a frame before regrouping controls
+  (CAS: drawn at 150 ms, regrouped at 389 ms). Now: a head script in CAS and OPS holds
+  `visibility:hidden` on the root (inline style) until every `design-system/` link that is a child
+  of the head has loaded (N = 3 CAS, 4 OPS; 3 s or a failed link releases it), and the skin scripts
+  start at DOM-ready and regroup inside the MutationObserver callback, before the frame paints
+  (CAS after: regrouped 1 ms after the draw, first visible at 199 ms with 3 of 3). If a skin link
+  is added to or removed from a studio's helmet, change N. Home and CASV link the system from the
+  real head, so they already block. **Trap found on the way:** the runtime finds the template by
+  searching the file's text for the template's opening tag; a comment in the head that spelled that
+  tag made the page render the comment and the rest of the head. Never write it in a comment.
 - **Next migration step (not done):** move each studio's own `.p-*` rules onto `--pds-*` and drop
   the bridge and `ui-design-system/` — app by app, with a census at each step.

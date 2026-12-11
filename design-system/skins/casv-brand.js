@@ -114,5 +114,5 @@
     }).observe(insp, { childList: true, subtree: true });
     read(); paint();
   }
-  if (document.readyState === 'complete') go(); else addEventListener('load', go);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();

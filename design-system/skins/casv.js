@@ -49,7 +49,7 @@
   new MutationObserver(function () {
     document.querySelectorAll('.mk-ov:not([data-theme])').forEach(function (o) { o.setAttribute('data-theme', 'dark'); });
   }).observe(document.body, { childList: true });
-  if (document.readyState === 'complete') go(); else addEventListener('load', go);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 
 // the library's filter track scrolls sideways; its right-edge fade goes once the end is reached
@@ -123,7 +123,7 @@ document.addEventListener('scroll', function (e) {
     }, true);
     addEventListener('keydown', function (e) { if (e.key === 'Escape' && lib() && lib().dataset.casvFlt === 'open') setOpen(false); });
   }
-  if (document.readyState === 'complete') go(); else addEventListener('load', go);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 
 // ── the file menu, regrouped: the video's name as an editable title, then New / Open / Save, then a
@@ -163,7 +163,7 @@ document.addEventListener('scroll', function (e) {
     new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     paint();
   }
-  if (document.readyState === 'complete') go(); else addEventListener('load', go);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 
 // Two-way choices drawn as switches (casv-skin section 30): name them as switches for screen readers
@@ -182,8 +182,7 @@ document.addEventListener('scroll', function (e) {
       if (g.title !== t) g.title = t;
     });
   }
-  var q = 0;
-  function soon() { if (q) return; q = setTimeout(function () { q = 0; fix(); }, 0); }
+  function soon() { fix(); }
   function go() { fix(); new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-on'] }); }
-  if (document.readyState === 'complete') go(); else addEventListener('load', go);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
