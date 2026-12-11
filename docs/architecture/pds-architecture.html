@@ -7,7 +7,7 @@
 @font-face{font-family:'Google Sans Flex';src:url('../../_ds/provident-estate-design-system-fefe9827-a837-4a34-8c55-259bc5c8a319/assets/fonts/GoogleSansFlex-Variable.woff2') format('woff2');font-weight:1 1000}
 :root{--navy:#1A2942;--pnavy:#2F4960;--orange:#F3793C;--paper:#FAF8F4;--cream:#F4F1EC;--mist:#ECE7DF;--stone:#D4CFC4;--muted:#5E6573;--brass:#8C6F3F}
 @page{size:A4;margin:17mm 17mm 19mm;
-  @bottom-left{content:"Provident Design Studio  ·  Architecture  ·  Revision 1.116  ·  11 Dec 2026, 12:09 GST";font:300 7.5pt 'Google Sans Flex';color:#5E6573}
+  @bottom-left{content:"Provident Design Studio  ·  Architecture  ·  Revision 1.117  ·  11 Dec 2026, 13:27 GST";font:300 7.5pt 'Google Sans Flex';color:#5E6573}
   @bottom-right{content:counter(page);font:500 7.5pt 'Google Sans Flex';color:#1A2942}}
 @page cover{margin:0;@bottom-left{content:none}@bottom-right{content:none}}
 html{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -93,7 +93,7 @@ svg .lf{stroke:#D4CFC4;stroke-width:1;fill:none;stroke-dasharray:2 3}
     </div>
   </div>
   <div class="foot">
-    <div><b>Current state as of 11th December 2026</b> · Revision 1.116<br>Changes are logged with a timestamp in section 17<br>Written for the AI engineering team · internal</div>
+    <div><b>Current state as of 11th December 2026</b> · Revision 1.117<br>Changes are logged with a timestamp in section 17<br>Written for the AI engineering team · internal</div>
     <div style="text-align:right">Repository <b>kelvin-inigo/Provident-Design-Studio</b><br>Live site design-studio.ngrok-free.dev</div>
   </div>
 </section>
@@ -285,7 +285,8 @@ svg .lf{stroke:#D4CFC4;stroke-width:1;fill:none;stroke-dasharray:2 3}
     <tr><td><code>casv-save.html</code></td><td>The Video Studio's save window (Revision 1.76): holds the Google sign-in for CASV, which runs on localhost, and saves a video's project and media into its ad set's Drive folder (<code>Video/</code>), or brings one back</td></tr>
     <tr><td><code>api/share.py</code>, <code>api/gauth.py</code></td><td>Vercel Python functions: the share and access store (Upstash), and the Google refresh-token exchange</td></tr>
     <tr><td><code>share-admin.html</code></td><td>The share-store admin page</td></tr>
-    <tr><td><code>ui-design-system/</code></td><td>The chrome design system (tokens, CSS, gallery). CAS and OPS mirror it</td></tr>
+    <tr><td><code>design-system/</code></td><td>The chrome design system since Revision 1.117: <code>tokens.json</code> → <code>build.py</code> → <code>pds.css</code> (<code>--pds-*</code> tokens, <code>.pds-*</code> parts) and <code>pds.js</code>; <code>check.py</code> rejects unknown tokens and off-system breakpoints; <code>demo/</code> holds the parts gallery and the radius / ring / contrast census. <code>skins/</code> lays it over the apps: Home is rebuilt on <code>.pds-*</code> parts (<code>home.css</code>), CAS, OPS and CASV are skinned (<code>ps-bridge.css</code> maps <code>--ps-*</code> to <code>--pds-*</code>; <code>cas-skin.css</code>, <code>ops-skin.css</code>, <code>casv-skin.css</code>, with small scripts that add titles, roles and icons after each render). Linked with a <code>?v=</code> stamp raised in all four documents on every skin change</td></tr>
+    <tr><td><code>ui-design-system/</code></td><td>The old chrome kit, still loaded under the skins because the studios' own rules read <code>--ps-*</code>; no new work goes here</td></tr>
     <tr><td><code>_ds/</code>, <code>fonts/</code>, <code>vendor/</code></td><td>The brand design system (Google Sans Flex, colour tokens), Arabic web fonts and third-party code. <code>vendor/dirham/</code> is the UAE Dirham sign face (npm <code>dirham</code> 1.5.3, MIT), vendored rather than installed, and rebuilt at the figures' cap height by its <code>make-cap.py</code></td></tr>
     <tr><td><code>tools/</code></td><td><code>rembg/</code> cut-out service · <code>photoshop/</code> helper · <code>studio-mcp/</code> MCP server and https remote · <code>share-dev/</code> local dev server with a Drive stand-in · <code>help-capture/</code> captures Help's walkthrough frames from it · <code>genfill/</code> the Generative fill helper (Firefly through Claude Code)</td></tr>
     <tr><td><code>CAS-OPS-GUIDE.md</code>, <code>GROK-BOT-INSTRUCTIONS.md</code></td><td>The user-facing guide (for Claude Cowork) and the Grok bot's instructions. Update both when a visible label or flow changes</td></tr>
@@ -557,7 +558,7 @@ svg .lf{stroke:#D4CFC4;stroke-width:1;fill:none;stroke-dasharray:2 3}
 <section class="sec">
   <div class="eb">Section 08</div>
   <h2>Home and Status</h2>
-  <p class="lede">Home (<code>index.html</code>) is the front door for every role. The studios are now only for designing; everything about what to work on next, who has what, and where finished files are lives on Home.</p>
+  <p class="lede">Home (<code>index.html</code>) is the front door for every role. The studios are now only for designing; everything about what to work on next, who has what, and where finished files are lives on Home. <b>Since Revision 1.117</b> Home is built on the new design system (<code>design-system/</code>, section 04): the top bar, phone bars, account menu and sheet, and the pages My work (a greeting, figures and a bento of queue tiles with one glow), All work (one item per line with stage steps), Projects, New and Access are <code>.pds-*</code> markup; the ad set and post pages, Engine and Help keep their own scripts and are restyled by <code>skins/home.css</code>. CAS, OPS and CASV keep their markup under a skin (sections 05–07).</p>
   <h4>Home routes</h4>
   <table>
     <tr><th style="width:36mm">Route</th><th>What it shows</th></tr>
@@ -1042,7 +1043,7 @@ svg .lf{stroke:#D4CFC4;stroke-width:1;fill:none;stroke-dasharray:2 3}
     <div>
       <h4>Standing rules</h4>
       <ul>
-        <li><b>A kit change fans out:</b> edit <code>ui-design-system/</code> first, then mirror into both studios' stylesheets and their JS style objects (inline styles win), then verify in the browser.</li>
+        <li><b>A kit change fans out:</b> chrome changes start in <code>design-system/</code> (tokens, then the app's skin); <code>check.py</code> must pass; raise the <code>?v=</code> stamp in Home and the three studios; measure both themes in the browser with the census. Skins beat the studios' inline style objects with <code>:root:root … !important</code>.</li>
         <li><b>Prove the artwork didn't move:</b> run an op-signature census against the pre-change file (both warm), or show a diff with zero artwork-path lines.</li>
         <li><b>Check the winning value, not the rule:</b> measure computed styles in the browser. The contrast bar is WCAG AA.</li>
         <li>Brand on canvas: Google Sans Flex only (400 headers, 300 everything else, 500 tracked caps). No gold except the recorded exemptions. No orange on dark grounds. The wordmark goes left or centre, never right.</li>
@@ -1076,6 +1077,7 @@ svg .lf{stroke:#D4CFC4;stroke-width:1;fill:none;stroke-dasharray:2 3}
   <p class="lede">This document follows the code. Every change to PDS that lands on <code>main</code> is written into the matching section in the same pass and logged here, newest first. Times are Gulf Standard Time (UTC+4).</p>
   <table>
     <tr><th style="width:11mm">Rev.</th><th style="width:30mm">Date and time</th><th>Change</th><th style="width:20mm">Sections</th><th style="width:15mm">Commit</th></tr>
+    <tr><td>1.117</td><td>11 Dec 2026, 13:27</td><td><b>The new design system is live</b>, by request ("roll out these changes to the main branch, and as you go improve the sections where it still has old designs"), after every area was approved on dummy copies (9–11 Dec). New <code>design-system/</code>: tokens, <code>pds.css</code>, <code>check.py</code>, parts gallery, and <code>skins/</code> for each app. Home's shell and pages are rebuilt on <code>.pds-*</code> parts; CAS, OPS and CASV are skinned over their own <code>.p-*</code> / <code>.vs-*</code> chrome (Framer-style inspector rows, icon tracks, switches, ringed swatches, chosen = light fill + one hairline, one solid per region, one radius step per kind). Improved during the rollout: OPS Finish keeps one solid (Save all; Done outlined), CASV's inspector two-way choices become switches with ringed swatches, Length and Voice compact rows. The studio documents only gain link and script lines (diff: 0 artwork-path lines). The dummies are retired. No new service; Engine map unchanged.</td><td>04, 08, 16, 17</td><td><code>67440c3</code></td></tr>
     <tr><td>1.116</td><td>11 Dec 2026, 12:09</td><td><b>CAS: the wordmark follows Scaling</b>, by request ("can we have the logo scale the same size as the others when doing a global scale"). <code>tkFor</code>'s <code>FIXED</code> drops <code>logo</code>, so the wordmark, its row and the co-brand lockup scale with the step; the QR, margins, 16:9 column and Reels rail reserve stay fixed (reverses half of Revision 1.75). Help text, guide and Grok notes updated. Op census vs the pre-change file: 384 builds, 0 differing at 100%. No new service; Engine map unchanged.</td><td>05, 17</td><td><code>71d89a8</code></td></tr>
     <tr><td>1.115</td><td>11 Dec 2026, 10:11</td><td><b>The connector installer keeps Claude's config owner-only.</b> <code>tools/studio-mcp/install.sh</code> rewrote <code>claude_desktop_config.json</code> with the umask's 0644, so any user on the Mac could read a file Claude keeps at 0600. It now keeps the file's own mode (0600 for a new file) and its backup keeps it too. Found installing the connector for the cas-campaign Cowork plugin. No new service; Engine map unchanged.</td><td>14, 17</td><td><code>a47385e</code></td></tr>
     <tr><td>1.114</td><td>11 Dec 2026, 10:05</td><td><b>cas-campaign for Cowork.</b> A Cowork plugin in <code>plugins/cas-campaign/</code> runs the /cas-campaign steps through the provident-studio connector (proven over MCP stdio: <code>~/</code> photo paths, edits, previews returned as images) with a Linux page renderer (<code>pages.py</code>, tried with PyMuPDF on the Chavelle brochure). The Claude Code skill gains the heading line-break rule (two even lines; the 9:16 column is narrower). No new service; Engine map unchanged.</td><td>14, 17</td><td><code>9b053c7</code></td></tr>
