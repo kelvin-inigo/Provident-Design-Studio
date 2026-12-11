@@ -1626,10 +1626,10 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
 @keyframes u-push{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){ #cas-host.mnt > div,#ops-host.mnt > div{animation:none !important} }
 </style>
-<link rel="stylesheet" href="design-system/pds.css?v=2026121103">
-<link rel="stylesheet" id="legacy-bridge" href="design-system/skins/ps-bridge.css?v=2026121103">
-<link rel="stylesheet" id="legacy-skin" href="design-system/skins/home-skin.css?v=2026121103">
-<link rel="stylesheet" href="design-system/skins/home.css?v=2026121103">
+<link rel="stylesheet" href="design-system/pds.css?v=2026121104">
+<link rel="stylesheet" id="legacy-bridge" href="design-system/skins/ps-bridge.css?v=2026121104">
+<link rel="stylesheet" id="legacy-skin" href="design-system/skins/home-skin.css?v=2026121104">
+<link rel="stylesheet" href="design-system/skins/home.css?v=2026121104">
 <script src="design-system/pds.js"></script>
 <script>(function(){var r=document.documentElement;function f(){if(!r.hasAttribute("data-theme"))r.setAttribute("data-theme","dark")}f();new MutationObserver(f).observe(r,{attributes:true,attributeFilter:["data-theme"]})})()</script>
 </head>
@@ -2752,12 +2752,15 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     var pv = acc && acc.now && phase === 'in' ? acc.now().preview : null, pb = $('pv');
     pb.hidden = !pv || nav === 'gate';
     var pw = pv && acc.now().previewWho;
-    // ONE QUIET LINE (2026-11-05, /impeccable): who you are seeing the home as, their role, the one
-    // thing to know, and the way out, under the header on the page's own gutter
-    if (pv) pb.innerHTML = '<div class="pv-in"><span class="pv-ic">' + ico('eye') + '</span>' +
-      '<span class="pv-t">Viewing as ' + (pw ? '<span class="uh-av" data-sm>' + avIn(pw.name, pw.email) + '</span>' : '') + '<b>' + esc(pw ? (pw.name || pw.email) : roleLabel(pv)) + '</b>' + (pw ? '<span class="pv-r">' + esc(roleLabel(pv)) + '</span>' : '') + '</span>' +
-      '<span class="pv-n" title="' + (pw ? 'What waits on them, ' : 'Their queue, ') + 'board, New and Access. Nothing here changes their account.">A step you press here is really taken</span>' +
-      '<button type="button" data-endpv>' + ico('x') + 'End preview</button></div>';
+    // VIEWING AS (2026-12-11, rebuilt on the design system): a tinted band under the bar, on the
+    // page's own measure. Who (avatar, name, role tag), the one warning, and End preview; the old
+    // .pv-* sheet is off on rebuilt pages, so this line uses only .pds-* parts and home.css
+    if (pv) pb.innerHTML = '<div class="hm-pv">' +
+      (pw ? '<span class="pds-avatar is-sm">' + avIn(pw.name, pw.email) + '</span>' : '<span class="pds-avatar is-sm">' + ico('eye') + '</span>') +
+      '<span class="hm-pv-who"><small>' + ico('eye') + 'Viewing as</small><b>' + esc(pw ? (pw.name || pw.email) : roleLabel(pv)) + '</b></span>' +
+      (pw ? '<span class="pds-tag">' + esc(roleLabel(pv)) + '</span>' : '') +
+      '<span class="hm-pv-n" title="' + (pw ? 'What waits on them, ' : 'Their queue, ') + 'board, New and Access. Nothing here changes their account.">Anything you press here really happens</span>' +
+      '<button class="pds-btn is-sm" type="button" data-endpv>' + ico('x') + 'End preview</button></div>';
     document.querySelectorAll('[data-nav]').forEach(function(a){ if (a.dataset.nav === nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     // ONLY THE PAGES A ROLE USES (2026-11-04, by request): Projects is for people who design,
     // Access is the admin's (everyone else's role and sign-out are in the account menu)

@@ -338,10 +338,10 @@ from Google the first time they do. The admin can still change or remove anyone 
   manager, Content team · English, Content team · Arabic, Performance marketing, Digital Marketing Team, AI Engineers, or a role you named) to see the home and
   studios as that role does, or **a person** (everyone let in, listed by name and role) to see
   exactly what waits on them — their Status, their "Waits on you", and in OPS the view they get
-  (for the content team, the copy check). A line under the top bar says **Viewing as** that person
+  (for the content team, the copy check). A tinted band under the top bar says **Viewing as** that person
   and their role; **End preview** at its end or
-  **Back to Access** ends it. Nothing changes their account, but a step you press (Approve copy,
-  Send…) is really taken.
+  **Back to Access** ends it. Nothing changes their account, but anything you press (Approve copy,
+  Send…) really happens.
 - A content-team member who opens a link while signed in with Google sees only their language's
   approve button. Opened without signing in, the link still shows both.
   **Add someone** lets in an @providentestate.com email before they've signed in.

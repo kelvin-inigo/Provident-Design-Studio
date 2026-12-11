@@ -1260,3 +1260,15 @@ shown", Clear all), and a filtered-to-nothing list says so with Clear the filter
   scroll); dark; the Kanban's Filter lists Still missing. Not tried: Safari, the live site,
   performance marketing's or the content team's view.
 
+
+# THE ROLE PREVIEW ON THE DESIGN SYSTEM (2026-12-11, by request: "this looks rediculus, redesign this")
+
+- After the Home rebuild the bar had no style: rebuilt pages disable the old `legacy-css`, which held
+  every `.pv-*` rule, so the person's photo drew at its full size. `route()` now writes `.hm-pv` from
+  `.pds-*` parts only (`pds-avatar is-sm`, `pds-tag`, `pds-btn is-sm`), styled in
+  `design-system/skins/home.css`, so it looks the same on rebuilt and legacy (item) pages.
+- The band: `--pds-accent-wash` across the width, sticky under the top bar (`top: --pds-nav-h`), its
+  row on the page's measure (the avatar lines up with the page's content). Avatar, "Viewing as"
+  (eye, micro) over the name, the role tag, the warning "Anything you press here really happens"
+  right-aligned (the old sentence is its tooltip), **End preview** outlined, so the page keeps its one
+  solid. Under 760px the tag and warning drop. Census clean in dark and light.

@@ -25,9 +25,24 @@ html[data-pds-page] body{margin:0;min-height:100dvh}
 body[data-gate] :is(.hm-top,.pds-tabbar,.pds-navbar,.hm-foot){display:none}
 /* Home's own drag handler writes --dy while the sheet is pulled down */
 #sht-p{translate:0 var(--dy,0)}
-/* the admin's "viewing as" line, drawn by route() */
-#pv > div{display:flex;align-items:center;flex-wrap:wrap;gap:var(--pds-sp-12);padding:var(--pds-sp-8) var(--pds-gutter);
-  font:var(--pds-t-label);color:var(--pds-ink-2)}
+/* the admin's "viewing as" band, drawn by route(): a tinted strip held under the bar, its row on the
+   page's measure. Avatar, who, role tag, the one warning, End preview (outlined: the page keeps its solid) */
+#pv{position:sticky;top:var(--pds-nav-h);z-index:var(--pds-z-sticky);background:var(--pds-accent-wash);
+  box-shadow:inset 0 calc(var(--pds-bw) * -1) 0 var(--pds-hair)}
+#pv[hidden]{display:none}
+.hm-pv{display:flex;align-items:center;gap:var(--pds-sp-12);box-sizing:border-box;width:100%;
+  max-width:calc(var(--pds-rail-w) * 4 + var(--pds-gutter) * 2);margin-inline:auto;
+  padding:var(--pds-sp-8) calc(var(--pds-gutter) + var(--pds-sp-4));font:var(--pds-t-label);color:var(--pds-ink-2)}
+.hm-pv > .pds-avatar{overflow:hidden;color:var(--pds-ink)}
+.hm-pv > .pds-avatar .pds-ico{width:var(--pds-sp-16);height:var(--pds-sp-16)}
+.hm-pv-who{display:flex;flex-direction:column;min-width:0}
+.hm-pv-who > small{display:inline-flex;align-items:center;gap:var(--pds-sp-4);font:var(--pds-t-micro);color:var(--pds-ink-2)}
+.hm-pv-who > small > .pds-ico{width:var(--pds-sp-12);height:var(--pds-sp-12)}
+.hm-pv-who > b{font:var(--pds-t-control);font-weight:var(--pds-fw-regular);color:var(--pds-ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-pv-n{flex:1 1 auto;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-pv > .pds-btn{flex:none;margin:0}
+@media (max-width:760px){ .hm-pv{padding-inline:var(--pds-gutter)} .hm-pv-n{display:none} .hm-pv > .pds-tag{display:none} .hm-pv > .pds-btn{margin-left:auto} }
 
 /* ── a page ── */
 .hm-page{max-width:calc(var(--pds-rail-w) * 4 + var(--pds-gutter) * 2);width:100%}
