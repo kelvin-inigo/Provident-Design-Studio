@@ -66,8 +66,8 @@ Signing in there opens Google's page inside the app and comes back signed in, wh
 says sign-in does not work in the home-screen app, they open PDS in Safari and tell the admin.
 On a computer, Chrome's **Install PDS as an app** (the account menu, top right) and CASV's **Install
 CASV as an app** (its file menu) give each its own window and Dock icon; they are separate apps.
-On a phone the home site has four tabs (Home, Tracker, Projects, More; Access, Engine, Help and the
-theme are in More), and a studio opens in Ad set (CAS) or Guided (OPS) with the other controls under
+On a phone the home site has four tabs (Home, Tracker, Projects, More; Access (Your access for everyone but the admin),
+Engine, Help and the theme are in More), and a studio opens in Ad set (CAS) or Guided (OPS) with the other controls under
 **⋯** at the top right; the panels open as sheets from the foot of the screen.
 
 ### Roles

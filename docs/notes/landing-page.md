@@ -1272,3 +1272,29 @@ shown", Clear all), and a filtered-to-nothing list says so with Clear the filter
   (eye, micro) over the name, the role tag, the warning "Anything you press here really happens"
   right-aligned (the old sentence is its tooltip), **End preview** outlined, so the page keeps its one
   solid. Under 760px the tag and warning drop. Census clean in dark and light.
+
+
+# EVERY ROLE'S VIEW, CHECKED AFTER THE REBUILD (2026-12-11, by request: "make sure every role's view access works properly")
+
+A full pass on the share-dev server (:8797, seeded; test sign-in by stand-in token) after the Home
+rebuild: admin, designer, performance marketing, Digital Marketing Team, social media, content team
+English and Arabic, AI Engineers, a named role (with nothing, then with View ad sets), plus signed
+out, waiting, declined and outside-domain accounts; the admin's Preview as and End preview; CAS and
+OPS gates; the PM link as PM, as the content team (Not your view) and signed out (Drive sign-in).
+Everything matched the rules in `access.js` (nav, New, account menu, direct `#/engine`, `#/projects`,
+`#/new/cas`, `#/access` own view, Help by role, read-only ad sets, skins hide nothing extra). Three
+small Home faults, fixed:
+- **A link to work a role doesn't see** (`#/item/ops/…` for performance marketing, `#/item/cas/…` for
+  social media) drew the pre-rebuild `viewTracker` page under the new chrome, with the tab titled
+  Post / Ad set. It now replaces the address with `#/tracker` and draws `viewAll()`.
+- **A signed-out item link** kept the tab title Ad set / Post over the sign-in page: the item title
+  now waits for `nav !== 'gate'`.
+- **The phone's More sheet** gave non-admins no way to their own Access page (the desktop's account
+  menu has Your access): `moreSheet()` adds a **Your access** row for anyone signed in who is not
+  the admin.
+Not changed, by design: CASV has no sign-in gate (it runs on the designer's Mac); its only door from
+PDS is the ad set's Make the MVP video (`vidCan`). A limited role opening bare CAS/OPS is sent home
+(`renderVals` goHome) before access.js's "Your work is in OPS" page shows. Noticed, not fixed:
+`tools/share-dev/seed.js` stores the recents lists as objects where the studios expect JSON text
+("recents could not be read" in CAS after a seed), and Help tells a waiting (pending) account to
+"Sign in" though it is signed in.

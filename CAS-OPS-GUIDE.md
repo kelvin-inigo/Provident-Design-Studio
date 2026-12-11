@@ -117,7 +117,8 @@ say so and point to the step above.
     ("4 things are waiting on you"), and the tab carries the same number. Under the list, **With others**
     shows what is in progress elsewhere; **See everything** opens All work. On a computer,
     **Projects**, **Help**, **Your access** and **Engine** are in the account menu (your picture,
-    top right).
+    top right); on a phone, **Your access** (Access for the admin), **Engine** and **Help** are under
+    **More**. A link to work your role doesn't follow opens **All work** instead.
   - **All work** (once Tracker) is one table of every campaign and post: its name, the step it
     is at, how much is made, and when it is due. It is in order of what needs attention: what
     waits on you (tinted, marked **waits on you**), then what is overdue (in red), then the rest

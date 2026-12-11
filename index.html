@@ -2730,7 +2730,9 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     if (hctx) { html = pg._hk === hk && !anim ? null : window.providentHelp.render(parts.slice(1), q, hctx); }
     else if (gated()) { html = viewGate(); nav = 'gate'; }
     else if (nav === 'tracker') html = viewAll();
-    else if (nav === 'item' && (parts[1] === 'cas' || parts[1] === 'ops') && !sees(parts[1])) { q.v = 'kanban'; html = viewTracker(q); nav = 'tracker'; }
+    // A LINK TO WORK THIS ROLE DOES NOT SEE (2026-12-11): All work, at its own address, not the old
+    // Tracker page under the new chrome (a post link for performance marketing, an ad set for social media)
+    else if (nav === 'item' && (parts[1] === 'cas' || parts[1] === 'ops') && !sees(parts[1])) { try { history.replaceState(null, '', '#/tracker'); } catch (x) {} html = viewAll(); nav = 'tracker'; }
     else if (nav === 'item' && (parts[1] === 'cas' || parts[1] === 'ops')) { html = ''; host = parts[1]; openItem(parts[1], decodeURIComponent(parts.slice(2).join('/'))); nav = 'tracker'; }
     else if (nav === 'new' && parts[1] === 'cas' && canStart(data.r).indexOf('cas') >= 0) { html = ''; host = 'plan'; mountPlan(); drawPlanPage(); }
     else if (nav === 'new') html = viewNew();
@@ -2785,7 +2787,7 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     var mx = $('mn-x'); mx.hidden = !acc; mx.textContent = phase === 'in' ? 'Sign out' : 'Sign in with Google'; mx.dataset.sign = phase === 'in' ? 'out' : 'in';
     document.title = nav === 'gate' ? 'Sign in \u2014 Provident Design Studio' : { projects: 'Projects \u2014 Provident Design Studio', home: 'Provident Design Studio', tracker: 'All work \u2014 Provident Design Studio', new: 'New \u2014 Provident Design Studio', access: 'Access \u2014 Provident Design Studio', engine: 'Engine \u2014 Provident Design Studio', help: 'Help \u2014 Provident Design Studio' }[nav];
     // the ad set or post page is not the Tracker in the browser's tab list (2026-11-21, phone critique)
-    if (/^#\/item\//.test(location.hash)) document.title = (/^#\/item\/ops\//.test(location.hash) ? 'Post' : 'Ad set') + ' \u2014 Provident Design Studio';
+    if (nav !== 'gate' && /^#\/item\//.test(location.hash)) document.title = (/^#\/item\/ops\//.test(location.hash) ? 'Post' : 'Ad set') + ' \u2014 Provident Design Studio';
     // THE PHONE'S BAR (2026-11-26): a pushed page (an ad set or post, New, a file list, a help guide)
     // gets a back button where the wordmark was; Access, Engine and Help light the More tab
     var bk = parts[0] === 'item' ? ['#/tracker', 'All work'] : parts[0] === 'new' || parts[0] === 'files' ? ['#/', 'My work'] : parts[0] === 'help' && parts[1] ? ['#/help', 'Help'] : null;
@@ -2843,7 +2845,8 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     var h = '<h2 class="pds-title" id="sht-h">More</h2>';
     if (nm) h += '<div class="pds-user"><span class="pds-avatar">' + avIn(me.name, me.email) + '</span><span><b>' + esc(nm) + '</b><small>' + esc(me.email || '') +
       (data.r ? ' · ' + esc(isAdmin() ? 'Admin' : roleLabel(rawRole()) || roleLabel(data.r)) : '') + '</small></span></div>';
-    h += '<div class="pds-list">' + (navAcc && !navAcc.hidden ? shRow('#/access', 'key', 'Access', pend ? '<span class="pds-badge">' + pend + '</span>' : '') : '') +
+    // everyone else's role and what it opens (Your access, as in the desktop's account menu) — 2026-12-11
+    h += '<div class="pds-list">' + (navAcc && !navAcc.hidden ? shRow('#/access', 'key', 'Access', pend ? '<span class="pds-badge">' + pend + '</span>' : '') : on && nm ? shRow('#/access', 'key', 'Your access') : '') +
       (navEng && !navEng.hidden ? shRow('#/engine', 'eng', 'Engine') : '') + shRow('#/help', 'help', 'Help') + '</div>';
     h += '<div class="pds-list"><div class="pds-row">' + ico('sun') + '<span class="pds-row-main"><b>Appearance</b></span>' +
       '<span class="pds-segment" role="group" aria-label="Appearance"><button type="button" data-thm="light" aria-pressed="' + light + '">Light</button><button type="button" data-thm="dark" aria-pressed="' + !light + '">Dark</button></span></div>' +
