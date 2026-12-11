@@ -1930,3 +1930,16 @@ By request ("fix this design"): the Animate rail's **Take › Model** segment pu
 (Seedance 2.5, MAGI-2, Kling 3.0, Cinema Studio) in the 168px control column and they overlapped.
 The Model row now stacks (name above), the models a 2×2 grid across the rail: box r-sm, cells r-xs,
 32px each, chosen = light fill + hairline. `casv-skin.css` only (`.vs-row:has(> .vs-gp-mdl)`).
+
+## START A VIDEO AND THE ANIMATE INSPECTOR, AS CAS (2026-12-11, Revision 1.124)
+
+By request ("improve the UI Design"; "apply the same design decision we did with CAS").
+- **Start a video** (`#empty`): head left-aligned; Script and Media are the only pressable rows
+  (ringed, r-sm); From a PDF / Higgsfield are outlined helper pills under Media; a hairline and a small
+  THEN set Generate and Edit apart (no ring, not pressable); the foot is a hairline and two equal
+  outlined pills (Reopen the last video, Open a project file — no underline).
+- **Animate inspector**: move groups one scrolling row of chips (fade at the edges), not three wrapped
+  lines; **Extend to 9:16** is a switch (`video-studio.js` marks its seg `.s`, Yes first = on, as every
+  CASV switch); **People** stacks like Model (three answers across the rail); "optional" sits beside
+  Extra direction; **Add it to the queue for Claude instead** an outlined pill; **Generate this one**
+  the rail's one solid. Census clean in both themes.

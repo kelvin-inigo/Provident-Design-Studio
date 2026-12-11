@@ -765,3 +765,62 @@
   height:auto !important;padding:var(--pds-sp-4) !important;border-radius:var(--pds-r-sm) !important}
 :root:root .vs-rail.r .vs-row > .vs-seg.vs-gp-mdl > button{height:var(--pds-h-sm) !important;border-radius:var(--pds-r-xs) !important;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ── START A VIDEO, RECOMPOSED (2026-12-11, by request: "improve the UI Design"). The card read as
+   two boxed steps then two loose ones. Now: the head left-aligned; the two ways in (Script, Media)
+   are the only pressable rows, ringed; the Media sources are outlined helper pills under it; a
+   hairline and a small THEN set Generate and Edit apart as what follows (no ring: not pressable);
+   the foot is a hairline and two equal outlined pills (Reopen, Open a project file), no underline. ── */
+:root:root .vs-empty > div{width:min(380px,100%) !important;gap:var(--pds-sp-16) !important;padding:var(--pds-sp-24) !important;text-align:left}
+:root:root .vs-empty > div > b{text-align:left !important;font:var(--pds-t-title) !important;color:var(--pds-ink) !important}
+:root:root .vs-empty .vs-steps{gap:var(--pds-sp-8) !important}
+:root:root .vs-empty .vs-steps li{gap:var(--pds-sp-8) !important}
+:root:root .vs-empty .vs-step{gap:var(--pds-sp-12) !important;min-height:var(--pds-h-lg);padding:var(--pds-sp-12) !important;border-radius:var(--pds-r-sm) !important;
+  background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;transition:var(--pds-tr)}
+:root:root .vs-empty .vs-step:hover{background:var(--pds-fill) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
+:root:root .vs-empty .vs-step:focus-visible{outline:2px solid var(--pds-focus);outline-offset:2px}
+:root:root .vs-empty .vs-steps i{width:var(--pds-sp-24) !important;height:var(--pds-sp-24) !important;background:var(--pds-fill) !important;color:var(--pds-ink) !important;font:var(--pds-t-micro) !important}
+:root:root .vs-empty .vs-steps span b{font:var(--pds-t-control) !important;color:var(--pds-ink) !important}
+:root:root .vs-empty .vs-steps span s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+:root:root .vs-empty .vs-steps .vs-srcs{display:flex !important;gap:var(--pds-sp-8) !important;margin:0 0 0 calc(var(--pds-sp-12) * 2 + var(--pds-sp-24)) !important}
+:root:root .vs-empty .vs-src{height:var(--pds-h-sm) !important;padding:0 var(--pds-sp-12) !important;gap:var(--pds-sp-6) !important;border:0 !important;border-radius:var(--pds-r-full) !important;
+  background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important;font:var(--pds-t-label) !important;color:var(--pds-ink) !important}
+:root:root .vs-empty .vs-src:hover{background:var(--pds-fill) !important}
+:root:root .vs-empty .vs-steps li[data-off]{padding:var(--pds-sp-4) var(--pds-sp-12) !important;gap:var(--pds-sp-12) !important}
+:root:root .vs-empty .vs-steps li[data-off] i{background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;color:var(--pds-ink-3) !important}
+:root:root .vs-empty .vs-steps li[data-off] span b{color:var(--pds-ink-2) !important}
+:root:root .vs-empty .vs-steps li:not([data-off]) + li[data-off]{position:relative;margin-top:var(--pds-sp-12);padding-top:calc(var(--pds-sp-12) * 2) !important;border-top:var(--pds-bw) solid var(--pds-hair)}
+:root:root .vs-empty .vs-steps li:not([data-off]) + li[data-off]::before{content:"Then";position:absolute;top:var(--pds-sp-8);left:var(--pds-sp-12);
+  font:var(--pds-t-micro);letter-spacing:.06em;text-transform:uppercase;color:var(--pds-ink-3)}
+:root:root .vs-empty .vs-empty-f{display:grid !important;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:var(--pds-sp-8) !important;padding-top:var(--pds-sp-16);border-top:var(--pds-bw) solid var(--pds-hair)}
+:root:root .vs-empty .vs-empty-f > [hidden]{display:none !important}
+:root:root .vs-empty .vs-empty-f > button{display:inline-flex !important;align-items:center;justify-content:center;height:var(--pds-h-sm) !important;margin:0 !important;padding:0 var(--pds-sp-12) !important;
+  border:0 !important;border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important;
+  font:var(--pds-t-control) !important;color:var(--pds-ink) !important;text-decoration:none !important}
+:root:root .vs-empty .vs-empty-f > button:hover{background:var(--pds-fill) !important}
+
+/* ── THE ANIMATE INSPECTOR, AS CAS's (2026-12-11, by request: "apply the same design decision we did
+   with CAS"). Label left, compact control right where it fits; a choice whose words do not fit stacks
+   (People, like Model); on/off is a switch (Extend: the markup now marks it .s); the move groups are
+   one scrolling row of chips, not three wrapped lines; "optional" sits beside its label; the queue
+   for Claude is an outlined helper pill; Generate is the rail's one solid. ── */
+:root:root .vs-rail.r .vs-gp-grp{display:flex !important;flex-wrap:nowrap !important;gap:var(--pds-sp-6) !important;overflow-x:auto;scrollbar-width:none;
+  margin-inline:calc(var(--pds-sp-20) * -1);padding-inline:var(--pds-sp-20);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--pds-sp-20),#000 calc(100% - var(--pds-sp-32)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--pds-sp-20),#000 calc(100% - var(--pds-sp-32)),transparent)}
+:root:root .vs-rail.r .vs-gp-grp::-webkit-scrollbar{display:none}
+:root:root .vs-rail.r .vs-gp-grp > button{flex:none !important;height:calc(var(--pds-h-sm) - var(--pds-sp-4)) !important;padding:0 var(--pds-sp-12) !important;border:0 !important;border-radius:var(--pds-r-full) !important;
+  background:var(--pds-fill) !important;box-shadow:none !important;font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important;white-space:nowrap}
+:root:root .vs-rail.r .vs-gp-grp > button:hover{color:var(--pds-ink) !important}
+:root:root .vs-rail.r .vs-gp-grp > button[aria-pressed=true]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+:root:root .vs-rail.r .vs-row:has(> .vs-seg > [data-gp]){grid-template-columns:minmax(0,1fr) !important;row-gap:var(--pds-sp-8) !important}
+:root:root .vs-rail.r .vs-row > .vs-seg:has(> [data-gp]) > button{white-space:nowrap}
+:root:root .vs-rail.r .vs-f:has(> [data-s="moveNote"]) > label{display:flex !important;align-items:baseline;justify-content:flex-start !important;gap:var(--pds-sp-6)}
+:root:root .vs-rail.r .vs-f:has(> [data-s="moveNote"]) > label s{margin:0 !important;font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important;text-align:left !important}
+:root:root .vs-rail.r #animBtn{display:flex !important;align-items:center;justify-content:center;width:100%;height:var(--pds-h-sm) !important;margin-top:var(--pds-sp-4) !important;padding:0 var(--pds-sp-16) !important;
+  border:0 !important;border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important;
+  font:var(--pds-t-control) !important;color:var(--pds-ink) !important;text-decoration:none !important}
+:root:root .vs-rail.r #animBtn:hover:not(:disabled){background:var(--pds-fill) !important}
+:root:root .vs-rail.r #animBtn:disabled{color:var(--pds-ink-off) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+:root:root .vs-rail.r .vs-acts > .p-ghost[data-gpone]{grid-column:1 / -1;height:var(--pds-h-sm) !important;border:0 !important;background:var(--pds-solid) !important;color:var(--pds-on-solid) !important;box-shadow:none !important}
+:root:root .vs-rail.r .vs-acts > .p-ghost[data-gpone]:hover:not(:disabled){background:var(--pds-solid-hover) !important}
+:root:root .vs-rail.r .vs-acts > .p-ghost[data-gpone]:disabled{background:var(--pds-fill) !important;color:var(--pds-ink-off) !important}
+:root:root .vs-empty .vs-src .vs-i{background:transparent !important;box-shadow:none !important;width:var(--pds-sp-16) !important;height:var(--pds-sp-16) !important}

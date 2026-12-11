@@ -4538,7 +4538,7 @@
     if (st === 'confirm' || st === 'working' || st === 'queued' || st === 'describe') return '';
     return sec('Animate this photo', gpOn() ? 'people, direction and prompt' : 'set the move under the picture',
 
-      (wideOf(it) ? row('<span title="A photo wider than the video is not cropped: Nano Banana 2.1 adds more of the scene above and below first (' + EXT_CR + ' credits). No crops it to the frame.">Extend to ' + (P.size === '1x1' ? '1:1' : '9:16') + '</span>', '<div class="vs-seg">' + [[1, 'Yes'], [0, 'No']].map(q => '<button data-gx="' + q[0] + '"' + ((extOn(it) ? 1 : 0) === q[0] ? ' data-on="1"' : '') + '>' + q[1] + '</button>').join('') + '</div>') : '') +
+      (wideOf(it) ? row('<span title="A photo wider than the video is not cropped: Nano Banana 2.1 adds more of the scene above and below first (' + EXT_CR + ' credits). No crops it to the frame.">Extend to ' + (P.size === '1x1' ? '1:1' : '9:16') + '</span>', '<div class="vs-seg s">' + [[1, 'Yes'], [0, 'No']].map(q => '<button data-gx="' + q[0] + '"' + ((extOn(it) ? 1 : 0) === q[0] ? ' data-on="1"' : '') + '>' + q[1] + '</button>').join('') + '</div>') : '') +
       promptBox(it) +
       f('Extra direction <s>optional</s>', '<input class="p-in" data-s="moveNote" value="' + esc(it.moveNote || '') + '" placeholder="Golden hour light">') +
       row('<span title="In the scene: people already in the photo carry on with what they are doing, each on their own timing; nobody walks in. Walk in: people enter from the side. No: nobody appears.">People</span>', '<div class="vs-seg">' + [['no', 'No'], ['scene', 'In the scene'], ['walk', 'Walk in']].map(q => '<button data-gp="' + q[0] + '"' + (pplMode(it) === q[0] ? ' data-on="1"' : '') + '>' + q[1] + '</button>').join('') + '</div>') +
