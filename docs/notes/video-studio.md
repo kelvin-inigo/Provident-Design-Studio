@@ -1908,3 +1908,18 @@ Inbox bug: "the render is done higgs but it doesnt import it right away on CASV 
 - `takeOf(c)` / `animSend(now)`: a take for this clip (`job.clip`, new in jobBase and stored by serve.py; older jobs match by photo name) with the same `sig` and aspect that is `working` or `done` with a video is attached instead of creating a job. No price step, no charge.
 - Media records carry `job`; `jobToMedia` reuses one already in Your media instead of a second copy.
 - Proved on 8800 with the page's fetch stubbed: four broken downloads → landed on the second poll, no failure shown; Generate on a photo with an unplaced finished take → no `/api/animate/job` or `/cost`, one download, placed.
+
+
+# THE 8794 HELPER RUNS FROM THE MAIN CHECKOUT (2026-12-11, by request)
+
+"serve CASV from the main checkout instead", after the user's CASV did not get the design-system
+redesign: the CASV Helper login item (`~/Applications/CASV Helper.app`, an AppleScript loop running
+`tools/video-dev/serve.py 8794`) `cd`-ed into `.claude/worktrees/video-studio`, whose branch sat 30
+commits behind main. Now it `cd`s into the main checkout, so a push to main reaches CASV with a page
+reload (a change to `serve.py` still needs the helper restarted, only with no Higgsfield generation
+running). Moved with the helper stopped (same disk, renames): `_work/8794` (the open video, 3.9 GB),
+`_work/bin` (the compiled converter and listener), `_animate`, `_inbox`, `_outbox`, `_test-media`. The
+app's `main.scpt` was recompiled with the new path and the app re-signed ad hoc (machine config;
+nothing in the repo changed). Checked: 8794 answers from the main checkout, serves
+the skinned page, and `/api/work/state` returns the open project. Not in the repo: the helper app
+itself (install path, casv-local.sh's own login item on other Macs is unchanged).
