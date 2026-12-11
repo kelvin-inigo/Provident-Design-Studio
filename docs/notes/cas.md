@@ -1376,8 +1376,9 @@ usually fires. `Save` shows a `•` and lights up while dirty.
   way and never needs to go up. `scaleRange(sizeKey)` is the one reader — `scaleOf` clamps
   through it, each slider takes its own `min`/`max` from it (a single shared `scaleMin`/
   `scaleMax` on the panel cannot express a per-size range), and the design-system sheet
-  prints it rather than quoting a constant. A saved story above 100% clamps down on load. **Content only**: type, component boxes, spacing, the
-  wordmark and the QR box. `tkFor`'s `FIXED` set holds the canvas plus its frame
+  prints it rather than quoting a constant. A saved story above 100% clamps down on load. **Content only**: type, component boxes, spacing and
+  the wordmark (the QR box held still from 2026-11-25, the wordmark followed again from
+  2026-12-11 — see *THE WORDMARK FOLLOWS SCALING*). `tkFor`'s `FIXED` set holds the canvas plus its frame
   geometry — `pad` (margins) and `col` (the 16:9 text column) — so the brand grid
   and the 9:16 platform-safe margins survive every scale. `CampaignStudio.tkFor()`
   is the only place scale applies, and it falls back to the old single `v.scale` so
@@ -4355,3 +4356,29 @@ pairs old → new: Design 1 9:16 3 (84 px) → 0, 1:1 2 (52) → 1 (16), 3:4 2 (
 recorded for stacked banners. **Not exercised:** the editor preview in a browser (it reads the same
 freeLay, but no DOM-vs-op probe was run: the stand-in's link open bounces to Projects), a real pointer
 drag of a floating box in Arabic.
+
+
+# THE WORDMARK FOLLOWS SCALING (2026-12-11)
+
+By request: "on CAS, can we have the logo scale the same size as the others when doing a global
+scale" (screenshot: Scaling "Adjusted", 1:1 / 3:4 / 9:16 / 1.91:1 at 69%). This reverses half of the
+2026-11-25 rule "the wordmark and the QR never scale": only the logo was named, so **the QR stays
+fixed**, as do the margins (`pad`), the 16:9 column (`col`) and the Reels rail reserve (`railR`).
+
+- `tkFor`'s `FIXED` drops `logo`, so `tk.logo` multiplies by the step `k` like the type. Every reader
+  follows from that one number: the wordmark op in `buildOps`, the preview's wordmark (`cq(tk.logo)`),
+  the co-brand lockup (`StudioBase.coBox` reads `tk.logo` for its gap, rule and mark height), and the
+  wordmark's row (`tk.logo * 1.2`), so the copy below a top wordmark (or above a bottom one) moves by
+  the difference. The 80px clear space (`CLEAR`) stays a constant. At 100% `tkFor` returns the
+  untouched `PXT` row, so nothing at 100% can move.
+- Help text (the Scaling tip and the design-system sheet's note) and the guide / Grok notes now say
+  the wordmark scales and the QR does not.
+
+Verified (worktree on share-dev :8798, `_PRE` = origin/main served alongside, both warm, local access
+check off): **op census, 4 templates x 6 sizes x left/centre x logo top/bottom x dark/light x QR
+off/on = 384 builds, 4,640 ops, 0 differing at 100%.** At 69% every build differs, and only in the
+expected ways: the wordmark's `px`/`ls`/`y` (and `x` when centred: 41 -> 28.47px on the 1:1), the
+scrim's stops, and other ops' `y` alone (at most 18.3px, the shorter wordmark row) — no other op
+changed size or x. Preview vs export at 69%: the 1:1 wordmark measures 28.5 canvas px on screen
+against 28.47 in the ops, the 9:16 34.8 against 34.7. Not checked: Arabic on screen (the mirror is
+an x transform after `tkFor`, so it is size-blind).

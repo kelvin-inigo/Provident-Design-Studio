@@ -1334,8 +1334,8 @@ What's on the screen, from left to right:
 
   Then: **Spacing** (Tight, Medium or Roomy), **Scaling** (the size of the content, set per canvas
   size: 100% is the default and the top of each slider, with three smaller steps of the type scale,
-  83%, 69% and 58%; uploaded graphics scale with the type, the provident. wordmark and the QR code
-  never do), **Background** (Dark or Light) and **Scrim**
+  83%, 69% and 58%; uploaded graphics and the provident. wordmark scale with the type, the QR code
+  never does), **Background** (Dark or Light) and **Scrim**
   (the wash behind the copy: Opacity, Fade and Colour). **Scaling** and **Scrim** are open to start
   with; you can fold either away and it shows its setting when closed. The app remembers which ones
   you leave open or closed. A reset button only

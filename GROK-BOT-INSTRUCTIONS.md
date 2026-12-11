@@ -123,8 +123,8 @@ theme are in More), and a studio opens in Ad set (CAS) or Guided (OPS) with the 
   click on the subject marks what to keep clear; **Recommended layout** places the copy around it (top
   and bottom blocks, quietest parts of the photo, off the wordmark and QR) and leaves it Free to
   fine-tune. A different arrangement per design is the quickest answer to "Meta says our ads look the
-  same". **Scaling** is 100% by default with three smaller steps (83, 69, 58%); the wordmark and QR
-  never scale, uploaded graphics do.
+  same". **Scaling** is 100% by default with three smaller steps (83, 69, 58%); the QR never scales;
+  uploaded graphics and the wordmark do.
 - **Graphics on a carousel:** select an uploaded SVG / PNG and turn on **Same size on every page** to
   keep it one size across the pages. Dragging a floating graphic shows the padding, the centre lines
   and (on 9:16) the Reels safe area, and snaps to them; hold Alt (⌥) to place it freely.

@@ -7463,7 +7463,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
         </div>
       </div>
       <details class="lm-f p-acc" data-acc="scaling" data-def="1">
-        <summary class="lm-row lm-sum"><span class="lm-l"><span class="tip" data-tip="Scales the content — type, design components, spacing and uploaded graphics — in three steps of the type scale below 100% (83, 69, 58%). The wordmark and the QR code never scale, and the canvas margins stay fixed, so the brand grid holds. Each size scales on its own; the background photo is untouched.">Scaling</span></span><span class="lm-v"><span class="lm-vt">{{ scaleSummary }}</span><svg class="p-acc-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+        <summary class="lm-row lm-sum"><span class="lm-l"><span class="tip" data-tip="Scales the content — type, design components, spacing, uploaded graphics and the wordmark — in three steps of the type scale below 100% (83, 69, 58%). The QR code never scales, and the canvas margins stay fixed, so the brand grid holds. Each size scales on its own; the background photo is untouched.">Scaling</span></span><span class="lm-v"><span class="lm-vt">{{ scaleSummary }}</span><svg class="p-acc-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary>
         <div class="lm-b">
       <sc-for list="{{ scaleRows }}" as="sc" hint-placeholder-count="2">
         <div class="p-scale">
@@ -9374,7 +9374,7 @@ class CampaignStudio extends StudioBase {
       R.row('QR box', keys.map(k => k + ' ' + (CampaignStudio.PXT[k].noQr ? '—' : CampaignStudio.PXT[k].qr)).join('   '));
       R.row('Wordmark size', keys.map(k => k + ' ' + CampaignStudio.PXT[k].logo).join('   '));
       R.note('Margins are FIXED. Scaling (' + keys.map(k => k + ' ' + CampaignStudio.scaleRange(k).join('–') + '%').join(', ') +
-        ') moves type, component boxes, spacing, the wordmark and the QR — never the canvas, the margins or the 16:9 text column.', 7.2);
+        ') moves type, component boxes, spacing and the wordmark — never the QR, the canvas, the margins or the 16:9 text column.', 7.2);
     });
 
     // 5 ── guard rails
@@ -10578,12 +10578,14 @@ class CampaignStudio extends StudioBase {
     // Content only: type, component boxes, gaps and the uploaded graphics (`sk`, read by
     // graphicW / graphicH). The canvas and its frame geometry — margins and the 16:9 text
     // column — hold at every scale, so the brand grid and the 9:16 platform-safe margins
-    // survive. THE WORDMARK AND THE QR NEVER SCALE (2026-11-25, by request): `logo` and `qr`
-    // are fixed too, and with them the wordmark's clear-space row and the co-brand lockup.
+    // survive. THE QR NEVER SCALES (2026-11-25, by request): `qr` is fixed. The wordmark was
+    // fixed too until 2026-12-11, when the user asked for "the logo [to] scale the same size as
+    // the others when doing a global scale": `logo` now follows `k`, and with it the co-brand
+    // lockup (coBox reads tk.logo). The 80px clear space below it stays a constant.
     // `railR`, the Reels action rail, is the PLATFORM's geometry like the margins: it was being
     // scaled with the content, so below 100% the 9:16 QR slid toward the rail (806 -> 876 at
     // 58%) and the bottom cluster's clearance shrank from 170 to 98. Fixed from 2026-11-25.
-    const FIXED = { W: 1, H: 1, pad: 1, col: 1, logo: 1, qr: 1, railR: 1 };
+    const FIXED = { W: 1, H: 1, pad: 1, col: 1, qr: 1, railR: 1 };
     const o = {};
     for (const key in b) {
       const val = b[key];
