@@ -3756,5 +3756,26 @@ style objects read them.
   real head, so they already block. **Trap found on the way:** the runtime finds the template by
   searching the file's text for the template's opening tag; a comment in the head that spelled that
   tag made the page render the comment and the rest of the head. Never write it in a comment.
+- **Home's old sheets cut to what is still used (2026-12-11, census at zero):** six kinds of page
+  are not rebuilt yet and still run on the old classes with the bridge and `home-skin.css`: Access,
+  Engine, Help, New campaign (`#plan-host`), the ad set page (`#cas-host`) and the post page
+  (`#ops-host`; `pdsAfterRoute` calls a page fresh only when `#pg` is shown and its first child is
+  `.pds`, so a mounted host is never fresh). Home no longer links
+  `ui-design-system/provident-ui.css`. What those pages need from it is the inline sheet
+  `legacy-kit` (143 of its 356 rules), and Home's own old sheet `legacy-css` keeps 524 of 1,267;
+  956 rules whose classes no script names are gone and `index.html` went from 307 KB to 249 KB.
+  A rule stayed if any selector in its list names only classes or ids that appear in `access.js`,
+  `engine.js`, `help.js`, `help-content.js`, `share-link.js` or `post-flow.js`, or that matched an
+  element on those pages; comments were dropped (the history is in this note).
+  **`legacy-kit` must stay before the script tags:** `share-link.js`, `access.js` and `post-flow.js`
+  append their own sheets as they load and tie with kit rules on specificity (moved below them,
+  the kit's `.ps h3` beat post-flow's `.ps-col h3`). Proof: a computed-style census (60 properties
+  plus box, every element and `::before` / `::after`) of the pre-change file against the new one
+  on Access, Engine, Help, New campaign, ad set and post pages, Home, All work and Projects: zero
+  differences (Engine: only its running animations); and old sheets against the reduced ones in
+  one page, light and dark, 1440 and 375 wide, on those pages plus 15 seeded ad sets and posts:
+  zero. Hover, focus and states the seed does not reach are covered by the keep rule, not by the
+  census. Next: rebuild the six on `.pds-*` one at a time, deleting their rules from the two
+  sheets; with the last one, delete both sheets, the bridge and `home-skin.css` from Home.
 - **Next migration step (not done):** move each studio's own `.p-*` rules onto `--pds-*` and drop
   the bridge and `ui-design-system/` — app by app, with a census at each step.
