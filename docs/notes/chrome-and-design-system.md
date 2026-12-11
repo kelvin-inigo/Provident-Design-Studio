@@ -3814,8 +3814,28 @@ style objects read them.
   `#ops-host` subtree plus `html` and `body`, pre-change files against new: zero at 1440; at 375
   the only flagged value is the action bar's shadow, the same colour serialised as
   `color(srgb 0 0 0 / .45)`. Not measured: hover and pressed states, the hand-off picker and other
-  dialogs, the keyboard-open state. **Four kinds of page remain on the old sheets: Access, Engine,
-  Help, New campaign.** Their scripts use more of the kit than `host-kit` holds; list the classes
-  first (the reducer's rule: any class a script names).
+  dialogs, the keyboard-open state.
+- **New campaign followed (`#plan-host`, census at zero):** the third host page. Its form is
+  share-link.js's (`.rsp-*`, kit classes `.p-btn`, `.p-ghost`, `.p-tabs`, all in `host-kit`), but
+  its frame is Home's own markup with Home's old GENERAL classes (`.b`, `.b-l`, `.h1`, `.sh`,
+  `.lede`, `.pan`, `.bk`, `.mnt`, `svg.i`) plus `.np-*`. Access, Engine and Help still take the
+  general ones from `legacy-css`, so they could not move: they are restated in `home.css` for this
+  page alone as `.b:where(#plan-host,#plan-host *)`, which scopes a rule without raising its
+  specificity (a `#plan-host .b` prefix would beat share-link.js's form rules). The 19 `.np-*` /
+  `#plan-host` rules are deleted from `legacy-css`. `1060px` became the system's `1024px` (between
+  1025 and 1060 wide the page keeps two columns now) and `640px` its `760px`.
+  **A fault this found in the first two moves:** the host base rules were written
+  `html[data-pds-host] body|button|:is(input,…)`, stronger than the element rules they replaced;
+  on a phone that beat share-link.js's `.rsp-chip input{font-size:14px}`. They are now
+  `:where(html[data-pds-host]) …`. Also added: `[hidden]{display:none !important}` for host pages,
+  which only the old sheet had.
+  Proof: pre-change files against new, `#plan-host` subtree plus `html` and `body`: zero at 1440
+  in light and dark; zero at 375 in light, dark and with the three option switches on their second
+  choice; one ad set and two posts re-checked at 375 after the base fix: zero. Not measured: the
+  form filled in, validation, the file and folder pickers, hover and pressed states.
+  **Three kinds of page remain on the old sheets: Access, Engine, Help.** They are drawn by
+  access.js, engine.js and help.js with their own sheets plus Home's general classes; the same
+  `:where()` scoping applies, and once all three have moved, `legacy-kit`, `legacy-css`,
+  `home-skin.css` and the toggle in `pdsAfterRoute` can be deleted from Home.
 - **Next migration step (not done):** move each studio's own `.p-*` rules onto `--pds-*` and drop
   the bridge and `ui-design-system/` — app by app, with a census at each step.

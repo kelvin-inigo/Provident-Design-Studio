@@ -190,11 +190,13 @@ body[data-gate] :is(.hm-top,.pds-tabbar,.pds-navbar,.hm-foot){display:none}
    home-skin.css and names the state html[data-pds-host] (index.html, pdsAfterRoute). The old button,
    field and tab classes come from host-kit (index.html), on the new tokens. Here: the document's own
    base, which the old Home sheet gave, and what home-skin.css did to those controls (its rules, kept
-   at its specificity with :where(): a dialog's own rule further down must still beat them). */
+   at its specificity with :where(): a dialog's own rule further down must still beat them). The base
+   rules are element rules in :where() for the same reason: written with the attribute in the open they
+   beat share-link.js's own field sizes, and the form's small fields went from 14px to 16px on a phone. */
 html[data-pds-host]{text-size-adjust:100%}
-html[data-pds-host] body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--pds-bg);color:var(--pds-ink);
+:where(html[data-pds-host]) body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--pds-bg);color:var(--pds-ink);
   font-family:var(--pds-font);-webkit-tap-highlight-color:transparent;padding:0 var(--pds-safe-r) var(--pds-safe-b) var(--pds-safe-l)}
-html[data-pds-host] button{font-family:inherit}
+:where(html[data-pds-host]) button{font-family:inherit}
 :where(html[data-pds-host]) body :is(.p-ghost:not([data-on]),.p-in,.rvd-wc,.rvd-snd,.p-btn-q){background-color:transparent !important;
   box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;border-color:transparent !important}
 :where(html[data-pds-host]) body :is(.p-ghost:not([data-on]),.p-in,.rvd-wc,.rvd-snd,.p-btn-q):hover{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
@@ -204,7 +206,7 @@ html[data-pds-host] button{font-family:inherit}
 :where(html[data-pds-host]) body :is(.p-ghost,.rvd-wc,.rvd-snd,.p-btn){font-weight:var(--pds-fw-medium) !important}
 @media (pointer:coarse){
   html[data-pds-host]{touch-action:manipulation}
-  html[data-pds-host] :is(input,textarea,select){font-size:var(--pds-fs-16)}
+  :where(html[data-pds-host]) :is(input,textarea,select){font-size:var(--pds-fs-16)}
 }
 @media (max-width:760px){
   /* the phone's tab bar: share-link.js reads this to clear it */
@@ -317,6 +319,73 @@ html[data-pds-host] button{font-family:inherit}
 }
 @media (prefers-reduced-motion:reduce){
   #ops-host > div{animation:none !important}
+}
+
+/* New campaign (#plan-host, 2026-12-11): the third host page. Its frame is Home's own markup with
+   Home's old general classes (.b, .h1, .sh, .lede, .pan, .bk, .np-*), which Access, Engine and Help
+   still use from the old sheet; here they are restated for this page alone. :where() keeps each
+   rule at the specificity it had, so share-link.js's form still wins where it did. Generated from
+   the old rules, sizes as sums of tokens; 1060px became the system's 1024px and 640px its 760px. */
+:where(html[data-pds-host]) [hidden]{display:none !important}
+:is(.b,.b *):where(#plan-host,#plan-host *){font-weight:var(--pds-fw-medium) !important}
+svg.i:where(#plan-host,#plan-host *){width:calc(var(--pds-sp-16) + var(--pds-sp-2));height:calc(var(--pds-sp-16) + var(--pds-sp-2));fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.b:where(#plan-host,#plan-host *){display:inline-flex;align-items:center;justify-content:center;gap:var(--pds-sp-8);height:calc(var(--pds-sp-32) + var(--pds-sp-4));padding:0 var(--pds-sp-16);border:0;border-radius:var(--pds-r-full);cursor:pointer;font:var(--pds-fw-medium) var(--pds-fs-14)/1 var(--pds-font);letter-spacing:.16px;text-decoration:none;white-space:nowrap;transition:background-color var(--pds-dur-fast) var(--pds-ease), color var(--pds-dur-fast) var(--pds-ease), box-shadow var(--pds-dur-fast) var(--pds-ease), transform var(--pds-dur-fast) var(--pds-ease)}
+.b:active:where(#plan-host,#plan-host *){transform:translateY(1px)}
+.b-p:where(#plan-host,#plan-host *){background:var(--pds-solid);color:var(--pds-on-solid)}
+.b-p:hover:where(#plan-host,#plan-host *){background:var(--pds-solid-hover)}
+.b-g:where(#plan-host,#plan-host *){background:var(--pds-fill);color:var(--pds-ink)}
+.b-g:hover:where(#plan-host,#plan-host *){background:var(--pds-fill-hover)}
+.b-q:where(#plan-host,#plan-host *){background:transparent;color:var(--pds-ink-2)}
+.b-q:hover:where(#plan-host,#plan-host *){background:var(--pds-fill);color:var(--pds-ink)}
+.b-l:where(#plan-host,#plan-host *){height:auto;padding:0;background:none;color:var(--pds-ink);font-weight:500;text-underline-offset:calc(var(--pds-sp-2) + 1px)}
+.b-l:hover:where(#plan-host,#plan-host *){text-decoration:underline}
+.b svg.i:where(#plan-host,#plan-host *){width:calc(var(--pds-sp-16) + 1px);height:calc(var(--pds-sp-16) + 1px)}
+.h1:where(#plan-host,#plan-host *){margin:0;font:var(--pds-fw-regular) clamp(calc(var(--pds-sp-24) + var(--pds-sp-6)),3.4vw,calc(var(--pds-sp-40) + var(--pds-sp-6)))/1.12 var(--pds-font);letter-spacing:-.028em;color:var(--pds-ink);text-wrap:balance}
+.h1 span:where(#plan-host,#plan-host *){display:block;color:var(--pds-ink-2)}
+.sh:where(#plan-host,#plan-host *){display:flex;align-items:baseline;gap:calc(var(--pds-sp-8) + var(--pds-sp-2));margin:0 0 var(--pds-sp-12);font:var(--pds-fw-medium) var(--pds-fs-14)/1.3 var(--pds-font);color:var(--pds-ink)}
+.sh small:where(#plan-host,#plan-host *){font:var(--pds-fw-regular) var(--pds-fs-13)/1.3 var(--pds-font);color:var(--pds-ink-3);font-variant-numeric:tabular-nums}
+.lede:where(#plan-host,#plan-host *){margin:var(--pds-sp-8) 0 0;font:var(--pds-fw-regular) calc(var(--pds-sp-12) + var(--pds-sp-2) + 1px)/1.5 var(--pds-font);color:var(--pds-ink-2);max-width:62ch}
+.pan:where(#plan-host,#plan-host *){padding:calc(var(--pds-sp-16) + var(--pds-sp-2));border-radius:var(--pds-sp-16);background:var(--pds-panel);box-shadow:inset 0 0 0 1px var(--pds-hair)}
+.pan > .sh:where(#plan-host,#plan-host *){margin-bottom:calc(var(--pds-sp-12) + var(--pds-sp-2))}
+.bk:where(#plan-host,#plan-host *){display:inline-flex;align-items:center;gap:var(--pds-sp-6);margin:-8px 0 var(--pds-sp-16);color:var(--pds-ink-2);text-decoration:none;font:var(--pds-fw-medium) var(--pds-fs-14)/1 var(--pds-font);min-height:var(--pds-sp-32)}
+.bk:hover:where(#plan-host,#plan-host *){color:var(--pds-ink)}
+.np:where(#plan-host,#plan-host *){display:grid;grid-template-columns:minmax(0,1fr) calc(var(--pds-sp-64) * 4 + var(--pds-sp-40) + var(--pds-sp-4));gap:calc(var(--pds-sp-24) + var(--pds-sp-4)) var(--pds-sp-40);align-items:start}
+.np-h:where(#plan-host,#plan-host *){margin:0}
+.np-main .lede:where(#plan-host,#plan-host *){margin:calc(var(--pds-sp-8) + var(--pds-sp-2)) 0 var(--pds-sp-24)}
+.np-card:where(#plan-host,#plan-host *){padding:calc(var(--pds-sp-24) + var(--pds-sp-2)) calc(var(--pds-sp-24) + var(--pds-sp-6)) var(--pds-sp-24);border-radius:var(--pds-sp-20);background:var(--pds-panel);box-shadow:inset 0 0 0 1px var(--pds-hair)}
+#plan-host .rsp-body{padding-top:0;gap:calc(var(--pds-sp-20) + var(--pds-sp-2))}
+#plan-host .rsp-name{font-size:clamp(var(--pds-sp-24),2.2vw,calc(var(--pds-sp-24) + var(--pds-sp-6)));letter-spacing:-.018em;padding-bottom:calc(var(--pds-sp-8) + var(--pds-sp-2))}
+#plan-host .rsp-sheet textarea{min-height:calc(var(--pds-sp-64) + var(--pds-sp-48) + var(--pds-sp-8));height:calc(var(--pds-sp-64) + var(--pds-sp-64) + var(--pds-sp-4))}
+#plan-host .rsp-ft{margin-top:var(--pds-sp-6);padding-top:calc(var(--pds-sp-16) + var(--pds-sp-2));box-shadow:0 -1px 0 var(--pds-hair)}
+.np-side:where(#plan-host,#plan-host *){position:sticky;top:calc(var(--pds-sp-64) + var(--pds-sp-20));display:flex;flex-direction:column;gap:var(--pds-sp-16)}
+.np-flow:where(#plan-host,#plan-host *){list-style:none;margin:0;padding:0;position:relative}
+.np-flow:where(#plan-host,#plan-host *)::before{content:'';position:absolute;left:var(--pds-sp-4);top:calc(var(--pds-sp-8) + var(--pds-sp-2));bottom:var(--pds-sp-12);width:1px;background:var(--pds-line)}
+.np-flow li:where(#plan-host,#plan-host *){position:relative;display:grid;grid-template-columns:calc(var(--pds-sp-8) + 1px) minmax(0,1fr);gap:calc(var(--pds-sp-12) + var(--pds-sp-2));padding:0 0 var(--pds-sp-16)}
+.np-flow li:last-child:where(#plan-host,#plan-host *){padding-bottom:0}
+.np-flow li > i:where(#plan-host,#plan-host *){margin-top:calc(var(--pds-sp-4) + 1px);width:calc(var(--pds-sp-8) + 1px);height:calc(var(--pds-sp-8) + 1px);border-radius:50%;background:var(--c);box-shadow:0 0 0 calc(var(--pds-sp-2) + 1px) var(--pds-panel)}
+.np-flow b:where(#plan-host,#plan-host *){display:block;font:var(--pds-fw-medium) var(--pds-fs-14)/1.3 var(--pds-font)}
+.np-flow small:where(#plan-host,#plan-host *){display:block;margin-top:calc(var(--pds-sp-2) + 1px);font:var(--pds-fw-regular) calc(var(--pds-sp-12) + 0.5px)/1.45 var(--pds-font);color:var(--pds-ink-2)}
+.mnt:where(#plan-host,#plan-host *){width:100%;max-width:calc(var(--pds-sp-64) * 20 + var(--pds-sp-40));margin:0 auto;padding:var(--pds-sp-8) var(--pds-sp-32) var(--pds-sp-48);box-sizing:border-box}
+.mnt-bk:where(#plan-host,#plan-host *){margin:0 0 var(--pds-sp-8)}
+@media (max-width:1024px){
+  .np:where(#plan-host,#plan-host *){grid-template-columns:minmax(0,1fr)}
+  .np-side:where(#plan-host,#plan-host *){position:static}
+}
+@media (max-width:760px){
+  .np-card:where(#plan-host,#plan-host *){padding:calc(var(--pds-sp-16) + var(--pds-sp-2)) var(--pds-sp-16)}
+  .mnt:where(#plan-host,#plan-host *){padding:var(--pds-sp-4) var(--pds-sp-16) var(--pds-sp-32)}
+  .pan > .sh:where(#plan-host,#plan-host *){flex-wrap:wrap;row-gap:var(--pds-sp-4)}
+  .mnt-bk:where(#plan-host,#plan-host *){display:none}
+  .pan[data-zero] > .sh:where(#plan-host,#plan-host *){margin-bottom:0}
+}
+@media (pointer:coarse){
+  .b:where(#plan-host,#plan-host *){min-height:calc(var(--pds-sp-40) + var(--pds-sp-4))}
+  .b-l:where(#plan-host,#plan-host *){min-height:0}
+  .b-l:where(#plan-host,#plan-host *){position:relative}
+  .b-l:where(#plan-host,#plan-host *)::after{content:"";position:absolute;inset:-14px -6px}
+  .b:where(#plan-host,#plan-host *),.sh:where(#plan-host,#plan-host *){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .b:where(#plan-host,#plan-host *){transition:transform 90ms var(--pds-ease), opacity 90ms var(--pds-ease), background-color 120ms var(--pds-ease), color 120ms var(--pds-ease)}
+  .b:active:where(#plan-host,#plan-host *){transform:scale(.96);opacity:.82}
 }
 
 /* ═════ THE AD SET PAGE ═════
