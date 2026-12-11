@@ -3802,7 +3802,20 @@ style objects read them.
     Ad set settings dialog: zero. Outside the page only the theme button changed (a border where
     home-skin drew a ring: the same pixel, and what rebuilt pages already show).
   - Not measured: hover and pressed states, and dialogs other than Ad set settings.
-  The post page is next in line for the same move (`#ops-host`, post-flow.js: check which kit
-  classes it uses first; `host-kit` covers only the ones above).
+- **The post page followed the same day (census at zero):** `pdsAfterRoute` treats a mounted
+  `#ops-host` as a host page too. On Home post-flow.js uses only `.p-ghost`, `.p-btn` and
+  `.p-tabs` from the kit, which `host-kit` already had, and reads no old token the bridge lacks.
+  Its 57 `#ops-host` rules in `legacy-css` (the frame, the hero, and a 30-rule phone layout with
+  the fixed action bar) were generated into `home.css` ("the post page's frame…", ahead of the
+  redesign block): each `--ps-*` read replaced by what the bridge maps it to, each size restated as
+  a sum of tokens, `rgba(0,0,0,a)` as `color-mix(in srgb,black a%,transparent)` because `home.css`
+  may hold no colour literal, 640px as 760px. 52 rules deleted from `legacy-css`, 5 trimmed, and
+  its `u-push` keyframes (now `hm-host-in` in `home.css`). Proof: 7 seeded posts, light and dark,
+  `#ops-host` subtree plus `html` and `body`, pre-change files against new: zero at 1440; at 375
+  the only flagged value is the action bar's shadow, the same colour serialised as
+  `color(srgb 0 0 0 / .45)`. Not measured: hover and pressed states, the hand-off picker and other
+  dialogs, the keyboard-open state. **Four kinds of page remain on the old sheets: Access, Engine,
+  Help, New campaign.** Their scripts use more of the kit than `host-kit` holds; list the classes
+  first (the reducer's rule: any class a script names).
 - **Next migration step (not done):** move each studio's own `.p-*` rules onto `--pds-*` and drop
   the bridge and `ui-design-system/` — app by app, with a census at each step.

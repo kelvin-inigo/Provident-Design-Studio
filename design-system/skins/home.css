@@ -250,6 +250,75 @@ html[data-pds-host] button{font-family:inherit}
 @keyframes hm-host-in{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#cas-host > div{animation:none !important}}
 
+/* the post page's frame, hero and phone layout, as the old Home sheet set them (2026-12-11): the same
+   move as the ad set page above, for #ops-host (post-flow.js draws it). Generated from the old rules,
+   every size restated as a sum of tokens so nothing moved; the redesign further down still wins
+   where it speaks. black in a color-mix is the old shadow's own ink, kept to the value. */
+#ops-host{width:100%;margin:0 auto;box-sizing:border-box;padding:var(--pds-sp-8) var(--pds-sp-32) var(--pds-sp-48)}
+#ops-host{max-width:calc(calc(var(--pds-rail-w) * 3.5) + var(--pds-sp-64))}
+#ops-host{padding-top:calc(var(--pds-sp-24) + var(--pds-sp-4))}
+#ops-host .psd-card{border-radius:var(--pds-sp-16);background:var(--pds-panel);box-shadow:0 0 0 var(--pds-bw) var(--pds-hair)}
+#ops-host .ps-back{height:calc(var(--pds-sp-32) + var(--pds-sp-4));margin:0 0 var(--pds-sp-24);padding:0 var(--pds-sp-16) 0 var(--pds-sp-12)}
+#ops-host .psd-th{border-radius:var(--pds-sp-12);background:var(--pds-fill);box-shadow:0 0 0 var(--pds-bw) var(--pds-hair)}
+#ops-host .psd-h{grid-template-columns:calc(var(--pds-sp-64) + var(--pds-sp-32)) minmax(0,1fr);gap:var(--pds-sp-24);margin:0 0 var(--pds-sp-32)}
+#ops-host .psd-th{width:calc(var(--pds-sp-64) + var(--pds-sp-32))}
+#ops-host .psd-t{display:flex;flex-direction:column;align-items:flex-start}
+#ops-host .psd-t > *{order:3}
+#ops-host .psd-t h2{order:0;margin:0;font:var(--pds-fw-regular) clamp(calc(var(--pds-sp-24) + var(--pds-sp-2)),2.5vw,var(--pds-fs-34))/1.15 var(--pds-font);letter-spacing:-.022em;color:var(--pds-ink);text-wrap:balance}
+#ops-host .psd-t > .pf-k{order:1;margin:0;font:var(--pds-fw-regular) calc(var(--pds-sp-12) + 1.5px)/1.4 var(--pds-font);color:var(--pds-ink-2)}
+#ops-host .psd-t > .pf-k{margin-top:var(--pds-sp-8)}
+#ops-host .psd-t > .psd-now{order:2;margin:calc(var(--pds-sp-12) + var(--pds-sp-2)) 0 calc(var(--pds-sp-16) + var(--pds-sp-2));font-size:calc(var(--pds-sp-12) + var(--pds-sp-2) + 1px)}
+#ops-host .psd-t > .psd-steps{width:100%;max-width:calc(var(--pds-sp-64) * 10)}
+#ops-host .psd-acts{margin-top:var(--pds-sp-20)}
+#ops-host .psd-acts .p-ghost,#ops-host .psd-acts .p-btn{height:calc(var(--pds-sp-32) + var(--pds-sp-4))}
+#ops-host .psd-acts .p-ghost{padding:0 var(--pds-sp-16)}
+#ops-host .psd-cols{gap:var(--pds-sp-16)}
+#ops-host .psd-card{padding:var(--pds-sp-20)}
+#ops-host .psd-brief{font-size:calc(var(--pds-sp-12) + var(--pds-sp-2) + 0.5px);line-height:1.55;color:var(--pds-ink);max-width:68ch}
+#ops-host .psd-foot{margin-top:var(--pds-sp-32)}
+#ops-host{font-variant-numeric:tabular-nums}
+@media (max-width:760px){
+  #ops-host{padding:var(--pds-sp-12) var(--pds-sp-16) calc(calc(var(--pds-sp-24) + var(--pds-sp-4)) + var(--tabbar-h))}
+  #ops-host .ps-back{display:none}
+  #ops-host:not([hidden]) > div{animation:hm-host-in 260ms cubic-bezier(.16,1,.3,1)}
+  #ops-host .psd-h{grid-template-columns:calc(var(--pds-sp-48) + var(--pds-sp-12)) minmax(0,1fr);gap:0 calc(var(--pds-sp-12) + var(--pds-sp-2));align-items:center;margin:0 0 var(--pds-sp-20)}
+  #ops-host .psd-th{width:calc(var(--pds-sp-48) + var(--pds-sp-12));grid-row:1 / span 2;align-self:start;border-radius:var(--pds-sp-8)}
+  #ops-host .psd-t{display:contents}
+  #ops-host .psd-t h2{grid-column:2;font-size:var(--pds-sp-24);line-height:1.18;align-self:end}
+  #ops-host .psd-t > .pf-k{grid-column:2;margin-top:var(--pds-sp-4);align-self:start}
+  #ops-host .psd-t > .psd-now,#ops-host .psd-t > .psd-steps,#ops-host .psd-t > .psd-or{grid-column:1 / -1}
+  #ops-host .psd-t > .psd-now{margin:calc(var(--pds-sp-16) + var(--pds-sp-2)) 0 calc(var(--pds-sp-12) + var(--pds-sp-2));font-size:var(--pds-fs-16);line-height:1.4}
+  #ops-host .psd-steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--pds-sp-6)}
+  #ops-host .psd-steps li{padding-top:calc(var(--pds-sp-8) + var(--pds-sp-2))}
+  #ops-host .psd-steps b{font-size:var(--pds-fs-12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #ops-host .psd-steps span{display:none}
+  #ops-host .psd-acts{position:fixed;z-index:55;left:max(var(--pds-sp-16), var(--pds-safe-l));right:max(var(--pds-sp-16), var(--pds-safe-r));bottom:var(--tabbar-h);flex-wrap:nowrap;gap:calc(var(--pds-sp-4) + 1px);margin:0;padding:calc(var(--pds-sp-4) + 1px);border-radius:calc(var(--pds-sp-24) + var(--pds-sp-4));background:color-mix(in srgb, var(--pds-bg) 72%, transparent);-webkit-backdrop-filter:saturate(180%) blur(var(--pds-sp-24));backdrop-filter:saturate(180%) blur(var(--pds-sp-24));box-shadow:inset 0 0 0 1px var(--pds-hair), 0 var(--pds-sp-8) calc(var(--pds-sp-24) + var(--pds-sp-4)) color-mix(in srgb,black 14%,transparent), 0 1px calc(var(--pds-sp-2) + 1px) color-mix(in srgb,black 08%,transparent)}
+  :root:not([data-theme="light"]) #ops-host .psd-acts{box-shadow:inset 0 0 0 1px var(--pds-line), 0 var(--pds-sp-8) calc(var(--pds-sp-24) + var(--pds-sp-4)) color-mix(in srgb,black 45%,transparent)}
+  #ops-host .psd-acts:empty,:root[data-kb] #ops-host .psd-acts{display:none}
+  #ops-host .psd-acts .p-btn,#ops-host .psd-acts .p-ghost{flex:1 1 0;min-width:0;height:calc(var(--pds-sp-40) + var(--pds-sp-6));padding:0 calc(var(--pds-sp-8) + var(--pds-sp-2));justify-content:center;border-radius:calc(var(--pds-sp-20) + var(--pds-sp-2) + 1px);font-size:calc(var(--pds-sp-12) + var(--pds-sp-2) + 1px);white-space:nowrap}
+  #ops-host .ps-det:has(.psd-acts:not(:empty)){padding-bottom:calc(var(--pds-sp-64) + var(--pds-sp-4))}
+  #ops-host .psd-or,#ops-host .psd-foot{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;margin:var(--pds-sp-20) 0 0;padding:0;border:0;border-radius:calc(var(--pds-sp-12) + var(--pds-sp-2));background:var(--pds-fill);overflow:hidden}
+  #ops-host .psd-or > span{display:none}
+  #ops-host .psd-or .pf-a,#ops-host .psd-foot .pf-a{position:relative;display:flex;align-items:center;justify-content:space-between;gap:var(--pds-sp-12);min-height:calc(var(--pds-sp-48) + var(--pds-sp-2));box-sizing:border-box;margin:0;padding:0 calc(var(--pds-sp-12) + var(--pds-sp-2));font:var(--pds-fw-regular) var(--pds-fs-16)/1.25 var(--pds-font);color:var(--pds-ink);text-decoration:none;text-align:left}
+  #ops-host .psd-or .pf-a + .pf-a::before,#ops-host .psd-foot .pf-a + .pf-a::before{content:"";position:absolute;top:0;left:calc(var(--pds-sp-12) + var(--pds-sp-2));right:0;height:1px;background:var(--pds-line)}
+  #ops-host .psd-or .pf-a::after,#ops-host .psd-foot a.pf-a::after{content:"";flex:none;width:calc(var(--pds-sp-6) + 1px);height:calc(var(--pds-sp-6) + 1px);box-sizing:border-box;border-right:1.75px solid var(--pds-ink-3);border-bottom:1.75px solid var(--pds-ink-3);transform:rotate(-45deg)}
+  #ops-host .psd-foot .psd-del{margin:0;color:var(--pds-bad)}
+  #ops-host .psd-cols{gap:var(--pds-sp-12)}
+  #ops-host .psd-card{padding:var(--pds-sp-16);border-radius:calc(var(--pds-sp-12) + var(--pds-sp-2))}
+  #ops-host .psd-log li{grid-template-columns:minmax(0,1fr) auto;gap:2px calc(var(--pds-sp-8) + var(--pds-sp-2));font-size:var(--pds-fs-14)}
+  #ops-host .psd-log li span{grid-column:1 / -1;grid-row:2}
+  #ops-host .psd-brief{font-size:var(--pds-fs-16)}
+}
+@media (pointer:coarse){
+  #ops-host .pf-a,#ops-host .psd-th{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #ops-host .psd-or .pf-a:active,#ops-host .psd-foot .pf-a:active{background:var(--pds-fill-hover)}
+  #ops-host .psd-acts .p-btn,#ops-host .psd-acts .p-ghost{transition:transform 90ms var(--pds-ease), opacity 90ms var(--pds-ease)}
+  #ops-host .psd-acts .p-btn:active,#ops-host .psd-acts .p-ghost:active{transform:scale(.97);opacity:.85}
+}
+@media (prefers-reduced-motion:reduce){
+  #ops-host > div{animation:none !important}
+}
+
 /* ═════ THE AD SET PAGE ═════
    share-link.js draws this page and both studios share it, so its markup is not ours to change:
    the page is redesigned from here, by its own class names, under #cas-host only.

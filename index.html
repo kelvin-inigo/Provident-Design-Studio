@@ -244,8 +244,8 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
 <script src="help.js"></script>
 
 <style id="legacy-css">
-/* THE OLD LOOK, CUT DOWN (2026-12-11). Five kinds of page still run on it: Access, Engine, Help,
-   New campaign and the post page (the ad set page left the same day: host-kit above, and home.css). Their scripts (access.js,
+/* THE OLD LOOK, CUT DOWN (2026-12-11). Four kinds of page still run on it: Access, Engine, Help and
+   New campaign (the ad set page and the post page left the same day: host-kit above, and home.css). Their scripts (access.js,
    engine.js, help.js, share-link.js, post-flow.js) draw them with the old classes and the old
    tokens, and this sheet is what is left of the old kit (ui-design-system/provident-ui.css, no
    longer linked here) and of Home's own old sheet for them. Every rule whose classes no script
@@ -715,38 +715,19 @@ body .hp-sw button s,body .hp-sw button[aria-selected="true"] s{min-width:0; hei
 .ac .ac-pv .ac-sel{height:40px; border-radius:11px}
 }
 :root{--u-w:1120px; --u-ring:0 0 0 1px var(--ps-hair)}
-html[data-pv="home"] #pg,html[data-pv="tracker"] #pg,#ops-host.mnt{max-width:calc(var(--u-w) + 64px)}
-#ops-host.mnt{padding-top:28px}
+html[data-pv="home"] #pg,html[data-pv="tracker"] #pg{max-width:calc(var(--u-w) + 64px)}
 #pg .mw{max-width:none}
 html[data-pv="home"] #pg .h1,html[data-pv="tracker"] #pg .h1{font-size:clamp(30px,3vw,40px)}
 #pg .mw > .h1{margin-bottom:28px}
 #pg .mw > .sky{margin-bottom:28px}
 #pg .mw > .sky .h1{font-size:clamp(30px,3vw,40px)}
-#pg .wk,#pg .rp,#pg .aw,#ops-host .psd-card{border-radius:16px; background:var(--ps-card); box-shadow:var(--u-ring)}
+#pg .wk,#pg .rp,#pg .aw{border-radius:16px; background:var(--ps-card); box-shadow:var(--u-ring)}
 #pg .rp h3,#pg .wk h3{font:400 20px/1.25 var(--ps-font); letter-spacing:-.01em}
 #pg .oth .rows{gap:0; border-radius:16px; background:var(--ps-card); box-shadow:var(--u-ring); overflow:hidden}
 #pg .oth .row{border-radius:0; background:none; box-shadow:none; padding:11px 18px 11px 14px}
 #pg .oth .row + .row{border-top:1px solid var(--ps-hair)}
 #pg .oth .row:hover{background:var(--ps-card-h); box-shadow:none}
-#ops-host .ps-back{height:36px; margin:0 0 24px; padding:0 16px 0 12px}
-#ops-host .psd-th{border-radius:12px; background:var(--ps-fill); box-shadow:var(--u-ring)}
-#ops-host .psd-h{grid-template-columns:96px minmax(0,1fr); gap:24px; margin:0 0 32px}
-#ops-host .psd-th{width:96px}
-#ops-host .psd-t{display:flex; flex-direction:column; align-items:flex-start}
-#ops-host .psd-t > *{order:3}
-#ops-host .psd-t h2{order:0; margin:0; font:400 clamp(26px,2.5vw,34px)/1.15 var(--ps-font); letter-spacing:-.022em; color:var(--ps-ink); text-wrap:balance}
-#ops-host .psd-t > .pf-k{order:1; margin:0; font:400 13.5px/1.4 var(--ps-font); color:var(--ps-ink-2)}
-#ops-host .psd-t > .pf-k{margin-top:8px}
-#ops-host .psd-t > .psd-now{order:2; margin:14px 0 18px; font-size:15px}
-#ops-host .psd-t > .psd-steps{width:100%; max-width:640px}
-#ops-host .psd-acts{margin-top:20px}
-#ops-host .psd-acts .p-ghost,#ops-host .psd-acts .p-btn{height:36px}
-#ops-host .psd-acts .p-ghost{padding:0 16px}
-#ops-host .psd-cols{gap:16px}
-#ops-host .psd-card{padding:20px}
-#ops-host .psd-brief{font-size:14.5px; line-height:1.55; color:var(--ps-ink); max-width:68ch}
-#ops-host .psd-foot{margin-top:32px}
-#pg,#ops-host{font-variant-numeric:tabular-nums}
+#pg{font-variant-numeric:tabular-nums}
 html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{max-width:calc(var(--u-w) + 64px); margin-left:auto; margin-right:auto; width:100%; box-sizing:border-box}
 @media (hover:hover){
 #pg .wk{transition:background-color var(--ps-motion) var(--ps-ease)}
@@ -754,9 +735,6 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
 @media (max-width:640px){
 html[data-pv="home"] #pg .h1,html[data-pv="tracker"] #pg .h1{font-size:30px; line-height:1.12; letter-spacing:-.024em}
 #pg .mw > .h1{margin-bottom:20px}
-#ops-host.mnt{padding:12px 16px calc(28px + var(--tabbar-h))}
-#ops-host .ps-back{display:none}
-#ops-host.mnt:not([hidden]) > div{animation:u-push 260ms cubic-bezier(.16,1,.3,1)}
 #pg .wk{gap:14px; padding:16px; border-radius:20px}
 #pg .wk h3{font-size:19px}
 #pg .mw .oth{margin-top:32px}
@@ -764,40 +742,11 @@ html[data-pv="home"] #pg .h1,html[data-pv="tracker"] #pg .h1{font-size:30px; lin
 #pg .oth .row{position:relative; min-height:60px; padding:10px 14px 10px 12px; gap:12px; border-top:0}
 #pg .oth .row + .row::before,#pg .aw li + li a::before{content:""; position:absolute; top:0; left:64px; right:0; height:1px; background:var(--ps-hair)}
 #pg .oth .row-t a{font-size:16px}
-#ops-host .psd-h{grid-template-columns:60px minmax(0,1fr); gap:0 14px; align-items:center; margin:0 0 20px}
-#ops-host .psd-th{width:60px; grid-row:1 / span 2; align-self:start; border-radius:8px}
-#ops-host .psd-t{display:contents}
-#ops-host .psd-t h2{grid-column:2; font-size:24px; line-height:1.18; align-self:end}
-#ops-host .psd-t > .pf-k{grid-column:2; margin-top:4px; align-self:start}
-#ops-host .psd-t > .psd-now,#ops-host .psd-t > .psd-steps,#ops-host .psd-t > .psd-or{grid-column:1 / -1}
-#ops-host .psd-t > .psd-now{margin:18px 0 14px; font-size:16px; line-height:1.4}
-#ops-host .psd-steps{grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px}
-#ops-host .psd-steps li{padding-top:10px}
-#ops-host .psd-steps b{font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-#ops-host .psd-steps span{display:none}
-#ops-host .psd-acts{position:fixed; z-index:55; left:max(16px, env(safe-area-inset-left,0px)); right:max(16px, env(safe-area-inset-right,0px)); bottom:var(--tabbar-h); flex-wrap:nowrap; gap:5px; margin:0; padding:5px; border-radius:28px; background:color-mix(in srgb, var(--ps-app) 72%, transparent); -webkit-backdrop-filter:saturate(180%) blur(24px); backdrop-filter:saturate(180%) blur(24px); box-shadow:inset 0 0 0 1px var(--ps-hair), 0 8px 28px rgba(0,0,0,.14), 0 1px 3px rgba(0,0,0,.08)}
-:root:not([data-theme="light"]) #ops-host .psd-acts{box-shadow:inset 0 0 0 1px var(--ps-line), 0 8px 28px rgba(0,0,0,.45)}
-#ops-host .psd-acts:empty,:root[data-kb] #ops-host .psd-acts{display:none}
-#ops-host .psd-acts .p-btn,#ops-host .psd-acts .p-ghost{flex:1 1 0; min-width:0; height:46px; padding:0 10px; justify-content:center; border-radius:23px; font-size:15px; white-space:nowrap}
-#ops-host .ps-det:has(.psd-acts:not(:empty)){padding-bottom:68px}
-#ops-host .psd-or,#ops-host .psd-foot{display:flex; flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:0; margin:20px 0 0; padding:0; border:0; border-radius:14px; background:var(--ps-fill); overflow:hidden}
-#ops-host .psd-or > span{display:none}
-#ops-host .psd-or .pf-a,#ops-host .psd-foot .pf-a{position:relative; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:50px; box-sizing:border-box; margin:0; padding:0 14px; font:400 16px/1.25 var(--ps-font); color:var(--ps-ink); text-decoration:none; text-align:left}
-#ops-host .psd-or .pf-a + .pf-a::before,#ops-host .psd-foot .pf-a + .pf-a::before{content:""; position:absolute; top:0; left:14px; right:0; height:1px; background:var(--ps-line)}
-#ops-host .psd-or .pf-a::after,#ops-host .psd-foot a.pf-a::after,#pg .aw-n b::after{content:""; flex:none; width:7px; height:7px; box-sizing:border-box; border-right:1.75px solid var(--ps-dim); border-bottom:1.75px solid var(--ps-dim); transform:rotate(-45deg)}
-#ops-host .psd-foot .psd-del{margin:0; color:var(--ps-bad)}
-#ops-host .psd-cols{gap:12px}
-#ops-host .psd-card{padding:16px; border-radius:14px}
-#ops-host .psd-log li{grid-template-columns:minmax(0,1fr) auto; gap:2px 10px; font-size:14px}
-#ops-host .psd-log li span{grid-column:1 / -1; grid-row:2}
-#ops-host .psd-brief{font-size:16px}
+#pg .aw-n b::after{content:""; flex:none; width:7px; height:7px; box-sizing:border-box; border-right:1.75px solid var(--ps-dim); border-bottom:1.75px solid var(--ps-dim); transform:rotate(-45deg)}
 }
 @media (pointer:coarse){
-#pg .aw a,#pg .oth .row,#ops-host .pf-a,#ops-host .psd-th{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
+#pg .aw a,#pg .oth .row{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
 #pg .aw a:active,#pg .oth .row:active{background:var(--ps-fill)}
-#ops-host .psd-or .pf-a:active,#ops-host .psd-foot .pf-a:active{background:var(--ps-fill-h)}
-#ops-host .psd-acts .p-btn,#ops-host .psd-acts .p-ghost{transition:transform 90ms var(--ps-ease), opacity 90ms var(--ps-ease)}
-#ops-host .psd-acts .p-btn:active,#ops-host .psd-acts .p-ghost:active{transform:scale(.97); opacity:.85}
 }
 @media (max-width:640px){
 :root{--uh-h:calc(44px + env(safe-area-inset-top,0px))}
@@ -820,18 +769,14 @@ html[data-pv="home"] #pg .h1,html[data-pv="tracker"] #pg .h1{font-size:30px; lin
 #pg .oth .row-t{grid-column:2 / -1; grid-row:1}
 #pg .oth .row > .due{grid-column:3; grid-row:1; align-self:end; margin-bottom:1px}
 }
-@media (prefers-reduced-motion:reduce){
-#ops-host.mnt > div{animation:none !important}
-}
 @keyframes mnin{from{opacity:0; transform:translateY(-6px)}}
 @keyframes nxin{from{opacity:0; transform:translateX(calc(var(--d,1) * 16px)); filter:blur(3px)}}
 @keyframes pin{from{opacity:.5; transform:translateY(6px)}}
-@keyframes u-push{from{opacity:0}}
 </style>
-<link rel="stylesheet" href="design-system/pds.css?v=2026121110">
-<link rel="stylesheet" id="legacy-bridge" href="design-system/skins/ps-bridge.css?v=2026121110">
-<link rel="stylesheet" id="legacy-skin" href="design-system/skins/home-skin.css?v=2026121110">
-<link rel="stylesheet" href="design-system/skins/home.css?v=2026121110">
+<link rel="stylesheet" href="design-system/pds.css?v=2026121111">
+<link rel="stylesheet" id="legacy-bridge" href="design-system/skins/ps-bridge.css?v=2026121111">
+<link rel="stylesheet" id="legacy-skin" href="design-system/skins/home-skin.css?v=2026121111">
+<link rel="stylesheet" href="design-system/skins/home.css?v=2026121111">
 <script src="design-system/pds.js"></script>
 <script>(function(){var r=document.documentElement;function f(){if(!r.hasAttribute("data-theme"))r.setAttribute("data-theme","dark")}f();new MutationObserver(f).observe(r,{attributes:true,attributeFilter:["data-theme"]})})()</script>
 </head>
@@ -1908,10 +1853,10 @@ html[data-pv="home"] #pg .h1,html[data-pv="tracker"] #pg .h1{font-size:30px; lin
   var PDS_ACCENTS = ["orange", "navy", "blue", "teal", "green", "violet", "rose"];
   function pdsAfterRoute(){
     var pg = $('pg'), f = pg.firstElementChild, fresh = !pg.hidden && !!f && f.classList.contains('pds');
-    // A HOST PAGE (the ad set page, 2026-12-11) has left the old sheets too, but is not .pds markup:
-    // share-link.js still draws it with the old class names. Old sheets off, host-kit (those classes
+    // A HOST PAGE (the ad set page and the post page, 2026-12-11) has left the old sheets too, but is
+    // not .pds markup: share-link.js and post-flow.js still draw them with the old class names. Old sheets off, host-kit (those classes
     // on the new tokens) on, and the bridge stays for the script's own sheet.
-    var hostPg = !$('cas-host').hidden;
+    var hostPg = !$('cas-host').hidden || !$('ops-host').hidden;
     ['legacy-kit', 'legacy-css', 'legacy-skin'].forEach(function(id){ var s = $(id); if (s) s.disabled = fresh || hostPg; });
     $('legacy-bridge').disabled = fresh;
     $('host-kit').disabled = !hostPg;
