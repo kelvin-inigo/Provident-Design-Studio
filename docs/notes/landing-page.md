@@ -1309,3 +1309,12 @@ PDS is the ad set's Make the MVP video (`vidCan`). A limited role opening bare C
 - **seed.js** writes the recents lists as JSON text always (`idbPut`), as the studios do; CAS no longer
   logs "recents could not be read" after a seed on a fresh store. Seeded cards stay picture-only
   (`state: { pid }`), so opening one in a studio returns to Projects — by design of the seed.
+
+## HOME DETAILS ON THE DESIGN SYSTEM (2026-12-11, Revision 1.121)
+
+By request, on four selected elements. **Access › Signed in as** (`hm-who`): an avatar, a "Signed in as"
+label over the name (t-title) and the email (ellipsed), then a hairline and a Role row (label left,
+value right; "Not confirmed yet" in ink-3). **New** doors: no pictures ("just remove the thumbnail") —
+`door()` lost its `pics` argument; each door is the name in the display size, one line and the way in.
+**Footer**: on the page measure with a hairline above, the `provident.` wordmark with "Design Studio",
+one line on what PDS is, and Help / Design system links (underline on hover only).

@@ -7906,7 +7906,7 @@
             '<span class="rvd-mnd" role="separator"></span><button type="button" class="rva-dng" data-a="rmproj" data-sid="' + esc(it.sid) + '" data-lab="' + esc(itemLabel(it)) + '">Remove</button></span></details>') +
         // SEND TO… IN VIEW (2026-11-21, second critique): the step that moves the work on is a button on
         // the tile, not the first line of its ⋯ menu beside Remove
-        ((rs.tok || {}).dd && this.edit !== it.sid && !dead ? '<button type="button" class="rvd-snd" data-a="sendto" data-sid="' + esc(it.sid) + '" aria-label="' + esc(usualTask(it) ? usualLabel(it, usualTask(it)) + ' · ' + itemLabel(it) : 'Send ' + itemLabel(it) + ' to…') + '">' + PICO.go.replace('<svg', '<svg aria-hidden="true"') + '<span>' + esc(usualLabel(it, usualTask(it))) + '</span></button>' : '') + '</div>';
+        ((rs.tok || {}).dd && this.edit !== it.sid && !dead ? '<button type="button" class="rvd-snd" data-a="sendto" data-sid="' + esc(it.sid) + '" aria-label="' + esc(usualTask(it) ? usualLabel(it, usualTask(it)) + ' · ' + itemLabel(it) : 'Send ' + itemLabel(it) + ' to…') + '" title="' + esc(usualTask(it) ? usualLabel(it, usualTask(it)) : 'Send to…') + '">' + PICO.go.replace('<svg', '<svg aria-hidden="true"') + '<span>' + esc(usualLabel(it, usualTask(it))) + '</span></button>' : '') + '</div>';
     };
     // A MIXED AD SET: every branded audience can also run unbranded. Until it does, the card ends
     // on one placeholder that copies its English design (in a new window) onto the unbranded look

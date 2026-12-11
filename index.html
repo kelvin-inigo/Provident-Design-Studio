@@ -1626,10 +1626,10 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
 @keyframes u-push{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){ #cas-host.mnt > div,#ops-host.mnt > div{animation:none !important} }
 </style>
-<link rel="stylesheet" href="design-system/pds.css?v=2026121104">
-<link rel="stylesheet" id="legacy-bridge" href="design-system/skins/ps-bridge.css?v=2026121104">
-<link rel="stylesheet" id="legacy-skin" href="design-system/skins/home-skin.css?v=2026121104">
-<link rel="stylesheet" href="design-system/skins/home.css?v=2026121104">
+<link rel="stylesheet" href="design-system/pds.css?v=2026121105">
+<link rel="stylesheet" id="legacy-bridge" href="design-system/skins/ps-bridge.css?v=2026121105">
+<link rel="stylesheet" id="legacy-skin" href="design-system/skins/home-skin.css?v=2026121105">
+<link rel="stylesheet" href="design-system/skins/home.css?v=2026121105">
 <script src="design-system/pds.js"></script>
 <script>(function(){var r=document.documentElement;function f(){if(!r.hasAttribute("data-theme"))r.setAttribute("data-theme","dark")}f();new MutationObserver(f).observe(r,{attributes:true,attributeFilter:["data-theme"]})})()</script>
 </head>
@@ -1742,7 +1742,7 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
 <!-- THE SHEET (2026-11-26): on a phone, More and New open here, from the foot of the screen, as
      an iOS sheet: a grabber, drag down or tap outside to close, Escape on a keyboard. -->
 <div class="pds" id="sht" hidden><div class="pds-veil" data-shtx></div><div class="pds-sheet" id="sht-p" role="dialog" aria-modal="true" aria-labelledby="sht-h" tabindex="-1"><span class="pds-sheet-grab" aria-hidden="true"></span><div class="pds-sheet-body" id="sht-b"></div></div></div>
-<footer class="pds pds-label hm-foot"><span>Provident Design Studio</span><a href="design-system/demo/index.html">Design system</a></footer>
+<footer class="pds hm-foot"><div class="hm-foot-in"><span class="hm-foot-wm">provident<b>.</b> <span>Design Studio</span></span><span class="pds-label">Internal brand tools for Provident Real Estate</span><nav class="hm-foot-nav" aria-label="More"><a href="#/help">Help</a><a href="design-system/demo/index.html">Design system</a></nav></div></footer>
 
 <script>
 /* The toggle writes the same `provident-theme` key the studios read. */
@@ -2659,16 +2659,17 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     var head = function(line){ return '<div class="pds pds-page hm-page"><section class="hm-hero is-two"><div class="hm-hero-main"><p class="pds-label">' + line + '</p><h1 class="pds-display">' + (ok.length ? 'What are you starting?' : 'New') + '</h1></div></section>'; };
     if (!ok.length) return head('Starting a campaign or a post') + '<div class="pds-panel"><div class="pds-empty"><span class="pds-icon-btn" aria-hidden="true">' + ico('tray') + '</span><b role="heading" aria-level="2">' + (r === 'ct' ? 'The content team checks, it doesn’t start' : 'Your role doesn’t start campaigns or posts') + '</b>' +
       '<p>Campaigns start as a ticket from performance marketing, and posts as a draft from social media.' + (r === 'ct' ? ' Copy checks come to your Home.' : '') + '</p></div></div></div>';
-    // a door: one large tile for each thing a role can start. Name, one line, the pictures, the way in
-    var door = function(k, name, text, note, go, pics){
+    // a door: one tile for each thing a role can start. Name, one line, the way in (no pictures since
+    // 2026-12-11, by request: "just remove the thumbnail")
+    var door = function(k, name, text, note, go){
       return '<a class="pds-tile pds-glow is-full hm-door" href="' + STUDIO[k].start + '"><span class="pds-tile-top"><span class="pds-label">' + STUDIO[k].n + '</span></span>' +
         '<span class="hm-bt-body"><span class="hm-bt-main"><span class="pds-kv"><b class="pds-value">' + name + '</b><span class="pds-body">' + text + '</span></span>' +
         '<span class="pds-kv"><span class="pds-label">' + note + '</span><span class="pds-btn is-solid">' + go + ico('r') + '</span></span></span>' +
-        '<span class="hm-art is-lg" aria-hidden="true">' + pics.map(function(u){ return '<img src="' + u + '" alt="">'; }).join('') + '</span></span></a>';
+        '</span></a>';
     };
     var doors = {
-      cas: door('cas', 'A campaign', 'Paid Meta ads for one or more audiences, English then Arabic, in every size.', r === 'pm' ? 'Files a ticket for the designers' : 'Usually a ticket from performance marketing', r === 'pm' ? 'File a ticket' : 'Start a campaign', ['preview/campaign-d.webp']),
-      ops: door('ops', 'An organic post', 'A feed or story post from one of the locked templates, one page or a carousel.', r === 'smm' ? 'Drafts a post for the designers' : 'Usually a draft from social media', r === 'smm' ? 'Draft a post' : 'Start a post', ['preview/organic-weekly.webp', 'preview/organic-listed.webp'])
+      cas: door('cas', 'A campaign', 'Paid Meta ads for one or more audiences, English then Arabic, in every size.', r === 'pm' ? 'Files a ticket for the designers' : 'Usually a ticket from performance marketing', r === 'pm' ? 'File a ticket' : 'Start a campaign'),
+      ops: door('ops', 'An organic post', 'A feed or story post from one of the locked templates, one page or a carousel.', r === 'smm' ? 'Drafts a post for the designers' : 'Usually a draft from social media', r === 'smm' ? 'Draft a post' : 'Start a post')
     };
     var waiting = data.mine.filter(function(x){ return x.stage === 'new'; }).length;
     return head('Each opens in its own studio, and both show up on All work.') + '<div class="hm-doors' + (ok.length < 2 ? ' is-one' : '') + '">' + ok.map(function(k){ return doors[k]; }).join('') + '</div>' +
@@ -2688,8 +2689,8 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     var raw = rawRole() || '', P = me, can = CAN.map(function(c){ return c[2] === 'admin' ? isAdmin() : !!(acc && acc.can && acc.can(c[2])); });
     // who you are: the page's one glow
     var who = '<aside class="pds-panel pds-glow is-full hm-next hm-who" aria-label="Signed in as"><span class="pds-avatar">' + avIn(P.name, P.email) + '</span>' +
-      '<div class="pds-kv"><b class="pds-value">' + esc(P.name || P.email) + '</b><span class="pds-label">' + esc(P.email) + '</span>' +
-      '<span class="pds-cluster">' + (raw ? '<span class="pds-tag is-solid">' + esc(roleLabel(raw)) + '</span>' : '<span class="pds-tag">Role not confirmed yet</span>') + '</span></div></aside>';
+      '<div class="pds-kv"><span class="pds-label">Signed in as</span><b class="pds-heading">' + esc(P.name || P.email) + '</b><span class="pds-label">' + esc(P.email) + '</span></div>' +
+      '<div class="hm-who-role"><span class="pds-label">Role</span>' + (raw ? '<b>' + esc(roleLabel(raw)) + '</b>' : '<b class="is-off">Not confirmed yet</b>') + '</div></aside>';
     return '<div class="pds pds-page hm-page">' + hero('Who you are signed in as, and what your role lets you do.', who) +
       '<section class="hm-pjg" aria-label="What your role opens"><div class="pds-kv"><b class="pds-title">What your role opens</b><span class="pds-label">' + can.filter(Boolean).length + ' of ' + CAN.length + '</span></div>' +
       '<ul class="hm-can">' + CAN.map(function(c, i){

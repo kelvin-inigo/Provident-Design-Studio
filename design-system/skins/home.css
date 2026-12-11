@@ -18,8 +18,18 @@ html[data-pds-page] body{margin:0;min-height:100dvh}
 .hm-acct > .pds-callout{align-self:flex-start;margin:0 var(--pds-sp-12) var(--pds-sp-4)}
 .hm-acct > .pds-divider{margin:var(--pds-sp-6) 0}
 .hm-acct > .pds-swatches{padding:var(--pds-sp-4) var(--pds-sp-12) var(--pds-sp-8)}
-.hm-foot{display:flex;justify-content:space-between;gap:var(--pds-sp-16);padding:var(--pds-sp-24) var(--pds-gutter);
-  background:transparent}
+/* the foot: on the page's measure under a hairline — the studio's name, one line on what it is,
+   and the two ways on (Help, the design system); links are words, no underline until hovered */
+.hm-foot{display:block;margin-top:var(--pds-sp-64);padding:0 var(--pds-gutter) var(--pds-sp-32);background:transparent}
+.hm-foot-in{display:flex;align-items:center;gap:var(--pds-sp-16);box-sizing:border-box;max-width:calc(var(--pds-rail-w) * 4);
+  margin-inline:auto;padding:var(--pds-sp-20) var(--pds-sp-4) 0;border-top:var(--pds-bw) solid var(--pds-line)}
+.hm-foot-wm{font:var(--pds-t-control);color:var(--pds-ink);white-space:nowrap}
+.hm-foot-wm > b{font-weight:inherit;color:var(--pds-accent)}
+.hm-foot-wm > span{color:var(--pds-ink-3)}
+.hm-foot-in > .pds-label{color:var(--pds-ink-3)}
+.hm-foot-nav{display:flex;gap:var(--pds-sp-20);margin-left:auto}
+.hm-foot-nav > a{font:var(--pds-t-label);color:var(--pds-ink-2);text-decoration:none;transition:var(--pds-tr)}
+.hm-foot-nav > a:hover{color:var(--pds-ink);text-decoration:underline;text-underline-offset:var(--pds-sp-4)}
 .pds-tab > .pds-badge{position:absolute;top:var(--pds-sp-4);right:var(--pds-sp-4)}
 /* signed out, or waiting for the admin: the page is the sign-in alone */
 body[data-gate] :is(.hm-top,.pds-tabbar,.pds-navbar,.hm-foot){display:none}
@@ -87,11 +97,12 @@ body[data-gate] :is(.hm-top,.pds-tabbar,.pds-navbar,.hm-foot){display:none}
 .hm-doors{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--pds-sp-4)}
 .hm-doors.is-one{grid-template-columns:minmax(0,1fr)}
 .hm-doors > :nth-child(2){--turn:300}
-.hm-door{text-decoration:none;color:inherit;min-height:calc(var(--pds-rail-w) * 1.1);justify-content:space-between}
+.hm-door{text-decoration:none;color:inherit;min-height:calc(var(--pds-rail-w) * .8);justify-content:space-between}
+.hm-door .hm-bt-main{justify-content:space-between;gap:var(--pds-sp-32)}
+.hm-door .pds-value{font:var(--pds-t-display);letter-spacing:-0.02em}
+.hm-door .pds-body{max-width:calc(var(--pds-rail-w) * 1.4)}
 .hm-door .hm-bt-main{flex:1}
 .hm-door .pds-kv{gap:var(--pds-sp-8);align-items:flex-start}
-.hm-door .hm-art{width:auto;gap:var(--pds-sp-8);align-self:center}
-.hm-door .hm-art > img{max-width:none;height:100%}
 /* Projects: a gallery on the ground. Each campaign is a line: its name on the left, its projects
    beside it as the artwork itself, at one height, never in a box */
 .hm-pjg{display:grid;grid-template-columns:var(--pds-card-w) minmax(0,1fr);align-items:start;gap:var(--pds-sp-24);
@@ -295,6 +306,61 @@ body[data-gate] :is(.hm-top,.pds-tabbar,.pds-navbar,.hm-foot){display:none}
 #cas-host .rva .rva-lt .rvd-snd:hover{background-color:var(--pds-solid-hover) !important}
 #cas-host .rva .rvd-ph{transition:var(--pds-tr)}
 #cas-host .rva .rvd-ph .rva-lt-t > s{color:var(--pds-ink-3)}
+/* ── the ad set page, third pass (2026-12-11, by request: "keep visual but try different layout";
+   the tiles "are too much"). The top reads down, not across: the hero, then the phase as one wide
+   glow band (its tabs, the four steps and Also delivers in ONE row of figures, what waits under
+   them), then the brief as a section like Audiences. A project tile is one row: the artwork whole,
+   the language and its state, Send to… as an outlined pill and ⋯ — no solid per tile. */
+#cas-host .rva .rvd{grid-template-columns:minmax(0,1fr)}
+#cas-host .rva .rvd > .rvd-h{grid-column:1;grid-row:1}
+#cas-host .rva .rvd-main > .rvd-phc{grid-column:1;grid-row:2;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);
+  column-gap:var(--pds-sp-40);align-items:end}
+#cas-host .rva .rvd-main > .rvd-bf{grid-column:1;grid-row:3;align-self:start}
+#cas-host .rva .rvd-phc > :is(.rvd-phs,.rvd-now,.rvd-sent){grid-column:1 / -1}
+#cas-host .rva .rvd-phc > .rvd-steps{grid-column:1;grid-template-columns:repeat(4,minmax(0,1fr))}
+#cas-host .rva .rvd-phc > .rvd-also{grid-column:2;position:relative;margin:0;padding-left:var(--pds-sp-40);
+  border-left:var(--pds-bw) solid color-mix(in oklab,var(--pds-ink) 12%,transparent)}
+#cas-host .rva .rvd-phc > .rvd-also > .rvd-alk{position:absolute;left:var(--pds-sp-40);bottom:calc(100% + var(--pds-sp-8))}
+#cas-host .rva .rvd-phc > .rvd-also > .rvd-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+#cas-host .rva .rvd-phc > .rvd-phs{margin-bottom:var(--pds-sp-40)}
+#cas-host .rva .rvd-phc > .rvd-now{margin-top:var(--pds-sp-24);padding-top:0}
+/* the brief: a section like Audiences, its name down the left, the words in two columns */
+#cas-host .rva .rvd-main > .rvd-bf{grid-template-columns:var(--pds-card-w) minmax(0,1fr);row-gap:0}
+#cas-host .rva .rvd-main > .rvd-bf > h3{grid-row:1 / span 12;flex-direction:column;align-items:flex-start;gap:var(--pds-sp-4);font:var(--pds-t-title);color:var(--pds-ink)}
+#cas-host .rva .rvd-main > .rvd-bf > :not(h3){grid-column:2}
+#cas-host .rva .rvd-bf .rva-bt{max-width:none;margin:0}
+#cas-host .rva .rvd-bf .rva-bt p{max-height:none;overflow:visible;column-count:2;column-gap:var(--pds-sp-40);
+  font:var(--pds-t-body);color:var(--pds-ink-2)}
+#cas-host .rva .rvd-bf .rva-bt summary{font:var(--pds-t-body);color:var(--pds-ink-2)}
+/* a project: one row */
+#cas-host .rva .rva-lt:has(> .rva-pj){display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;
+  gap:var(--pds-sp-4);padding:0 var(--pds-sp-8) 0 0;background:transparent;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line)}
+#cas-host .rva .rva-lt:has(> .rva-pj):hover{transform:none;background:var(--pds-fill);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong)}
+#cas-host .rva .rva-lt > .rva-pj{grid-column:1;grid-row:1;min-width:0;padding:var(--pds-sp-8);gap:var(--pds-sp-12)}
+#cas-host .rva .rva-lt > .rva-pj > .rva-lt-th{width:var(--pds-h-lg);height:var(--pds-h-lg)}
+#cas-host .rva .rva-lt > .rva-pj > svg{display:none}
+#cas-host .rva .rva-pj .rva-lt-t{gap:var(--pds-sp-2);min-width:0}
+#cas-host .rva .rva-pj .rva-lt-t > b{font:var(--pds-t-control);font-weight:var(--pds-fw-regular)}
+#cas-host .rva .rva-pj .rva-lt-t > s{display:none}
+#cas-host .rva .rva-pj .rva-lt-t > u{display:flex;align-items:baseline;gap:var(--pds-sp-6);min-width:0}
+#cas-host .rva .rva-pj .rva-lt-t > u > i{flex:none;align-self:center}
+/* a slot that cannot be pressed ("Not needed for this audience") is words on the ground, no edge */
+#cas-host .rva .rva-lt[data-empty]{background:none;box-shadow:none}
+#cas-host .rva .rva-lt[data-empty]:hover{transform:none;box-shadow:none}
+#cas-host .rva .rva-lt[data-empty] > .rva-lt-th{display:none}
+#cas-host .rva .rva-lt > .rvd-snd{grid-column:2;grid-row:1;width:var(--pds-h-sm);height:var(--pds-h-sm);margin:0;padding:0;gap:0;justify-content:center;
+  border-radius:var(--pds-r-full);background-color:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important;
+  font:var(--pds-t-control);font-size:var(--pds-fs-13);color:var(--pds-ink)}
+#cas-host .rva .rva-lt > .rvd-snd:hover{background-color:var(--pds-raised) !important}
+#cas-host .rva .rva-lt > .rvd-snd > svg{width:var(--pds-sp-16);height:var(--pds-sp-16)}
+#cas-host .rva .rva-lt > .rvd-snd > span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#cas-host .rva .rva-lt > .rvd-mn{grid-column:3;grid-row:1}
+@media (max-width:1024px){
+  #cas-host .rva .rvd-main > .rvd-phc{grid-template-columns:minmax(0,1fr)}
+  #cas-host .rva .rvd-phc > .rvd-also{grid-column:1;margin-top:var(--pds-sp-48);padding-left:0;border-left:0}
+  #cas-host .rva .rvd-phc > .rvd-also > .rvd-alk{left:0}
+  #cas-host .rva .rvd-bf .rva-bt p{column-count:1}
+}
 /* activity: a line down through the faces, the time sitting back */
 #cas-host .rva .act-r{position:relative;border:0}
 #cas-host .rva .act-r + .act-r::before{content:"";position:absolute;left:calc(var(--pds-sp-12) - var(--pds-bw) / 2);bottom:calc(100% - var(--pds-sp-8));
@@ -453,7 +519,6 @@ body[data-gate] :is(.hm-top,.pds-tabbar,.pds-navbar,.hm-foot){display:none}
   .hm-pjs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(var(--pds-gutter) * -1);padding-inline:var(--pds-gutter)}
   .hm-pj > img,.hm-pj > .pds-preview{height:calc(var(--pds-sp-64) * 2)}
   .hm-door .hm-bt-body{flex-direction:column}
-  .hm-door .hm-art{height:calc(var(--pds-sp-64) * 2);align-self:flex-start}
   .hm-art.is-md{height:calc(var(--pds-sp-64) * 1.75)}
   .hm-hero,.hm-hero.is-two{grid-template-columns:minmax(0,1fr);padding:var(--pds-sp-16) var(--pds-sp-4) var(--pds-sp-12)}
   .hm-hero-main > .pds-stats{display:grid;grid-template-columns:1fr 1fr;margin-top:var(--pds-sp-20)}
@@ -595,9 +660,17 @@ section.acc-adm .ac .ac-evt b{font-weight:var(--pds-fw-medium);color:var(--pds-i
 section.acc-adm .ac .ac-evt small{font:var(--pds-t-label);color:var(--pds-ink-3)}
 section.acc-adm .ac .ac-ev > time{font:var(--pds-t-label);color:var(--pds-ink-3)}
 /* your own access (everyone but the admin): who you are is the glow; what the role opens is a list of lines */
-.hm-who{flex-direction:row;align-items:center;justify-content:flex-start;gap:var(--pds-sp-16)}
-.hm-who > .pds-avatar{width:var(--pds-h-lg);height:var(--pds-h-lg)}
-.hm-who .pds-cluster{margin-top:var(--pds-sp-8)}
+/* who you are: the avatar, then the name under a quiet "Signed in as", the email, and the role as
+   one labelled line under a hairline — no solid tag (a role cannot be pressed) */
+.hm-who{flex-direction:column;align-items:stretch;justify-content:space-between;gap:var(--pds-sp-20)}
+.hm-who > .pds-avatar{width:var(--pds-h-lg);height:var(--pds-h-lg);overflow:hidden}
+.hm-who > .pds-kv{gap:var(--pds-sp-2);min-width:0}
+.hm-who > .pds-kv > .pds-heading{font:var(--pds-t-title);overflow-wrap:anywhere}
+.hm-who > .pds-kv > .pds-label:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hm-who-role{display:flex;align-items:baseline;justify-content:space-between;gap:var(--pds-sp-12);padding-top:var(--pds-sp-12);
+  border-top:var(--pds-bw) solid color-mix(in oklab,var(--pds-ink) 12%,transparent)}
+.hm-who-role > b{font:var(--pds-t-control);font-weight:var(--pds-fw-regular);color:var(--pds-ink);text-align:right}
+.hm-who-role > b.is-off{color:var(--pds-ink-3)}
 .hm-can{list-style:none;margin:0;padding:0}
 .hm-can > li{display:grid;grid-template-columns:var(--pds-check) minmax(0,1fr) auto;align-items:center;gap:var(--pds-sp-16);padding:var(--pds-sp-16) 0}
 .hm-can > li:first-child{padding-top:0}

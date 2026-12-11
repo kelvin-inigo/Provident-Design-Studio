@@ -4382,3 +4382,18 @@ scrim's stops, and other ops' `y` alone (at most 18.3px, the shorter wordmark ro
 changed size or x. Preview vs export at 69%: the 1:1 wordmark measures 28.5 canvas px on screen
 against 28.47 in the ops, the 9:16 34.8 against 34.7. Not checked: Arabic on screen (the mirror is
 an x transform after `tkFor`, so it is size-blind).
+
+## CAS CHROME ON THE DESIGN SYSTEM, 2026-12-11 (Revision 1.121)
+
+- **Canvas bars off the edge** ("why theyre so close to the edge"): above 1024 the Provident/Unbranded
+  segment and the Add Variant / All variants dock are nudged with `translate` (12/-11 and -22/-11) so
+  each sits 16px inside the stage panel and above the canvas bar. `translate`, not a new breakpoint:
+  check.py allows only 760/1024/1360.
+- **Ad set tab stepper** (`.adt .rv-st-b`): no circles on a dashed line; one segmented track, a 4px
+  bar per step (done ink, current accent, pending line-strong), the name under it left-aligned,
+  done names carry a small tick, only the current name is full strength.
+- **Designer overview / Ad sets window** (`.as-ov`, every rule `:root:root .as-ov …` in cas-skin.css):
+  ground `--pds-bg`, glass bar, a rail whose chosen audience is light fill + one hairline (no tree
+  line, tags filled), pane heads as type on the ground, Download buttons outlined pills, artwork whole
+  with a lift on hover (no coloured ring), the run sheet one `--pds-panel` with hairline-split parts.
+  Checked on the live Chavelle by Imtiaz set, both themes, census clean.

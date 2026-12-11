@@ -716,3 +716,140 @@
 :root:root .p-shell .p-rail .lt-t:is(:hover,:focus-visible) .lt-a{opacity:1}
 :root:root .p-shell .p-rail .lt-hint{margin-top:var(--pds-sp-12) !important;font:var(--pds-t-micro) !important;color:var(--pds-ink-3) !important}
 :root:root .p-shell .p-rail .lt-t .lt-a{left:auto !important;bottom:auto !important;inset:4px 4px auto auto !important;transform:none !important}
+/* THE CANVAS'S FLOATING BARS CLEAR ITS EDGE (2026-12-11, by request: "why theyre so close to the
+   edge"): the skin insets the canvas panel, the bars kept the old offsets and sat 4–5px from its
+   edge (the right one ran 6px past it). Both now sit 16px inside the panel, above its foot bar. */
+@media not all and (max-width:1024px){
+  :root:root .p-shell .p-body .p-lkdock{translate:12px -11px}
+  :root:root .p-shell .p-body .p-dock{translate:-22px -11px}
+}
+/* THE AD SET TAB'S STEPS AS A SEGMENTED TRACK (2026-12-11, by request: "improve design"): no
+   circles on a dashed line. Each step is one segment of a single track — done in ink, the step in
+   hand in the accent, the rest a quiet fill — its name under it, left-aligned; a done step's name
+   carries a small tick, the step in hand is the only name at full strength. */
+:root:root .adt .rv-st-b{column-gap:var(--pds-sp-4);row-gap:0;padding:var(--pds-sp-4) 0 0}
+:root:root .adt .rv-st-b > li{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:var(--pds-sp-6);
+  row-gap:var(--pds-sp-8);padding:0;text-align:left}
+:root:root .adt .rv-st-b > li::before{content:"" !important;position:static !important;grid-column:1 / -1;grid-row:1;display:block;
+  height:var(--pds-sp-4);border:0 !important;border-radius:var(--pds-r-full);background:var(--pds-fill)}
+:root:root .adt .rv-st-b > li[data-s="pend"]::before{background:var(--pds-line-strong)}
+:root:root .adt .rv-st-b > li[data-s="done"]::before{background:var(--pds-ink)}
+:root:root .adt .rv-st-b > li[data-s="cur"]::before{background:var(--pds-accent)}
+:root:root .adt .rv-st-b > li > .rv-dot{grid-row:2;width:auto;height:auto;margin:0;background:none !important;box-shadow:none !important;border-radius:0}
+:root:root .adt .rv-st-b > li > .rv-dot > svg{width:var(--pds-sp-12);height:var(--pds-sp-12);fill:var(--pds-ink-2)}
+:root:root .adt .rv-st-b > li:not([data-s="done"]) > .rv-dot{display:none}
+:root:root .adt .rv-st-b > li > b{grid-row:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font:var(--pds-t-label);color:var(--pds-ink-3)}
+:root:root .adt .rv-st-b > li[data-s="done"] > b{color:var(--pds-ink-2)}
+:root:root .adt .rv-st-b > li[data-s="cur"] > b{grid-column:1 / -1;font-weight:var(--pds-fw-medium);color:var(--pds-ink)}
+/* ── THE AD SETS WINDOW ON THE DESIGN SYSTEM (2026-12-11, by request: "redesign this page with new
+   design"). Designer overview, Ad set overview and Content review share it (.as-ov). The ground,
+   a glass bar, a rail of audiences (chosen = light fill + one hairline, no tree line, tags filled
+   not outlined), a pane whose heads are type not boxes, artwork whole with a lift on hover, and the
+   run sheet as one panel whose parts are split by hairlines — no box inside it. ── */
+:root:root .as-ov{background:var(--pds-bg);font-family:var(--pds-font);color:var(--pds-ink)}
+:root:root .as-ov .as-bar{min-height:var(--pds-nav-h);gap:var(--pds-sp-8);padding:var(--pds-sp-8) var(--pds-sp-24);border:0;
+  background:var(--pds-glass-bg);-webkit-backdrop-filter:var(--pds-glass-filter);backdrop-filter:var(--pds-glass-filter);
+  box-shadow:inset 0 calc(var(--pds-bw) * -1) 0 var(--pds-hair)}
+:root:root .as-ov .as-ttl{gap:var(--pds-sp-2)}
+:root:root .as-ov .as-ttl b{font:var(--pds-t-heading);color:var(--pds-ink)}
+:root:root .as-ov .as-ttl s{font:var(--pds-t-label);color:var(--pds-ink-3)}
+:root:root .as-ov .as-role{height:var(--pds-sp-20);padding:0 var(--pds-sp-8);display:inline-flex;align-items:center;border-radius:var(--pds-r-full);
+  background:var(--pds-fill) !important;box-shadow:none;font:var(--pds-t-micro);color:var(--pds-ink-2) !important}
+:root:root .as-ov .as-kick{font:var(--pds-t-micro);color:var(--pds-ink-2)}
+:root:root .as-ov .as-kick i{width:var(--pds-sp-6);height:var(--pds-sp-6);background:var(--pds-accent)}
+/* the bar's own tools are quiet round icons; the close is one of them */
+:root:root .as-ov .as-bar .p-ghost{height:var(--pds-h-sm);padding:0 var(--pds-sp-12);border:0;border-radius:var(--pds-r-full);
+  background:transparent;box-shadow:none;font:var(--pds-t-control);color:var(--pds-ink-2)}
+:root:root .as-ov .as-bar .p-ghost:hover{background:var(--pds-fill);color:var(--pds-ink)}
+:root:root .as-ov .as-bar .p-ghost[data-on]{background:var(--pds-selected);color:var(--pds-ink);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line)}
+:root:root .as-ov .as-bar .as-ico{width:var(--pds-h-sm);padding:0;justify-content:center}
+:root:root .as-ov .as-bar-sep{height:var(--pds-sp-20);background:var(--pds-hair)}
+/* the rail */
+:root:root .as-ov .as-body{grid-template-columns:calc(var(--pds-sp-64) * 4) minmax(0,1fr)}
+:root:root .as-ov .as-nav{padding:var(--pds-sp-12);background:transparent;border:0;box-shadow:inset calc(var(--pds-bw) * -1) 0 0 var(--pds-hair)}
+:root:root .as-ov .as-nav-g{gap:var(--pds-sp-2);padding:var(--pds-sp-16) 0 var(--pds-sp-12)}
+:root:root .as-ov .as-nav-g + .as-nav-g{border-top:var(--pds-bw) solid var(--pds-hair)}
+:root:root .as-ov .as-nav-m{gap:var(--pds-sp-2);padding:0 var(--pds-sp-12) var(--pds-sp-8)}
+:root:root .as-ov .as-nav-m b{font:var(--pds-t-heading);color:var(--pds-ink)}
+:root:root .as-ov .as-nav-m s{font:var(--pds-t-label);color:var(--pds-ink-3)}
+:root:root .as-ov .as-nav-a{width:100%;margin:0;padding:var(--pds-sp-8) var(--pds-sp-12);gap:var(--pds-sp-2);border:0;border-radius:var(--pds-r-sm);
+  background:transparent;box-shadow:none;transition:var(--pds-tr)}
+:root:root .as-ov .as-nav-a::before{display:none}
+:root:root .as-ov .as-nav-a:hover{background:var(--pds-fill)}
+:root:root .as-ov .as-nav-a b{font:var(--pds-t-control);color:var(--pds-ink-2)}
+:root:root .as-ov .as-nav-a s{font:var(--pds-t-label);color:var(--pds-ink-3)}
+:root:root .as-ov .as-nav-a[data-on]{background:var(--pds-selected);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line)}
+:root:root .as-ov .as-nav-a[data-on] b{color:var(--pds-ink)}
+:root:root .as-ov .as-nav-a[data-on] s{color:var(--pds-ink-2)}
+:root:root .as-ov .as-nav .as-nav-all{margin:0 0 var(--pds-sp-8);padding:var(--pds-sp-12);border:0;border-radius:var(--pds-r-sm)}
+:root:root .as-ov .as-nav-k{gap:var(--pds-sp-4);margin:var(--pds-sp-4) 0 0}
+:root:root .as-ov :is(.as-nav-l,.as-nav-t),:root:root .as-ov .as-nav-a[data-on] :is(.as-nav-l,.as-nav-t){height:var(--pds-sp-20);padding:0 var(--pds-sp-6);
+  border-radius:var(--pds-r-full);background:var(--pds-fill);box-shadow:none;font:var(--pds-t-micro);letter-spacing:0;color:var(--pds-ink-2)}
+:root:root .as-ov .as-nav-a[data-on] :is(.as-nav-l,.as-nav-t){background:var(--pds-raised)}
+:root:root .as-ov .as-nav-fin{height:var(--pds-h-sm);border-radius:var(--pds-r-full);background:transparent;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong);
+  font:var(--pds-t-control);color:var(--pds-ink)}
+:root:root .as-ov .as-nav-fin:hover{background:var(--pds-fill)}
+/* the pane: heads are type on the ground */
+:root:root .as-ov .as-pane{padding:0 var(--pds-sp-32) var(--pds-sp-40)}
+:root:root .as-ov .as-pane-h{gap:var(--pds-sp-12);padding:var(--pds-sp-24) 0 var(--pds-sp-16);border:0;background:var(--pds-bg);
+  box-shadow:0 var(--pds-bw) 0 var(--pds-hair)}
+:root:root .as-ov .as-crumb{gap:var(--pds-sp-4)}
+:root:root .as-ov .as-crumb b{font:var(--pds-t-title);letter-spacing:-0.01em;color:var(--pds-ink)}
+:root:root .as-ov .as-crumb :is(i,s){font:var(--pds-t-label);color:var(--pds-ink-3)}
+:root:root .as-ov .as-here{height:var(--pds-sp-20);display:inline-flex;align-items:center;padding:0 var(--pds-sp-8);background:var(--pds-fill);
+  font:var(--pds-t-micro);color:var(--pds-ink-2)}
+:root:root .as-ov .as-dl{height:var(--pds-h-sm);gap:var(--pds-sp-6);padding:0 var(--pds-sp-12);border:0;border-radius:var(--pds-r-full);
+  background:transparent;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong);font:var(--pds-t-control);color:var(--pds-ink)}
+:root:root .as-ov .as-dl:hover{background:var(--pds-fill)}
+:root:root .as-ov .as-dl .mk-g{flex-basis:var(--pds-sp-16);width:var(--pds-sp-16);height:var(--pds-sp-16)}
+:root:root .as-ov .as-agrp{gap:var(--pds-sp-8);margin:var(--pds-sp-32) 0 0;padding-bottom:var(--pds-sp-12);border-bottom:var(--pds-bw) solid var(--pds-line)}
+:root:root .as-ov .as-agrp b{font:var(--pds-t-title);color:var(--pds-ink)}
+:root:root .as-ov .as-agrp s{font:var(--pds-t-label);color:var(--pds-ink-3)}
+:root:root .as-ov .as-vrow{gap:var(--pds-sp-16);padding:var(--pds-sp-24) 0 var(--pds-sp-32);border-bottom:var(--pds-bw) solid var(--pds-hair)}
+:root:root .as-ov .as-vrow:last-child{border-bottom:0}
+:root:root .as-ov .as-vrow-h{gap:var(--pds-sp-8)}
+:root:root .as-ov .as-vrow-h b{font:var(--pds-t-heading);color:var(--pds-ink)}
+:root:root .as-ov .as-vrow-h s{font:var(--pds-t-label);color:var(--pds-ink-3)}
+:root:root .as-ov .as-plat-l{height:var(--pds-sp-20);padding:0 var(--pds-sp-8);border:0;border-radius:var(--pds-r-full);background:var(--pds-fill);
+  box-shadow:none;font:var(--pds-t-micro);color:var(--pds-ink-2)}
+:root:root .as-ov .as-plat-l::before{background:var(--pds-accent)}
+/* the artwork, whole; a lift on hover, never a coloured ring */
+:root:root .as-ov .as-img{border-radius:var(--pds-r-xs);background:transparent;box-shadow:none;transition:var(--pds-tr)}
+:root:root .as-ov .as-img:hover{box-shadow:var(--pds-shadow-pop);transform:translateY(calc(var(--pds-sp-2) * -1))}
+:root:root .as-ov .as-img:hover img{transform:none}
+:root:root .as-ov .as-img:focus-visible{outline:var(--pds-sp-2) solid var(--pds-focus);outline-offset:var(--pds-sp-2)}
+:root:root .as-ov .as-t{gap:var(--pds-sp-8)}
+:root:root .as-ov .as-t figcaption b{font:var(--pds-t-label);color:var(--pds-ink-2)}
+:root:root .as-ov .as-t figcaption s{font:var(--pds-t-micro);color:var(--pds-ink-3)}
+:root:root .as-ov .as-anim{height:var(--pds-sp-20);padding:0 var(--pds-sp-8) 0 var(--pds-sp-6);background:var(--pds-raised);box-shadow:var(--pds-shadow-pop);
+  font:var(--pds-t-micro);color:var(--pds-ink)}
+/* the run sheet: one panel, its parts split by hairlines */
+:root:root .as-ov .as-sheet{padding:var(--pds-sp-4) var(--pds-sp-20) var(--pds-sp-8);border:0;border-radius:var(--pds-r-lg);background:var(--pds-panel);box-shadow:none}
+:root:root .as-ov .as-sh-h{padding:var(--pds-sp-12) 0;border-bottom:var(--pds-bw) solid var(--pds-hair)}
+:root:root .as-ov .as-sh-prev{height:var(--pds-h-sm);padding:0 var(--pds-sp-12);border:0;border-radius:var(--pds-r-full);background:transparent;
+  box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong);font:var(--pds-t-control);color:var(--pds-ink)}
+:root:root .as-ov .as-sh-prev:hover{background:var(--pds-fill)}
+:root:root .as-ov .as-sh-prev .mk-g{width:var(--pds-sp-16);height:var(--pds-sp-16)}
+:root:root .as-ov :is(.as-sh-s,.as-an){padding:var(--pds-sp-16) 0;border-bottom:var(--pds-bw) solid var(--pds-hair)}
+:root:root .as-ov :is(.as-sh-s,.as-an):last-child{border-bottom:0}
+:root:root .as-ov .as-sh-s h4{margin:0 0 var(--pds-sp-8);font:var(--pds-t-heading);color:var(--pds-ink)}
+:root:root .as-ov .as-an h3{margin:0 0 var(--pds-sp-8);font:var(--pds-t-label);color:var(--pds-ink-3)}
+:root:root .as-ov .as-files li{border-radius:var(--pds-r-sm);transition:var(--pds-tr)}
+:root:root .as-ov .as-files li:hover{background:var(--pds-fill)}
+:root:root .as-ov .as-words{gap:var(--pds-sp-12)}
+:root:root .as-ov .as-words dt{font:var(--pds-t-label);color:var(--pds-ink-3)}
+:root:root .as-ov .as-words dd{font:var(--pds-t-body);color:var(--pds-ink)}
+:root:root .as-ov .as-sheet .as-an-big{font:var(--pds-t-heading);color:var(--pds-ink)}
+:root:root .as-ov .as-an-why{font:var(--pds-t-label);color:var(--pds-ink-2)}
+:root:root .as-ov .as-an-tl{font:var(--pds-t-micro);color:var(--pds-ink-3)}
+:root:root .as-ov .as-an-tag{height:var(--pds-sp-20);padding:0 var(--pds-sp-8);border:0;background:var(--pds-fill);box-shadow:none;font:var(--pds-t-micro);color:var(--pds-ink-2)}
+:root:root .as-ov .as-an-dl dt{font:var(--pds-t-label);color:var(--pds-ink-3)}
+:root:root .as-ov .as-an-dl dd{font:var(--pds-t-label);color:var(--pds-ink)}
+:root:root .as-ov .as-an-usp li{font:var(--pds-t-label);color:var(--pds-ink)}
+:root:root .as-ov .as-an-usp li s{font:var(--pds-t-micro);color:var(--pds-ink-3)}
+:root:root .as-ov .as-an-ratio b{font:var(--pds-t-value);color:var(--pds-ink)}
+:root:root .as-ov .as-an-bar{height:var(--pds-sp-4);background:var(--pds-fill)}
+:root:root .as-ov .as-an-bar i{background:var(--pds-ink)}
+:root:root .as-ov .as-an-bar u{top:calc(var(--pds-sp-4) * -1);bottom:calc(var(--pds-sp-4) * -1);background:var(--pds-ink-2)}
+:root:root .as-ov .as-sh-cap{font:var(--pds-t-label);color:var(--pds-ink-3)}

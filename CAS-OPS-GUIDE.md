@@ -807,7 +807,8 @@ steps: **Design › ENG copy check › Translation › Done**.
    Arabic, Animated and MVP video); **Back** returns to the list. After the first hand-off,
    **Send to…** stays in the **Ad set** tab's header, and a line under the step says what was
    sent, when, and who has it. Each project on the ad set page (Tracker › **Open the ad set**)
-   also has its own **Send to…** button, so you can hand work on without opening the studio; the
+   also has its own **Send to…** button (the round arrow beside the project; hover it for its name),
+   so you can hand work on without opening the studio; the
    line saying what was sent stays on that page until you leave it.
    Under the people there is a **Note for them** box (optional): what they should know before
    they start. **Design** (back to design) has no one to pick, since it goes back to whoever did

@@ -3452,3 +3452,13 @@ failed kept the slot dirty and the next save put the photo on Drive (same hash).
 re-armed. **Not exercised:** real Google Drive, the download retry on its own, a real click on Make
 the Arabic. The live leftover (Equinox Local/Broad/Arabic) was left as it is: Make the Arabic run
 again after this lands takes it over.
+
+## THE AD SET PAGE, THIRD PASS (2026-12-11, Revision 1.121)
+
+By request ("keep visual but try different layout"; tiles "too much"). The page is one column: the
+hero, then the phase panel as a wide band (phase figures in a row, Also delivers in its own column
+after a hairline, Waiting on beneath), then the Brief as a section (label column + the brief in two
+text columns, no max-height). A project tile is a quiet row on a hairline: thumb, language + state,
+**Send to…** as a 32px round outlined arrow (its name in the `title` tooltip, label visually hidden),
+and ⋯. An empty "Not needed" slot draws no box. At ≤1024 the band and the brief go to one column.
+All in `home.css` under `#cas-host .rva`; share-link.js only gained the `title`.
