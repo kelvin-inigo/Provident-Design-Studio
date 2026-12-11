@@ -244,8 +244,8 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
 <script src="help.js"></script>
 
 <style id="legacy-css">
-/* THE OLD LOOK, CUT DOWN (2026-12-11). Three kinds of page still run on it: Access, Engine and Help
-   (the ad set page, the post page and New campaign left the same day: host-kit above, and home.css). Their scripts (access.js,
+/* THE OLD LOOK, CUT DOWN (2026-12-11). Two kinds of page still run on it: Access and Engine (the ad
+   set page, the post page, New campaign and Help left the same day: host-kit above, and home.css). Their scripts (access.js,
    engine.js, help.js, share-link.js, post-flow.js) draw them with the old classes and the old
    tokens, and this sheet is what is left of the old kit (ui-design-system/provident-ui.css, no
    longer linked here) and of Home's own old sheet for them. Every rule whose classes no script
@@ -679,18 +679,14 @@ html{touch-action:manipulation}
 }
 @media (max-width:640px){
 .sx-ph,.pj-ph{display:flex; flex-direction:column; flex-wrap:nowrap; gap:8px; padding:8px 16px 10px}
-.sx-seg,.pj-ph .flt,.ac .ac-tabs,.hp-sw{display:flex !important; width:100%; box-sizing:border-box; gap:2px; padding:2px; margin:0; overflow:visible; border-radius:9px; background:var(--ps-fill); flex-wrap:nowrap}
-.sx-seg button,.pj-ph .flt button,.ac .ac-tabs button,.hp-sw button{flex:1 1 0; min-width:0; height:32px; min-height:32px; padding:0 6px; gap:4px; justify-content:center; border:0; border-radius:7px; background:none; box-shadow:none; color:var(--ps-ink-2); font:500 13px/1 var(--ps-font); letter-spacing:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.sx-seg button[aria-pressed="true"],.pj-ph .flt button[aria-pressed="true"],.ac .ac-tabs button[data-on],.hp-sw button[aria-selected="true"]{background:var(--ps-app); color:var(--ps-ink); box-shadow:0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px var(--ps-hair)}
-:root:not([data-theme="light"]) .sx-seg button[aria-pressed="true"],:root:not([data-theme="light"]) .pj-ph .flt button[aria-pressed="true"], :root:not([data-theme="light"]) .ac .ac-tabs button[data-on],:root:not([data-theme="light"]) .hp-sw button[aria-selected="true"]{background:var(--ps-fill-h)}
-.pj-ph .flt button small,.hp-sw button s{font-size:11.5px; color:var(--ps-dim); text-decoration:none}
-body .hp-sw button s,body .hp-sw button[aria-selected="true"] s{min-width:0; height:auto; padding:0; margin:0; background:none; box-shadow:none; font:500 11.5px/1 var(--ps-font); color:var(--ps-dim)}
+.sx-seg,.pj-ph .flt,.ac .ac-tabs{display:flex !important; width:100%; box-sizing:border-box; gap:2px; padding:2px; margin:0; overflow:visible; border-radius:9px; background:var(--ps-fill); flex-wrap:nowrap}
+.sx-seg button,.pj-ph .flt button,.ac .ac-tabs button{flex:1 1 0; min-width:0; height:32px; min-height:32px; padding:0 6px; gap:4px; justify-content:center; border:0; border-radius:7px; background:none; box-shadow:none; color:var(--ps-ink-2); font:500 13px/1 var(--ps-font); letter-spacing:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.sx-seg button[aria-pressed="true"],.pj-ph .flt button[aria-pressed="true"],.ac .ac-tabs button[data-on]{background:var(--ps-app); color:var(--ps-ink); box-shadow:0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px var(--ps-hair)}
+:root:not([data-theme="light"]) .sx-seg button[aria-pressed="true"],:root:not([data-theme="light"]) .pj-ph .flt button[aria-pressed="true"],:root:not([data-theme="light"]) .ac .ac-tabs button[data-on]{background:var(--ps-fill-h)}
+.pj-ph .flt button small{font-size:11.5px; color:var(--ps-dim); text-decoration:none}
 .ac .ac-tabs s{font-size:11.5px}
 :root[data-sdir="down"]:not([data-kb]) .sx-ph:not(:focus-within):not(:has(.pm)), :root[data-sdir="down"]:not([data-kb]) .pj-ph:not(:focus-within){clip-path:inset(0 0 calc(100% - 56px) 0)}
 :root[data-sdir="down"]:not([data-kb]) .pj-s > h2{top:calc(var(--uh-h) + 56px)}
-.hp-bar{position:sticky; top:var(--uh-h); flex-direction:column; align-items:stretch; gap:8px; margin:0 -16px 20px; padding:8px 16px 10px}
-.hp-bar .hp-q{order:-1; flex:none; width:100%; min-width:0; height:38px; margin:0; border-radius:11px}
-.hp-bar .hp-q input{font-size:16px}
 .ac .ac-pv .ac-sel{height:40px; border-radius:11px}
 }
 :root{--u-w:1120px; --u-ring:0 0 0 1px var(--ps-hair)}
@@ -752,10 +748,10 @@ html[data-pv="home"] #pg .h1,html[data-pv="tracker"] #pg .h1{font-size:30px; lin
 @keyframes nxin{from{opacity:0; transform:translateX(calc(var(--d,1) * 16px)); filter:blur(3px)}}
 @keyframes pin{from{opacity:.5; transform:translateY(6px)}}
 </style>
-<link rel="stylesheet" href="design-system/pds.css?v=2026121112">
-<link rel="stylesheet" id="legacy-bridge" href="design-system/skins/ps-bridge.css?v=2026121112">
-<link rel="stylesheet" id="legacy-skin" href="design-system/skins/home-skin.css?v=2026121112">
-<link rel="stylesheet" href="design-system/skins/home.css?v=2026121112">
+<link rel="stylesheet" href="design-system/pds.css?v=2026121113">
+<link rel="stylesheet" id="legacy-bridge" href="design-system/skins/ps-bridge.css?v=2026121113">
+<link rel="stylesheet" id="legacy-skin" href="design-system/skins/home-skin.css?v=2026121113">
+<link rel="stylesheet" href="design-system/skins/home.css?v=2026121113">
 <script src="design-system/pds.js"></script>
 <script>(function(){var r=document.documentElement;function f(){if(!r.hasAttribute("data-theme"))r.setAttribute("data-theme","dark")}f();new MutationObserver(f).observe(r,{attributes:true,attributeFilter:["data-theme"]})})()</script>
 </head>
@@ -1832,14 +1828,16 @@ html[data-pv="home"] #pg .h1,html[data-pv="tracker"] #pg .h1{font-size:30px; lin
   var PDS_ACCENTS = ["orange", "navy", "blue", "teal", "green", "violet", "rose"];
   function pdsAfterRoute(){
     var pg = $('pg'), f = pg.firstElementChild, fresh = !pg.hidden && !!f && f.classList.contains('pds');
-    // A HOST PAGE (the ad set page, the post page and New campaign, 2026-12-11) has left the old sheets too, but is
+    // A HOST PAGE (the ad set page, the post page, New campaign and Help, 2026-12-11) has left the old sheets too, but is
     // not .pds markup: share-link.js and post-flow.js still draw them with the old class names. Old sheets off, host-kit (those classes
     // on the new tokens) on, and the bridge stays for the script's own sheet.
-    var hostPg = !$('cas-host').hidden || !$('ops-host').hidden || !$('plan-host').hidden;
+    // which one: a mounted host section, or a page drawn inside #pg by its own script (Help: .hp)
+    var hostKind = !$('cas-host').hidden ? 'cas' : !$('ops-host').hidden ? 'ops' : !$('plan-host').hidden ? 'plan' : (!pg.hidden && f && f.classList.contains('hp')) ? 'help' : '';
+    var hostPg = !!hostKind;
     ['legacy-kit', 'legacy-css', 'legacy-skin'].forEach(function(id){ var s = $(id); if (s) s.disabled = fresh || hostPg; });
     $('legacy-bridge').disabled = fresh;
     $('host-kit').disabled = !hostPg;
-    document.documentElement.toggleAttribute('data-pds-host', hostPg);
+    if (hostPg) document.documentElement.setAttribute('data-pds-host', hostKind); else document.documentElement.removeAttribute('data-pds-host');
     document.body.classList.toggle('pds', fresh);
     document.documentElement.toggleAttribute('data-pds-page', fresh);
     $('hm-bar').classList.toggle('has-large', fresh && !/^#\/item\//.test(location.hash));

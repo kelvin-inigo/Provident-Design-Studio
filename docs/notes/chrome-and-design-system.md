@@ -3833,9 +3833,26 @@ style objects read them.
   in light and dark; zero at 375 in light, dark and with the three option switches on their second
   choice; one ad set and two posts re-checked at 375 after the base fix: zero. Not measured: the
   form filled in, validation, the file and folder pickers, hover and pressed states.
-  **Three kinds of page remain on the old sheets: Access, Engine, Help.** They are drawn by
-  access.js, engine.js and help.js with their own sheets plus Home's general classes; the same
-  `:where()` scoping applies, and once all three have moved, `legacy-kit`, `legacy-css`,
-  `home-skin.css` and the toggle in `pdsAfterRoute` can be deleted from Home.
+- **Help followed (census at zero):** the fourth host page and the first drawn INSIDE `#pg`
+  (help.js; its first element is `.hp`). `pdsAfterRoute` now sets `data-pds-host` to a kind
+  (`cas`, `ops`, `plan`, `help`); every earlier rule tests only that the attribute is there. Help's
+  scope is `:where(html[data-pds-host="help"] #pg,html[data-pds-host="help"] #pg *)`, appended to
+  each old selector. Restated in `home.css`: the page frame (`.pg`, `#pg`), the general classes
+  Help uses (`.b` and its variants, `.h1`, `.h2`, `.sh`, `.lede`, `.quiet`, `.seg`, `.flt`,
+  `.rows`, `.srch`), its phone layout (the role switch and the sticky search bar), the entry
+  animation (`hm-pg-in`; a switched-off sheet's keyframes do not run), and home-skin's five rules
+  that reach into `main`. `--uh-h` and `--glass` are written out where they were read. help.js's
+  own sheet reads no old token the bridge lacks. 4 Help-only rules deleted from `legacy-css`, 5
+  trimmed. Proof: nine Help views (the list, each area, a search with and without results, three
+  guides), light and dark, `#pg` subtree plus `html` and `body`: zero at 375 with geometry; zero
+  at 1440 for every style property. At 1440 three things move on their own and were set aside:
+  the entry animation (the pane's clock is frozen, so `finish()` it before measuring), the
+  walkthrough player's ring, and `#pg`'s auto margin, which flips between 0 and 48.5px in both
+  directions on guide pages in the old file too. Not measured: hover and pressed states, a guide
+  for another role.
+  **Two kinds of page remain on the old sheets: Access and Engine** (access.js, engine.js, with
+  Home's general classes; Access also mounts `#acc-adm` outside `#pg`). Once both have moved,
+  `legacy-kit`, `legacy-css`, `home-skin.css` and the sheet switching in `pdsAfterRoute` can be
+  deleted from Home.
 - **Next migration step (not done):** move each studio's own `.p-*` rules onto `--pds-*` and drop
   the bridge and `ui-design-system/` — app by app, with a census at each step.
