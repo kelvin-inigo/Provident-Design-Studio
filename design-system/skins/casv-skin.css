@@ -757,3 +757,11 @@
 :root:root .vs-rail.r .vs-f:is(:has(> #voTarget),:has(> #voVoice)) > :is(input,select){grid-column:2;width:100% !important;height:var(--pds-h-sm) !important;min-height:0 !important}
 :root:root .vs-rail.r .vs-f:is(:has(> #voTarget),:has(> #voVoice)) > :not(label):not(input):not(select){grid-column:1 / -1}
 :root:root .vs-rail.r #voTarget{text-align:right;font-variant-numeric:tabular-nums}
+/* THE TAKE'S MODEL PICKER FITS (2026-12-11, by request: "fix this design"). Four model names in the
+   168px control column ran into each other. The Model row stacks: its name above, the four models
+   as a 2×2 grid across the rail (a box in a rail is r-sm, its cells r-xs, as the other grids). */
+:root:root .vs-rail.r .vs-row:has(> .vs-gp-mdl){grid-template-columns:minmax(0,1fr) !important;row-gap:var(--pds-sp-8) !important;padding-top:var(--pds-sp-4)}
+:root:root .vs-rail.r .vs-row > .vs-seg.vs-gp-mdl{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pds-sp-4) !important;
+  height:auto !important;padding:var(--pds-sp-4) !important;border-radius:var(--pds-r-sm) !important}
+:root:root .vs-rail.r .vs-row > .vs-seg.vs-gp-mdl > button{height:var(--pds-h-sm) !important;border-radius:var(--pds-r-xs) !important;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

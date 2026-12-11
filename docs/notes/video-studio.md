@@ -1923,3 +1923,10 @@ app's `main.scpt` was recompiled with the new path and the app re-signed ad hoc 
 nothing in the repo changed). Checked: 8794 answers from the main checkout, serves
 the skinned page, and `/api/work/state` returns the open project. Not in the repo: the helper app
 itself (install path, casv-local.sh's own login item on other Macs is unchanged).
+
+## THE TAKE'S MODEL PICKER FITS (2026-12-11, Revision 1.123)
+
+By request ("fix this design"): the Animate rail's **Take › Model** segment put four model names
+(Seedance 2.5, MAGI-2, Kling 3.0, Cinema Studio) in the 168px control column and they overlapped.
+The Model row now stacks (name above), the models a 2×2 grid across the rail: box r-sm, cells r-xs,
+32px each, chosen = light fill + hairline. `casv-skin.css` only (`.vs-row:has(> .vs-gp-mdl)`).
