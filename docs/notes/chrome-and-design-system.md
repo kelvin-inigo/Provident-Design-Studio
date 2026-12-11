@@ -3850,9 +3850,20 @@ style objects read them.
   walkthrough player's ring, and `#pg`'s auto margin, which flips between 0 and 48.5px in both
   directions on guide pages in the old file too. Not measured: hover and pressed states, a guide
   for another role.
-  **Two kinds of page remain on the old sheets: Access and Engine** (access.js, engine.js, with
-  Home's general classes; Access also mounts `#acc-adm` outside `#pg`). Once both have moved,
-  `legacy-kit`, `legacy-css`, `home-skin.css` and the sheet switching in `pdsAfterRoute` can be
-  deleted from Home.
+- **Access followed (census at zero):** the fifth host page, kind `access` (`#pg`'s first element
+  is `.hm-acc`; only the admin's Access is, a non-admin's is already a rebuilt `.pds` page and was
+  untouched). Scope: `#pg` and the admin panel `#acc-adm` beside it. It took little from the old
+  sheets: the two frames, the phone's tab switch and select, the kit's `table` rule (tabular
+  figures in Roles) and home-skin's light page title. access.js's own sheet reads no old token the
+  bridge lacks. 7 rules deleted from `legacy-css`, 4 trimmed.
+  **Trap:** `check.py` reads `#acc` as a hex colour, so `#acc-adm` in `home.css` fails the check;
+  it is written `[id="acc-adm"]` there (inside `:where()` the specificity is nil either way; in
+  the one `:has()` rule it drops from an id to an attribute and still beats the `.pg` rules).
+  Proof: Requests, People, Roles and Activity, light and dark, `#pg` and `#acc-adm` subtrees plus
+  `html` and `body`, geometry included: zero at 1440 and at 375. Not measured: hover and pressed
+  states, the Preview-as menu open, a row being edited.
+  **One page remains on the old sheets: Engine** (engine.js). When it has moved, `legacy-kit`,
+  `legacy-css`, `home-skin.css` and the sheet switching in `pdsAfterRoute` can be deleted from
+  Home, and the bridge stays on only for host pages.
 - **Next migration step (not done):** move each studio's own `.p-*` rules onto `--pds-*` and drop
   the bridge and `ui-design-system/` — app by app, with a census at each step.
