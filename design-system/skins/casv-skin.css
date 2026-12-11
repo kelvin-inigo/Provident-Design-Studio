@@ -757,14 +757,6 @@
 :root:root .vs-rail.r .vs-f:is(:has(> #voTarget),:has(> #voVoice)) > :is(input,select){grid-column:2;width:100% !important;height:var(--pds-h-sm) !important;min-height:0 !important}
 :root:root .vs-rail.r .vs-f:is(:has(> #voTarget),:has(> #voVoice)) > :not(label):not(input):not(select){grid-column:1 / -1}
 :root:root .vs-rail.r #voTarget{text-align:right;font-variant-numeric:tabular-nums}
-/* THE TAKE'S MODEL PICKER FITS (2026-12-11, by request: "fix this design"). Four model names in the
-   168px control column ran into each other. The Model row stacks: its name above, the four models
-   as a 2×2 grid across the rail (a box in a rail is r-sm, its cells r-xs, as the other grids). */
-:root:root .vs-rail.r .vs-row:has(> .vs-gp-mdl){grid-template-columns:minmax(0,1fr) !important;row-gap:var(--pds-sp-8) !important;padding-top:var(--pds-sp-4)}
-:root:root .vs-rail.r .vs-row > .vs-seg.vs-gp-mdl{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pds-sp-4) !important;
-  height:auto !important;padding:var(--pds-sp-4) !important;border-radius:var(--pds-r-sm) !important}
-:root:root .vs-rail.r .vs-row > .vs-seg.vs-gp-mdl > button{height:var(--pds-h-sm) !important;border-radius:var(--pds-r-xs) !important;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ── START A VIDEO, RECOMPOSED (2026-12-11, by request: "improve the UI Design"). The card read as
    two boxed steps then two loose ones. Now: the head left-aligned; the two ways in (Script, Media)
    are the only pressable rows, ringed; the Media sources are outlined helper pills under it; a
@@ -824,3 +816,30 @@
 :root:root .vs-rail.r .vs-acts > .p-ghost[data-gpone]:hover:not(:disabled){background:var(--pds-solid-hover) !important}
 :root:root .vs-rail.r .vs-acts > .p-ghost[data-gpone]:disabled{background:var(--pds-fill) !important;color:var(--pds-ink-off) !important}
 :root:root .vs-empty .vs-src .vs-i{background:transparent !important;box-shadow:none !important;width:var(--pds-sp-16) !important;height:var(--pds-sp-16) !important}
+/* ── DROPDOWNS AND THE TAKE (2026-12-11, by request: "dropdown", "improve this UI design"). A choice
+   that is a list, not a few short words, is a dropdown (casv.js builds it; CASV's own buttons stay,
+   hidden, and do the choosing): the move groups sit beside Find a move in one row; the Take's model is
+   a compact control at the right like every other row. The Take's rows share one wider control column
+   (label 96px, control the rest), so Length's bar is longer and Quality's four answers have room. ── */
+:root:root .vs-rail.r :is(.vs-row,.vs-f,.vs-sec) > .casv-dd-src.casv-dd-src{display:none !important}
+:root:root .vs-rail.r .casv-dd{position:relative;display:block;min-width:0}
+:root:root .vs-rail.r .casv-dd > select{-webkit-appearance:none;appearance:none;display:block;width:100%;height:var(--pds-h-sm);margin:0;padding:0 calc(var(--pds-sp-12) + var(--pds-sp-16)) 0 var(--pds-sp-12);
+  border:0;border-radius:var(--pds-r-full);background:var(--pds-fill);box-shadow:none;font:var(--pds-t-control);color:var(--pds-ink);
+  text-overflow:ellipsis;white-space:nowrap;overflow:hidden;cursor:pointer;transition:var(--pds-tr)}
+:root:root .vs-rail.r .casv-dd > select:hover:not(:disabled){background:var(--pds-fill-hover)}
+:root:root .vs-rail.r .casv-dd > select:focus-visible{outline:2px solid var(--pds-focus);outline-offset:2px}
+:root:root .vs-rail.r .casv-dd > select:disabled{color:var(--pds-ink-off);cursor:default}
+:root:root .vs-rail.r .casv-dd::after{content:"";position:absolute;right:var(--pds-sp-12);top:50%;width:var(--pds-sp-16);height:var(--pds-sp-16);margin-top:calc(var(--pds-sp-8) * -1);
+  background:var(--pds-ink-2);pointer-events:none;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M480-361q-8 0-15-2.5t-13-8.5L268-556q-11-11-11-28t11-28q11-11 28-11t28 11l156 156 156-156q11-11 28-11t28 11q11 11 11 28t-11 28L508-372q-6 6-13 8.5t-15 2.5Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M480-361q-8 0-15-2.5t-13-8.5L268-556q-11-11-11-28t11-28q11-11 28-11t28 11l156 156 156-156q11-11 28-11t28 11q11 11 11 28t-11 28L508-372q-6 6-13 8.5t-15 2.5Z'/%3E%3C/svg%3E") center / contain no-repeat}
+/* the camera move: Find a move and the group side by side */
+:root:root .vs-rail.r .vs-sec.vs-gpm{display:grid !important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--pds-sp-8) !important}
+:root:root .vs-rail.r .vs-sec.vs-gpm > *{grid-column:1 / -1}
+:root:root .vs-rail.r .vs-sec.vs-gpm > #gpFind{grid-column:1;margin:0 !important}
+:root:root .vs-rail.r .vs-sec.vs-gpm > .casv-dd{grid-column:2;align-self:center}
+/* the Take: one control column */
+:root:root .vs-rail.r .vs-sec:has(.vs-gp-mdl) > .vs-row{grid-template-columns:96px minmax(0,1fr) !important}
+:root:root .vs-rail.r .vs-sec:has(.vs-gp-mdl) > .vs-f:has(> .p-range){grid-template-columns:96px minmax(0,1fr) 44px !important}
+:root:root .vs-rail.r .vs-sec:has(.vs-gp-mdl) > .vs-row > .vs-seg:not(.vs-gp-mdl){display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px !important}
+:root:root .vs-rail.r .vs-sec:has(.vs-gp-mdl) > .vs-row > .vs-seg:not(.vs-gp-mdl) > button{padding:0 !important;font-variant-numeric:tabular-nums;white-space:nowrap}

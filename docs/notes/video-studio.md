@@ -1943,3 +1943,13 @@ By request ("improve the UI Design"; "apply the same design decision we did with
   CASV switch); **People** stacks like Model (three answers across the rail); "optional" sits beside
   Extra direction; **Add it to the queue for Claude instead** an outlined pill; **Generate this one**
   the rail's one solid. Census clean in both themes.
+
+## DROPDOWNS AND THE TAKE (2026-12-11)
+
+By request ("dropdown"; Take "improve this UI design"; Quality "improve this"). A choice that is a list
+is a dropdown: the camera move's **groups** (beside Find a move, one row) and the Take's **Model**
+(label left, compact control right). `design-system/skins/casv.js` builds a `<select>` after CASV's own
+button group, mirrors the chosen button and clicks the one picked; the buttons stay, hidden
+(`.casv-dd-src`), so `video-studio.js` is unchanged. This replaces the 2×2 model grid from earlier the
+same day. The Take's rows share one control column (label 96px): Length's bar is longer and Quality's
+four answers are equal cells. Census clean in both themes.

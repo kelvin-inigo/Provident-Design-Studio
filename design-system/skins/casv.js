@@ -186,3 +186,35 @@ document.addEventListener('scroll', function (e) {
   function go() { fix(); new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-on'] }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
+
+// Choices that are a list, not a few short words, become a dropdown (2026-12-11, by request:
+// "dropdown"): the camera move's groups and the Take's model. CASV's own buttons stay in the tree,
+// hidden, and do the choosing; the select mirrors whichever is chosen and clicks the one picked.
+// CASV redraws the inspector often, so the select is rebuilt only when its group's buttons change.
+(function () {
+  var SETS = [{ sel: '.vs-rail.r .vs-gp-grp', on: function (b) { return b.getAttribute('aria-pressed') === 'true'; }, label: 'Move group', none: 'Search results' },
+              { sel: '.vs-rail.r .vs-gp-mdl', on: function (b) { return b.hasAttribute('data-on'); }, label: 'Model' }];
+  function fix() {
+    SETS.forEach(function (S) {
+      document.querySelectorAll(S.sel).forEach(function (g) {
+        var bs = [].slice.call(g.querySelectorAll('button')); if (!bs.length) return;
+        var w = g.nextElementSibling && g.nextElementSibling.classList.contains('casv-dd') ? g.nextElementSibling : null;
+        var key = bs.map(function (b) { return b.textContent + (b.disabled ? '-' : ''); }).join('|');
+        if (!w || w.dataset.key !== key) {
+          if (w) w.remove();
+          w = document.createElement('span'); w.className = 'casv-dd'; w.dataset.key = key;
+          var s = document.createElement('select'); s.setAttribute('aria-label', S.label);
+          if (S.none) { var o0 = document.createElement('option'); o0.value = ''; o0.textContent = S.none; o0.disabled = true; o0.hidden = true; s.appendChild(o0); }
+          bs.forEach(function (b, i) { var o = document.createElement('option'); o.value = String(i); o.textContent = b.textContent.trim(); o.disabled = b.disabled; s.appendChild(o); });
+          s.addEventListener('change', function () { var b = g.querySelectorAll('button')[+s.value]; if (b) b.click(); });
+          w.appendChild(s); g.after(w); g.classList.add('casv-dd-src');
+        }
+        var sel = w.firstChild, i = bs.findIndex(S.on), v = i < 0 ? '' : String(i);
+        if (sel.value !== v) sel.value = v;
+        sel.disabled = bs.every(function (b) { return b.disabled; });
+      });
+    });
+  }
+  function go() { fix(); new MutationObserver(fix).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-on', 'aria-pressed', 'disabled'] }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
