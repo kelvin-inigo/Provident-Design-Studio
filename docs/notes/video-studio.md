@@ -1931,7 +1931,7 @@ By request ("fix this design"): the Animate rail's **Take › Model** segment pu
 The Model row now stacks (name above), the models a 2×2 grid across the rail: box r-sm, cells r-xs,
 32px each, chosen = light fill + hairline. `casv-skin.css` only (`.vs-row:has(> .vs-gp-mdl)`).
 
-## START A VIDEO AND THE ANIMATE INSPECTOR, AS CAS (2026-12-11, Revision 1.124)
+## START A VIDEO AND THE ANIMATE INSPECTOR, AS CAS (2026-12-11, Revision 1.125)
 
 By request ("improve the UI Design"; "apply the same design decision we did with CAS").
 - **Start a video** (`#empty`): head left-aligned; Script and Media are the only pressable rows
