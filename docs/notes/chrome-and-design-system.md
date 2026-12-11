@@ -3775,7 +3775,34 @@ style objects read them.
   differences (Engine: only its running animations); and old sheets against the reduced ones in
   one page, light and dark, 1440 and 375 wide, on those pages plus 15 seeded ad sets and posts:
   zero. Hover, focus and states the seed does not reach are covered by the keep rule, not by the
-  census. Next: rebuild the six on `.pds-*` one at a time, deleting their rules from the two
+  census. Next: move the remaining five off one at a time, deleting their rules from the two
   sheets; with the last one, delete both sheets, the bridge and `home-skin.css` from Home.
+- **The ad set page is off the old sheets (2026-12-11, census at zero):** it already looked like
+  the new design (the `#cas-host .rva` block in `home.css`); underneath it still took the old kit's
+  controls, the old Home sheet's frame and `home-skin.css`. Now, while `#cas-host` is mounted,
+  `pdsAfterRoute` switches `legacy-kit`, `legacy-css` and `legacy-skin` off, keeps `ps-bridge.css`
+  on (share-link.js's own sheet reads `--ps-*`; it reads no old token the bridge lacks except
+  `--tabbar-h`, set in `home.css`), switches `host-kit` on and names the state
+  `html[data-pds-host]`. The body does NOT get `.pds`: the system's resets (`.pds :where(button)`)
+  tie with the kit classes and come later, so they would win.
+  - `host-kit` (inline in `index.html`, before the script tags like `legacy-kit`, for the same
+    tie reason): `.p-shell` base, `.p-ghost`, `.p-btn`, `.p-sm`, `.p-tabs`, `.p-in` (text, textarea,
+    select, number, `[data-bad]`) with their hover, pressed, disabled and focus states, on `--pds-*`
+    tokens. These are the only kit classes share-link.js uses on Home.
+  - `home.css`, section "A HOST PAGE": the document base the old Home sheet gave, home-skin's
+    control rules at their old specificity (`:where(html[data-pds-host]) body …`; written without
+    `:where()` they beat `body .shl-dlg .shl-acts .p-ghost` and the dialog's Cancel grew a ring),
+    then the page's frame and hero with the old selectors, ahead of the redesign block.
+  - Sizes off the token scale are sums of tokens (36px = `--pds-h` − `--pds-sp-4`), so nothing moved.
+  - The phone rules moved from 640px to the system's 760px: between 641 and 760 wide the page now
+    takes its phone layout, as the shell already did. The only intended change.
+  - 34 `#cas-host` rules left `legacy-css` (20 deleted, 14 trimmed to their `#ops-host` half).
+  - Proof: census of the pre-change file (with its own `home.css`) against the new one, `#cas-host`
+    subtree: zero differences on 8 seeded ad sets, light and dark, at 1440; zero on 9 at 375; the
+    Ad set settings dialog: zero. Outside the page only the theme button changed (a border where
+    home-skin drew a ring: the same pixel, and what rebuilt pages already show).
+  - Not measured: hover and pressed states, and dialogs other than Ad set settings.
+  The post page is next in line for the same move (`#ops-host`, post-flow.js: check which kit
+  classes it uses first; `host-kit` covers only the ones above).
 - **Next migration step (not done):** move each studio's own `.p-*` rules onto `--pds-*` and drop
   the bridge and `ui-design-system/` — app by app, with a census at each step.

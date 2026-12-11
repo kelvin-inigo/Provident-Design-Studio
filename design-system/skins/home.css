@@ -185,6 +185,71 @@ body[data-gate] :is(.hm-top,.pds-tabbar,.pds-navbar,.hm-foot){display:none}
 
 /* the top bar must fit: on a tablet the brand and tools take their own width, New is its plus alone,
    and the sections scroll sideways inside their capsule if they still do not fit */
+/* ═════ A HOST PAGE: OFF THE OLD SHEETS, STILL DRAWN BY A SHARED SCRIPT (2026-12-11) ═════
+   The ad set page is the first. While it is mounted Home switches off legacy-kit, legacy-css and
+   home-skin.css and names the state html[data-pds-host] (index.html, pdsAfterRoute). The old button,
+   field and tab classes come from host-kit (index.html), on the new tokens. Here: the document's own
+   base, which the old Home sheet gave, and what home-skin.css did to those controls (its rules, kept
+   at its specificity with :where(): a dialog's own rule further down must still beat them). */
+html[data-pds-host]{text-size-adjust:100%}
+html[data-pds-host] body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--pds-bg);color:var(--pds-ink);
+  font-family:var(--pds-font);-webkit-tap-highlight-color:transparent;padding:0 var(--pds-safe-r) var(--pds-safe-b) var(--pds-safe-l)}
+html[data-pds-host] button{font-family:inherit}
+:where(html[data-pds-host]) body :is(.p-ghost:not([data-on]),.p-in,.rvd-wc,.rvd-snd,.p-btn-q){background-color:transparent !important;
+  box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;border-color:transparent !important}
+:where(html[data-pds-host]) body :is(.p-ghost:not([data-on]),.p-in,.rvd-wc,.rvd-snd,.p-btn-q):hover{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
+:where(html[data-pds-host]) body .p-in:focus{box-shadow:inset 0 0 0 var(--pds-sp-2) var(--pds-ink) !important;outline:none}
+:where(html[data-pds-host]) body :is(input,select).p-in{border-radius:var(--pds-r-full) !important}
+:where(html[data-pds-host]) body textarea.p-in{border-radius:var(--pds-r-md) !important}
+:where(html[data-pds-host]) body :is(.p-ghost,.rvd-wc,.rvd-snd,.p-btn){font-weight:var(--pds-fw-medium) !important}
+@media (pointer:coarse){
+  html[data-pds-host]{touch-action:manipulation}
+  html[data-pds-host] :is(input,textarea,select){font-size:var(--pds-fs-16)}
+}
+@media (max-width:760px){
+  /* the phone's tab bar: share-link.js reads this to clear it */
+  html[data-pds-host]{--tabbar-h:calc(var(--pds-tab-active) + var(--pds-sp-8) + var(--pds-sp-2) + max(calc(var(--pds-sp-8) + var(--pds-sp-2)),var(--pds-safe-b)));
+    scroll-padding-top:calc(var(--pds-sp-48) + var(--pds-safe-t) + var(--pds-sp-64) + var(--pds-sp-8))}
+}
+
+/* the ad set page's frame and its hero, as the old Home sheet set them (same selectors, so the
+   redesign below still wins where it speaks). Sums of tokens are old sizes kept to the pixel. */
+#cas-host{width:100%;max-width:calc(var(--pds-rail-w) * 3.5 + var(--pds-sp-64));margin:0 auto;box-sizing:border-box;
+  padding:calc(var(--pds-sp-24) + var(--pds-sp-4)) var(--pds-sp-32) var(--pds-sp-48);font-variant-numeric:tabular-nums}
+#cas-host .rva{max-width:none;display:flex;flex-direction:column}
+#cas-host :is(.rvd-phc,.rvd-au,.rvd-card,.rvd-act,.rva-tk){border-radius:calc(var(--pds-r-sm) + var(--pds-sp-4));background:var(--pds-panel);
+  box-shadow:0 0 0 var(--pds-bw) var(--pds-hair)}
+#cas-host .rva-back{height:calc(var(--pds-h) - var(--pds-sp-4));margin:0 0 var(--pds-sp-24);padding:0 var(--pds-sp-16) 0 var(--pds-sp-12)}
+#cas-host .rvd-h{border-radius:0;background:none;box-shadow:none;overflow:visible}
+#cas-host .rvd-hb{align-items:flex-start;gap:var(--pds-sp-24);padding:0;background:none}
+#cas-host .rvd-th{border-radius:var(--pds-r-sm);background:var(--pds-fill);box-shadow:0 0 0 var(--pds-bw) var(--pds-hair);
+  width:calc(var(--pds-sp-64) * 2);height:calc(var(--pds-sp-64) * 2)}
+#cas-host .rvd-ht{gap:var(--pds-sp-8)}
+#cas-host .rvd-ht h2{order:0;margin:0;font:var(--pds-fw-regular) clamp(calc(var(--pds-fs-28) - var(--pds-sp-2)),2.5vw,var(--pds-fs-34))/1.15 var(--pds-font);
+  letter-spacing:-0.022em;color:var(--pds-ink);text-wrap:balance}
+#cas-host .rvd-ht > .rvd-k{order:1;margin:0;font:var(--pds-fw-regular) calc(var(--pds-fs-13) + .5px)/1.4 var(--pds-font);color:var(--pds-ink-2)}
+#cas-host .rvd-ht > p{order:2}
+#cas-host .rvd-ha :is(.p-ghost,.p-btn){height:calc(var(--pds-h) - var(--pds-sp-4))}
+#cas-host :is(.rvd-main,.rva-body){gap:var(--pds-sp-24)}
+#cas-host .rva-hl{order:9;flex-flow:row wrap;align-items:center;gap:var(--pds-sp-8) var(--pds-sp-16);margin:var(--pds-sp-32) 0 0;
+  padding:var(--pds-sp-16) 0 0;border-radius:0;background:none;box-shadow:none;border-top:var(--pds-bw) solid var(--pds-hair)}
+#cas-host .rva-hl > .rva-foot{flex:1 1 100%;padding:0;background:none}
+#cas-host .rva-hl > :empty{display:none}
+@media (max-width:760px){
+  #cas-host{padding:var(--pds-sp-12) var(--pds-sp-16) calc(var(--pds-sp-24) + var(--pds-sp-4) + var(--tabbar-h))}
+  #cas-host .rva-back{display:none}
+  #cas-host:not([hidden]) > div{animation:hm-host-in 260ms cubic-bezier(.16,1,.3,1)}
+  #cas-host .rvd-hb{flex-wrap:wrap;gap:calc(var(--pds-sp-12) + var(--pds-sp-2));padding:0}
+  #cas-host .rvd-th{width:calc(var(--pds-sp-64) - var(--pds-sp-4));height:calc(var(--pds-sp-64) - var(--pds-sp-4));border-radius:var(--pds-sp-8)}
+  #cas-host .rvd-ht{flex:1 1 0;min-width:0;gap:var(--pds-sp-6)}
+  #cas-host .rvd-ht h2{font-size:var(--pds-sp-24);line-height:1.18}
+  #cas-host .rvd-ha{width:100%;max-width:none;gap:var(--pds-sp-8);flex-wrap:nowrap}
+  #cas-host .rvd-ha > *{flex:1 1 0;min-width:0;height:var(--pds-tap);justify-content:center}
+  #cas-host :is(.rvd-phc,.rvd-au,.rvd-card,.rvd-act){border-radius:calc(var(--pds-r-sm) + var(--pds-sp-2))}
+}
+@keyframes hm-host-in{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){#cas-host > div{animation:none !important}}
+
 /* ═════ THE AD SET PAGE ═════
    share-link.js draws this page and both studios share it, so its markup is not ours to change:
    the page is redesigned from here, by its own class names, under #cas-host only.
