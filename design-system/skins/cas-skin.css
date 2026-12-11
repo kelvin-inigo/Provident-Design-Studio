@@ -1,0 +1,718 @@
+/* THE CAS SKIN (live since 2026-12-11). Lays the new design system over CAS's own .p-* chrome.
+   Part 1 points every old --ps-* token at a new --pds-* token, so the 2,600 places CAS
+   reads a token take the new palette, radius and ink with no rule changed.
+   Part 2 reshapes CAS's own controls to the new language.
+   This file is a bridge: a later migration replaces CAS's .p-* rules
+   with .pds-* components and deletes it. It declares no --pds-* token. */
+
+/* (Part 1, the token bridge, is ps-bridge.css: every skin shares it.) */
+
+
+/* ── 2. THE NEW LANGUAGE ON CAS'S OWN CONTROLS ───────────────────────────── */
+/* Everything here is chrome. Nothing matches inside .canvasbg: the artwork is not ours. */
+
+/* type: light and quiet. Nothing in the chrome is heavier than medium. */
+.p-shell :is(button,b,strong,.p-shd-t,.p-cap,.p-subcap,.tip,.p-dock-t):not(:has(> .canvasbg) *){font-weight:var(--pds-fw-medium) !important}
+.p-shell :is(.p-shd-t,.p-cap,.p-subcap):not(:has(> .canvasbg) *){font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink) !important}
+
+/* a control is an outline, not a fill. An inset ring draws it, so no box changes size. */
+.p-shell :is(.p-in,.p-tabs,.lm-seg,.p-seg,.p-tri,.p-rst,.p-flow,.p-tgrp,.p-ghost:not([data-on]),.p-btn-q,.p-link):not(:has(> .canvasbg) *){
+  background-color:transparent !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important;border-color:transparent !important}
+.p-shell :is(.p-in,.p-rst,.p-ghost:not([data-on]),.p-btn-q,.p-link):not(:has(> .canvasbg) *):hover{box-shadow:inset 0 0 0 1px var(--pds-line-strong) !important}
+.p-shell :is(.p-in):not(:has(> .canvasbg) *):focus{box-shadow:inset 0 0 0 2px var(--pds-ink) !important;outline:none}
+.p-shell input.p-in,.p-shell select.p-in{border-radius:var(--pds-r-full) !important;padding-inline:var(--pds-px-sm) !important}
+.p-shell textarea.p-in{border-radius:var(--pds-r-md) !important;padding:var(--pds-sp-12) var(--pds-px-sm) !important}
+
+/* the top bar's icon actions are outlined circles */
+.p-top :is(.p-ico-o,.p-ghost.p-ico-t:not(.p-prev)){border-radius:var(--pds-r-full) !important}
+.p-top .p-ico-o{box-shadow:inset 0 0 0 1px var(--pds-line) !important;background-color:transparent !important}
+
+/* slider: a hairline, and a solid dot in a soft halo */
+.p-shell input[type="range"]:not(:has(> .canvasbg) *)::-webkit-slider-runnable-track{height:1px !important;background:var(--pds-line-strong) !important}
+.p-shell input[type="range"]:not(:has(> .canvasbg) *)::-webkit-slider-thumb{
+  width:var(--pds-thumb) !important;height:var(--pds-thumb) !important;margin-top:calc(var(--pds-thumb) / -2) !important;
+  background:var(--pds-solid) !important;box-shadow:0 0 0 var(--pds-halo) var(--pds-fill) !important}
+
+/* on a desktop the rails and the stage are panels floating on the ground, 12 apart */
+@media (min-width:1361px){
+  .p-shell > .p-body{gap:var(--pds-sp-12);padding:0 var(--pds-sp-12) var(--pds-sp-12);background:var(--pds-bg)}
+  .p-body > :is(.p-rail,.p-stagecol){background:var(--pds-panel) !important;border-radius:var(--pds-r-lg) !important;
+    border:0 !important;overflow:hidden}
+  .p-body > .p-stagecol .p-stage{background:transparent !important}
+}
+
+/* the mode switch (Ad set | Design): the choice is the light pill, like every other segment */
+.p-top .p-seg-mode button[data-on]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
+
+/* the component palette: each tile is an outlined card, not a grey slab */
+.p-rail .lt-sp{background:transparent !important;box-shadow:inset 0 0 0 1px var(--pds-line);border-radius:var(--pds-r-sm) !important}
+.p-rail button:hover > .lt-sp,.p-rail .lt-t:hover .lt-sp{box-shadow:inset 0 0 0 1px var(--pds-line-strong)}
+.p-rail .ol-b .mk{border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important}
+.p-rail .p-vt-i{border-radius:var(--pds-r-sm) !important}
+
+/* things that float over the stage are raised surfaces with the system's one shadow */
+.p-shell :is(.p-lkseg,.p-dock-t){background:var(--pds-raised) !important;border-color:transparent !important;box-shadow:var(--pds-shadow-pop) !important}
+.p-shell .p-dock-t[data-on],.p-shell .p-lkseg button[data-on]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
+
+@media (min-width:1361px){
+  /* the canvas bar belongs to the stage panel */
+  .p-body > .p-stagecol > .p-cvbar{background:transparent !important;border-top:1px solid var(--pds-hair)}
+}
+
+/* menus and panels that open over the page: the raised surface and the system's one shadow */
+.p-shell :is(.p-share-m,.p-dock-b,.p-pop){background:var(--pds-raised) !important;box-shadow:var(--pds-shadow-pop) !important;
+  border-color:transparent !important;border-radius:var(--pds-r-md) !important}
+
+/* a quiet line inside a chosen row is read against that row, not the page */
+.p-shell .p-ws[data-on] :is(span,small,b,s){color:var(--pds-ink) !important}
+
+/* ── 3. PHONE ────────────────────────────────────────────────────────────── */
+@media (max-width:760px){
+  /* the panel bar floats as a glass capsule. The bar's own box does not move (the Variants
+     button and the sheets are placed against it); the capsule is drawn inside it. */
+  .p-shell .p-panelbar{background:transparent !important;border:0 !important;
+    -webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+  .p-shell .p-panelbar::before{content:"";position:absolute;z-index:-1;
+    inset:var(--pds-sp-2) var(--pds-sp-6) calc(var(--pds-sp-2) + var(--pds-safe-b));
+    border-radius:var(--pds-r-full);background:var(--pds-glass);
+    -webkit-backdrop-filter:var(--pds-glass-filter);backdrop-filter:var(--pds-glass-filter)}
+  /* the open panel's tab is the light pill */
+  .p-shell .p-panelbar button[data-on],:root[data-phdock-on] .php-dockbtn{
+    background:var(--pds-selected) !important;color:var(--pds-ink) !important;border-radius:var(--pds-r-full) !important}
+  .p-shell .p-panelbar button[data-on] *,:root[data-phdock-on] .php-dockbtn *{color:var(--pds-ink) !important}
+  /* a panel that rises as a sheet is the raised surface with the sheet's corners */
+  .p-shell .p-rail[data-open],.php-sht,.p-shell .p-share-m{background:var(--pds-raised) !important;
+    border-radius:var(--pds-r-lg) var(--pds-r-lg) 0 0 !important;box-shadow:var(--pds-shadow-sheet) !important}
+}
+
+/* ONE solid per region. A chosen option (a tile, a tab, a segment, a row) is the light pill with a
+   hairline ring; the solid is kept for the action: Add to an ad set, Recommended layout, Export. */
+/* (no extra ring: the white pill on the grey panel is boundary enough, and a blanket ring boxed
+   wrappers that carry data-on without being controls) */
+
+/* ── 4. THE TOP BAR, REGROUPED ───────────────────────────────────────────── */
+/* Three groups, read left to right: where you are (the wordmark and Ad set | Design), the file
+   (Projects, Save, Undo, Redo), and what happens to it (its place in the ad set, Preview, Share).
+   Only two things carry a stroke, Preview and Share; the ad set's next step is the bar's one solid.
+   Everything else is a quiet icon. The order is set here; the markup is CAS's own. A control this
+   list does not name keeps its place in the file group. */
+.p-shell.p-shell.p-shell > .p-top{background:var(--pds-bg) !important;border-bottom:0 !important;gap:var(--pds-sp-8) !important;padding-inline:var(--pds-sp-16) !important}
+.p-shell.p-shell.p-shell > .p-top > .p-vr{display:none !important}
+.p-shell.p-shell.p-shell > .p-top > .p-wm{order:-3;margin-right:var(--pds-sp-12)}
+.p-shell.p-shell.p-shell > .p-top > .p-seg-mode{order:-2;margin-right:var(--pds-sp-8)}
+.p-shell.p-shell.p-shell > .p-top > .p-spring{order:1}
+.p-shell.p-shell.p-shell > .p-top > .p-flow{order:2}
+.p-shell.p-shell.p-shell > .p-top > .p-prev{order:3}
+.p-shell.p-shell.p-shell > .p-top > .p-share{order:4}
+.p-shell.p-shell.p-shell > .p-top > .p-ico-o{order:5}
+/* quiet icons: the file group and the theme switch lose their rings */
+.p-shell.p-shell.p-shell > .p-top .p-tgrp{gap:var(--pds-sp-2) !important;padding:0 !important;background-color:transparent !important;box-shadow:none !important}
+.p-shell.p-shell.p-shell > .p-top .p-tgrp > .p-ghost,.p-shell.p-shell.p-shell > .p-top > .p-ico-o{background-color:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important;transition:var(--pds-tr)}
+.p-shell.p-shell.p-shell > .p-top .p-tgrp > .p-ghost:not(:disabled):hover,.p-shell.p-shell.p-shell > .p-top > .p-ico-o:hover{background-color:var(--pds-fill) !important;box-shadow:none !important;color:var(--pds-ink) !important}
+.p-shell.p-shell.p-shell > .p-top .p-tgrp > .p-ghost:disabled{color:var(--pds-ink-off) !important}
+/* the ad set: its state is plain words you can press; its next step is the solid */
+.p-shell.p-shell.p-shell > .p-top > .p-flow{gap:var(--pds-sp-4) !important;padding:0 !important;background-color:transparent !important;box-shadow:none !important}
+.p-shell.p-shell.p-shell > .p-top .p-flow-at{border-radius:var(--pds-r-full) !important;background-color:transparent !important;color:var(--pds-ink-2) !important;transition:var(--pds-tr)}
+.p-shell.p-shell.p-shell > .p-top .p-flow-at:hover{background-color:var(--pds-fill) !important;color:var(--pds-ink) !important}
+.p-shell.p-shell.p-shell > .p-top .p-flow-go{border-radius:var(--pds-r-full) !important;background-color:var(--pds-solid) !important;color:var(--pds-on-solid) !important;box-shadow:none !important;transition:var(--pds-tr)}
+.p-shell.p-shell.p-shell > .p-top .p-flow-go:hover{background-color:var(--pds-solid-hover) !important}
+.p-shell.p-shell.p-shell > .p-top .p-flow-go *{color:var(--pds-on-solid) !important}
+/* Preview and Share: the two outlined pills */
+.p-shell.p-shell.p-shell > .p-top > .p-prev,.p-shell.p-shell.p-shell > .p-top .p-share > .p-ghost:not([data-on]){background-color:transparent !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 1px var(--pds-line-strong) !important;transition:var(--pds-tr)}
+.p-shell.p-shell.p-shell > .p-top > .p-prev:hover,.p-shell.p-shell.p-shell > .p-top .p-share > .p-ghost:not([data-on]):hover{box-shadow:inset 0 0 0 1px var(--pds-ink) !important}
+.p-shell.p-shell.p-shell > .p-top > .p-prev[data-on],.p-shell.p-shell.p-shell > .p-top .p-share > .p-ghost[data-on]{background-color:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 1px var(--pds-line-strong) !important}
+
+/* ── 5. THE PANELS ───────────────────────────────────────────────────────── */
+/* Three levels of type, so a panel can be read at a glance: the panel's or section's name is a
+   title; the name of a setting is a small grey label; the control itself carries the ink.
+   Nothing is a tray inside the panel: a message is plain words, a section starts at a hairline
+   that stops short of the panel's edges. */
+.p-shell .p-rail :is(.ol-h,.lm-h){display:flex !important;flex-wrap:wrap !important;align-items:baseline !important;gap:0 var(--pds-sp-8) !important;margin-bottom:var(--pds-sp-12) !important}
+.p-shell .p-rail .p-shd{display:flex !important;flex-wrap:wrap !important;align-items:center !important;justify-content:space-between !important;gap:var(--pds-sp-4) var(--pds-sp-8) !important}
+.p-shell .p-rail .p-shd > *{flex:none !important;max-width:100%}
+.p-shell .p-rail .p-shd .p-shd-t{padding-top:0 !important}
+.p-shell .p-rail :is(.ol-h,.lm-h) > b,.p-shell .p-rail :is(.p-shd,.p-acc-hs) .p-shd-t{font:var(--pds-t-title) !important;font-weight:var(--pds-fw-regular) !important;letter-spacing:0 !important;color:var(--pds-ink) !important}
+.p-shell .p-rail :is(.ol-h,.lm-h) > s,.p-shell .p-rail .p-shd-t > s,.p-shell .p-rail :is(.p-acc-v,.lm-vt,.p-scale-v,.p-lab > s){font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important;text-decoration:none !important}
+/* the name of a setting sits back */
+.p-shell .p-rail :is(.p-lab,.lw-h,.ol-gh,.fr-l,.lm-l,.p-scale-n){font:var(--pds-t-label) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink-2) !important}
+.p-shell .p-rail :is(.p-lab,.lw-h,.fr-l,.lm-l) .tip{color:inherit !important;font-weight:var(--pds-fw-regular) !important}
+/* messages are words, not trays */
+.p-shell .p-rail .p-empty{padding:0 !important;border-radius:0 !important;background:none !important;font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+.p-shell .p-rail .p-shd-s{height:var(--pds-sp-20) !important;padding:0 var(--pds-sp-8) !important;background:var(--pds-fill) !important;font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+.p-shell .p-rail .ol-zone{border-color:var(--pds-line-strong) !important;border-radius:var(--pds-r-sm) !important;font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+/* what is on the ad: a row tints under the pointer; the chosen one is the light pill */
+.p-shell .p-rail .ol-b{border-radius:var(--pds-r-sm) !important;transition:var(--pds-tr)}
+.p-shell .p-rail .ol-r:hover > .ol-b{background-color:var(--pds-fill) !important}
+.p-shell .p-rail .ol-b[aria-pressed="true"]{background-color:var(--pds-selected) !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
+.p-shell .p-rail .ol-t > b{color:var(--pds-ink) !important}
+.p-shell .p-rail .ol-t > s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+/* Add a component: part of the same panel, under a short hairline, not a darker tray */
+.p-shell .p-rail-l > .lt{border-top:0 !important;padding-top:var(--pds-sp-20) !important;
+  background:linear-gradient(var(--pds-line),var(--pds-line)) no-repeat center top / calc(100% - var(--pds-sp-32)) 1px !important}
+.p-shell .p-rail .lt-t > b{font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+.p-shell .p-rail .lt-t:hover > b{color:var(--pds-ink) !important}
+/* a choice in a list (Copy, Logo): quiet until chosen */
+.p-shell .p-rail .lw-o{border-radius:var(--pds-r-sm) !important;color:var(--pds-ink-2) !important;transition:var(--pds-tr)}
+.p-shell .p-rail .lw-o:hover{background-color:var(--pds-fill) !important;color:var(--pds-ink) !important}
+.p-shell .p-rail .lw-o[data-on]{background-color:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
+.p-shell .p-rail .lw-o[data-on] .lw-t{color:var(--pds-ink) !important}
+/* the photo well and its actions */
+.p-shell .p-rail .p-drop{border-color:var(--pds-line-strong) !important;border-radius:var(--pds-r-sm) !important;background-color:transparent !important}
+.p-shell .p-rail .up-a{border-radius:var(--pds-r-full) !important;color:var(--pds-ink-2) !important;transition:var(--pds-tr)}
+.p-shell .p-rail .up-a:hover{background-color:var(--pds-fill) !important;color:var(--pds-ink) !important}
+
+/* ── 6. THE CANVAS COLUMN, ITS FLOATING BARS, AND SHARE ──────────────────── */
+/* Only the words and controls AROUND the canvases are styled here. No rule reaches inside a
+   canvas (.canvasbg and what sits over it): the artwork is not ours. */
+/* the variant's name is the column's title; its state is a tag */
+.p-shell .p-stage .p-plate-h > .pv-t{font:var(--pds-t-title) !important;font-weight:var(--pds-fw-regular) !important;letter-spacing:0 !important;color:var(--pds-ink) !important}
+.p-shell .p-stage .p-plate-h > .pv-st{display:inline-flex !important;align-items:center !important;height:var(--pds-sp-20) !important;padding:0 var(--pds-sp-8) !important;border-radius:var(--pds-r-full) !important;
+  background:var(--pds-accent-wash) !important;font:var(--pds-t-label) !important;color:var(--pds-accent-strong) !important}
+.p-shell .p-stage .p-plate-h > .pv-st::before{display:none !important}
+/* a size: its name, its shape as a tag, its actions as quiet icons */
+.p-shell .p-stage .p-szh > b{font:var(--pds-t-heading) !important;color:var(--pds-ink) !important}
+.p-shell .p-stage .p-szh > i{display:inline-flex !important;align-items:center !important;height:var(--pds-sp-20) !important;padding:0 var(--pds-sp-8) !important;background:var(--pds-fill) !important;
+  font:var(--pds-t-label) !important;font-style:normal !important;color:var(--pds-ink-2) !important}
+.p-shell .p-stage .p-szb{color:var(--pds-ink-3) !important;transition:var(--pds-tr)}
+.p-shell .p-stage .p-szb:hover{background-color:var(--pds-fill) !important;color:var(--pds-ink) !important}
+.p-shell .p-stage .p-szb[data-on]{color:var(--pds-ink) !important}
+.p-shell .p-stage .p-meta{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+/* the bars that float over the stage: glass capsules */
+.p-shell :is(.p-lkseg,.p-dock-t){background:var(--pds-glass) !important;-webkit-backdrop-filter:var(--pds-glass-filter) !important;backdrop-filter:var(--pds-glass-filter) !important;
+  box-shadow:var(--pds-shadow-pop) !important;border-color:transparent !important}
+.p-shell .p-dock-t{font:var(--pds-t-control) !important;color:var(--pds-ink) !important}
+.p-shell .p-dock-t .p-dock-n{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important;text-decoration:none !important}
+.p-shell .p-lkseg button{font:var(--pds-t-control) !important;color:var(--pds-ink-2) !important}
+.p-shell .p-lkseg button[data-on]{color:var(--pds-ink) !important}
+/* the line under the stage: the campaign's name, how many variants, its state */
+.p-shell .p-cvbar .p-cvname input{font:var(--pds-t-heading) !important;color:var(--pds-ink) !important}
+.p-shell .p-cvbar .p-cvname input::placeholder{color:var(--pds-ink-3) !important}
+.p-shell .p-cvbar > s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important;text-decoration:none !important}
+.p-shell .p-cvbar .p-cvov{background-color:transparent !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important;font:var(--pds-t-label) !important;color:var(--pds-ink) !important;transition:var(--pds-tr)}
+.p-shell .p-cvbar .p-cvov:hover{box-shadow:inset 0 0 0 1px var(--pds-line-strong) !important}
+.p-shell .p-cvbar .p-cvst-t{font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+/* Share: grey labels, formats as outlined tiles, Export the one solid */
+.p-shell .p-share-m{padding:var(--pds-sp-20) !important}
+.p-shell .p-share-m :is(.p-fld,.sx-cap){font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+.p-shell .p-share-m .p-rc{border-radius:var(--pds-r-sm) !important;background-color:transparent !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important;border-color:transparent !important;transition:var(--pds-tr)}
+.p-shell .p-share-m .p-rc:hover{box-shadow:inset 0 0 0 1px var(--pds-line-strong) !important}
+.p-shell .p-share-m .p-rc[data-on]{background-color:var(--pds-selected) !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
+.p-shell .p-share-m .p-rc > b{font:var(--pds-t-heading) !important;color:var(--pds-ink) !important}
+.p-shell .p-share-m .p-rc > s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important;text-decoration:none !important;opacity:1 !important}
+.p-shell .p-share-m .sx-go{border-radius:var(--pds-r-full) !important;background-color:var(--pds-solid) !important;color:var(--pds-on-solid) !important;font:var(--pds-t-control) !important;transition:var(--pds-tr)}
+.p-shell .p-share-m .sx-go:hover{background-color:var(--pds-solid-hover) !important}
+
+/* ── 7. THE AD SET VIEW, THE COMPONENT MARKS, THE LAYOUT PICKERS ─────────── */
+/* (a) Ad set view. A page, not a stack of cards: what to do next is the one panel and carries the
+   glow; Copy sits on the ground under a rule with its field as the only box; the preview is the
+   artwork whole, with a soft shadow. */
+.p-shell .cw .cw-in{padding:var(--pds-sp-32) var(--pds-sp-40) 0 !important}
+.p-shell .cw :is(.adt,.adt-card){border-radius:0 !important;background:none !important;box-shadow:none !important;padding:0 !important}
+.p-shell .cw .adt.adt-none{position:relative;isolation:isolate;overflow:hidden;display:flex !important;flex-direction:column !important;gap:var(--pds-sp-12) !important;
+  padding:var(--pds-sp-32) !important;border-radius:var(--pds-r-lg) !important;background:var(--pds-panel) !important}
+.p-shell .cw .adt.adt-none::before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-40% -8% -40% 48%;
+  background:radial-gradient(closest-side at 42% 40%,var(--pds-glow-a),transparent),radial-gradient(closest-side at 72% 66%,var(--pds-glow-b),transparent);
+  -webkit-filter:var(--pds-glow-blur);filter:var(--pds-glow-blur)}
+.p-shell .cw .adt.adt-none > .adt-h{display:contents !important}
+.p-shell .cw .adt.adt-none .adt-ht{order:1;flex-direction:column !important;gap:var(--pds-sp-8) !important}
+.p-shell .cw .adt.adt-none > .adt-lead{order:2;max-width:calc(var(--pds-rail-w) * 1.6)}
+.p-shell .cw .adt.adt-none .adt-acts{order:3;margin-top:var(--pds-sp-12);flex-direction:row-reverse !important;justify-content:flex-end !important;gap:var(--pds-sp-8) !important}
+.p-shell .cw .adt .adt-k{order:-1 !important;font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+.p-shell .cw .adt h2{order:0 !important}
+.p-shell .cw .adt h2{font:var(--pds-t-display) !important;font-weight:var(--pds-fw-regular) !important;letter-spacing:-0.02em !important;color:var(--pds-ink) !important;text-wrap:balance}
+.p-shell .cw .adt-lead{font:var(--pds-t-body) !important;color:var(--pds-ink-2) !important}
+.p-shell .cw .adt-acts > :is(.p-btn,.adt-q){height:var(--pds-h) !important;padding:0 var(--pds-px) !important;border-radius:var(--pds-r-full) !important;font:var(--pds-t-control) !important;text-decoration:none !important;transition:var(--pds-tr)}
+.p-shell .cw .adt-acts > .adt-q{background-color:transparent !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 1px var(--pds-line-strong) !important}
+.p-shell .cw .adt-acts > .adt-q:hover{box-shadow:inset 0 0 0 1px var(--pds-ink) !important}
+.p-shell .cw .adt-card{margin-top:var(--pds-sp-40) !important;padding-top:var(--pds-sp-20) !important;border-top:1px solid var(--pds-line) !important}
+.p-shell .cw .adt-ch{justify-content:flex-start !important;margin-bottom:var(--pds-sp-16) !important;align-items:center !important;gap:var(--pds-sp-8) !important}
+.p-shell .cw .adt-ch h3{font:var(--pds-t-title) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink) !important}
+.p-shell .cw .adt-tip{margin:0 !important;background:var(--pds-fill) !important;color:var(--pds-ink-2) !important}
+.p-shell .cw textarea.p-in{padding:var(--pds-sp-16) var(--pds-sp-20) !important;border-radius:var(--pds-r-md) !important;background-color:var(--pds-panel) !important;font:var(--pds-t-body) !important;color:var(--pds-ink) !important}
+.p-shell .cw textarea.p-in::placeholder{color:var(--pds-ink-3) !important}
+.p-shell .cw .cw-pv{padding:var(--pds-sp-32) var(--pds-sp-40) !important;border-left:0 !important;background:linear-gradient(var(--pds-line),var(--pds-line)) no-repeat left var(--pds-sp-32) / 1px calc(100% - var(--pds-sp-64)) !important}
+.p-shell .cw .cw-pv-h{display:flex !important;align-items:baseline !important;gap:var(--pds-sp-8) !important;margin-bottom:var(--pds-sp-16) !important}
+.p-shell .cw .cw-pv-h > b{font:var(--pds-t-title) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink) !important}
+.p-shell .cw :is(.cw-pv-h > s,.cw-pv-n){font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important;text-decoration:none !important}
+.p-shell .cw .cw-shot{box-shadow:0 0 0 1px var(--pds-line),var(--pds-shadow-pop) !important}
+
+/* (b) What is on the ad: each component's mark is a small outlined frame with its shape drawn in
+   it, like a thumbnail, instead of a grey blob. */
+.p-shell .p-rail .ol-b > .mk{width:var(--pds-h) !important;height:var(--pds-sp-32) !important;padding:0 var(--pds-sp-6) !important;border-radius:var(--pds-r-xs) !important;
+  background:transparent !important;box-shadow:inset 0 0 0 1px var(--pds-line-strong) !important;color:var(--pds-ink-2) !important;transition:var(--pds-tr)}
+.p-shell .p-rail .ol-b > .mk i:is([data-k="bar"],[data-k="fill"]){background:var(--pds-ink-2) !important}
+.p-shell .p-rail .ol-b > .mk i[data-k="pill"]{box-shadow:inset 0 0 0 1px var(--pds-ink-2) !important}
+.p-shell .p-rail .ol-b[aria-pressed="true"] > .mk{box-shadow:inset 0 0 0 1px var(--pds-ink) !important}
+.p-shell .p-rail .ol-b[aria-pressed="true"] > .mk i:is([data-k="bar"],[data-k="fill"]){background:var(--pds-ink) !important}
+.p-shell .p-rail .ol-b[aria-pressed="true"] > .mk i[data-k="pill"]{box-shadow:inset 0 0 0 1px var(--pds-ink) !important}
+
+/* (c) Layout: where the copy sits and where the logo sits are pictures to pick from. Each choice is
+   a tile with its diagram over its name. A tile that is not chosen has no ring at all; the chosen
+   one is the light pill with a hairline, the same chosen state as a row, a tab or a segment. */
+.p-shell .p-rail .lw:has(> .lw-o){display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:var(--pds-sp-6) !important}
+.p-shell .p-rail .lw > .lw-h{grid-column:1 / -1}
+.p-shell .p-rail .lw > .lw-2{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:var(--pds-sp-6) !important}
+.p-shell .p-rail .lw-o{flex-direction:column !important;align-items:center !important;justify-content:flex-start !important;gap:var(--pds-sp-12) !important;height:auto !important;min-height:0 !important;
+  padding:var(--pds-sp-16) var(--pds-sp-4) var(--pds-sp-8) !important;border-radius:var(--pds-r-sm) !important;background-color:transparent !important;box-shadow:none !important;text-align:center}
+.p-shell .p-rail .lw-o:not([data-on]):hover{background-color:var(--pds-fill) !important;box-shadow:none !important}
+.p-shell .p-rail .lw-o[data-on]{background-color:var(--pds-selected) !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
+.p-shell .p-rail .lw-o > .lw-gl{transform:scale(1.5);flex:none}
+.p-shell .p-rail .lw-o > .lw-t{font:var(--pds-t-label) !important;white-space:normal !important;color:inherit !important}
+.p-shell .p-rail .lw-o > .lw-k{display:none !important}
+
+/* ── 8. ONE RADIUS FOR EACH KIND OF THING ────────────────────────────────── */
+/* The system has five corners and each has one job. Nothing in the chrome uses a value between them.
+     r-lg    a panel standing on the ground (the rails, the stage, a glow panel)
+     r-md    what opens over the page (a menu, a popover, a sheet's field) and a field on the ground
+     r-sm    anything boxed INSIDE a panel or a popover: a tile, a row, a well, a multi-line field
+     r-xs    a mark or a thumbnail smaller than a control
+     r-full  every control: a button, a segment, a one-line field, a tag
+   A box inside a panel is one step smaller than the panel, so the two curves run parallel. */
+.p-shell .p-rail :is(.p-drop,.ol-zone,.ol-b,.lw-o,.lt-sp,.p-vt-i,.p-rc,.p-tile,.p-opt),.p-shell .p-rail textarea.p-in,
+.p-shell :is(.p-share-m,.p-dock-b,.p-pop,.lk-pop) :is(.p-rc,.p-tile,.p-opt,.p-drop),.p-shell :is(.p-share-m,.p-dock-b,.p-pop,.lk-pop) textarea.p-in{border-radius:var(--pds-r-sm) !important}
+.p-shell :is(.p-share-m,.p-dock-b,.p-pop,.lk-pop,.p-exp-m){border-radius:var(--pds-r-md) !important}
+.p-shell .p-dock-b :is(.dk-lg-b,.dk-lg-add){border-radius:var(--pds-r-sm) !important}
+.p-shell .p-cvbar .p-cvname{border-radius:var(--pds-r-full) !important}
+
+/* ── 9. ONE CHOSEN STATE ─────────────────────────────────────────────────── */
+/* Chosen is always the light fill with one hairline: a row, a tab, a segment, a tile. Nothing chosen
+   wears a heavy ring. A style thumbnail is a dark picture, so its fill cannot show; its hairline is
+   in full ink instead, still one pixel. */
+.p-shell :is(.p-tabs,.lm-seg) button[data-on]{box-shadow:inset 0 0 0 1px var(--pds-line) !important}
+.p-shell .p-rail .p-vt[data-on] .p-vt-i{box-shadow:0 0 0 1px var(--pds-ink) !important}
+.p-shell .p-rail .p-drop{border-width:1px !important}
+
+/* ── 10. WHAT OPENS OVER THE EDITOR ──────────────────────────────────────── */
+/* A menu or popover is the raised surface with the one shadow and no outline (r-md); its title is a
+   title, a setting's name is body text with its note in grey under it, and what is boxed inside is r-sm. */
+.p-shell .lk-pop{background:var(--pds-raised) !important;box-shadow:var(--pds-shadow-pop) !important;border-color:transparent !important}
+.p-shell :is(.lk-pht,.dk-ht) > b{font:var(--pds-t-title) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink) !important}
+.p-shell :is(.lk-pht,.dk-ht) > s,.p-shell :is(.lk-hint,.lk-hex,.lk-cr,.lk-ok){font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important;text-decoration:none !important}
+.p-shell .lk-ok{color:var(--pds-ink-2) !important}
+.p-shell .lk-lb > b{font:var(--pds-t-label) !important;color:var(--pds-ink) !important}
+.p-shell .lk-hd > h3,.p-shell .lk-fl{font:var(--pds-t-label) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink-2) !important}
+.p-shell .lk-pal{border-radius:var(--pds-r-sm) !important;box-shadow:0 0 0 1px var(--pds-line) !important}
+.p-shell .lk-act{height:var(--pds-h-sm) !important;background-color:transparent !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important;font:var(--pds-t-label) !important;color:var(--pds-ink) !important;transition:var(--pds-tr)}
+.p-shell .lk-act:hover{box-shadow:inset 0 0 0 1px var(--pds-line-strong) !important}
+.p-shell .lk-pop :is(.lk-sel,.lk-q){border-radius:var(--pds-r-full) !important;background-color:transparent !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important;color:var(--pds-ink) !important}
+/* All variants */
+.p-shell .p-dock-b .dk-need{display:inline-flex !important;align-items:center !important;height:var(--pds-sp-20) !important;padding:0 var(--pds-sp-8) !important;border-radius:var(--pds-r-full) !important;
+  background:var(--pds-accent-wash) !important;font:var(--pds-t-label) !important;color:var(--pds-accent-strong) !important}
+.p-shell .p-dock-b .dk-need::before{display:none !important}
+.p-shell .p-dock-b .lm-l{font:var(--pds-t-body) !important;color:var(--pds-ink) !important}
+.p-shell .p-dock-b .lm-l .tip{font:inherit !important;color:inherit !important}
+.p-shell .p-dock-b .lm-l > s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important;text-decoration:none !important}
+.p-shell .p-dock-b .dk-sub > .lm-l{font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+.p-shell .p-dock-b :is(.dk-h,.dk-blk){border-color:var(--pds-line) !important}
+.p-shell .p-dock-b .p-drop{border-color:var(--pds-line-strong) !important;border-width:1px !important;background-color:transparent !important}
+.p-shell .p-dock-b .up-a{border-radius:var(--pds-r-full) !important;color:var(--pds-ink-2) !important;transition:var(--pds-tr)}
+.p-shell .p-dock-b .up-a:hover{background-color:var(--pds-fill) !important;color:var(--pds-ink) !important}
+/* Placement preview: only its bar and the note are ours. The phones imitate other apps and are not touched. */
+.mk-ov{background:var(--pds-bg) !important}
+.mk-ov > .mk-bar{gap:var(--pds-sp-12) !important;padding:var(--pds-sp-12) var(--pds-sp-16) !important;background:var(--pds-bg) !important;border-bottom:0 !important}
+.mk-ov > .mk-bar > b{font:var(--pds-t-title) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink) !important;margin-right:var(--pds-sp-8)}
+.mk-ov > .mk-bar > s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+.mk-ov > .mk-bar .p-seg{background-color:transparent !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
+.mk-ov > .mk-bar .p-seg button{color:var(--pds-ink-2) !important;font-weight:var(--pds-fw-medium) !important}
+.mk-ov > .mk-bar .p-seg button[data-on]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
+.mk-ov > .mk-bar > .p-ghost{background-color:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important;border-radius:var(--pds-r-full) !important;font-weight:var(--pds-fw-medium) !important}
+.mk-ov > .mk-bar > .p-ghost:hover{background-color:var(--pds-fill) !important;color:var(--pds-ink) !important}
+.mk-ov .mk-note{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+
+/* ── 11. DIALOGS (share-link.js opens them over CAS) ─────────────────────── */
+/* A dialog is the raised surface on a veil, with the sheet's shadow and no outline. Its title is large,
+   its fields are rows (the field's name on the left, its control on the right, a hairline between),
+   Cancel sits back and the forward move is the one solid. The same form as Ad set settings on Home. */
+.shl-dlg{background:var(--pds-veil) !important}
+.shl-dlg .shl-dlg-c{--lab:calc(var(--pds-card-w) * .8);padding:var(--pds-sp-32) !important;border-radius:var(--pds-r-lg) !important;background:var(--pds-raised) !important;box-shadow:var(--pds-shadow-sheet) !important;
+  font-family:var(--pds-font) !important;color:var(--pds-ink) !important;scrollbar-width:thin;scrollbar-color:var(--pds-line-strong) transparent}
+.shl-dlg h2{margin:0 0 var(--pds-sp-8) !important;font:var(--pds-t-value) !important;font-weight:var(--pds-fw-regular) !important;letter-spacing:-0.01em !important;color:var(--pds-ink) !important}
+.shl-dlg .shl-lead{margin:0 0 var(--pds-sp-24) !important;max-width:calc(var(--pds-rail-w) * 1.5);font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+.shl-dlg :is(.shl-note,.shl-st,.rsd-hint){font:var(--pds-t-label) !important;font-style:normal !important;color:var(--pds-ink-3) !important}
+/* switches inside a dialog: the outlined capsule, the choice is the light pill with a hairline */
+.shl-dlg .p-tabs{padding:var(--pds-sp-2) !important;gap:var(--pds-sp-2) !important;border-radius:var(--pds-r-full) !important;background:none !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
+.shl-dlg .p-tabs button{min-height:calc(var(--pds-h) - var(--pds-sp-6)) !important;padding:0 var(--pds-px-sm) !important;border-radius:var(--pds-r-full) !important;background:none !important;box-shadow:none !important;
+  font:var(--pds-t-control) !important;color:var(--pds-ink-2) !important;transition:var(--pds-tr)}
+.shl-dlg .p-tabs button:hover{color:var(--pds-ink) !important}
+.shl-dlg .p-tabs button[data-on]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
+/* fields: outlined, never filled */
+.shl-dlg .p-in{height:var(--pds-h) !important;padding:0 var(--pds-px) !important;border:0 !important;border-radius:var(--pds-r-full) !important;background-color:transparent !important;
+  box-shadow:inset 0 0 0 1px var(--pds-line) !important;font:var(--pds-t-body) !important;font-size:var(--pds-fs-field) !important;color:var(--pds-ink) !important;transition:var(--pds-tr)}
+.shl-dlg select.p-in{padding-right:var(--pds-sp-32) !important}
+.shl-dlg textarea.p-in{height:auto !important;padding:var(--pds-sp-12) var(--pds-px) !important;border-radius:var(--pds-r-md) !important}
+.shl-dlg .p-in:hover{box-shadow:inset 0 0 0 1px var(--pds-line-strong) !important}
+.shl-dlg .p-in:focus{outline:0 !important;box-shadow:inset 0 0 0 2px var(--pds-ink) !important}
+.shl-dlg .p-in::placeholder{color:var(--pds-ink-3) !important}
+/* Making or joining an ad set: two panes. On the left, what this is, on a panel that carries the glow
+   (one step rounder-in than the dialog). On the right, the form: the choice first, the name as the one
+   large field, small grey labels over outlined controls, and space instead of a rule between fields. */
+.shl-dlg .shl-dlg-c:has(> .rsd){--pane:calc(var(--pds-rail-w) * 1.05);position:relative;isolation:isolate;width:min(calc(var(--pds-rail-w) * 3),100%) !important;padding:0 !important;
+  display:grid !important;grid-template-columns:var(--pane) minmax(0,1fr) !important;grid-template-rows:auto auto 1fr auto auto !important;overflow:auto}
+.shl-dlg .shl-dlg-c:has(> .rsd)::before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:var(--pds-sp-8) auto var(--pds-sp-8) var(--pds-sp-8);width:calc(var(--pane) - var(--pds-sp-8));
+  border-radius:var(--pds-r-md);
+  background:radial-gradient(ellipse 110% 55% at 15% 105%,var(--pds-glow-a),transparent),radial-gradient(ellipse 90% 45% at 95% 112%,var(--pds-glow-b),transparent),var(--pds-panel)}
+.shl-dlg .shl-dlg-c:has(> .rsd) > :is(h2,.shl-lead,.shl-note){grid-column:1;padding-inline:var(--pds-sp-32) !important}
+.shl-dlg .shl-dlg-c:has(> .rsd) > h2{grid-row:1;margin:0 !important;padding-top:var(--pds-sp-40) !important;font:var(--pds-t-display) !important;font-weight:var(--pds-fw-regular) !important;letter-spacing:-0.02em !important;text-wrap:balance}
+.shl-dlg .shl-dlg-c:has(> .rsd) > .shl-lead{grid-row:2;margin:var(--pds-sp-16) 0 0 !important;max-width:none;font:var(--pds-t-body) !important;color:var(--pds-ink-2) !important}
+.shl-dlg .shl-dlg-c:has(> .rsd) > .shl-note{grid-row:3 / span 3;align-self:end;margin:0 !important;padding-bottom:var(--pds-sp-32) !important;color:var(--pds-ink-2) !important}
+.shl-dlg .shl-dlg-c:has(> .rsd) > :is(.rsd,.shl-st,.shl-lks-h,.shl-acts){grid-column:2;margin-inline:var(--pds-sp-32) !important;min-width:0}
+.shl-dlg .shl-dlg-c > .rsd{grid-row:1 / span 3;display:flex !important;flex-direction:column !important;gap:var(--pds-sp-24) !important;padding-top:var(--pds-sp-32)}
+.shl-dlg .shl-dlg-c:has(> .rsd) > .shl-st{grid-row:4;margin-top:var(--pds-sp-12) !important}
+.shl-dlg .shl-dlg-c:has(> .rsd) > .shl-st:empty{display:none}
+.shl-dlg .shl-dlg-c:has(> .rsd) > .shl-acts{grid-row:5;margin-top:var(--pds-sp-32) !important;margin-bottom:var(--pds-sp-32) !important}
+.shl-dlg .shl-dlg-c .rsd [hidden][hidden]{display:none !important}
+.shl-dlg .rsd > .rsd-new{display:flex !important;flex-direction:column !important;gap:var(--pds-sp-24) !important}
+/* a field: its name small and grey above it */
+.shl-dlg .rsd .shl-fld{display:flex !important;flex-direction:column !important;gap:var(--pds-sp-8) !important;min-width:0}
+.shl-dlg .rsd .shl-fld > span{padding-left:var(--pds-sp-4);font:var(--pds-t-label) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink-3) !important}
+.shl-dlg .rsd .p-tabs{align-self:flex-start}
+.shl-dlg .rsd > .rsd-mode{align-self:stretch}
+.shl-dlg .rsd-hint{margin:0 !important;padding-left:var(--pds-sp-4)}
+/* the name is the one large field: a line under it, nothing around it */
+.shl-dlg .rsd .p-in[data-f="name"]{height:auto !important;padding:0 var(--pds-sp-4) var(--pds-sp-12) !important;border-radius:0 !important;box-shadow:0 1px 0 var(--pds-line-strong) !important;
+  font:var(--pds-t-value) !important;letter-spacing:-0.01em !important;color:var(--pds-ink) !important}
+.shl-dlg .rsd .p-in[data-f="name"]:focus{box-shadow:0 2px 0 var(--pds-ink) !important}
+/* "This project is": the three pickers side by side, under one rule */
+.shl-dlg .rsd > .rsd-cap{margin:var(--pds-sp-8) 0 calc(var(--pds-sp-8) * -1) !important;padding:var(--pds-sp-24) var(--pds-sp-4) 0 !important;border-top:1px solid var(--pds-line) !important;
+  font:var(--pds-t-heading) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink) !important}
+.shl-dlg .rsd > .rsd-row{display:grid !important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--pds-sp-8) !important}
+.shl-dlg .rsd-row > .shl-fld > .p-in{width:100% !important;min-width:0 !important;padding-left:var(--pds-px-sm) !important;padding-right:var(--pds-sp-24) !important}
+/* the foot */
+.shl-dlg .shl-acts{margin-top:var(--pds-sp-24) !important;gap:var(--pds-sp-8) !important}
+.shl-dlg .shl-acts :is(.p-btn,.p-ghost){height:var(--pds-h) !important;padding:0 var(--pds-px) !important;border-radius:var(--pds-r-full) !important;font:var(--pds-t-control) !important;transition:var(--pds-tr)}
+.shl-dlg .shl-acts .p-ghost{background-color:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important}
+.shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !important;color:var(--pds-ink) !important}
+.shl-dlg .shl-acts .p-btn{background-color:var(--pds-solid) !important;color:var(--pds-on-solid) !important;box-shadow:none !important}
+.shl-dlg .shl-acts .p-btn:hover{background-color:var(--pds-solid-hover) !important}
+@media (max-width:760px){
+  .shl-dlg .shl-dlg-c{padding:var(--pds-sp-24) var(--pds-sp-16) !important}
+  .shl-dlg .shl-dlg-c:has(> .rsd){grid-template-columns:minmax(0,1fr) !important;grid-template-rows:none !important}
+  .shl-dlg .shl-dlg-c:has(> .rsd)::before{inset:var(--pds-sp-8) var(--pds-sp-8) auto;width:auto;height:calc(var(--pds-sp-64) * 3)}
+  .shl-dlg .shl-dlg-c:has(> .rsd) > *{grid-column:1 !important;grid-row:auto !important}
+  .shl-dlg .shl-dlg-c:has(> .rsd) > :is(h2,.shl-lead,.shl-note){padding-inline:var(--pds-sp-24) !important}
+  .shl-dlg .shl-dlg-c:has(> .rsd) > h2{padding-top:var(--pds-sp-32) !important;font:var(--pds-t-value) !important}
+  .shl-dlg .shl-dlg-c:has(> .rsd) > .shl-note{order:9;padding-bottom:var(--pds-sp-24) !important}
+  .shl-dlg .shl-dlg-c:has(> .rsd) > :is(.rsd,.shl-st,.shl-lks-h,.shl-acts){margin-inline:var(--pds-sp-16) !important}
+  .shl-dlg .rsd > .rsd-row{grid-auto-flow:row}
+}
+
+/* ── 12. PHONE ───────────────────────────────────────────────────────────── */
+@media (max-width:760px){
+  /* the phone's Back and More float over the bar's two ends: leave them their room */
+  .p-shell.p-shell.p-shell > .p-top{padding-inline:var(--pds-sp-48) !important}
+  /* the Ad set view: the phone's gutter, not the desktop's */
+  .p-shell .cw .cw-in{padding:var(--pds-sp-16) var(--pds-sp-16) 0 !important}
+  .p-shell .cw .cw-pv{padding:var(--pds-sp-16) !important;background:none !important}
+  .p-shell .cw .adt.adt-none{padding:var(--pds-sp-24) var(--pds-sp-20) !important}
+  .p-shell .cw .adt h2{font:var(--pds-t-value) !important;font-weight:var(--pds-fw-regular) !important}
+  .p-shell .cw .adt.adt-none .adt-acts{flex-direction:column-reverse !important;align-items:stretch !important}
+  .p-shell .cw .adt-acts > :is(.p-btn,.adt-q){justify-content:center !important}
+  .p-shell .cw .adt-card{margin-top:var(--pds-sp-32) !important}
+}
+/* the picture well (CAS too): the picture slot draws its own dashed frame, so the well adds none */
+.p-shell .p-rail .p-drop,.p-shell .p-dock-b .p-drop{border:0 !important;padding:0 !important}
+
+
+/* 13 · THE SWITCH (both studios). Matches .pds-switch: off is the fill with one hairline and an ink
+   knob (an off track must still reach 3:1 against its ground); on is the solid with the on-solid knob.
+   The studios' own geometry (40x24, the knob's travel) is kept, only the surface changes. */
+.p-shell.p-shell .p-tgl-s{background:var(--pds-fill) !important;box-shadow:inset 0 0 0 1px var(--pds-line-strong) !important;transition:var(--pds-tr)}
+.p-shell.p-shell .p-tgl-s::after{background:var(--pds-ink) !important;box-shadow:none !important}
+.p-shell.p-shell :is(.p-tgl,.dk-sw):hover .p-tgl-s{background:var(--pds-fill-hover) !important}
+.p-shell.p-shell :is(.p-tgl,.dk-sw)[data-on] .p-tgl-s{background:var(--pds-solid) !important;box-shadow:none !important}
+.p-shell.p-shell :is(.p-tgl,.dk-sw)[data-on] .p-tgl-s::after{background:var(--pds-on-solid) !important}
+
+/* 14 · THE START SCREEN (.p-br, both studios): the sidebar, the page head, the template gallery.
+   The sidebar stands on the ground like Home's: rows are controls (round), the chosen row is the
+   light fill with one hairline. The head is the page's display title. A template card is its whole
+   render in an r-md frame (a picture on the ground), its name in ink and what it holds in grey. */
+.p-shell.p-shell .p-br-sb{background:var(--pds-bg) !important;border:0 !important;box-shadow:none !important}
+.p-shell.p-shell .p-br .p-sec-l{font:var(--pds-t-micro) !important;letter-spacing:.06em !important;text-transform:uppercase !important;color:var(--pds-ink-3) !important}
+.p-shell.p-shell .p-br .p-ws{border-radius:var(--pds-r-sm) !important;background:transparent !important;box-shadow:none !important;transition:var(--pds-tr)}
+.p-shell.p-shell .p-br .p-ws:hover{background:var(--pds-fill) !important}
+.p-shell.p-shell .p-br .p-ws[data-on]{background:var(--pds-selected) !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
+.p-shell.p-shell .p-br .p-ws-n{font:var(--pds-t-body) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink) !important}
+.p-shell.p-shell .p-br .p-ws-s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+.p-shell.p-shell .p-br .p-ws-sh{border-radius:var(--pds-r-xs) !important}
+.p-shell.p-shell .p-br :is(.p-nav2,.p-sbo){border-radius:var(--pds-r-full) !important;font:var(--pds-t-body) !important;color:var(--pds-ink-2) !important;transition:var(--pds-tr)}
+.p-shell.p-shell .p-br :is(.p-nav2,.p-sbo) *{font:inherit !important}
+.p-shell.p-shell .p-br :is(.p-nav2,.p-sbo):hover{background:var(--pds-fill) !important;color:var(--pds-ink) !important}
+.p-shell.p-shell .p-br .p-nav2[data-on]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
+.p-shell.p-shell .p-br :is(.p-nav2-bd,.p-nav2 > s){font:var(--pds-t-label) !important;background:var(--pds-fill) !important;color:var(--pds-ink-2) !important}
+.p-shell.p-shell .p-br .p-sbn-sep{background:var(--pds-line) !important}
+.p-shell.p-shell .p-br .p-sbc{border-radius:var(--pds-r-md) !important;background:var(--pds-panel) !important;box-shadow:none !important;transition:var(--pds-tr)}
+.p-shell.p-shell .p-br .p-sbc:hover{background:var(--pds-fill) !important}
+.p-shell.p-shell .p-br .p-sbc-i{border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important}
+/* the head */
+.p-shell.p-shell .p-br-t > b{font:var(--pds-t-display) !important;letter-spacing:-0.02em !important;color:var(--pds-ink) !important}
+.p-shell.p-shell .p-br-t > small{margin-top:var(--pds-sp-8) !important;font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+.p-shell.p-shell .p-br-h{height:auto !important;align-items:flex-start !important;margin-bottom:var(--pds-sp-32) !important}
+/* the gallery */
+.p-shell.p-shell .p-br .p-grid2{gap:var(--pds-sp-32) var(--pds-sp-24) !important}
+.p-shell.p-shell .p-br .p-c{text-align:left !important;background:none !important}
+.p-shell.p-shell .p-br .p-c-p{border:0 !important;border-radius:var(--pds-r-md) !important;box-shadow:0 0 0 1px var(--pds-line) !important;overflow:hidden !important;
+  transition:box-shadow var(--pds-dur-fast) var(--pds-ease),transform var(--pds-dur-base) var(--pds-ease) !important}
+.p-shell.p-shell .p-br .p-c:hover .p-c-p{box-shadow:0 0 0 1px var(--pds-line-strong),var(--pds-shadow-pop) !important;transform:translateY(calc(var(--pds-sp-2) * -1))}
+.p-shell.p-shell .p-br .p-c:focus-visible{outline:0 !important}
+.p-shell.p-shell .p-br .p-c:focus-visible .p-c-p{box-shadow:0 0 0 2px var(--pds-ink) !important}
+.p-shell.p-shell .p-br .p-c-n{margin-top:var(--pds-sp-12) !important;font:var(--pds-t-body) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink) !important}
+.p-shell.p-shell .p-br .p-c-n *{font:inherit !important}
+.p-shell.p-shell .p-br .p-c-m{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+@media (prefers-reduced-motion:reduce){.p-shell.p-shell .p-br .p-c:hover .p-c-p{transform:none}}
+/* the "Carousel" tag on a template's render: it was white on white. A glass tag on the picture,
+   tracked caps like every small label, round like every tag */
+.p-shell.p-shell .p-br .p-c-car{top:var(--pds-sp-8) !important;right:var(--pds-sp-8) !important;padding:var(--pds-sp-4) var(--pds-sp-8) !important;border-radius:var(--pds-r-full) !important;
+  background:var(--pds-glass) !important;-webkit-backdrop-filter:var(--pds-glass-filter) !important;backdrop-filter:var(--pds-glass-filter) !important;
+  font:var(--pds-t-micro) !important;font-weight:var(--pds-fw-medium) !important;letter-spacing:.06em !important;text-transform:uppercase !important;color:var(--pds-ink) !important}
+.p-shell.p-shell .p-br .p-c-car *{color:inherit !important;font:inherit !important}
+
+/* 15 · COMPONENT USAGE (CAS's start screen, #view=use). The source note says where the counts come
+   from: information, so a panel with no stroke (r-lg on the ground); its field and Use are the only
+   outlined things in it. The table is one panel; its rows are r-sm inside it, a hairline between,
+   the open row the fill. Names in ink, reasons grey; verdict dots are the status marks; meters are
+   ink on the fill, never the old link blue. */
+.p-shell.p-shell .cu-src{border:0 !important;border-radius:var(--pds-r-lg) !important;background:var(--pds-panel) !important;box-shadow:none !important;
+  padding:var(--pds-sp-20) var(--pds-sp-24) !important;gap:var(--pds-sp-16) !important}
+.p-shell.p-shell .cu-src-i{fill:var(--pds-ink-3) !important}
+.p-shell.p-shell .cu-src-t b{font:var(--pds-t-heading) !important;color:var(--pds-ink) !important}
+.p-shell.p-shell .cu-src-t s,.p-shell.p-shell .cu-hdt s,.p-shell.p-shell .cu-warn{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important;text-decoration:none !important}
+.p-shell.p-shell .cu-hdt b{font:var(--pds-t-title) !important;font-weight:var(--pds-fw-regular) !important;letter-spacing:0 !important;color:var(--pds-ink) !important}
+.p-shell.p-shell .cu-t{border-radius:var(--pds-r-lg) !important;background:var(--pds-panel) !important;box-shadow:none !important;padding:0 var(--pds-sp-8) var(--pds-sp-8) !important}
+.p-shell.p-shell .cu-th{box-shadow:inset 0 -1px 0 var(--pds-line) !important;font:var(--pds-t-micro) !important;letter-spacing:.06em !important;text-transform:uppercase !important;color:var(--pds-ink-3) !important}
+.p-shell.p-shell .cu-th *{font:inherit !important;color:inherit !important}
+.p-shell.p-shell .cu-gh{font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+.p-shell.p-shell :is(.cu-r,.cu-rs){border-radius:var(--pds-r-sm) !important}
+.p-shell.p-shell :is(.cu-r + .cu-r,.cu-s + .cu-s){box-shadow:inset 0 1px 0 var(--pds-line) !important}
+.p-shell.p-shell .cu-r[open]{background:var(--pds-fill) !important;box-shadow:none !important}
+.p-shell.p-shell .cu-r[open] + .cu-r{box-shadow:none !important}
+.p-shell.p-shell .cu-r:not([open]) .cu-rs:hover{background:var(--pds-fill) !important}
+.p-shell.p-shell .cu-rs:focus-visible{outline:2px solid var(--pds-ink) !important}
+.p-shell.p-shell :is(.cu-pv,.cu-spv){border-radius:var(--pds-r-xs) !important;background-color:var(--pds-fill) !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
+.p-shell.p-shell :is(.cu-n,.cu-sn){font:var(--pds-t-body) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink) !important}
+.p-shell.p-shell :is(.cu-why,.cu-pl s,.cu-ex s){font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+.p-shell.p-shell :is(.cu-vd,.cu-use b,.cu-pl b){font:var(--pds-t-label) !important;color:var(--pds-ink) !important}
+.p-shell.p-shell .cu-vd[data-v="keep"] i,.p-shell.p-shell .cu-seg button[data-v="keep"] i{background:var(--pds-good-mark) !important}
+.p-shell.p-shell .cu-vd[data-v="rework"] i,.p-shell.p-shell .cu-seg button[data-v="rework"] i{background:var(--pds-warn-mark) !important}
+.p-shell.p-shell .cu-vd[data-v="del"] i,.p-shell.p-shell .cu-seg button[data-v="del"] i{background:var(--pds-bad-mark) !important}
+.p-shell.p-shell .cu-bar{background:var(--pds-fill) !important}
+.p-shell.p-shell .cu-r[open] .cu-bar,.p-shell.p-shell .cu-r[open] .cu-sz u{background:var(--pds-panel) !important}
+.p-shell.p-shell .cu-bar i{background:var(--pds-ink-2) !important}
+.p-shell.p-shell .cu-sz u{background:var(--pds-fill) !important}
+.p-shell.p-shell .cu-sz u i{background:var(--pds-ink-2) !important}
+.p-shell.p-shell .cu-sz s{font:var(--pds-t-micro) !important;color:var(--pds-ink-3) !important}
+.p-shell.p-shell .cu-ex svg{fill:var(--pds-ink-3) !important}
+.p-shell.p-shell .cu-how summary{font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+.p-shell.p-shell .cu-how summary:hover{color:var(--pds-ink) !important}
+.p-shell.p-shell .cu-empty,.p-shell.p-shell .cu > p{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+/* the start screen's Continue last card keeps its label on one line on a phone */
+.p-shell.p-shell .p-br .p-sbc{flex:none !important}
+.p-shell.p-shell .p-br .p-sbc-t > *{white-space:nowrap !important}
+
+/* ── (2026-12-11) Framer-style rows in CAS's Layout panel, the same as CASV's Brand rail: label on the
+   left, a compact control on the right. Copy and Logo are icon-only picture tracks (the word is in
+   the tooltip); every segment is a 32px pill track, chosen = raised fill + one line. ── */
+.p-shell .p-rail .lw:has(> .lw-o),.p-shell .p-rail .lw:has(> .lw-2){display:grid !important;grid-template-columns:minmax(0,1fr) 176px !important;align-items:center;column-gap:var(--pds-sp-12) !important;row-gap:0 !important}
+.p-shell .p-rail .lw > .lw-h{grid-column:1 !important;grid-row:1}
+/* the Copy track: the three buttons are direct children, so the track is drawn behind them */
+.p-shell .p-rail .lw:has(> .lw-o){grid-template-columns:minmax(0,1fr) repeat(3,calc((176px - 4px) / 3)) !important;column-gap:0 !important}
+.p-shell .p-rail .lw:has(> .lw-o) > .lw-h{padding-right:var(--pds-sp-12)}
+.p-shell .p-rail .lw:has(> .lw-o)::before{content:"";grid-row:1;grid-column:2 / -1;height:var(--pds-h-sm);border-radius:var(--pds-r-full);background:var(--pds-fill);margin:0 -2px}
+.p-shell .p-rail .lw > .lw-o{grid-row:1;height:calc(var(--pds-h-sm) - 4px) !important}
+.p-shell .p-rail .lw > .lw-2{grid-column:2 !important;grid-row:1;display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:2px !important;height:var(--pds-h-sm);padding:2px;box-sizing:border-box;
+  border-radius:var(--pds-r-full);background:var(--pds-fill)}
+.p-shell .p-rail :is(.lw,.lw-2) > .lw-o{flex-direction:row !important;justify-content:center !important;align-items:center !important;gap:0 !important;height:auto !important;min-height:0 !important;padding:0 !important;
+  border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:none !important;color:var(--pds-ink-3) !important}
+.p-shell .p-rail .lw > .lw-o{height:calc(var(--pds-h-sm) - 4px) !important;align-self:center}
+.p-shell .p-rail :is(.lw,.lw-2) > .lw-o:hover{background:transparent !important;color:var(--pds-ink) !important}
+.p-shell .p-rail :is(.lw,.lw-2) > .lw-o[data-on]{background:var(--pds-raised) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+.p-shell .p-rail :is(.lw,.lw-2) > .lw-o > .lw-gl{transform:none !important}
+.p-shell .p-rail :is(.lw,.lw-2) > .lw-o > .lw-t{position:absolute !important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.p-shell .p-rail :is(.lw,.lw-2) > .lw-o > svg{display:none !important}
+/* Arrangement: the same row, its Focal point and Recommended layout stay full width below */
+.p-shell .p-rail .lw.fr{display:grid !important;grid-template-columns:minmax(0,1fr) 176px !important;align-items:center;column-gap:var(--pds-sp-12) !important;row-gap:var(--pds-sp-12) !important}
+.p-shell .p-rail .lw.fr > .lw-h{grid-column:1;grid-row:1}
+.p-shell .p-rail .lw.fr > .fr-seg{grid-column:2;grid-row:1}
+.p-shell .p-rail .lw.fr > :not(.lw-h):not(.fr-seg){grid-column:1 / -1}
+/* every segment in the Layout panel: a 32px pill track */
+.p-shell .p-rail .lm :is(.lm-seg){height:var(--pds-h-sm) !important;min-height:0 !important;padding:2px !important;box-sizing:border-box;gap:2px !important;border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important;box-shadow:none !important}
+.p-shell .p-rail .lm .lm-seg > button{height:auto !important;min-height:0 !important;padding:0 var(--pds-sp-8) !important;border-radius:var(--pds-r-full) !important;font:var(--pds-t-control) !important;color:var(--pds-ink-2) !important;background:transparent !important;box-shadow:none !important}
+.p-shell .p-rail .lm .lm-seg > button[data-on]{background:var(--pds-raised) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+.p-shell .p-rail .lm .lm-row{display:grid !important;grid-template-columns:minmax(0,1fr) 176px !important;align-items:center;column-gap:var(--pds-sp-12) !important}
+.p-shell .p-rail .lw:has(> .lw-o){position:relative;isolation:isolate}
+.p-shell .p-rail .lw:has(> .lw-o)::before{z-index:0}
+.p-shell .p-rail .lw > .lw-o{position:relative;z-index:1}
+.p-shell .p-rail .lw > .lw-o:nth-of-type(1){grid-column:2 !important}
+.p-shell .p-rail .lw > .lw-o:nth-of-type(2){grid-column:3 !important}
+.p-shell .p-rail .lw > .lw-o:nth-of-type(3){grid-column:4 !important}
+.p-shell .p-rail .lm-msg{border-radius:var(--pds-r-sm) !important}
+
+/* ── (2026-12-11) Arrangement's tail as quiet rows: Focal point (label + state | outlined Set), the
+   copy area as a meter with the ~40% guide, Recommended layout as an outlined action (not a solid) ── */
+.p-shell .p-rail .lw.fr > .fr-row{display:flex !important;align-items:center;justify-content:space-between;gap:var(--pds-sp-12);margin:0 !important;padding:0 !important}
+.p-shell .p-rail .lw.fr .fr-l{display:flex !important;flex-direction:column;gap:2px}
+.p-shell .p-rail .lw.fr .fr-l > s{text-decoration:none;font:var(--pds-t-micro) !important;color:var(--pds-ink-3) !important}
+.p-shell .p-rail .lw.fr :is(.fr-row > .p-ghost,.fr-rec){display:inline-flex !important;align-items:center;justify-content:center;gap:var(--pds-sp-6) !important;height:var(--pds-h-sm) !important;min-height:0 !important;
+  padding:0 var(--pds-sp-12) !important;border:0 !important;border-radius:var(--pds-r-full) !important;background:transparent !important;color:var(--pds-ink) !important;
+  box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;font:var(--pds-t-control) !important}
+.p-shell .p-rail .lw.fr :is(.fr-row > .p-ghost,.fr-rec):hover{background:var(--pds-fill) !important}
+.p-shell .p-rail .lw.fr .fr-rec{width:100%}
+.p-shell .p-rail .lw.fr .cas-ic{width:16px;height:16px;flex:none;color:var(--pds-ink-2)}
+/* the copy area: label · value, then a 4px meter; the guide is a hairline at 40%; over it, the fill and value take the warning tone */
+.p-shell .p-rail .lm > .lm-cap{display:grid !important;grid-template-columns:minmax(0,1fr) auto;align-items:center;row-gap:var(--pds-sp-6);margin:var(--pds-sp-12) 0 0 !important;padding:0 !important}
+.p-shell .p-rail .lm > .lm-cap > span:not([class]){display:none !important}
+.p-shell .p-rail .lm .cas-cov-l{font:var(--pds-t-label);color:var(--pds-ink-2)}
+.p-shell .p-rail .lm .cas-cov-v{font:var(--pds-t-control);font-variant-numeric:tabular-nums;color:var(--pds-ink)}
+.p-shell .p-rail .lm .cas-cov{grid-column:1 / -1;position:relative;display:block;height:4px;border-radius:var(--pds-r-full);background:var(--pds-fill)}
+.p-shell .p-rail .lm .cas-cov > i{position:absolute;left:0;top:0;bottom:0;width:var(--cas-pct,0%);border-radius:var(--pds-r-full);background:var(--pds-ink-2)}
+.p-shell .p-rail .lm .cas-cov::after{content:"";position:absolute;left:40%;top:-3px;bottom:-3px;width:var(--pds-bw);background:var(--pds-ink-3)}
+.p-shell .p-rail .lm .lm-cap[data-cas-over] .cas-cov > i{background:var(--pds-warn)}
+.p-shell .p-rail .lm .lm-cap[data-cas-over] .cas-cov-v{color:var(--pds-warn)}
+.p-shell .p-rail .lm .lm-cap[data-cas-over] .cas-cov-l::after{content:" · over the 40% guide";color:var(--pds-ink-3)}
+
+/* ── (2026-12-11) Icon-only switches: Align, Arrangement, Background and the Unbranded tone. The same
+   32px pill track as Copy and Logo; chosen = raised + one line; the word is the accessible name only ── */
+:root:root .cas-iseg{display:flex !important;gap:2px !important;height:var(--pds-h-sm) !important;min-height:0 !important;padding:2px !important;box-sizing:border-box !important;
+  border:0 !important;border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important;box-shadow:none !important}
+:root:root .cas-iseg > button{flex:1 1 0 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;min-width:0 !important;height:auto !important;min-height:0 !important;
+  padding:0 !important;border:0 !important;border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:none !important;color:var(--pds-ink-3) !important}
+:root:root .cas-iseg > button:hover{color:var(--pds-ink) !important}
+:root:root .cas-iseg > button[data-on]{background:var(--pds-raised) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+:root:root .cas-iseg > button > :is(.sc-interp,.cas-lb){position:absolute !important;width:1px !important;height:1px !important;overflow:hidden !important;clip-path:inset(50%) !important;white-space:nowrap !important}
+:root:root .cas-iseg .cas-si{width:16px;height:16px;flex:none}
+/* the tone switch sits at the right of the Colour head, the same width as a Layout control */
+:root:root .lk-tone.cas-iseg{width:96px !important;flex:none !important;margin-left:auto}
+:root:root .lm .cas-iseg{width:176px !important;justify-self:end}
+
+/* ── (2026-12-11) CAS top bar, recomposed. Left: wordmark | Projects · Save · undo/redo (the file's tools).
+   Centre: the Ad set / Design switch, the bar's one navigation, as a 32px pill track. Right: the ad set's
+   status as quiet text, the one solid (Add to an ad set), Share outlined, Preview and theme as quiet icons.
+   Every control 32px tall. ── */
+.p-shell.p-shell.p-shell > .p-top{position:relative;height:56px !important;min-height:0 !important}
+.p-shell.p-shell.p-shell > .p-top > .p-wm{order:-4 !important;margin-right:var(--pds-sp-4) !important}
+.p-shell.p-shell.p-shell > .p-top > .p-tgrp:not(.p-tgrp-h){order:-3 !important;padding-left:var(--pds-sp-12) !important;box-shadow:inset var(--pds-bw) 0 0 var(--pds-line) !important;border-radius:0 !important}
+.p-shell.p-shell.p-shell > .p-top > .p-tgrp-h{order:-2 !important}
+.p-shell.p-shell.p-shell > .p-top :is(.p-tgrp > .p-ghost,.p-ico-o,.p-prev,.p-share > .p-ghost,.p-flow-at,.p-flow-go){height:var(--pds-h-sm) !important;min-height:0 !important;font:var(--pds-t-control) !important}
+.p-shell.p-shell.p-shell > .p-top .p-tgrp > .p-ghost{padding:0 var(--pds-sp-8) !important;border-radius:var(--pds-r-full) !important;gap:var(--pds-sp-6) !important}
+.p-shell.p-shell.p-shell > .p-top :is(.p-tgrp-h > .p-ghost,.p-ico-o){width:var(--pds-h-sm) !important;padding:0 !important;justify-content:center !important}
+/* the mode switch, centred in the bar */
+.p-shell.p-shell.p-shell > .p-top > .p-seg-mode{position:absolute !important;left:50% !important;top:50% !important;transform:translate(-50%,-50%);margin:0 !important;order:0 !important;
+  height:var(--pds-h-sm) !important;padding:2px !important;gap:2px !important;box-sizing:border-box;border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important;box-shadow:none !important}
+.p-shell.p-shell.p-shell > .p-top > .p-seg-mode > button{height:auto !important;min-height:0 !important;min-width:80px;padding:0 var(--pds-sp-16) !important;border-radius:var(--pds-r-full) !important;
+  font:var(--pds-t-control) !important;color:var(--pds-ink-2) !important;background:transparent !important;box-shadow:none !important}
+.p-shell.p-shell.p-shell > .p-top > .p-seg-mode > button:hover{color:var(--pds-ink) !important}
+.p-shell.p-shell.p-shell > .p-top > .p-seg-mode > button[data-on]{background:var(--pds-raised) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+/* right: status (quiet text) + the one solid */
+.p-shell.p-shell.p-shell > .p-top .p-flow-at{padding:0 var(--pds-sp-8) !important;color:var(--pds-ink-3) !important}
+.p-shell.p-shell.p-shell > .p-top .p-flow-at b{font-weight:inherit !important;color:inherit !important}
+.p-shell.p-shell.p-shell > .p-top .p-flow-go{padding:0 var(--pds-sp-12) 0 var(--pds-sp-16) !important;gap:var(--pds-sp-6) !important}
+.p-shell.p-shell.p-shell > .p-top > .p-flow{margin-right:var(--pds-sp-4)}
+.p-shell.p-shell.p-shell > .p-top .p-share > .p-ghost{padding:0 var(--pds-sp-12) !important;gap:var(--pds-sp-6) !important;border-radius:var(--pds-r-full) !important}
+/* Preview: icon only (the word stays its accessible name), quiet like the theme button */
+.p-shell.p-shell.p-shell > .p-top > .p-prev:not([data-on]){width:var(--pds-h-sm) !important;padding:0 !important;justify-content:center !important;font-size:0 !important;gap:0 !important;
+  border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important}
+.p-shell.p-shell.p-shell > .p-top > .p-prev:not([data-on]):hover{background:var(--pds-fill) !important;box-shadow:none !important;color:var(--pds-ink) !important}
+.p-shell.p-shell.p-shell > .p-top > .p-prev svg{width:18px !important;height:18px !important}
+.p-shell.p-shell.p-shell > .p-top > .p-prev{order:5 !important}
+.p-shell.p-shell.p-shell > .p-top > .p-share{order:3 !important}
+.p-shell.p-shell.p-shell > .p-top > .p-ico-o{order:6 !important}
+/* too narrow to centre: the switch goes back beside the wordmark */
+@media (max-width:1024px){.p-shell.p-shell.p-shell > .p-top > .p-seg-mode{position:static !important;transform:none;order:-3 !important}
+  .p-shell.p-shell.p-shell > .p-top > .p-seg-mode > button{min-width:0}}
+
+/* ── (2026-12-11) Layout › Scrim, opened, as inspector rows:
+   Wash | Opacity/Fade icon switch · "Opacity 45%" | slider · Colour (label) · presets ……… hex field.
+   Swatches are 24px circles with a hairline ring (dark tones read on a dark panel); chosen = a ring
+   outside a gap. ── */
+:root:root .lm-b.cas-scrim{display:grid !important;grid-template-columns:minmax(0,1fr) 176px !important;align-items:center !important;column-gap:var(--pds-sp-12) !important;row-gap:var(--pds-sp-12) !important;padding:var(--pds-sp-4) var(--pds-sp-16) var(--pds-sp-16) !important}
+:root:root .lm-b.cas-scrim::before{content:"Wash";grid-column:1;grid-row:1;font:var(--pds-t-label);color:var(--pds-ink-2)}
+:root:root .lm-b.cas-scrim > .p-tabs{grid-column:2;grid-row:1;width:176px !important;margin:0 !important}
+:root:root .lm-b.cas-scrim > .cas-amt{grid-column:1;grid-row:2;font:var(--pds-t-label);color:var(--pds-ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+:root:root .lm-b.cas-scrim > input[type=range]{grid-column:2;grid-row:2;width:100% !important;margin:0 !important}
+:root:root .lm-b.cas-scrim > .p-lab-2{grid-column:1 / -1;grid-row:3;display:flex !important;align-items:center;gap:var(--pds-sp-6);margin:var(--pds-sp-4) 0 0 !important;font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+:root:root .lm-b.cas-scrim > .p-lab-2 > s{display:none !important}
+:root:root .lm-b.cas-scrim > .p-colr{grid-column:1 / -1;grid-row:4;display:flex !important;align-items:center !important;gap:var(--pds-sp-8) !important;margin:0 !important;flex-wrap:nowrap !important}
+:root:root .lm-b.cas-scrim .p-sw{width:24px !important;height:24px !important;min-width:0 !important;flex:none !important;padding:0 !important;border:0 !important;border-radius:var(--pds-r-full) !important;
+  box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important;transition:var(--pds-tr)}
+:root:root .lm-b.cas-scrim .p-sw:hover{transform:scale(1.08)}
+:root:root .lm-b.cas-scrim .p-sw[data-cas-on]{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong),0 0 0 2px var(--pds-raised),0 0 0 3px var(--pds-ink) !important}
+:root:root .lm-b.cas-scrim .p-hexwrap{margin-left:auto !important;flex:none !important;width:112px !important;position:relative;display:flex !important;align-items:center}
+:root:root .lm-b.cas-scrim .p-hexwrap > .p-chip{position:absolute !important;left:8px;top:50%;width:16px !important;height:16px !important;margin:-8px 0 0 !important;border-radius:var(--pds-r-full) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important;border:0 !important;pointer-events:none}
+:root:root .lm-b.cas-scrim .p-hexin{width:100% !important;height:var(--pds-h-sm) !important;min-height:0 !important;padding:0 var(--pds-sp-8) 0 30px !important;border-radius:var(--pds-r-full) !important;
+  font:var(--pds-t-control) !important;font-variant-numeric:tabular-nums;text-transform:uppercase}
+
+/* ── (2026-12-11) This component › Background image as inspector rows (label left, control right, 136px):
+   Image opacity (value under the label) | slider · Background | Photo/Video icon switch ·
+   Photo: one control — the picture full width, its actions as a row of quiet pills under it ·
+   Overlap image | an on/off switch (the two buttons stay; the one not chosen covers the switch). ── */
+:root:root details[data-acc="bgimg"] .p-nest{display:flex !important;flex-direction:column !important;gap:0 !important}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row]{display:grid !important;grid-template-columns:minmax(0,1fr) 136px !important;align-items:center !important;column-gap:var(--pds-sp-12) !important;row-gap:var(--pds-sp-8) !important;
+  margin:0 !important;padding:var(--pds-sp-12) 0 !important;border:0 !important;box-shadow:none !important}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row] > .p-lab{margin:0 !important;font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important;display:flex !important;align-items:center;flex-wrap:wrap;gap:2px var(--pds-sp-6)}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="opacity"] > .p-lab{flex-direction:column;align-items:flex-start}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="opacity"] > .p-lab > s{text-decoration:none;font:var(--pds-t-micro) !important;color:var(--pds-ink-3) !important;font-variant-numeric:tabular-nums}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row] > input[type=range]{width:100% !important;margin:0 !important}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row] > .p-tabs{width:136px !important;margin:0 !important;justify-self:end}
+/* Photo: the picture and its actions are one control */
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="photo"]{grid-template-columns:minmax(0,1fr) !important}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="photo"] .p-droprow{display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:var(--pds-sp-8) !important;margin:0 !important}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="photo"] .p-drop{width:100% !important;height:136px !important;min-height:0 !important;flex:none !important;border-radius:var(--pds-r-md) !important;overflow:hidden}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="photo"] .p-drop image-slot{width:100% !important;height:100% !important;display:block}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="photo"] .p-drop-cap{display:none !important}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="photo"] .up-acts{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;align-items:center !important;gap:var(--pds-sp-4) !important;margin:0 !important;width:auto !important}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="photo"] .up-a{align-items:center !important;justify-content:center !important;gap:var(--pds-sp-6) !important;height:var(--pds-h-sm) !important;min-height:0 !important;
+  padding:0 var(--pds-sp-12) !important;border:0 !important;border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;color:var(--pds-ink) !important;font:var(--pds-t-control) !important;width:auto !important}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="photo"] .up-a:hover{background:var(--pds-fill) !important}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="photo"] .up-a svg{width:16px !important;height:16px !important;flex:none}
+/* with a picture: Replace keeps its word, the others are icons (their words are their tooltips) */
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="photo"] .up-a:not([data-up="replace"]){width:var(--pds-h-sm) !important;padding:0 !important;font-size:0 !important;gap:0 !important;box-shadow:none !important;color:var(--pds-ink-2) !important}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="photo"] .up-a.up-rm{margin-left:auto !important}
+/* Overlap image: an on/off switch */
+:root:root .p-tabs.cas-tgl{position:relative !important;display:block !important;width:36px !important;height:20px !important;min-height:0 !important;padding:0 !important;justify-self:end !important;
+  border:0 !important;border-radius:var(--pds-r-full) !important;background:var(--pds-line-strong) !important;box-shadow:none !important;transition:var(--pds-tr)}
+:root:root .p-tabs.cas-tgl::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:var(--pds-r-full);background:var(--pds-raised);box-shadow:0 1px 2px rgba(0,0,0,.25);transition:var(--pds-tr);pointer-events:none}
+:root:root .p-tabs.cas-tgl:has(> button:nth-child(2)[data-on]){background:var(--pds-solid) !important}
+:root:root .p-tabs.cas-tgl:has(> button:nth-child(2)[data-on])::after{transform:translateX(16px);background:var(--pds-on-solid)}
+:root:root .p-tabs.cas-tgl > button{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;min-height:0 !important;padding:0 !important;margin:0 !important;opacity:0 !important;font-size:0 !important;border-radius:var(--pds-r-full) !important}
+:root:root .p-tabs.cas-tgl > button[data-on]{pointer-events:none !important;z-index:0}
+:root:root .p-tabs.cas-tgl > button:not([data-on]){z-index:1}
+:root:root .p-tabs.cas-tgl:has(> button:focus-visible){outline:2px solid var(--pds-ink);outline-offset:2px}
+
+/* fixes: the picture fills the width; the actions keep CAS's own show/hide (none but Upload until there is a picture); the switch keeps its size */
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="photo"] .p-drop{align-self:stretch !important;max-width:none !important}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="photo"] .p-drop image-slot{aspect-ratio:auto !important}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="photo"] .p-drop[data-done] ~ .up-acts .up-a.up-done,
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="photo"] .up-a:not(.up-done){display:inline-flex !important}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="overlap"] > .p-tabs.cas-tgl{width:36px !important;height:20px !important}
+
+/* ── (2026-12-11) Drop areas (CAS and OPS rails only, never a canvas slot). The slot's own dashed ring
+   took a 10px corner inside a 12px box, so its dashes were chopped; it now follows the box: one
+   hairline dash on a quiet fill, the brand face for the words. While it is empty the area itself is the
+   upload (it says "browse files"), so the Upload pill waits until there is a picture to Replace. ── */
+.p-shell :is(.gd-drop,.p-drop) image-slot::part(frame){border-radius:var(--pds-r-md) !important;background:var(--pds-fill) !important}
+.p-shell :is(.gd-drop,.p-drop) image-slot::part(ring){border:var(--pds-bw) dashed var(--pds-line-strong) !important;border-radius:var(--pds-r-md) !important;color:var(--pds-line-strong) !important}
+.p-shell :is(.gd-drop,.p-drop):hover image-slot::part(ring){border-color:var(--pds-ink-3) !important}
+.p-shell :is(.gd-drop,.p-drop) image-slot::part(empty){font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important;gap:var(--pds-sp-4) !important}
+.p-shell :is(.gd-drop,.p-drop) image-slot::part(image){border-radius:var(--pds-r-md) !important}
+.p-shell :is(.gd-drop,.p-drop){border-radius:var(--pds-r-md) !important}
+.p-shell .gd-qrow > .gd-drop:not([data-done]) ~ .up-acts,
+.p-shell details[data-acc="bgimg"] .p-drop:not([data-done]) ~ .up-acts{display:none !important}
+:root:root .p-shell .gd-qrow > .gd-drop:not([data-done]) ~ .up-acts,
+:root:root .p-shell details[data-acc="bgimg"] .p-drop:not([data-done]) ~ .up-acts{display:none !important}
+
+/* ── (2026-12-11) Add a component: compact tiles, three to a row, the preview alone. The name moves
+   to the tooltip (CAS's own title already says what it is and how many are on this variant) and stays
+   the button's accessible name. A + shows on hover, the only hint that a click adds. ── */
+:root:root .p-shell .p-rail .lt-grid{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:var(--pds-sp-8) !important}
+:root:root .p-shell .p-rail .lt-t{position:relative;display:block !important;width:auto !important;height:auto !important;min-height:0 !important;padding:0 !important;margin:0 !important;border:0 !important;background:transparent !important;box-shadow:none !important}
+:root:root .p-shell .p-rail .lt-t > b{position:absolute !important;width:1px !important;height:1px !important;overflow:hidden !important;clip-path:inset(50%) !important;white-space:nowrap !important}
+:root:root .p-shell .p-rail .lt-t > .lt-sp{position:relative;display:flex !important;align-items:center !important;justify-content:center !important;width:100% !important;height:48px !important;min-height:0 !important;margin:0 !important;
+  border-radius:var(--pds-r-sm) !important;background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;transition:var(--pds-tr)}
+:root:root .p-shell .p-rail .lt-t:hover > .lt-sp{background:var(--pds-fill) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
+:root:root .p-shell .p-rail .lt-t:focus-visible{outline:0 !important}
+:root:root .p-shell .p-rail .lt-t:focus-visible > .lt-sp{box-shadow:inset 0 0 0 2px var(--pds-ink) !important}
+:root:root .p-shell .p-rail .lt-t .lt-a{position:absolute !important;top:4px !important;right:4px !important;width:16px !important;height:16px !important;display:flex !important;align-items:center;justify-content:center;
+  border-radius:var(--pds-r-full) !important;background:var(--pds-solid) !important;color:var(--pds-on-solid) !important;opacity:0;transition:var(--pds-tr)}
+:root:root .p-shell .p-rail .lt-t .lt-a svg{width:12px !important;height:12px !important}
+:root:root .p-shell .p-rail .lt-t:is(:hover,:focus-visible) .lt-a{opacity:1}
+:root:root .p-shell .p-rail .lt-hint{margin-top:var(--pds-sp-12) !important;font:var(--pds-t-micro) !important;color:var(--pds-ink-3) !important}
+:root:root .p-shell .p-rail .lt-t .lt-a{left:auto !important;bottom:auto !important;inset:4px 4px auto auto !important;transform:none !important}

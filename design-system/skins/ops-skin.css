@@ -1,0 +1,333 @@
+/* THE OPS SKIN. OPS shares StudioBase and the .p-* chrome with CAS, so cas-skin.css already
+   dresses it; this file holds only what OPS alone has. It declares no --pds-* token. */
+
+/* the top bar: no divider lines, as in CAS */
+.p-shell.p-shell.p-shell > .p-top > .p-top-sep{display:none !important}
+
+/* ── THE GUIDED RUN ──────────────────────────────────────────────────────── */
+/* A full-screen layer over the editor. Like the editor, it is two panels standing on the ground:
+   the questions on the left, the post on the right. Inside, the same three levels of text as the
+   CAS panels: the page's name is a title, a section is a heading, a question's name is a small
+   grey label, and the control carries the ink. Boxes inside a panel are r-sm; controls are round. */
+.gd{background:var(--pds-bg) !important;font-family:var(--pds-font) !important;color:var(--pds-ink) !important}
+.gd > .gd-body{gap:var(--pds-sp-12) !important;padding:0 var(--pds-sp-12) var(--pds-sp-12) !important;box-sizing:border-box}
+.gd .gd-in-zone,.gd .gd-pv-zone{border:0 !important;border-radius:var(--pds-r-lg) !important;background:var(--pds-panel) !important;overflow:hidden}
+.gd .gd-head{border:0 !important;padding:var(--pds-sp-24) var(--pds-sp-24) var(--pds-sp-16) !important}
+.gd .gd-ht{align-items:baseline !important;gap:var(--pds-sp-8) !important}
+.gd .gd-ht > b{font:var(--pds-t-title) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink) !important}
+.gd .gd-where{display:inline-flex !important;align-items:center !important;height:var(--pds-sp-20) !important;padding:0 var(--pds-sp-8) !important;border-radius:var(--pds-r-full) !important;
+  background:var(--pds-accent-wash) !important;font:var(--pds-t-label) !important;color:var(--pds-accent-strong) !important;text-decoration:none !important}
+.gd .gd-head > s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important;text-decoration:none !important}
+.gd .gd-askwrap{padding:var(--pds-sp-8) var(--pds-sp-24) var(--pds-sp-24) !important;
+  background:linear-gradient(var(--pds-line),var(--pds-line)) no-repeat center top / calc(100% - var(--pds-sp-48)) 1px !important}
+/* a section: its number on the line, its name a heading, how much is left as a tag */
+.gd .gd-sec-h{padding:var(--pds-sp-16) 0 var(--pds-sp-12) !important;border:0 !important}
+.gd .gd-sec-t{font:var(--pds-t-heading) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink) !important}
+.gd .gd-sec-n{border:0 !important;background:var(--pds-fill) !important;box-shadow:none !important;font:var(--pds-t-micro) !important;color:var(--pds-ink-2) !important}
+.gd .gd-sec-s{height:var(--pds-sp-20) !important;padding:0 var(--pds-sp-8) !important;display:inline-flex !important;align-items:center !important;gap:var(--pds-sp-4) !important;
+  background:var(--pds-fill) !important;font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+/* a question: its name sits back */
+.gd .gd-askq{font:var(--pds-t-label) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink-2) !important}
+.gd :is(.gd-qcap,.gd-qrow-t) s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important;text-decoration:none !important}
+.gd .gd-page-r{border:0 !important;border-radius:var(--pds-r-sm) !important;background:var(--pds-fill) !important}
+.gd .gd-addpage{border:0 !important;border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important;
+  font:var(--pds-t-label) !important;color:var(--pds-ink) !important;transition:var(--pds-tr)}
+.gd .gd-addpage:hover{box-shadow:inset 0 0 0 1px var(--pds-line-strong) !important}
+/* the picture well: the picture slot draws its own dashed frame, so the well adds none (no box in a box) */
+.gd .gd-drop{border:0 !important;padding:0 !important;border-radius:var(--pds-r-sm) !important;background:transparent !important;box-shadow:none !important}
+.gd .up-a{border-radius:var(--pds-r-full) !important;color:var(--pds-ink-2) !important;transition:var(--pds-tr)}
+.gd .up-a:hover{background-color:var(--pds-fill) !important;color:var(--pds-ink) !important}
+.gd .p-in{border:0 !important;border-radius:var(--pds-r-full) !important;background-color:transparent !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important;color:var(--pds-ink) !important}
+.gd textarea.p-in{border-radius:var(--pds-r-sm) !important}
+.gd .p-in:focus{outline:0 !important;box-shadow:inset 0 0 0 2px var(--pds-ink) !important}
+/* the foot: Back sits back, Next is the one solid */
+.gd .gd-nav{border:0 !important;padding:var(--pds-sp-16) var(--pds-sp-24) var(--pds-sp-20) !important;background:var(--pds-panel) !important;
+  box-shadow:0 -1px 0 var(--pds-line) !important}
+.p-shell .gd .gd-nav .p-ghost.p-ghost{background-color:transparent !important;box-shadow:none !important;border-color:transparent !important;color:var(--pds-ink-2) !important}
+.gd .gd-nav .p-ghost:not([data-off]):hover{background-color:var(--pds-fill) !important;color:var(--pds-ink) !important}
+.gd .gd-nav .p-ghost[data-off]{color:var(--pds-ink-off) !important}
+.gd .gd-nav .p-btn{background-color:var(--pds-solid) !important;color:var(--pds-on-solid) !important;box-shadow:none !important;opacity:1 !important}
+.gd .gd-nav .p-btn:hover{background-color:var(--pds-solid-hover) !important}
+/* the post: its name a heading, its shape a tag; the pages under it, the one in hand the light pill */
+.gd .gd-pvh > b{font:var(--pds-t-heading) !important;color:var(--pds-ink) !important}
+.gd .gd-pvh > i{display:inline-flex !important;align-items:center !important;height:var(--pds-sp-20) !important;padding:0 var(--pds-sp-8) !important;border-radius:var(--pds-r-full) !important;
+  background:var(--pds-fill) !important;font:var(--pds-t-label) !important;font-style:normal !important;color:var(--pds-ink-2) !important}
+.gd .gd-pvm,.gd .gd-pnote,.gd .gd-pv-zone > p{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+.gd .gd-ptile{border-radius:var(--pds-r-sm) !important;transition:var(--pds-tr)}
+.gd .gd-ptile[data-on]{background:var(--pds-selected) !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
+.gd .gd-ptile:not([data-on]):hover{background:var(--pds-fill) !important}
+.gd .gd-pthumb{border-radius:var(--pds-r-xs) !important}
+@media (max-width:760px){
+  .gd > .gd-body{gap:0 !important;padding:0 !important}
+  .gd .gd-in-zone,.gd .gd-pv-zone{border-radius:0 !important}
+}
+
+/* ONE SOLID: while the guided run is open, its Next is the forward move. The post's next step on
+   Drive (the bar's "Save to Drive") steps back to an outline until the run is closed. */
+:root:has(.gd) .p-shell.p-shell.p-shell > .p-top .p-flow-go{background-color:transparent !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 1px var(--pds-line-strong) !important}
+:root:has(.gd) .p-shell.p-shell.p-shell > .p-top .p-flow-go *{color:var(--pds-ink) !important}
+:root:has(.gd) .p-shell.p-shell.p-shell > .p-top .p-flow-go:hover{background-color:transparent !important;box-shadow:inset 0 0 0 1px var(--pds-ink) !important}
+/* the page in hand under the post: one hairline in ink, not a heavy ring (the thumbnail is a dark picture) */
+.gd .gd-ptile[data-on] .gd-pthumb{box-shadow:0 0 0 1px var(--pds-ink) !important}
+
+
+/* WHAT IS STILL MISSING. Red is a mark, never the words: red type at label size falls under AA in
+   light. A section with an answer missing shows its number on the bad wash and a red dot in its tag;
+   the line under a question is grey type after a red dot. The "not finished" note at the foot is a
+   wash with no stroke (not pressable), one step under the panel (r-sm), and its jumps are chips. */
+.gd .gd-sec[data-state=warn] .gd-sec-n{background:var(--pds-bad-wash) !important;color:var(--pds-bad-mark) !important}
+.gd .gd-sec[data-state=warn] .gd-sec-s::before{content:"";width:var(--pds-dot);height:var(--pds-dot);border-radius:var(--pds-r-full);background:var(--pds-bad-mark)}
+.gd .gd-sec[data-state=done] .gd-sec-s{color:var(--pds-ink-2) !important}
+.gd .gd-askbad[data-bad]{display:inline-flex !important;align-items:center !important;gap:var(--pds-sp-6) !important;font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+.gd .gd-askbad[data-bad] *{color:inherit !important}
+.gd .gd-askbad[data-bad]::before{content:"";flex:none;width:var(--pds-dot);height:var(--pds-dot);border-radius:var(--pds-r-full);background:var(--pds-bad-mark)}
+.gd .gd-ask-tail{padding:0 var(--pds-sp-24) var(--pds-sp-12) !important}
+.gd .gd-blocked{border:0 !important;border-radius:var(--pds-r-sm) !important;background:var(--pds-bad-wash) !important;box-shadow:none !important;
+  padding:var(--pds-sp-12) var(--pds-sp-16) var(--pds-sp-16) !important;display:flex !important;flex-direction:row !important;flex-wrap:wrap !important;align-items:center !important;gap:var(--pds-sp-8) !important}
+.gd .gd-blocked > b{flex:1 0 100% !important;display:flex !important;align-items:center !important;gap:var(--pds-sp-8) !important;font:var(--pds-t-body) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink) !important}
+.gd .gd-blocked > b::before{content:"";flex:none;width:var(--pds-dot);height:var(--pds-dot);border-radius:var(--pds-r-full);background:var(--pds-bad-mark)}
+.gd .gd-blocked > s{flex:1 0 100% !important;margin:calc(var(--pds-sp-4) * -1) 0 var(--pds-sp-4) !important;font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important;text-decoration:none !important}
+.gd .gd-blocked-r{width:auto !important;flex:none !important;display:inline-flex !important;align-items:center !important;gap:var(--pds-sp-4) !important;height:var(--pds-h-sm) !important;
+  padding:0 var(--pds-sp-12) !important;margin:0 !important;border:0 !important;border-radius:var(--pds-r-full) !important;background:var(--pds-panel) !important;
+  box-shadow:inset 0 0 0 1px var(--pds-line) !important;font:var(--pds-t-label) !important;color:var(--pds-ink) !important;transition:var(--pds-tr)}
+.gd .gd-blocked-r:hover{box-shadow:inset 0 0 0 1px var(--pds-line-strong) !important}
+.gd .gd-blocked-r::after{content:"\2192";color:var(--pds-ink-3)}
+
+/* A PROPERTY PAGE'S QUESTIONS. "Required" is a fact, not an alarm: a quiet tag, no gold. The big
+   fields are controls on a panel, so they are round like every other field (a long text stays r-sm);
+   one hairline, two in ink when typing. The steppers are the same quiet outlined circles. */
+.gd .gd-tag{background:var(--pds-fill) !important;color:var(--pds-ink-2) !important;font:var(--pds-t-label) !important;box-shadow:none !important;border:0 !important}
+.gd .gd-tag *{color:inherit !important}
+.gd .gd-big{border:0 !important;border-radius:var(--pds-r-full) !important;background-color:transparent !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important;
+  color:var(--pds-ink) !important;padding-left:var(--pds-sp-16) !important;transition:var(--pds-tr)}
+.gd textarea.gd-big{border-radius:var(--pds-r-sm) !important}
+.gd .gd-big:hover{box-shadow:inset 0 0 0 1px var(--pds-line-strong) !important}
+.gd .gd-big:focus{outline:0 !important;box-shadow:inset 0 0 0 2px var(--pds-ink) !important}
+.gd .gd-big::placeholder{color:var(--pds-ink-3) !important}
+.gd .gd-stepb{border:0 !important;background-color:transparent !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important;color:var(--pds-ink) !important;transition:var(--pds-tr)}
+.gd .gd-stepb:hover{background-color:var(--pds-fill) !important}
+/* a page under the post with an answer missing: no gold ring, the same small red dot as its section */
+.gd .gd-ptile[data-warn]:not([data-on]) .gd-pthumb{box-shadow:none !important}
+.gd .gd-ptile[data-warn] .gd-pthumb::after{content:"" !important;width:var(--pds-dot) !important;height:var(--pds-dot) !important;min-width:0 !important;padding:0 !important;
+  top:var(--pds-sp-4) !important;right:var(--pds-sp-4) !important;border-radius:var(--pds-r-full) !important;background:var(--pds-bad-mark) !important;box-shadow:0 0 0 2px var(--pds-panel) !important}
+
+/* FINISH: the note about where the files go is information, not a control, so it is a fill with no
+   stroke, one step under the panel. When it is a problem it takes the bad wash instead. */
+.gd :is(.gd-expok,.gd-expbad){border:0 !important;border-radius:var(--pds-r-sm) !important;box-shadow:none !important;background:var(--pds-fill) !important;
+  padding:var(--pds-sp-12) var(--pds-sp-16) !important;gap:var(--pds-sp-4) !important}
+.gd .gd-expbad{background:var(--pds-bad-wash) !important}
+.gd :is(.gd-expok,.gd-expbad) b{font:var(--pds-t-body) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink) !important}
+.gd :is(.gd-expok,.gd-expbad) s{font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important;text-decoration:none !important}
+
+/* POST LOOK (the .dk menu over the canvas). A popover: r-md on the raised surface. Its head reads like
+   every other menu head (title Regular, the note a grey label); a row's name is body Light with its
+   value a grey label under it. Every rule between rows is the same single hairline. */
+.p-shell.p-shell .p-dock-b.dk > *{border-bottom-color:var(--pds-line) !important}
+.p-shell.p-shell .p-dock-b.dk > :last-child{border-bottom:0 !important}
+.p-shell.p-shell .p-dock-b.dk .dk-ht > b{font:var(--pds-t-title) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink) !important}
+.p-shell.p-shell .p-dock-b.dk .dk-ht > s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+.p-shell.p-shell .p-dock-b.dk .dk-row{padding:var(--pds-sp-12) var(--pds-sp-16) !important}
+.p-shell.p-shell .p-dock-b.dk .dk-row .lm-l{font:var(--pds-t-body) !important;color:var(--pds-ink) !important}
+.p-shell.p-shell .p-dock-b.dk .dk-row .lm-l > s,.p-shell.p-shell .p-dock-b.dk .dk-row .lm-l > s *{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+.p-shell.p-shell .p-dock-b.dk button.dk-row{border-radius:0 !important;transition:var(--pds-tr)}
+.p-shell.p-shell .p-dock-b.dk button.dk-row:hover{background:var(--pds-fill) !important}
+
+/* the Guided | All controls switch on a phone: the choices sit INSIDE the track (one 3px step in),
+   and the track is as wide as its words */
+@media (max-width:760px){
+  .p-shell.p-shell .p-seg-mode{flex:none !important;width:max-content !important;max-width:none !important;box-sizing:border-box !important}
+  .p-shell.p-shell .p-seg-mode > button{height:calc(var(--pds-h-sm) - var(--pds-sp-6)) !important;min-height:0 !important;flex:none !important;white-space:nowrap !important}
+}
+
+/* START A POST, AS ONE COMPOSER (post-flow.js's .pp3). Not a form of stacked fields: one card you
+   write into, like a message. The post's name is its headline, the brief is its body (no box of its
+   own), and everything about the post sits in one toolbar on a hairline at its foot: when it is due,
+   who works on it (a segment), where it goes, the files. The card is the page's one glow (a light
+   wash in a top corner, gradients only), r-lg on the ground, and it takes the ink ring while you
+   type. "Pick a template" follows on the ground as the next move. The card is drawn by ::before so
+   the template heading below can stay off it; .pp3-raw / .pp3-sheet dissolve (display:contents) so
+   their parts can sit in the card's own grid. */
+.p-shell.p-shell .pp3{display:grid !important;grid-template-columns:auto auto minmax(0,1fr) !important;
+  grid-template-areas:"name name name" "brief brief brief" "due flow files" "th th th" !important;gap:0 var(--pds-sp-12) !important;align-items:center !important;position:relative;isolation:isolate}
+.p-shell.p-shell .pp3::before{content:"";grid-area:1 / 1 / 4 / 4;align-self:stretch;z-index:-1;pointer-events:none;border-radius:var(--pds-r-lg);
+  background:radial-gradient(60% 90% at 100% 0%,oklch(from var(--pds-accent) l c h / var(--pds-glow-full)),transparent 70%),
+    radial-gradient(40% 70% at 82% 0%,oklch(from var(--pds-accent) calc(l + .08) c calc(h + 50) / var(--pds-glow-full)),transparent 70%),var(--pds-panel);
+  box-shadow:inset 0 0 0 1px var(--pds-line);transition:box-shadow var(--pds-dur-fast) var(--pds-ease)}
+.p-shell.p-shell .pp3:has(.pp3-name:focus,.pp3-sheet textarea:focus)::before{box-shadow:inset 0 0 0 2px var(--pds-ink)}
+.p-shell.p-shell .pp3::after{content:"";grid-area:due / due / due / files;align-self:start;height:1px;margin:0 var(--pds-sp-32);background:var(--pds-line);pointer-events:none}
+.p-shell.p-shell .pp3 :is(.pp3-raw,.pp3-sheet){display:contents !important}
+/* the headline and the body */
+.p-shell.p-shell .pp3 .pp3-namew{grid-area:name;padding:var(--pds-sp-32) var(--pds-sp-32) 0 !important}
+.p-shell.p-shell .pp3 .pp3-name{width:100% !important;padding:0 !important;border:0 !important;border-radius:0 !important;background:none !important;box-shadow:none !important;outline:0 !important;
+  font:var(--pds-t-display) !important;letter-spacing:-0.02em !important;color:var(--pds-ink) !important}
+.p-shell.p-shell .pp3 .pp3-name::placeholder{color:var(--pds-ink-off) !important}
+.p-shell.p-shell .pp3 .pp3-bl{position:absolute !important;width:1px !important;height:1px !important;overflow:hidden !important;clip-path:inset(50%) !important}
+.p-shell.p-shell .pp3 .pp3-sheet textarea{grid-area:brief;box-sizing:border-box !important;width:calc(100% - var(--pds-sp-32) * 2) !important;min-height:calc(var(--pds-h) * 4) !important;
+  margin:var(--pds-sp-12) var(--pds-sp-32) var(--pds-sp-24) !important;padding:0 !important;border:0 !important;background:none !important;box-shadow:none !important;outline:0 !important;resize:none !important;
+  font:var(--pds-t-body) !important;color:var(--pds-ink) !important}
+.p-shell.p-shell .pp3 .pp3-sheet textarea::placeholder{color:var(--pds-ink-3) !important}
+/* the toolbar */
+.p-shell.p-shell .pp3 .pp3-q{grid-area:due;display:flex !important;align-items:center !important;gap:var(--pds-sp-8) !important;padding:var(--pds-sp-16) 0 var(--pds-sp-16) var(--pds-sp-32) !important}
+.p-shell.p-shell .pp3 .pp3-chip{height:var(--pds-h-sm) !important;border-radius:var(--pds-r-full) !important;font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+.p-shell.p-shell .pp3 .pp3-chip *{font:inherit !important}
+.p-shell.p-shell .pp3 .pp3-due{background:transparent !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important;transition:var(--pds-tr)}
+.p-shell.p-shell .pp3 .pp3-due:hover,.p-shell.p-shell .pp3 .pp3-due:focus-within{box-shadow:inset 0 0 0 1px var(--pds-line-strong) !important}
+.p-shell.p-shell .pp3 .pp3-due input{color:var(--pds-ink) !important}
+.p-shell.p-shell .pp3 .pp3-where{background:none !important;box-shadow:none !important;padding-inline:var(--pds-sp-4) !important;color:var(--pds-ink-3) !important}
+.p-shell.p-shell .pp3 .pp3-flow{grid-area:flow;display:inline-flex !important;gap:var(--pds-sp-2) !important;padding:var(--pds-sp-2) !important;margin:0 !important;border-radius:var(--pds-r-full) !important;
+  box-shadow:inset 0 0 0 1px var(--pds-line) !important;background:none !important}
+.p-shell.p-shell .pp3 .pp3-flow > button{height:calc(var(--pds-h-sm) - var(--pds-sp-4)) !important;min-height:0 !important;padding:0 var(--pds-sp-12) !important;border:0 !important;border-radius:var(--pds-r-full) !important;
+  background:none !important;box-shadow:none !important;flex-direction:row !important;align-items:center !important;transition:var(--pds-tr)}
+.p-shell.p-shell .pp3 .pp3-flow > button > b{font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+.p-shell.p-shell .pp3 .pp3-flow > button > span{display:none !important}
+.p-shell.p-shell .pp3 .pp3-flow > button:hover > b{color:var(--pds-ink) !important}
+.p-shell.p-shell .pp3 .pp3-flow > button[data-on]{background:var(--pds-selected) !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
+.p-shell.p-shell .pp3 .pp3-flow > button[data-on] > b{color:var(--pds-ink) !important}
+.p-shell.p-shell .pp3 .pp3-files{grid-area:files;justify-self:end;display:flex !important;flex-wrap:wrap !important;justify-content:flex-end !important;align-items:center !important;gap:var(--pds-sp-8) !important;
+  padding:var(--pds-sp-16) var(--pds-sp-32) var(--pds-sp-16) 0 !important;border:0 !important;background:none !important}
+.p-shell.p-shell .pp3 .pp3-add{height:var(--pds-h-sm) !important;padding:0 var(--pds-sp-12) !important;border-radius:var(--pds-r-full) !important;font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important;transition:var(--pds-tr)}
+.p-shell.p-shell .pp3 .pp3-add *{font:inherit !important}
+.p-shell.p-shell .pp3 .pp3-add:hover{background:var(--pds-fill) !important;color:var(--pds-ink) !important}
+.p-shell.p-shell .pp3 .pp3-fc{border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important;box-shadow:none !important;font:var(--pds-t-label) !important}
+/* the next move, on the ground */
+.p-shell.p-shell .pp3 .pp3-th{grid-area:th;margin:var(--pds-sp-48) 0 0 !important;padding:0 !important;border:0 !important}
+.p-shell.p-shell .pp3 .pp3-th > b{display:block !important;margin-bottom:var(--pds-sp-8) !important;font:var(--pds-t-title) !important;color:var(--pds-ink) !important}
+.p-shell.p-shell .pp3 .pp3-th > span{display:block !important;max-width:60ch !important;font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+/* the page head says the steps; with the composer the name is the headline, so the head is smaller */
+.p-shell.p-shell .p-br:has(.pp3) .p-br-t > b{font:var(--pds-t-title) !important;letter-spacing:0 !important}
+.p-shell.p-shell .p-br:has(.pp3) .p-br-h{margin-bottom:var(--pds-sp-20) !important}
+@media (max-width:1024px){
+  .p-shell.p-shell .pp3{grid-template-columns:minmax(0,1fr) !important;grid-template-areas:"name" "brief" "due" "flow" "files" "th" !important}
+  .p-shell.p-shell .pp3::before{grid-area:1 / 1 / 6 / 2}
+  .p-shell.p-shell .pp3::after{grid-area:due}
+  .p-shell.p-shell .pp3 .pp3-q{flex-wrap:wrap !important;padding:var(--pds-sp-16) var(--pds-sp-20) var(--pds-sp-8) !important}
+  .p-shell.p-shell .pp3 .pp3-flow{justify-self:start;margin:0 var(--pds-sp-20) !important}
+  .p-shell.p-shell .pp3 .pp3-files{justify-self:start;justify-content:flex-start !important;padding:var(--pds-sp-8) var(--pds-sp-20) var(--pds-sp-16) !important}
+  .p-shell.p-shell .pp3 .pp3-namew{padding:var(--pds-sp-24) var(--pds-sp-20) 0 !important}
+  .p-shell.p-shell .pp3 .pp3-sheet textarea{width:calc(100% - var(--pds-sp-20) * 2) !important;margin:var(--pds-sp-8) var(--pds-sp-20) var(--pds-sp-20) !important}
+  .p-shell.p-shell .pp3::after{margin:0 var(--pds-sp-20)}
+}
+/* SWEEP: the rail's page thumbnails sit on the 6px mark step (were 5px) */
+.p-shell.p-shell .sn-list .sn-th{border-radius:var(--pds-r-xs) !important}
+/* SWEEP: Share's "(optional …)" hint is faded inline; text never fades with opacity, it is ink-3 */
+.p-shell.p-shell .p-share-m .p-fld > span[style*="opacity"]{opacity:1 !important;color:var(--pds-ink-3) !important}
+/* SWEEP: Finish's explanation lines were faded (0.72) on their tinted boxes, under AA in light */
+.p-shell.p-shell :is(.gd-expok,.gd-expbad) > s{opacity:1 !important;color:var(--pds-ink-2) !important}
+
+/* ── (2026-12-11) The CAS treatment, in OPS's form (one markup serves Guided and All controls) ──
+   A choice question is a row: the question left, a compact 32px pill track right (the words stay:
+   Just listed / Sold cannot be drawn). Its hint spans the row below. */
+:root:root .gd .gd-ask:has(> .p-tabs){display:grid !important;grid-template-columns:minmax(0,1fr) auto !important;align-items:center !important;column-gap:var(--pds-sp-12) !important;row-gap:var(--pds-sp-6) !important}
+:root:root .gd .gd-ask:has(> .p-tabs) > .gd-ask-h{grid-column:1;grid-row:1;margin:0 !important}
+:root:root .gd .gd-ask:has(> .p-tabs) > .p-tabs{grid-column:2;grid-row:1;justify-self:end;width:auto !important;min-width:136px;max-width:100%;height:var(--pds-h-sm) !important;min-height:0 !important;padding:2px !important;gap:2px !important;box-sizing:border-box !important;
+  margin:0 !important;border:0 !important;border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important;box-shadow:none !important}
+:root:root .gd .gd-ask:has(> .p-tabs) > .p-tabs > button{flex:1 1 auto !important;height:auto !important;min-height:0 !important;padding:0 var(--pds-sp-12) !important;border:0 !important;border-radius:var(--pds-r-full) !important;
+  background:transparent !important;box-shadow:none !important;font:var(--pds-t-control) !important;color:var(--pds-ink-2) !important;white-space:nowrap}
+:root:root .gd .gd-ask:has(> .p-tabs) > .p-tabs > button:hover{color:var(--pds-ink) !important}
+:root:root .gd .gd-ask:has(> .p-tabs) > .p-tabs > button[data-on]{background:var(--pds-raised) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+:root:root .gd .gd-ask:has(> .p-tabs) > :not(.gd-ask-h):not(.p-tabs){grid-column:1 / -1}
+:root:root .gd .gd-ask:has(> .p-tabs) > :is(.gd-hint,.gd-askbad):empty,
+:root:root .gd .gd-ask:has(> .p-tabs) > :is(.gd-hint,.gd-askbad):not(:has(.sc-interp:not(:empty))){display:none !important}
+/* a photo question: one control — the picture full width, its actions in a row under it (OPS still
+   decides which show); the "drop or click" caption repeats the slot and goes */
+:root:root .gd .gd-qrow{display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:var(--pds-sp-8) !important}
+:root:root .gd .gd-qrow > .gd-drop{width:100% !important;max-width:none !important;height:136px !important;min-height:0 !important;flex:none !important;align-self:stretch !important;border-radius:var(--pds-r-md) !important;overflow:hidden}
+:root:root .gd .gd-qrow > .gd-drop image-slot{width:100% !important;height:100% !important;aspect-ratio:auto !important;display:block}
+:root:root .gd .gd-qrow > .up-acts{display:flex !important;flex-direction:row !important;flex-wrap:nowrap !important;align-items:center !important;gap:var(--pds-sp-4) !important;width:auto !important;margin:0 !important}
+:root:root .gd .gd-qrow .up-a{align-items:center !important;justify-content:center !important;gap:var(--pds-sp-6) !important;height:var(--pds-h-sm) !important;min-height:0 !important;width:auto !important;
+  padding:0 var(--pds-sp-12) !important;border:0 !important;border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;color:var(--pds-ink) !important;font:var(--pds-t-control) !important}
+:root:root .gd .gd-qrow .up-a:hover{background:var(--pds-fill) !important}
+:root:root .gd .gd-qrow .up-a svg{width:16px !important;height:16px !important;flex:none}
+:root:root .gd .gd-qrow .up-a.up-done{width:var(--pds-h-sm) !important;padding:0 !important;font-size:0 !important;gap:0 !important;box-shadow:none !important;color:var(--pds-ink-2) !important}
+:root:root .gd .gd-qrow .up-a.up-rm{margin-left:auto !important}
+:root:root .gd .gd-qrow-t > s:first-child{display:none !important}
+:root:root .gd .gd-qrow-t > s{font:var(--pds-t-micro) !important}
+/* + Add a point: an outlined action pill, its count quiet on the right */
+:root:root .gd .gd-pt-add{display:inline-flex !important;align-items:center !important;height:var(--pds-h-sm) !important;min-height:0 !important;padding:0 var(--pds-sp-12) !important;border:0 !important;border-radius:var(--pds-r-full) !important;
+  background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;color:var(--pds-ink) !important;font:var(--pds-t-control) !important}
+:root:root .gd .gd-pt-add:hover{background:var(--pds-fill) !important}
+:root:root .gd .gd-count2{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important;font-variant-numeric:tabular-nums}
+/* Post look's switches: the same 32px track as every other switch */
+:root:root .p-dock-b :is(.lm-seg,.p-tabs){height:var(--pds-h-sm) !important;min-height:0 !important;padding:2px !important;box-sizing:border-box !important}
+:root:root .p-dock-b :is(.lm-seg,.p-tabs) > button{height:auto !important;min-height:0 !important}
+
+/* ── (2026-12-11) The guided run's Finish step ──
+   A slider question: the question and its value share the first line, the slider runs full width
+   under them (the value is a quiet label, not a 16px number beside the track). */
+:root:root .gd .gd-ask:has(> .gd-slide){display:grid !important;grid-template-columns:minmax(0,1fr) auto !important;align-items:center !important;column-gap:var(--pds-sp-12) !important;row-gap:var(--pds-sp-8) !important}
+:root:root .gd .gd-ask:has(> .gd-slide) > .gd-ask-h{grid-column:1;grid-row:1;margin:0 !important}
+:root:root .gd .gd-ask > .gd-slide{display:contents !important}
+:root:root .gd .gd-ask > .gd-slide > .gd-rangev{grid-column:2;grid-row:1;font:var(--pds-t-control) !important;color:var(--pds-ink-2) !important;font-variant-numeric:tabular-nums;min-width:0 !important;text-align:right}
+:root:root .gd .gd-ask > .gd-slide > .gd-range{grid-column:1 / -1;grid-row:2;width:100% !important;margin:0 !important}
+:root:root .gd .gd-ask:has(> .gd-slide) > :is(.gd-hint,.gd-askbad){grid-column:1 / -1}
+/* Story 9:16: the switch (beats the choice-row track above) */
+:root:root .gd .gd-ask:has(> .p-tabs) > .p-tabs.cas-tgl{min-width:0 !important;width:36px !important;height:20px !important;padding:0 !important;display:block !important;background:var(--pds-line-strong) !important}
+:root:root .gd .gd-ask:has(> .p-tabs) > .p-tabs.cas-tgl:has(> button:nth-child(2)[data-on]){background:var(--pds-solid) !important}
+:root:root .gd .gd-ask:has(> .p-tabs) > .p-tabs.cas-tgl > button{position:absolute !important;inset:0 !important;padding:0 !important;opacity:0 !important}
+/* Save's notices are lines in the panel, not boxes in it: a status dot, the line, and the detail quiet
+   below. Not ready lists what is missing, joined with a middle dot. */
+:root:root .gd :is(.gd-expok,.gd-expbad){display:block !important;margin:0 !important;padding:0 !important;border:0 !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important}
+:root:root .gd :is(.gd-expok,.gd-expbad) > b{display:flex !important;align-items:center;gap:var(--pds-sp-8);font:var(--pds-t-control) !important;color:var(--pds-ink) !important}
+:root:root .gd :is(.gd-expok,.gd-expbad) > b::before{content:"";flex:none;width:8px;height:8px;border-radius:var(--pds-r-full);background:var(--pds-ink-3)}
+:root:root .gd .gd-expbad > b::before{background:var(--pds-bad)}
+:root:root .gd .gd-expok:not(:has(> s)) > b::before{background:var(--pds-good)}
+:root:root .gd :is(.gd-expok,.gd-expbad) > s{display:inline !important;margin:0 !important;padding:0 !important;text-decoration:none !important;font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+:root:root .gd .gd-expok > s{display:block !important;margin:var(--pds-sp-4) 0 0 16px !important}
+:root:root .gd .gd-expbad > s:first-of-type{margin-left:16px !important}
+:root:root .gd .gd-expbad > s:first-of-type::before{content:"Missing: "}
+:root:root .gd .gd-expbad > s + s::before{content:" · "}
+:root:root .gd .gd-ask:has(> .p-tabs) > .p-tabs.cas-tgl > button{font-size:0 !important}
+
+/* ── (2026-12-11) OPS page list (All controls, left). A page is a row: thumbnail, name, what it is.
+   Chosen = light fill + one hairline on the row (the thumbnail's own ring goes, so there is one line,
+   not two). Add a page is an outlined action pill. The carousel's layout presets below are compact
+   skeleton tiles, three to a row, their names in the tooltip, as Add a component in CAS. ── */
+:root:root .p-shell .sn-list{gap:var(--pds-sp-2) !important}
+:root:root .p-shell .sn-b.p-nav-b{min-height:0 !important;padding:var(--pds-sp-6) var(--pds-sp-8) !important;gap:var(--pds-sp-12) !important;border-radius:var(--pds-r-sm) !important;background:transparent !important;box-shadow:none !important}
+:root:root .p-shell .sn-b.p-nav-b:hover{background:var(--pds-fill) !important}
+:root:root .p-shell .p-nav[data-on] > .sn-b.p-nav-b{background:var(--pds-selected) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+:root:root .p-shell .sn-th{width:30px !important;height:40px !important;border-radius:var(--pds-r-xs) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-hair) !important}
+:root:root .p-shell .sn-th[data-k="916"]{width:23px !important}
+:root:root .p-shell .sn-t{gap:2px !important}
+:root:root .p-shell .sn-t b{font:var(--pds-t-control) !important;color:var(--pds-ink) !important}
+:root:root .p-shell .sn-t s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+:root:root .p-shell .p-nav[data-on] .sn-t s{color:var(--pds-ink-2) !important}
+:root:root .p-shell .sn-add{height:var(--pds-h-sm) !important;margin-top:var(--pds-sp-8) !important;padding:0 var(--pds-sp-12) !important;border:0 !important;border-radius:var(--pds-r-full) !important;
+  background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;color:var(--pds-ink) !important;font:var(--pds-t-control) !important;gap:var(--pds-sp-6) !important}
+:root:root .p-shell .sn-add:hover{background:var(--pds-fill) !important}
+:root:root .p-shell .sn-foot{background:transparent !important;border-top:var(--pds-bw) solid var(--pds-hair) !important}
+/* the carousel's layout presets */
+:root:root .p-shell .p-csg-h{display:block;margin:var(--pds-sp-12) 0 var(--pds-sp-6) !important;font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+:root:root .p-shell .p-opts-cs{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:var(--pds-sp-8) !important}
+:root:root .p-shell .p-opts-cs > .p-opt{position:relative;display:block !important;height:auto !important;min-height:0 !important;padding:var(--pds-sp-6) !important;border:0 !important;border-radius:var(--pds-r-sm) !important;
+  background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;color:var(--pds-ink-3) !important;transition:var(--pds-tr)}
+:root:root .p-shell .p-opts-cs > .p-opt:hover{background:var(--pds-fill) !important;color:var(--pds-ink-2) !important}
+:root:root .p-shell .p-opts-cs > .p-opt[data-on]:not([data-on="false"]){background:var(--pds-selected) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important;color:var(--pds-ink) !important}
+:root:root .p-shell .p-opts-cs > .p-opt > span:not(.p-mini){position:absolute !important;width:1px !important;height:1px !important;overflow:hidden !important;clip-path:inset(50%) !important;white-space:nowrap !important}
+:root:root .p-shell .p-opts-cs > .p-opt > .p-mini{display:block !important;width:100% !important;margin:0 !important}
+/* the preset tiles: the skeleton IS the tile (it was a filled box inside an outlined box) */
+:root:root .p-shell .p-opts-cs > .p-opt{padding:0 !important;box-shadow:none !important;background:transparent !important}
+:root:root .p-shell .p-opts-cs > .p-opt:hover,:root:root .p-shell .p-opts-cs > .p-opt[data-on]:not([data-on="false"]){background:transparent !important;box-shadow:none !important}
+:root:root .p-shell .p-opts-cs > .p-opt > .p-mini{aspect-ratio:3 / 4;height:auto !important;border-radius:var(--pds-r-sm) !important;background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;
+  display:flex !important;align-items:center;justify-content:center;transition:var(--pds-tr)}
+:root:root .p-shell .p-opts-cs > .p-opt:hover > .p-mini{background:var(--pds-fill) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
+:root:root .p-shell .p-opts-cs > .p-opt[data-on]:not([data-on="false"]) > .p-mini{background:var(--pds-selected) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
+:root:root .p-shell .p-opts-cs > .p-opt > .p-mini > .p-mini-in{width:72% !important;height:72% !important}
+/* the rich text box takes the field corner */
+:root:root .gd .rt-ed{border-radius:var(--pds-r-sm) !important}
+/* an icon choice in the form (Layout: Bottom / Top): a row — the question left, an icon track right */
+:root:root .gd .gd-ask:has(> .p-opts:not(.p-opts-cs) .p-mini-i){display:grid !important;grid-template-columns:minmax(0,1fr) auto !important;align-items:center !important;column-gap:var(--pds-sp-12) !important;row-gap:var(--pds-sp-6) !important}
+:root:root .gd .gd-ask:has(> .p-opts:not(.p-opts-cs) .p-mini-i) > .gd-ask-h{grid-column:1;grid-row:1;margin:0 !important}
+:root:root .gd .gd-ask:has(> .p-opts:not(.p-opts-cs) .p-mini-i) > :not(.gd-ask-h):not(.p-opts){grid-column:1 / -1}
+:root:root .gd .gd-ask > .p-opts:has(.p-mini-i){grid-column:2;grid-row:1;display:flex !important;gap:2px !important;width:auto !important;min-width:96px;height:var(--pds-h-sm) !important;padding:2px !important;box-sizing:border-box !important;margin:0 !important;
+  border:0 !important;border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important;box-shadow:none !important}
+:root:root .gd .gd-ask > .p-opts:has(.p-mini-i) > .p-opt{flex:1 1 0 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;min-width:44px;height:auto !important;min-height:0 !important;padding:0 !important;gap:0 !important;
+  border:0 !important;border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:none !important;color:var(--pds-ink-3) !important}
+:root:root .gd .gd-ask > .p-opts:has(.p-mini-i) > .p-opt:hover{color:var(--pds-ink) !important}
+:root:root .gd .gd-ask > .p-opts:has(.p-mini-i) > .p-opt[data-on]:not([data-on="false"]){background:var(--pds-raised) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+:root:root .gd .gd-ask > .p-opts:has(.p-mini-i) > .p-opt > .p-opt-l{position:absolute !important;width:1px !important;height:1px !important;overflow:hidden !important;clip-path:inset(50%) !important;white-space:nowrap !important}
+:root:root .gd .gd-ask > .p-opts:has(.p-mini-i) > .p-opt > .p-mini{background:transparent !important;box-shadow:none !important;margin:0 !important}
+:root:root .gd .gd-ask:has(.p-btn) .gd-expok > b::before{background:var(--pds-good)}
+/* one solid per region: on the last step the panel's Save all is the action, so the footer's Done steps back to an outline */
+:root:root .gd:has(.gd-ask .p-btn) .gd-nav .p-btn{background-color:transparent !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
+:root:root .gd:has(.gd-ask .p-btn) .gd-nav .p-btn:hover{background-color:var(--pds-fill) !important}

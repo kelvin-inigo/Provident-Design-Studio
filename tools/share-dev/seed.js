@@ -38,9 +38,10 @@
   const load = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
   async function thumb(src, ratio, tint) {
     const im = IMG[src] || (IMG[src] = await load('/preview/' + src + '.webp'));
-    const h = 400, w = Math.round(h * ratio), c = document.createElement('canvas'); c.width = w; c.height = h;
+    // the whole picture at its own shape, as the studios' own previews are (rvThumb, postThumb): never cut to `ratio`
+    const h = 400, w = Math.round(h * (im ? im.width / im.height : ratio)), c = document.createElement('canvas'); c.width = w; c.height = h;
     const x = c.getContext('2d');
-    if (im) { const s = Math.max(w / im.width, h / im.height), dw = im.width * s, dh = im.height * s; x.drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh); }
+    if (im) x.drawImage(im, 0, 0, w, h);
     if (tint) { x.fillStyle = tint; x.globalAlpha = .22; x.fillRect(0, 0, w, h); x.globalAlpha = 1; }
     return c.toDataURL('image/jpeg', .82);
   }

@@ -1,0 +1,759 @@
+/* CASV SKIN: what only CASV has. Loaded after the bridge, so the old tokens already point at the
+   new palette; this file fixes what CASV draws with its own literals, radii and weights. */
+
+/* ── 1. TYPE: the brand's weights. Headings Regular 400, controls 500, nothing bold ───────── */
+.p-top :is(.p-ghost,.p-btn,.p-seg button,.vs-pg button),.vs-seg button,.vs-chipb,.vs-fc,.vs-src,.vs-mini,.vs-drop b,
+.vs-rail .p-ghost,.vs-rail .p-btn{font-weight:var(--pds-fw-medium) !important}
+.vs-rail b,.vs-rail .vs-l2,.vs-sec b,.vs-cap b,.vs-dlg > b,.vs-pop > b,.vs-hf-h b,.vs-tk-h b{font-weight:var(--pds-fw-regular) !important}
+
+/* ── 2. CHOSEN is one state everywhere: the light fill and one hairline (never a solid, never bare) */
+:root:root .p-top .p-seg button[data-on],
+:root:root .vs-seg button[data-on],
+:root:root .vs-pg button[aria-current=page],
+:root:root .vs-fc[aria-pressed=true],
+:root:root .vs-chipb[aria-pressed=true],
+:root:root .vs-rail button[aria-pressed=true]:not(.vs-st),
+:root:root .vs-t[data-on]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+/* the page you are on: its number is an ink coin, the pages already done keep their good mark */
+:root:root .vs-pg button[aria-current=page] kbd{background:var(--pds-ink) !important;color:var(--pds-bg) !important}
+
+/* ── 3. CORNERS on the scale: controls are round, boxes in a rail r-sm, marks r-xs ───────── */
+.p-top :is(.p-ghost,.p-btn),.vs-sq,.vs-ib{border-radius:var(--pds-r-full) !important}
+.vs-rh .vs-seg{border-radius:var(--pds-r-sm) !important}
+.vs-rh .vs-seg button{border-radius:var(--pds-r-xs) !important}
+.vs-t{border-radius:var(--pds-r-sm) !important}
+.vs-t > i{border-radius:var(--pds-r-xs) !important}
+
+/* ── 4. STROKE only on what can be pressed; never a box inside a box ─────────────────────── */
+.p-top .p-tgrp{border-color:transparent !important;box-shadow:none !important}
+.vs-ds{box-shadow:none !important;background:var(--pds-fill) !important;border-radius:var(--pds-r-sm) !important}
+.vs-dsl{box-shadow:none !important;padding:0 !important}
+
+/* ── 5. THE SETTINGS RAIL keeps its underline tabs (a CASV decision): only the line is the system's ink */
+:root:root #rtabs button[data-on]{background:none !important;box-shadow:inset 0 -2px 0 var(--pds-ink) !important}
+:root:root #rtabs button{font:var(--pds-t-control) !important}
+/* each row's name sits back (ink-2) so the control it names leads; section heads lead the rows */
+.vs-rail.r .vs-f > label,.vs-rail.r .vs-f > span:first-child,.vs-rail.r .vs-f:has(> input[type=range]) > label > span{color:var(--pds-ink-2) !important}
+.vs-rail.r .vs-h b{font:var(--pds-t-heading) !important;color:var(--pds-ink) !important}
+
+/* ── 6. PHONE: the Assistant sat on top of the Add / Edit switch's Edit half; it floats above the bar */
+@media (max-width:760px){
+  .vs-aipill,.vs-aiw{bottom:calc(var(--pds-h-lg) + var(--pds-sp-24) + env(safe-area-inset-bottom)) !important}
+}
+
+/* ════ RECOMPOSED (2026-12-11, "try harder"): the same regions, laid out as the system's floating
+   panels on the ground. Library, settings and the timeline are three panels; the picture stands
+   on the open ground under the page's one glow; playback is a glass pill under it. ════════════ */
+@media (min-width:1024px){
+
+/* ── 7. THE GROUND and the gaps between panels ── */
+:root:root body{background:var(--pds-bg) !important;padding:0 var(--pds-sp-12) var(--pds-sp-12);box-sizing:border-box}
+:root:root .p-top{background:transparent !important;border-bottom:0 !important;box-shadow:none !important;padding-left:var(--pds-sp-8) !important;padding-right:0 !important}
+/* CASV's desktop grid lives on <body> (.vs-body is display:contents there), so the gaps go on body;
+   the timeline's tracks pull up under its toolbar so the two read as one panel */
+:root:root body{column-gap:var(--pds-sp-12);row-gap:var(--pds-sp-12)}
+:root:root .vs-tl{margin-top:calc(-1 * var(--pds-sp-12))}
+:root:root .vs-rzx{left:calc(-1 * var(--pds-sp-12) + 1px) !important}
+
+/* ── 8. THE TWO RAILS are panels: r-lg, no edge line, their heads sit on the panel ── */
+:root:root .vs-rail{background:var(--pds-panel) !important;border:0 !important;border-radius:var(--pds-r-lg);overflow-x:hidden}
+:root:root .vs-rail :is(.vs-rh,.vs-cap){background:var(--pds-panel) !important}
+:root:root .vs-rail.r .vs-rh{border-bottom-color:var(--pds-line) !important;padding-left:var(--pds-sp-20) !important}
+:root:root .vs-rail.l .vs-rh{padding:var(--pds-sp-12) var(--pds-sp-12) var(--pds-sp-4) !important}
+/* sections are parted by space, not by rules; each head is an eyebrow (tracked caps 500) */
+:root:root .vs-rail .vs-sec{border-top:0 !important;padding:var(--pds-sp-16) var(--pds-sp-20) var(--pds-sp-20) !important;gap:var(--pds-sp-12) !important}
+:root:root .vs-rail .vs-sec + .vs-sec{box-shadow:inset 0 var(--pds-bw) 0 var(--pds-hair)}
+:root:root .vs-rail .vs-h b,:root:root .vs-rail .vs-sec > .vs-h > b{font:var(--pds-t-micro) !important;text-transform:uppercase;letter-spacing:.08em;color:var(--pds-ink-3) !important}
+:root:root .vs-rail .vs-h s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important;text-decoration:none}
+:root:root .vs-rail.r .vs-cap{padding:var(--pds-sp-16) var(--pds-sp-20) var(--pds-sp-12) !important;border-bottom:0 !important}
+:root:root .vs-rail.r .vs-cap b{font:var(--pds-t-title) !important}
+
+/* ── 9. THE STAGE: open ground, one glow behind the picture, the picture lifted ── */
+:root:root .vs-stage{background:radial-gradient(60% 55% at 50% 42%,color-mix(in srgb,var(--pds-ink) 7%,transparent),transparent 70%) !important}
+:root:root #cv{border-radius:var(--pds-r-xs) !important;box-shadow:0 0 0 var(--pds-bw) var(--pds-hair),var(--pds-shadow-pop) !important}
+:root:root .vs-empty > div{background:var(--pds-panel) !important;box-shadow:var(--pds-shadow-pop) !important;border-radius:var(--pds-r-lg) !important;padding:var(--pds-sp-24) !important}
+/* playback: a glass pill under the picture, time at its left, the controls in its middle */
+:root:root .vs-tp{justify-self:center;width:max-content;max-width:calc(100% - var(--pds-sp-24));min-height:0 !important;margin:0 0 var(--pds-sp-8);
+  padding:var(--pds-sp-6) var(--pds-sp-6) var(--pds-sp-6) var(--pds-sp-20) !important;gap:var(--pds-sp-16) !important;border:0 !important;
+  border-radius:var(--pds-r-full);background:var(--pds-glass) !important;-webkit-backdrop-filter:var(--pds-glass-filter);backdrop-filter:var(--pds-glass-filter);
+  box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-hair),var(--pds-shadow-pop) !important}
+:root:root .vs-tpc{position:static !important;transform:none !important}
+:root:root .vs-tp .vs-time{font:var(--pds-t-heading) !important;font-variant-numeric:tabular-nums;min-width:11ch}
+:root:root .vs-tp .vs-time s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+:root:root .vs-tp .vs-tpm{margin-left:0 !important;color:var(--pds-ink-3) !important}
+
+/* ── 10. THE TIMELINE: its toolbar and tracks are one panel ── */
+:root:root .vs-bar{background:var(--pds-panel) !important;border:0 !important;border-radius:var(--pds-r-lg) var(--pds-r-lg) 0 0;padding:0 var(--pds-sp-12) !important;min-height:52px !important}
+:root:root .vs-tl{background:var(--pds-panel) !important;border-top:var(--pds-bw) solid var(--pds-hair) !important;border-radius:0 0 var(--pds-r-lg) var(--pds-r-lg)}
+:root:root .vs-trk-l{background:var(--pds-panel) !important}
+:root:root .vs-trk{border-bottom-color:var(--pds-hair) !important}
+
+/* ── 11. THE TOP BAR: the four pages are one stepper track in the middle ── */
+:root:root .vs-pg{background:var(--pds-fill);border-radius:var(--pds-r-full);height:auto !important;padding:var(--pds-sp-4) !important;gap:var(--pds-sp-4) !important}
+:root:root .vs-pg button{height:32px !important}
+:root:root .vs-pg button:not([aria-current=page]):hover{background:var(--pds-fill-hover) !important}
+/* the bar must fit at 1280: the name gives way first, the size switch shows its ratio and icon only */
+:root:root .p-top{gap:var(--pds-sp-8) !important}
+:root:root .p-top .vs-file{flex:0 1 240px;min-width:120px;width:auto !important}
+:root:root .p-top .p-seg .vs-l{display:none}
+}
+
+/* ════ ROUND 3 (2026-12-11, the user's five marks) ════════════════════════════════════════════ */
+
+/* ── 12. RAIL HEADS are one family: a fill track, the chosen tab lifted (light fill + hairline).
+   The settings rail's underline tabs are gone (user: "i hate the underline design"). ── */
+:root:root .vs-rail.r .vs-rh{border-bottom:0 !important;padding:var(--pds-sp-12) var(--pds-sp-12) var(--pds-sp-4) !important}
+:root:root #rtabs{display:flex !important;gap:var(--pds-sp-4) !important;padding:var(--pds-sp-4) !important;background:var(--pds-fill) !important;border-radius:var(--pds-r-sm) !important}
+:root:root #rtabs button{flex:1 1 0 !important;height:34px !important;padding:0 var(--pds-sp-8) !important;border-radius:var(--pds-r-xs) !important;
+  background:transparent !important;color:var(--pds-ink-2) !important;box-shadow:none !important;font:var(--pds-t-control) !important;transition:var(--pds-tr)}
+:root:root #rtabs button:hover{color:var(--pds-ink) !important;background:var(--pds-fill-hover) !important}
+:root:root #rtabs button[data-on]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+:root:root .vs-rail.l .vs-rh .vs-seg{padding:var(--pds-sp-4) !important;gap:var(--pds-sp-4) !important}
+:root:root .vs-rail.l .vs-rh .vs-seg button:not([data-on]):hover{background:var(--pds-fill-hover) !important}
+
+/* ── 13. ADDING MEDIA: one generous drop target, its two other sources as an even pair under it ── */
+:root:root .vs-rail.l .vs-drop{display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:var(--pds-sp-4) !important;
+  min-height:120px !important;padding:var(--pds-sp-16) !important;border:var(--pds-bw) dashed var(--pds-line-strong) !important;border-radius:var(--pds-r-sm) !important;
+  background:transparent !important;text-align:center;transition:var(--pds-tr)}
+:root:root .vs-rail.l .vs-drop .vs-i{display:grid !important;place-items:center;width:40px !important;height:40px !important;margin-bottom:var(--pds-sp-6);
+  border-radius:var(--pds-r-full);background:var(--pds-fill);color:var(--pds-ink) !important}
+:root:root .vs-rail.l .vs-drop .vs-i svg{width:20px;height:20px}
+:root:root .vs-rail.l .vs-drop span{font:var(--pds-t-heading) !important;color:var(--pds-ink) !important}
+:root:root .vs-rail.l .vs-drop s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important;white-space:normal !important}
+:root:root .vs-rail.l .vs-drop:hover,:root:root body[data-drag] .vs-rail.l .vs-drop{background:var(--pds-fill) !important;border-color:var(--pds-ink-3) !important}
+:root:root .vs-rail.l .vs-drop:hover .vs-i{background:var(--pds-selected)}
+:root:root .vs-rail.l .vs-srcs{display:grid !important;grid-template-columns:1fr 1fr;gap:var(--pds-sp-8) !important;margin-top:var(--pds-sp-8) !important}
+:root:root .vs-rail.l .vs-src{justify-content:center;height:var(--pds-h-sm) !important;padding:0 var(--pds-sp-12) !important;border-radius:var(--pds-r-full) !important;
+  background:transparent !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;font:var(--pds-t-control) !important;transition:var(--pds-tr)}
+:root:root .vs-rail.l .vs-src:hover{background:var(--pds-fill) !important}
+
+/* ── 14. FINDING MEDIA: search with the view switch beside it; the filters one scrolling row;
+   folder and order share one row ── */
+:root:root .vs-rail.l .vs-sec:has(#libQ){display:grid !important;grid-template-columns:minmax(0,1fr) auto;gap:var(--pds-sp-8) var(--pds-sp-8) !important;align-items:center}
+:root:root .vs-rail.l .vs-sec:has(#libQ) > *{grid-column:1 / -1;min-width:0}
+:root:root .vs-rail.l .vs-sec:has(#libQ) > .vs-h{margin-bottom:var(--pds-sp-4) !important}
+:root:root .vs-rail.l .vs-sec:has(#libQ) > .vs-lt:has(#libDir){grid-column:1}
+:root:root .vs-rail.l .vs-sec:has(#libQ) > .vs-lt:has(#libSort){grid-column:2}
+:root:root .vs-rail.l .vs-sec:has(#libQ) > #libList{margin-top:var(--pds-sp-8)}
+/* the search field and the two selects: one control height, round, on the fill */
+:root:root .vs-rail .vs-q .p-in,:root:root .vs-rail .vs-lt select.p-in{height:var(--pds-h-sm) !important;border-radius:var(--pds-r-full) !important;
+  background-color:var(--pds-fill) !important;border-color:transparent !important;font:var(--pds-t-body) !important;color:var(--pds-ink) !important}
+:root:root .vs-rail .vs-q .p-in{padding-left:38px !important}
+:root:root .vs-rail .vs-q .vs-i{left:14px !important}
+:root:root .vs-rail .vs-lt select.p-in{padding-left:var(--pds-sp-16) !important}
+:root:root .vs-rail .vs-lt:has(#libSort) select.p-in{width:auto;max-width:150px}
+:root:root .vs-rail .vs-q .p-in:focus,:root:root .vs-rail .vs-lt select.p-in:focus-visible{box-shadow:inset 0 0 0 2px var(--pds-ink) !important;outline:none}
+/* grid / list: a two-way switch, like every other */
+:root:root .vs-rail .vs-vw{padding:3px !important;gap:2px !important;border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important}
+:root:root .vs-rail .vs-vw button{width:30px !important;height:30px !important;border-radius:var(--pds-r-full) !important;box-shadow:none !important;background:transparent !important;color:var(--pds-ink-2) !important}
+:root:root .vs-rail .vs-vw button[aria-pressed=true]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+:root:root .vs-rail .vs-sq{width:var(--pds-h-sm) !important;height:var(--pds-h-sm) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+/* the filters: one row that scrolls sideways and fades at the edge, never wraps */
+:root:root .vs-rail .vs-fl{flex-wrap:nowrap !important;overflow-x:auto;scrollbar-width:none;gap:var(--pds-sp-6) !important;
+  -webkit-mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:28px}
+:root:root .vs-rail .vs-fl::-webkit-scrollbar{display:none}
+:root:root .vs-rail .vs-fc{flex:none;height:30px !important;padding:0 var(--pds-sp-12) !important;border-radius:var(--pds-r-full) !important;
+  background:transparent !important;color:var(--pds-ink-2) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-hair) !important;font:var(--pds-t-control) !important}
+:root:root .vs-rail .vs-fc:hover{color:var(--pds-ink) !important;background:var(--pds-fill) !important}
+:root:root .vs-rail .vs-fc[aria-pressed=true]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+
+/* ── 15. GOOGLE DRIVE lives under the top bar's cloud button (casv.js moves it there):
+   a popover (r-md, the panel, lifted), the section inside it plain ── */
+:root:root .casv-dspop{position:fixed;inset:auto;margin:0;padding:0;border:0;border-radius:var(--pds-r-md);background:var(--pds-raised);color:var(--pds-ink);
+  box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-hair),var(--pds-shadow-pop);overflow:hidden}
+:root:root .casv-dspop .vs-ds{background:transparent !important;border-radius:0 !important;padding:var(--pds-sp-16) var(--pds-sp-20) var(--pds-sp-20) !important;gap:var(--pds-sp-12) !important}
+:root:root .casv-dspop .vs-dsh b{font:var(--pds-t-title) !important}
+:root:root .casv-dspop .vs-dss{font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+:root:root .casv-dspop .vs-dsp p{font:var(--pds-t-body) !important;color:var(--pds-ink-2) !important}
+:root:root .casv-dspop .vs-mini{height:var(--pds-h-sm) !important;padding:0 var(--pds-sp-16) !important;background:var(--pds-solid) !important;color:var(--pds-on-solid) !important;box-shadow:none !important;font:var(--pds-t-control) !important}
+:root:root #syncBtn[aria-expanded=true]{background:var(--pds-selected) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+/* (13, fixed) CASV's grid placement of the drop label (align-self end/start) would push it sideways in the column */
+:root:root .vs-rail.l .vs-drop :is(span,s){align-self:center !important;grid-column:auto !important}
+/* (12, fixed) the settings tabs size to their words, so "Voice & music" is never cut */
+:root:root #rtabs button{flex:1 1 auto !important;white-space:nowrap}
+
+/* ── 16. PLACEMENT PREVIEW's bar: the title and its note at the left, the two switches as real
+   switches side by side in the middle, Close at the right; no rule under it ── */
+:root:root .mk-ov .mk-bar{display:grid !important;grid-template-columns:minmax(0,1fr) auto auto minmax(0,1fr);grid-template-rows:auto auto;align-items:center;
+  column-gap:var(--pds-sp-12) !important;row-gap:var(--pds-sp-4);padding:var(--pds-sp-16) var(--pds-sp-24) !important;background:transparent !important;border:0 !important}
+:root:root .mk-ov .mk-bar > b{grid-column:1;grid-row:1;align-self:end;font:var(--pds-t-title) !important;color:var(--pds-ink) !important}
+:root:root .mk-ov .mk-bar > s{grid-column:1;grid-row:2;align-self:start;font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root:root .mk-ov .mk-bar > .mk-seg{grid-row:1 / span 2}
+:root:root .mk-ov .mk-bar > .mk-seg:first-of-type{grid-column:2}
+:root:root .mk-ov .mk-bar > .mk-seg:last-of-type{grid-column:3}
+:root:root .mk-ov .mk-bar > .vs-sp{display:none}
+:root:root .mk-ov .mk-bar > [data-pv=close]{grid-column:4;grid-row:1 / span 2;justify-self:end;height:var(--pds-h-sm) !important;padding:0 var(--pds-sp-12) 0 var(--pds-sp-16) !important;
+  border-radius:var(--pds-r-full) !important;background:transparent !important;border:0 !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;color:var(--pds-ink) !important;font:var(--pds-t-control) !important}
+:root:root .mk-ov .mk-bar > [data-pv=close]:hover{background:var(--pds-fill) !important}
+:root:root .mk-ov .mk-seg{display:inline-flex !important;gap:2px !important;padding:3px !important;border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important;box-shadow:none !important;border:0 !important}
+:root:root .mk-ov .mk-seg button{height:32px !important;padding:0 var(--pds-sp-16) !important;border-radius:var(--pds-r-full) !important;background:transparent !important;
+  color:var(--pds-ink-2) !important;box-shadow:none !important;font:var(--pds-t-control) !important}
+:root:root .mk-ov .mk-seg button:hover{color:var(--pds-ink) !important}
+:root:root .mk-ov .mk-seg button[data-on]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+@media (max-width:760px){
+  :root:root .mk-ov .mk-bar{grid-template-columns:minmax(0,1fr) auto;padding:var(--pds-sp-12) var(--pds-sp-16) !important;row-gap:var(--pds-sp-8)}
+  :root:root .mk-ov .mk-bar > s{display:none}
+  :root:root .mk-ov .mk-bar > b{grid-row:1;align-self:center}
+  :root:root .mk-ov .mk-bar > [data-pv=close]{grid-column:2;grid-row:1}
+  :root:root .mk-ov .mk-bar > .mk-seg{grid-row:2 !important;justify-self:start}
+  :root:root .mk-ov .mk-bar > .mk-seg:first-of-type{grid-column:1}
+  :root:root .mk-ov .mk-bar > .mk-seg:last-of-type{grid-column:2;justify-self:end}
+  :root:root .mk-ov .mk-bar > b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  :root:root .mk-ov .mk-seg button{padding:0 var(--pds-sp-8) !important}
+}
+
+/* ── 17. ROUND 4 (the user's fourteen marks, 2026-12-11): every control on the system's standard shapes ── */
+
+/* (1, 2) both rails' tabs are the standard segment: a pill track, pill choices, words only (the right
+   rail's tabs never had icons; the left's now match), chosen = selected fill + one line */
+:root:root .vs-rail .vs-rh{padding:var(--pds-sp-12) var(--pds-sp-12) var(--pds-sp-4) !important}
+:root:root :is(#tabs,#rtabs){display:flex !important;width:100%;gap:2px !important;padding:3px !important;border-radius:var(--pds-r-full) !important;
+  background:var(--pds-fill) !important;border:0 !important;box-shadow:none !important}
+:root:root :is(#tabs,#rtabs) button{flex:1 1 auto !important;flex-direction:row !important;height:34px !important;padding:0 var(--pds-sp-12) !important;
+  border-radius:var(--pds-r-full) !important;font:var(--pds-t-control) !important;color:var(--pds-ink-2) !important;white-space:nowrap;background:transparent !important;box-shadow:none !important}
+:root:root :is(#tabs,#rtabs) button:hover{color:var(--pds-ink) !important}
+:root:root :is(#tabs,#rtabs) button[data-on]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+:root:root #tabs button .vs-i{display:none !important}
+
+/* (3–6) the settings rail: one grid for every row, so the switches line up in one column;
+   every row name in the same voice; a head never wraps (its note truncates) */
+:root:root .vs-rail.r .vs-row{display:grid !important;grid-template-columns:minmax(0,1fr) 168px;align-items:center;gap:var(--pds-sp-12) !important;min-height:36px}
+/* sliders share the switches' column: the bar starts where a switch starts, the value ends where it ends */
+:root:root .vs-rail.r .vs-f:has(> .p-range){grid-template-columns:minmax(0,1fr) 116px 44px !important;column-gap:var(--pds-sp-8) !important;align-items:center;min-height:36px}
+:root:root .vs-rail.r .vs-f:has(> .p-range) > label{white-space:nowrap}
+:root:root .vs-rail.r .vs-f:has(> .p-range) > label s{text-align:right}
+:root:root .vs-rail.r :is(.vs-row > span,.vs-f > label){font:var(--pds-t-body) !important;color:var(--pds-ink-2) !important}
+:root:root .vs-rail.r .vs-f > label s{color:var(--pds-ink) !important;font-variant-numeric:tabular-nums}
+:root:root .vs-rail.r :is(.vs-row,.vs-f,.vs-sec) > .vs-seg{display:flex !important;width:100%}
+:root:root .vs-rail.r :is(.vs-row,.vs-f,.vs-sec) > .vs-seg > button{flex:1 1 0 !important;min-width:0;padding:0 var(--pds-sp-8) !important}
+:root:root .vs-rail.r .vs-seg > button:disabled{color:var(--pds-ink-off) !important}
+:root:root .vs-rail.r .vs-h{display:flex !important;align-items:baseline;gap:var(--pds-sp-8);min-width:0}
+:root:root .vs-rail.r .vs-h > b{flex:none;white-space:nowrap}
+:root:root .vs-rail.r .vs-h > s{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* the rail's text buttons (Remove, Replace, Add footage…): outlined pills in an even row */
+:root:root .vs-rail.r .vs-acts:not(:has(.vs-icb,.p-btn)){display:grid !important;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:var(--pds-sp-8) !important}
+:root:root .vs-rail.r .vs-acts > .p-ghost:not(.vs-icb),:root:root .vs-rail.r .vs-qa > .p-ghost{height:var(--pds-h-sm) !important;padding:0 var(--pds-sp-16) !important;border-radius:var(--pds-r-full) !important;
+  background:transparent !important;border:0 !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;color:var(--pds-ink) !important;font:var(--pds-t-control) !important;justify-content:center}
+:root:root .vs-rail.r .vs-acts > .p-ghost:hover,:root:root .vs-rail.r .vs-qa > .p-ghost:hover{background:var(--pds-fill) !important}
+/* a row with one solid action and icon buttons (This file; Hear + Make voiceover): the action fills the row */
+:root:root .vs-rail.r .vs-acts:has(.p-btn){display:flex !important;flex-wrap:nowrap !important;gap:var(--pds-sp-8) !important;align-items:center}
+:root:root .vs-rail.r .vs-acts:has(.p-btn) > .p-btn{flex:1 1 auto !important;order:-1;height:var(--pds-h-sm) !important;border-radius:var(--pds-r-full) !important;justify-content:center}
+:root:root .vs-rail.r .vs-acts > .vs-icb{flex:none !important;width:var(--pds-h-sm) !important;height:var(--pds-h-sm) !important;padding:0 !important;justify-content:center;
+  border-radius:var(--pds-r-full) !important;background:transparent !important;border:0 !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;color:var(--pds-ink) !important}
+:root:root .vs-rail.r .vs-acts > .vs-icb:hover{background:var(--pds-fill) !important}
+:root:root .vs-rail.r .vs-acts > .vs-icb[data-on]{background:var(--pds-selected) !important}
+
+/* (5) logo and style tiles: the chosen state sits on the tile alone, never a box round a box */
+:root:root .vs-t,:root:root .vs-t:hover,:root:root .vs-t[data-on],:root:root .vs-t[data-on]:hover{background:transparent !important;box-shadow:none !important;padding:0 !important;gap:var(--pds-sp-6) !important}
+:root:root .vs-t > i{border-radius:var(--pds-r-sm) !important;background-color:var(--pds-fill) !important;box-shadow:none !important;transition:var(--pds-tr)}
+:root:root .vs-t:hover > i{background-color:var(--pds-fill-hover) !important}
+:root:root .vs-t[data-on] > i{background-color:var(--pds-selected) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
+:root:root .vs-t > b{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important;text-align:center}
+:root:root .vs-t[data-on] > b{color:var(--pds-ink) !important}
+
+/* single-line fields are pills on the fill, many-line fields r-sm on the fill; focus is one ink line */
+:root:root .vs-rail :is(input.p-in:not([type=range]),select.p-in){height:var(--pds-h-sm) !important;border-radius:var(--pds-r-full) !important;padding:0 var(--pds-sp-16) !important;
+  background-color:var(--pds-fill) !important;border:0 !important;box-shadow:none !important;font:var(--pds-t-body) !important;color:var(--pds-ink) !important}
+:root:root .vs-rail select.p-in{padding-right:var(--pds-sp-32) !important}
+:root:root .vs-rail textarea.p-in{border-radius:var(--pds-r-sm) !important;padding:var(--pds-sp-12) var(--pds-sp-16) !important;background-color:var(--pds-fill) !important;
+  border:0 !important;box-shadow:none !important;font:var(--pds-t-body) !important;line-height:1.5 !important;resize:vertical}
+:root:root .vs-rail :is(input.p-in,select.p-in,textarea.p-in):focus{outline:none !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-ink) !important}
+
+/* (8) Voice & music: Say it as is a quiet disclosure row like the others, not a framed box */
+:root:root .vs-rail.r .vs-pr{border:0 !important;border-radius:var(--pds-r-sm) !important;background:var(--pds-fill) !important}
+:root:root .vs-rail.r .vs-pr > summary{min-height:var(--pds-h-sm);padding:0 var(--pds-sp-12) 0 var(--pds-sp-16) !important}
+:root:root .vs-rail.r .vs-pr > summary b{font:var(--pds-t-body) !important;color:var(--pds-ink) !important}
+:root:root .vs-rail.r .vs-pr > summary s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+:root:root .vs-votools{gap:var(--pds-sp-6) !important;margin-top:var(--pds-sp-8) !important}
+
+/* (7) Script scenes: cards on the standard r-md; the chosen one is selected + one line (no 1.5px ink ring);
+   the thumbnail is a plain fill; the voice line grows to show all of itself instead of scrolling inside */
+:root:root .vs-spc{border-radius:var(--pds-r-md) !important;padding:var(--pds-sp-16) !important;gap:var(--pds-sp-8) var(--pds-sp-16) !important;
+  background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-hair) !important}
+:root:root .vs-spc:hover{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+:root:root .vs-spc[aria-current]{background:var(--pds-selected) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
+:root:root .vs-gpth{border-radius:var(--pds-r-xs) !important;background-color:var(--pds-fill) !important;box-shadow:none !important}
+:root:root .vs-spk{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+:root:root .vs-spk b{font:var(--pds-t-heading) !important;color:var(--pds-ink) !important;margin-right:var(--pds-sp-8)}
+:root:root .vs-spf > s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+:root:root .vs-spf textarea.p-in{field-sizing:content;overflow:hidden !important;max-height:none !important}
+:root:root .vs-spf .p-in{border-radius:var(--pds-r-xs) !important;font:var(--pds-t-body) !important}
+
+/* (9) Media page's left column: Bring in is the Edit page's add-media block (one drop target, two even
+   outlined buttons); folders are a list whose chosen row is selected + one line */
+:root:root .vs-mp-l .vs-sec:has(> .vs-drop){display:grid !important;grid-template-columns:minmax(0,1fr);gap:var(--pds-sp-8) !important}
+:root:root .vs-mp-l .vs-sec:has(> .vs-drop) > :is(.vs-h,.vs-drop){grid-column:1 / -1}
+:root:root .vs-mp-l .vs-drop{display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:var(--pds-sp-4) !important;min-height:112px !important;
+  padding:var(--pds-sp-16) !important;border:var(--pds-bw) dashed var(--pds-line-strong) !important;border-radius:var(--pds-r-sm) !important;background:transparent !important;text-align:center}
+:root:root .vs-mp-l .vs-drop .vs-i{display:grid !important;place-items:center;width:36px !important;height:36px !important;margin-bottom:var(--pds-sp-4);border-radius:var(--pds-r-full);background:var(--pds-fill)}
+:root:root .vs-mp-l .vs-drop .vs-i svg{width:18px;height:18px}
+:root:root .vs-mp-l .vs-drop span{font:var(--pds-t-heading) !important;color:var(--pds-ink) !important}
+:root:root .vs-mp-l .vs-drop s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+:root:root .vs-mp-l .vs-drop:hover{background:var(--pds-fill) !important}
+:root:root .vs-mp-l .vs-mps{display:flex !important;align-items:center;justify-content:center;gap:var(--pds-sp-6) !important;height:var(--pds-h-sm) !important;padding:0 var(--pds-sp-8) !important;
+  border:0 !important;border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;
+  color:var(--pds-ink) !important;font:var(--pds-t-control) !important;white-space:nowrap}
+:root:root .vs-mp-l .vs-mps:hover{background:var(--pds-fill) !important}
+:root:root .vs-mp-l .vs-mps .vs-i{width:16px !important;height:16px !important}
+:root:root .vs-mpf{border-radius:var(--pds-r-sm) !important;font:var(--pds-t-body) !important;color:var(--pds-ink-2) !important}
+:root:root .vs-mpf > s{color:var(--pds-ink-3) !important;font-variant-numeric:tabular-nums}
+:root:root .vs-mpf:hover{background:var(--pds-fill) !important;color:var(--pds-ink) !important}
+:root:root .vs-mpf[aria-pressed=true]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+
+/* (10) the chosen file: its name whole (two lines at most), the clip on r-sm with no ring, round player
+   buttons, facts as a quiet two-column list */
+:root:root[data-page="media"] .vs-rail.r #insp .vs-cap{flex-direction:column;align-items:flex-start !important;gap:var(--pds-sp-6) !important}
+:root:root[data-page="media"] .vs-rail.r #insp .vs-cap b{white-space:normal !important;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:var(--pds-t-heading) !important}
+:root:root[data-page="media"] .vs-rail.r #insp .vs-cap s{margin-left:0 !important}
+:root:root .vs-mpbva{padding:var(--pds-sp-4) var(--pds-sp-16) var(--pds-sp-16) !important;flex-direction:column;align-items:stretch !important}
+:root:root .vs-mpbva video,:root:root .vs-mpfig > i{border-radius:var(--pds-r-sm) !important;box-shadow:none !important}
+:root:root .vs-mppl .vs-ib{width:32px !important;height:32px !important;border-radius:var(--pds-r-full) !important}
+:root:root .vs-mpfacts{grid-template-columns:104px minmax(0,1fr) !important;gap:var(--pds-sp-8) var(--pds-sp-12) !important;font:var(--pds-t-body) !important}
+:root:root .vs-mpfacts > span{color:var(--pds-ink-3) !important;font:var(--pds-t-label) !important;line-height:20px !important}
+
+/* (11) Generate's head: the filters are the standard segment */
+:root:root .vs-gp-hd{gap:var(--pds-sp-12) !important;padding:var(--pds-sp-12) var(--pds-sp-16) var(--pds-sp-12) var(--pds-sp-24) !important;border-bottom:0 !important}
+:root:root .vs-gp-hd b{font:var(--pds-t-title) !important}
+:root:root .vs-gp-hd > s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+:root:root .vs-gp-flt{gap:2px !important;padding:3px;border-radius:var(--pds-r-full);background:var(--pds-fill)}
+:root:root .vs-gp-flt button{height:30px !important;padding:0 var(--pds-sp-12) !important;border-radius:var(--pds-r-full) !important;background:transparent !important;
+  color:var(--pds-ink-2) !important;font:var(--pds-t-control) !important;box-shadow:none !important}
+:root:root .vs-gp-flt button:hover{color:var(--pds-ink) !important}
+:root:root .vs-gp-flt button[aria-pressed=true]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+:root:root .vs-gp-ft{background:transparent !important;border-top:var(--pds-bw) solid var(--pds-hair) !important;padding:var(--pds-sp-12) var(--pds-sp-16) var(--pds-sp-12) var(--pds-sp-24) !important}
+:root:root .vs-gp-ft > :is(span,s,p){font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+
+/* (12, 13) empty states are the system's: unboxed, centred, a title and a line, actions under them */
+:root:root .vs-none{display:flex !important;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:var(--pds-sp-6);
+  padding:var(--pds-sp-48) var(--pds-sp-24) !important;margin:0 !important;max-width:none !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important;
+  font:var(--pds-t-body) !important;color:var(--pds-ink-3) !important;text-wrap:balance}
+:root:root .vs-none > b{display:block;margin:0 !important;font:var(--pds-t-title) !important;color:var(--pds-ink) !important}
+:root:root .vs-none .vs-qa{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--pds-sp-8);margin-top:var(--pds-sp-12)}
+
+/* (14) the Assistant: one raised card; the ask is one composer — the words, and under them, inside the
+   same field, which assistant and Let it work — the note quiet under it */
+:root:root .vs-aiw{width:368px !important;border-radius:var(--pds-r-lg) !important;background:var(--pds-raised) !important;border:0 !important;
+  box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-hair),var(--pds-shadow-pop) !important}
+:root:root .vs-aiw-h{align-items:center !important;padding:var(--pds-sp-16) var(--pds-sp-12) var(--pds-sp-12) var(--pds-sp-20) !important}
+:root:root .vs-aiw-h b{font:var(--pds-t-heading) !important;color:var(--pds-ink) !important}
+:root:root .vs-aiw-h s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+:root:root .vs-aiw-x{width:32px !important;height:32px !important;border-radius:var(--pds-r-full) !important}
+:root:root #ai > .vs-sec{display:grid !important;grid-template-columns:minmax(0,1fr);gap:var(--pds-sp-12) !important;padding:0 var(--pds-sp-16) var(--pds-sp-16) !important;border:0 !important}
+:root:root #ai #aiIn{grid-row:2;grid-column:1;min-height:148px;padding:var(--pds-sp-16) var(--pds-sp-16) 60px !important;border:0 !important;border-radius:var(--pds-r-md) !important;
+  background:var(--pds-fill) !important;box-shadow:inset 0 0 0 var(--pds-bw) transparent !important;outline:none !important;resize:none !important;font:var(--pds-t-body) !important;line-height:1.5 !important;color:var(--pds-ink) !important}
+:root:root #ai #aiIn:hover{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+:root:root #ai #aiIn:focus{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-ink) !important}
+:root:root #ai .vs-ai-row{grid-row:2;grid-column:1;align-self:end;display:flex !important;align-items:center;justify-content:space-between;padding:var(--pds-sp-8) !important;margin:0 !important;pointer-events:none}
+:root:root #ai .vs-ai-row > *{pointer-events:auto}
+:root:root #ai .vs-ai-row .vs-seg{background:transparent !important;padding:0 !important;gap:2px !important}
+:root:root #ai .vs-ai-row .vs-seg button{height:32px !important;padding:0 var(--pds-sp-12) !important}
+:root:root #ai #aiGo{height:36px !important;padding:0 var(--pds-sp-16) !important;border-radius:var(--pds-r-full) !important}
+:root:root #ai .vs-note{grid-row:3;padding:0 var(--pds-sp-4);font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+
+@media (min-width:1024px){
+  /* Generate's shot list sits in a panel like every other region */
+  :root:root[data-page="gen"] #gpL{background:var(--pds-panel) !important;border-radius:var(--pds-r-lg) !important;overflow:hidden;border:0 !important}
+}
+/* (1, 2 carried on) the Script page's Scenes / Add text were underline tabs too: the same pill segment */
+:root:root .vs-sp-tabs{display:flex !important;gap:2px !important;margin:var(--pds-sp-12) var(--pds-sp-12) var(--pds-sp-4) !important;padding:3px !important;border-radius:var(--pds-r-full) !important;
+  background:var(--pds-fill) !important;border:0 !important;box-shadow:none !important}
+:root:root .vs-sp-tabs button{flex:1 1 0 !important;height:34px !important;padding:0 var(--pds-sp-12) !important;border:0 !important;border-radius:var(--pds-r-full) !important;
+  background:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important;font:var(--pds-t-control) !important}
+:root:root .vs-sp-tabs button:hover{color:var(--pds-ink) !important}
+:root:root .vs-sp-tabs button[aria-selected=true]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+/* (9) the Media page's drop target: CASV's grid placement of its words is undone, as on Edit */
+:root:root .vs-mp-l .vs-drop :is(span,s,.vs-i){grid-column:auto !important;grid-row:auto !important;align-self:center !important}
+/* (9) the chosen folder's count stays AA on the selected fill; the chosen thumbnail carries one ink line, not a 2px ring */
+:root:root .vs-mpf[aria-pressed=true] > s{color:var(--pds-ink-2) !important}
+:root:root .vs-mpt[aria-current] > i{box-shadow:0 0 0 var(--pds-bw) var(--pds-ink) !important;outline:0 !important}
+
+/* ── 18. ROUND 5 (2026-12-11) ── */
+/* (1) the library's fields: the search keeps room for its glass, the menus for their arrow */
+:root:root .vs-rail .vs-q input.p-in{padding-left:40px !important}
+:root:root .vs-rail .vs-q > .vs-i{left:var(--pds-sp-16) !important;pointer-events:none}
+:root:root .vs-rail select.p-in{padding-right:36px !important;background-position:calc(100% - 14px) 50% !important;text-overflow:ellipsis}
+
+/* (2) a Script scene, recomposed: a head (Scene n, its time, and its state at the right), then each
+   field with its name above it at full width, so the words have the whole card; state is quiet text
+   with a dot (no fill chips inside the card); only "Not voiced", which can be pressed, is a button */
+:root:root .vs-spc{grid-template-columns:44px minmax(0,1fr) !important;grid-template-rows:auto;align-items:start;row-gap:var(--pds-sp-12) !important;column-gap:var(--pds-sp-16) !important}
+:root:root .vs-spc[aria-current]{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+:root:root .vs-spc > .vs-gpth{grid-column:1;grid-row:1 / span 4;width:44px !important;height:62px !important}
+:root:root .vs-spc > .vs-spk{grid-column:2;display:flex;align-items:baseline;gap:var(--pds-sp-8);min-height:24px;font-variant-numeric:tabular-nums}
+:root:root .vs-spc > .vs-spk b{margin-right:0 !important}
+:root:root .vs-spc > .vs-spf{grid-column:2;display:flex !important;flex-direction:column;gap:var(--pds-sp-4) !important}
+:root:root .vs-spc > .vs-spf > s{font:var(--pds-t-micro) !important;letter-spacing:.08em;text-transform:uppercase;line-height:16px !important;color:var(--pds-ink-3) !important}
+:root:root .vs-spc .vs-spf .p-in{margin:0 calc(-1 * var(--pds-sp-8));width:calc(100% + 2 * var(--pds-sp-8)) !important;padding:var(--pds-sp-4) var(--pds-sp-8) !important;min-height:0 !important;
+  border-radius:var(--pds-r-xs) !important;background:transparent !important;box-shadow:none !important;font:var(--pds-t-body) !important;line-height:1.5 !important;color:var(--pds-ink) !important}
+:root:root .vs-spc .vs-spf .p-in:hover{background:var(--pds-fill) !important}
+:root:root .vs-spc .vs-spf .p-in:focus{background:var(--pds-fill) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-ink) !important;outline:none !important}
+:root:root .vs-spc .vs-spf input.p-in{text-overflow:ellipsis}
+:root:root .vs-spc > .vs-sp-st{grid-column:2;display:flex !important;flex-wrap:wrap;align-items:center;gap:var(--pds-sp-4) var(--pds-sp-16) !important;padding-top:var(--pds-sp-4);
+  border-top:var(--pds-bw) solid var(--pds-hair)}
+:root:root .vs-spc .vs-gp-tag{height:auto !important;padding:var(--pds-sp-8) 0 0 !important;background:transparent !important;box-shadow:none !important;border:0 !important;
+  font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+:root:root .vs-spc button.vs-gp-tag{margin-left:auto;margin-top:var(--pds-sp-8);height:28px !important;padding:0 var(--pds-sp-12) 0 var(--pds-sp-8) !important;border-radius:var(--pds-r-full) !important;
+  box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;color:var(--pds-ink) !important;cursor:pointer}
+:root:root .vs-spc button.vs-gp-tag:hover{background:var(--pds-fill) !important}
+/* (1) the order menu is as wide as its words ("Newest first" whole); the folder menu takes the rest */
+:root:root .vs-rail.l .vs-sec:has(#libQ) .vs-lt:has(> select:only-child) select.p-in{min-width:140px}
+
+/* ── 19. ROUND 6 (2026-12-11): the Brand rail's choices as pictures; the Look switch on the stage ── */
+/* a choice drawn as a picture is a tile: icon over its word, on the fill, r-sm, like the logo tiles;
+   the chosen tile is selected + one line. A row of tiles puts its name above it, full width */
+:root:root .vs-rail.r .vs-row:has(.casv-tiles){grid-template-columns:minmax(0,1fr) !important;gap:var(--pds-sp-8) !important}
+:root:root .vs-rail.r .casv-tiles{display:grid !important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--pds-sp-8) !important;
+  padding:0 !important;background:transparent !important;border-radius:0 !important;box-shadow:none !important;width:100%}
+:root:root .vs-rail.r .casv-tiles > button,:root:root .vs-rail.r .vs-acts.casv-tiles > button.p-ghost:not(.vs-icb){display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:var(--pds-sp-6) !important;
+  height:68px !important;padding:0 var(--pds-sp-6) !important;border:0 !important;border-radius:var(--pds-r-sm) !important;background:var(--pds-fill) !important;
+  box-shadow:none !important;color:var(--pds-ink-2) !important;font:var(--pds-t-label) !important;white-space:nowrap}
+:root:root .vs-rail.r .casv-tiles > button:hover:not(:disabled){background:var(--pds-fill-hover) !important;color:var(--pds-ink) !important}
+:root:root .vs-rail.r .casv-tiles > button[data-on]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
+:root:root .vs-rail.r .casv-tiles > button:disabled{color:var(--pds-ink-off) !important;background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-hair) !important}
+/* actions drawn as tiles (Voiceover, Music; Remove, Replace) are outlined: they act, they don't choose */
+:root:root .vs-rail.r .vs-acts.casv-tiles > button{background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;color:var(--pds-ink) !important}
+:root:root .vs-rail.r .vs-acts.casv-tiles > button:hover{background:var(--pds-fill) !important}
+:root:root .casv-ic{display:grid;place-items:center;width:24px;height:24px;flex:none;font-style:normal}
+:root:root .casv-ic svg{width:24px;height:24px;display:block}
+/* the collaboration logo's None tile draws "none"; the chosen tile carries a check in its corner */
+:root:root .vs-t[data-partner=""] > i{color:var(--pds-ink-3)}
+:root:root .vs-t{position:relative;overflow:visible !important}
+:root:root .vs-t[data-on]::after{content:"";position:absolute;top:-5px;right:-5px;width:18px;height:18px;border-radius:var(--pds-r-full);background:var(--pds-solid);box-shadow:0 0 0 2px var(--pds-panel)}
+:root:root .vs-t[data-on]::before{content:"";position:absolute;z-index:1;top:0;right:-0.5px;width:7px;height:4px;border:solid var(--pds-on-solid);border-width:0 0 1.6px 1.6px;transform:rotate(-45deg)}
+
+/* the Look block leaves the rail: the stage's switch is its only door */
+:root:root #insp > .vs-sec:has(> .vs-seg > [data-look]){display:none !important}
+:root:root #insp > .vs-sec:has(> .vs-seg > [data-look]) > .vs-seg{display:none !important}
+/* while Unbranded's options are open they float by the switch, as in CAS (under it: the switch sits at the stage's top) */
+:root:root[data-casv-lk="open"] #insp > .vs-sec:has(> .vs-seg > [data-look]){display:flex !important;position:fixed;z-index:45;left:var(--casv-lk-x);top:var(--casv-lk-y);
+  width:min(360px,calc(100vw - 24px));max-height:min(64vh,620px);overflow:auto;padding:var(--pds-sp-16) var(--pds-sp-20) var(--pds-sp-20) !important;
+  border-radius:var(--pds-r-lg) !important;background:var(--pds-raised) !important;border:0 !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-hair),var(--pds-shadow-pop) !important}
+:root:root .vs-stage{position:relative}
+:root:root .casv-lkdock{position:absolute;z-index:6;left:var(--pds-sp-16);top:var(--pds-sp-16)}
+:root:root .casv-lkseg{display:flex;gap:2px;height:44px;padding:4px;border-radius:var(--pds-r-full);background:var(--pds-glass);
+  -webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-hair)}
+:root:root .casv-lkseg button{border:0;background:transparent;color:var(--pds-ink-2);font:var(--pds-t-control);padding:0 var(--pds-sp-16);border-radius:var(--pds-r-full);cursor:pointer;transition:var(--pds-tr)}
+:root:root .casv-lkseg button:hover{color:var(--pds-ink)}
+:root:root .casv-lkseg button[data-on]{background:var(--pds-selected);color:var(--pds-ink);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line)}
+:root:root .casv-lkseg button[aria-expanded]::after{content:"";display:inline-block;width:6px;height:6px;margin-left:var(--pds-sp-8);vertical-align:2px;
+  border:solid currentColor;border-width:1.6px 1.6px 0 0;transform:rotate(-45deg);transition:var(--pds-tr)}
+:root:root .casv-lkseg button[aria-expanded="true"]::after{transform:rotate(135deg);vertical-align:4px}
+:root:root .casv-lkseg button:focus-visible{outline:2px solid var(--pds-ink);outline-offset:2px}
+:root:root .vs-lksw label{border-radius:var(--pds-r-xs) !important}
+/* on a phone the canvas fills the stage, so a floating switch would sit on the artwork:
+   there Look stays in the Edit sheet's Brand tab, where it was */
+@media (max-width:760px){
+  :root:root .casv-lkdock{display:none !important}
+  :root:root #insp > .vs-sec:has(> .vs-seg > [data-look]){display:flex !important}
+  :root:root #insp > .vs-sec:has(> .vs-seg > [data-look]) > .vs-seg{display:flex !important}
+}
+
+/* ── 20. (2026-12-11) the collaboration logos are the same tiles as every other Brand choice:
+   two to a row, 68 tall, logo and name inside one tile, chosen = selected + one line (no badge) ── */
+:root:root .vs-rail.r .vs-grid:has(> .vs-t[data-partner]){display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:var(--pds-sp-8) !important}
+:root:root .vs-rail.r .vs-t:is([data-partner],[data-up="partner"]){display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:var(--pds-sp-4) !important;
+  height:68px;padding:var(--pds-sp-8) var(--pds-sp-12) !important;border-radius:var(--pds-r-sm) !important;background:var(--pds-fill) !important;box-shadow:none !important}
+:root:root .vs-rail.r .vs-t:is([data-partner],[data-up="partner"]):hover{background:var(--pds-fill-hover) !important}
+:root:root .vs-rail.r .vs-t[data-partner][data-on]{background:var(--pds-selected) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
+:root:root .vs-rail.r .vs-t:is([data-partner],[data-up="partner"]) > i{width:100%;height:30px !important;flex:none;padding:0 !important;background:transparent !important;box-shadow:none !important;border-radius:0 !important}
+:root:root .vs-rail.r .vs-t:is([data-partner],[data-up="partner"]) > i > u{inset:4px 6px !important}
+:root:root .vs-rail.r .vs-t:is([data-partner],[data-up="partner"]) > b{font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+:root:root .vs-rail.r .vs-t[data-partner][data-on] > b{color:var(--pds-ink) !important}
+:root:root .vs-rail.r .vs-t:is([data-partner],[data-up="partner"])::before,:root:root .vs-rail.r .vs-t:is([data-partner],[data-up="partner"])::after{content:none !important}
+:root:root .vs-rail.r .vs-t:is([data-partner=""],[data-up="partner"]) > i{color:var(--pds-ink-2)}
+:root:root .vs-rail.r .vs-t:is([data-partner=""],[data-up="partner"]) > i svg{width:24px;height:24px}
+:root:root .vs-rail.r .vs-t[data-up="partner"] > i .vs-i{width:24px !important;height:24px !important}
+
+/* ── 21. ROUND 7 (2026-12-11) ── */
+/* (2) Unbranded's panel: a real head; the palette as five even chips with name, code and an AA mark
+   (a dot, green when it reads on the scrim, red when not); the two actions as pills with icons;
+   Tone as two picture tiles (fixes the switch running out of the panel) */
+:root:root[data-casv-lk="open"] #insp .vs-sec:has(> .vs-seg > [data-look]) > .vs-h{margin-bottom:var(--pds-sp-4)}
+:root:root[data-casv-lk="open"] #insp .vs-sec:has(> .vs-seg > [data-look]) > .vs-h > b{font:var(--pds-t-heading) !important;letter-spacing:0 !important;text-transform:none !important;color:var(--pds-ink) !important}
+:root:root .vs-lkpal{gap:var(--pds-sp-8) !important}
+:root:root .vs-lksw{gap:2px !important}
+:root:root .vs-lksw > label{height:auto !important;aspect-ratio:1;border-radius:var(--pds-r-sm) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+:root:root .vs-lksw > b{font:var(--pds-t-label) !important;color:var(--pds-ink) !important;margin-top:var(--pds-sp-6) !important}
+:root:root .vs-lksw > s{font:var(--pds-t-micro) !important;color:var(--pds-ink-3) !important;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+:root:root .vs-lkcr{display:inline-flex !important;align-items:center;gap:4px;align-self:flex-start;margin-top:2px;padding:0 !important;box-shadow:none !important;
+  font:var(--pds-t-micro) !important;color:var(--pds-ink-2) !important;font-variant-numeric:tabular-nums}
+:root:root .vs-lkcr::before{content:"";width:6px;height:6px;border-radius:var(--pds-r-full);background:var(--pds-bad)}
+:root:root .vs-lkcr[data-ok]::before{background:var(--pds-good)}
+:root:root .vs-lklk{top:4px !important;right:4px !important;width:24px !important;height:24px !important;border-radius:var(--pds-r-full) !important}
+:root:root .vs-rail.r .casv-iconpills{display:grid !important;grid-template-columns:1fr 1fr;gap:var(--pds-sp-8) !important}
+:root:root .vs-rail.r .casv-iconpills > button{display:inline-flex !important;align-items:center;justify-content:center;gap:var(--pds-sp-6) !important;height:var(--pds-h-sm) !important;
+  padding:0 var(--pds-sp-12) !important;border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;
+  color:var(--pds-ink) !important;font:var(--pds-t-control) !important}
+:root:root .vs-rail.r .casv-iconpills > button:hover{background:var(--pds-fill) !important}
+:root:root .vs-rail.r .casv-iconpills .casv-ic,:root:root .vs-rail.r .casv-iconpills .casv-ic svg{width:18px;height:18px}
+
+/* (3) the timeline's toolbar: quiet icon buttons on one 32px line, toggles that light up with the
+   chosen look, hairline dividers between the three groups (edit · modes · zoom) */
+:root:root .vs-bar > div{gap:var(--pds-sp-4) !important}
+:root:root .vs-bar .p-tgrp{height:auto !important;gap:var(--pds-sp-4) !important;padding:0 !important;background:none !important;box-shadow:none !important}
+:root:root .vs-bar :is(.p-ghost.p-ico-t,.vs-ib){width:32px !important;height:32px !important;padding:0 !important;justify-content:center;border:0 !important;border-radius:var(--pds-r-full) !important;
+  background:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important}
+:root:root .vs-bar :is(.p-ghost.p-ico-t,.vs-ib):hover:not(:disabled){background:var(--pds-fill) !important;color:var(--pds-ink) !important}
+:root:root .vs-bar :is(.p-ghost.p-ico-t,.vs-ib):disabled{color:var(--pds-ink-off) !important}
+:root:root .vs-bar .vs-chipb{height:32px !important;padding:0 var(--pds-sp-12) 0 var(--pds-sp-8) !important;gap:var(--pds-sp-6) !important;border:0 !important;border-radius:var(--pds-r-full) !important;
+  background:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important;font:var(--pds-t-control) !important}
+:root:root .vs-bar .vs-chipb:hover{background:var(--pds-fill) !important;color:var(--pds-ink) !important}
+:root:root .vs-bar .vs-chipb:is([aria-pressed=true],[aria-expanded=true]){background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+:root:root .vs-bar :is(#splitBtn,.vs-zm,#keysBtn){position:relative;margin-left:var(--pds-sp-12) !important}
+:root:root .vs-bar :is(#splitBtn,.vs-zm,#keysBtn)::before{content:"";position:absolute;left:calc(-1 * var(--pds-sp-8));top:8px;bottom:8px;width:var(--pds-bw);background:var(--pds-hair)}
+:root:root .vs-bar .vs-zm{gap:var(--pds-sp-8) !important;color:var(--pds-ink-3) !important}
+
+/* (4) the timeline: a calm ruler, track names in one voice on the panel, clips on r-xs with their
+   names at the label size, the chosen clip one ink line (not a 2px ring), empty lanes as quiet
+   dashed drop targets that fill the lane */
+:root:root .vs-ruler{height:28px !important;border-bottom:var(--pds-bw) solid var(--pds-hair) !important}
+:root:root .vs-tick{font:var(--pds-t-micro) !important;line-height:20px !important;color:var(--pds-ink-3) !important;font-variant-numeric:tabular-nums}
+:root:root .vs-tick::before{border-left-color:var(--pds-line) !important;height:8px !important}
+:root:root .vs-trk{border-bottom:var(--pds-bw) solid var(--pds-hair) !important}
+:root:root .vs-trk-l{background:var(--pds-panel) !important;border-right:var(--pds-bw) solid var(--pds-hair) !important;font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important;gap:var(--pds-sp-8) !important}
+:root:root .vs-trk-l .vs-i{width:16px !important;height:16px !important}
+:root:root .vs-it{border-radius:var(--pds-r-xs) !important;font:var(--pds-t-label) !important;padding:0 var(--pds-sp-8)}
+:root:root .vs-it .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root:root .vs-it[data-on]{outline:0 !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-ink) !important;background-color:color-mix(in srgb,var(--tc) 42%,var(--pds-panel)) !important}
+:root:root .vs-it[data-kind=clip][data-on]::after{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-ink) !important}
+:root:root .vs-trk-e{top:6px !important;bottom:6px !important;right:12px;display:flex !important;align-items:center;height:auto !important;padding:0 var(--pds-sp-12) !important;
+  border:var(--pds-bw) dashed var(--pds-line) !important;border-radius:var(--pds-r-xs) !important;background:transparent !important;font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+:root:root .vs-ph > b{border-radius:var(--pds-r-xs) !important;font:var(--pds-t-micro) !important;line-height:18px !important;font-variant-numeric:tabular-nums}
+:root:root .vs-row:has(> .casv-tiles){height:auto !important;min-height:0 !important}
+:root:root #insp > .vs-sec > *{flex-shrink:0 !important}
+:root:root[data-casv-lk="open"] #insp > .vs-sec:has(> .vs-seg > [data-look]){max-height:calc(100dvh - var(--casv-lk-y) - 16px) !important;height:auto !important;overflow:auto !important}
+
+/* ── 22. (2026-12-11) Framer-style property rows, all through the rail and the Unbranded panel:
+   label on the left, a compact control on the right. Choices are icon-only segments (32px track,
+   chosen = raised fill + one line; the word lives in the tooltip). Actions are small outlined
+   pills with icon + word. Logos are a compact 3-up grid without names. ── */
+:root:root .vs-rail.r .vs-row:has(> .casv-tiles){display:grid !important;grid-template-columns:minmax(0,1fr) 168px !important;align-items:center;gap:var(--pds-sp-12) !important}
+:root:root .vs-rail.r .vs-seg.casv-tiles{display:grid !important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px !important;height:var(--pds-h-sm) !important;padding:2px !important;
+  border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important;box-shadow:none !important}
+:root:root .vs-rail.r .vs-seg.casv-tiles > button{flex-direction:row !important;height:auto !important;min-height:0 !important;padding:0 !important;gap:0 !important;border-radius:var(--pds-r-full) !important;
+  background:transparent !important;box-shadow:none !important;color:var(--pds-ink-3) !important}
+:root:root .vs-rail.r .vs-seg.casv-tiles > button:hover:not(:disabled){background:transparent !important;color:var(--pds-ink) !important}
+:root:root .vs-rail.r .vs-seg.casv-tiles > button[data-on]{background:var(--pds-raised) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+:root:root .vs-rail.r .vs-seg.casv-tiles > button:disabled{background:transparent !important;box-shadow:none !important;color:var(--pds-ink-off) !important}
+:root:root .vs-rail.r .vs-seg.casv-tiles .casv-lb{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:root:root .vs-rail.r .vs-seg.casv-tiles .casv-ic,:root:root .vs-rail.r .vs-seg.casv-tiles .casv-ic svg{width:18px !important;height:18px !important}
+/* the Unbranded panel is wider: its Tone control gets the same 168 */
+:root:root[data-casv-lk="open"] #insp .vs-row:has(> .casv-tiles){grid-template-columns:minmax(0,1fr) 168px !important}
+
+/* actions: small outlined pills, two to a row */
+:root:root .vs-rail.r .vs-acts.casv-tiles{display:grid !important;grid-template-columns:1fr 1fr;grid-auto-flow:row;gap:var(--pds-sp-8) !important}
+:root:root .vs-rail.r .vs-acts.casv-tiles > button,:root:root .vs-rail.r .vs-acts.casv-tiles > button.p-ghost:not(.vs-icb){flex-direction:row !important;height:var(--pds-h-sm) !important;min-height:0 !important;
+  padding:0 var(--pds-sp-12) !important;gap:var(--pds-sp-6) !important;border-radius:var(--pds-r-full) !important;font:var(--pds-t-control) !important}
+:root:root .vs-rail.r .vs-acts.casv-tiles .casv-ic,:root:root .vs-rail.r .vs-acts.casv-tiles .casv-ic svg{width:16px !important;height:16px !important}
+
+/* collaboration logos: compact, three to a row, the name in the tooltip */
+:root:root .vs-rail.r .vs-grid:has(> .vs-t[data-partner]){grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:var(--pds-sp-6) !important}
+:root:root .vs-rail.r .vs-t:is([data-partner],[data-up="partner"]){height:40px !important;padding:var(--pds-sp-6) var(--pds-sp-8) !important;gap:0 !important}
+:root:root .vs-rail.r .vs-t:is([data-partner],[data-up="partner"]) > i{height:100% !important}
+:root:root .vs-rail.r .vs-t:is([data-partner],[data-up="partner"]) > i > u{inset:3px 2px !important}
+:root:root .vs-rail.r .vs-t:is([data-partner],[data-up="partner"]) > b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:root:root .vs-rail.r .vs-t:is([data-partner=""],[data-up="partner"]) > i svg,:root:root .vs-rail.r .vs-t[data-up="partner"] > i .vs-i{width:18px !important;height:18px !important}
+:root:root .vs-rail.r .vs-f:has(> .casv-tiles){display:grid !important;grid-template-columns:minmax(0,1fr) 168px !important;align-items:center;gap:var(--pds-sp-12) !important}
+:root:root .vs-rail.r .vs-f:has(> .casv-tiles) > label{margin:0 !important}
+/* a section that is only a head and one choice (Logo colour): the head sits on the left of the control */
+:root:root .vs-rail.r .vs-sec:has(> .vs-h + .vs-seg.casv-tiles:last-child){display:grid !important;grid-template-columns:minmax(0,1fr) 168px !important;align-items:center;column-gap:var(--pds-sp-12) !important}
+:root:root .vs-rail.r .vs-sec:has(> .vs-h + .vs-seg.casv-tiles:last-child) > .vs-h{margin:0 !important}
+
+/* ── 23. (2026-12-11) the library's search and filters in the Framer row style: one 32px line per
+   control, every choice a pill track (chosen = raised fill + one line), no outlined chips ── */
+:root:root .vs-sec:has(> .vs-fl) > .vs-lt{display:flex !important;align-items:center;gap:var(--pds-sp-6) !important;height:var(--pds-h-sm) !important;margin:0 !important}
+:root:root .vs-sec:has(> .vs-fl) .vs-q{flex:1 1 auto;min-width:0;height:var(--pds-h-sm) !important}
+:root:root .vs-sec:has(> .vs-fl) .vs-q input{height:var(--pds-h-sm) !important;padding-left:34px !important;font:var(--pds-t-control) !important;border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important;box-shadow:none !important}
+:root:root .vs-sec:has(> .vs-fl) .vs-q > .vs-i{left:12px !important;width:16px !important;height:16px !important;color:var(--pds-ink-3) !important}
+/* view: an icon track like the Brand rows */
+:root:root .vs-sec:has(> .vs-fl) .vs-vw{display:inline-grid !important;grid-auto-flow:column;gap:2px !important;height:var(--pds-h-sm) !important;padding:2px !important;flex:none;
+  border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important;box-shadow:none !important}
+:root:root .vs-sec:has(> .vs-fl) .vs-vw > button{width:32px !important;height:auto !important;padding:0 !important;display:grid !important;place-items:center;border:0 !important;
+  border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:none !important;color:var(--pds-ink-3) !important}
+:root:root .vs-sec:has(> .vs-fl) .vs-vw > button:hover{color:var(--pds-ink) !important}
+:root:root .vs-sec:has(> .vs-fl) .vs-vw > button[aria-pressed=true]{background:var(--pds-raised) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+:root:root .vs-sec:has(> .vs-fl) .vs-vw .vs-i{width:16px !important;height:16px !important}
+/* filters: one track that scrolls sideways (all six reachable), fading at the edge it continues past */
+:root:root .vs-sec > .vs-fl{display:flex !important;flex-wrap:nowrap !important;gap:2px !important;height:var(--pds-h-sm) !important;padding:2px !important;margin:0 !important;
+  border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important;overflow-x:auto !important;scrollbar-width:none;overscroll-behavior-x:contain}
+:root:root .vs-sec > .vs-fl::-webkit-scrollbar{display:none}
+:root:root .vs-sec > .vs-fl > .vs-fc{flex:none;height:auto !important;padding:0 var(--pds-sp-12) !important;border:0 !important;border-radius:var(--pds-r-full) !important;
+  background:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important;font:var(--pds-t-control) !important;white-space:nowrap}
+:root:root .vs-sec > .vs-fl > .vs-fc:hover{color:var(--pds-ink) !important}
+:root:root .vs-sec > .vs-fl > .vs-fc[aria-pressed=true]{background:var(--pds-raised) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+/* folder, new folder, sort on one line: two compact menus and an icon button */
+:root:root .vs-sec:has(> .vs-fl) select.p-in{height:var(--pds-h-sm) !important;min-width:0 !important;flex:1 1 0;padding:0 32px 0 var(--pds-sp-12) !important;font:var(--pds-t-control) !important;
+  border-radius:var(--pds-r-full) !important;background-color:var(--pds-fill) !important;box-shadow:none !important;background-position:calc(100% - 12px) 50% !important}
+:root:root .vs-sec:has(> .vs-fl) .vs-sq{width:var(--pds-h-sm) !important;height:var(--pds-h-sm) !important;flex:none;padding:0 !important;display:grid !important;place-items:center;border:0 !important;
+  border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important}
+:root:root .vs-sec:has(> .vs-fl) .vs-sq:hover{background:var(--pds-fill) !important;color:var(--pds-ink) !important}
+:root:root .vs-sec:has(> .vs-fl) .vs-sq .vs-i{width:16px !important;height:16px !important}
+:root:root .vs-sec > .vs-fl{box-sizing:border-box !important;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+:root:root .vs-sec > .vs-fl[data-casv-end]{-webkit-mask-image:none;mask-image:none}
+:root:root .vs-sec:has(> .vs-fl) .vs-vw{box-sizing:border-box !important}
+
+/* ── 24. (2026-12-11) the library is one line: search · Filter · view. Show, Folder and Sort open in a
+   menu under it (Framer's property popover): a list of choices, then label-left rows ── */
+:root:root #lib .vs-sec:has(> .casv-flt){position:relative}
+:root:root #lib .casv-fltbtn{display:inline-flex;align-items:center;gap:var(--pds-sp-6);flex:none;height:var(--pds-h-sm);padding:0 var(--pds-sp-12) 0 var(--pds-sp-8);border:0;cursor:pointer;
+  border-radius:var(--pds-r-full);background:transparent;color:var(--pds-ink-2);font:var(--pds-t-control);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line)}
+:root:root #lib .casv-fltbtn:hover{background:var(--pds-fill);color:var(--pds-ink)}
+:root:root #lib .casv-fltbtn[aria-expanded=true]{background:var(--pds-selected);color:var(--pds-ink)}
+:root:root #lib .casv-fltbtn svg{width:16px;height:16px}
+:root:root #lib .casv-fltbtn > b{display:none}
+:root:root #lib .casv-fltbtn[data-busy] > b{display:grid;place-items:center;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:var(--pds-r-full);
+  background:var(--pds-solid);color:var(--pds-on-solid);font:var(--pds-t-micro);font-variant-numeric:tabular-nums}
+/* the search takes what is left of the line */
+:root:root #lib .vs-sec:has(> .casv-flt) > .vs-lt:first-of-type .vs-q{flex:1 1 auto;min-width:0}
+/* the menu */
+:root:root #lib .casv-flt{display:none}
+:root:root #lib[data-casv-flt="open"] .casv-flt{display:flex;flex-direction:column;gap:2px;position:absolute;z-index:30;top:calc(var(--pds-sp-32) + var(--pds-h-sm) + 26px);right:var(--pds-sp-20);
+  width:248px;padding:var(--pds-sp-8);box-sizing:border-box;border-radius:var(--pds-r-md);background:var(--pds-raised);box-shadow:var(--pds-shadow-pop),inset 0 0 0 var(--pds-bw) var(--pds-hair)}
+:root:root #lib .casv-flt-cap{padding:var(--pds-sp-6) var(--pds-sp-8) var(--pds-sp-4);font:var(--pds-t-micro);letter-spacing:.08em;text-transform:uppercase;color:var(--pds-ink-3)}
+/* Show: a plain list, the chosen row filled */
+:root:root #lib .casv-flt > .vs-fl{display:flex !important;flex-direction:column;height:auto !important;padding:0 !important;gap:2px !important;background:none !important;overflow:visible !important;
+  -webkit-mask-image:none !important;mask-image:none !important;border-radius:0 !important}
+:root:root #lib .casv-flt > .vs-fl > .vs-fc{height:var(--pds-h-sm) !important;padding:0 var(--pds-sp-8) !important;text-align:left;justify-content:flex-start;border-radius:var(--pds-r-xs) !important;
+  color:var(--pds-ink-2) !important;background:transparent !important;box-shadow:none !important}
+:root:root #lib .casv-flt > .vs-fl > .vs-fc:hover{background:var(--pds-fill) !important;color:var(--pds-ink) !important}
+:root:root #lib .casv-flt > .vs-fl > .vs-fc[aria-pressed=true]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+/* Folder and Sort: label left, menu right, a hairline above */
+:root:root #lib .casv-flt > .casv-flt-row{display:flex !important;align-items:center;gap:var(--pds-sp-6) !important;height:auto !important;margin:0 !important;padding:var(--pds-sp-6) 0 0 var(--pds-sp-8) !important}
+:root:root #lib .casv-flt > .vs-fl + .casv-flt-row{margin-top:var(--pds-sp-6) !important;padding-top:var(--pds-sp-12) !important;border-top:var(--pds-bw) solid var(--pds-hair)}
+:root:root #lib .casv-flt-l{flex:none;width:52px;font:var(--pds-t-control);color:var(--pds-ink-2)}
+:root:root #lib .casv-flt-row select.p-in{flex:1 1 auto;min-width:0;height:var(--pds-h-sm) !important;padding:0 30px 0 var(--pds-sp-12) !important;font:var(--pds-t-control) !important;
+  border-radius:var(--pds-r-full) !important;background-color:var(--pds-fill) !important;box-shadow:none !important;background-position:calc(100% - 12px) 50% !important}
+:root:root #lib .casv-flt-row .vs-sq{width:var(--pds-h-sm) !important;height:var(--pds-h-sm) !important;flex:none;padding:0 !important;display:grid !important;place-items:center;border:0 !important;
+  border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important}
+:root:root #lib .casv-flt-row .vs-sq:hover{background:var(--pds-fill) !important;color:var(--pds-ink) !important}
+:root:root #lib .casv-flt-row .vs-sq .vs-i{width:16px !important;height:16px !important}
+
+/* ── 25. (2026-12-11) under the canvas: Look (small) on the left, the size and length on the right,
+   in a row as wide as the artwork; the transport below it, regrouped ── */
+:root:root .vs-stage{grid-template-rows:minmax(0,1fr) auto auto auto !important}
+:root:root .vs-cvw{padding-bottom:var(--pds-sp-8) !important}
+:root:root .casv-cvfoot{justify-self:center;width:var(--casv-cw,100%);max-width:calc(100% - var(--pds-sp-24));display:flex;align-items:center;justify-content:space-between;gap:var(--pds-sp-12);
+  margin:0 0 var(--pds-sp-12);min-width:0}
+:root:root .casv-cvfoot .casv-lkdock{position:static !important;inset:auto !important}
+:root:root .casv-cvfoot .casv-lkseg{height:var(--pds-h-sm) !important;padding:2px !important;gap:2px !important;box-sizing:border-box;background:var(--pds-fill) !important;
+  -webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:none !important}
+:root:root .casv-cvfoot .casv-lkseg > button{height:auto !important;padding:0 var(--pds-sp-12) !important;font:var(--pds-t-control) !important;color:var(--pds-ink-2) !important}
+:root:root .casv-cvfoot .casv-lkseg > button[data-on]{color:var(--pds-ink) !important}
+:root:root .casv-cvfoot .vs-tpm{margin:0 !important;padding:0 !important;font:var(--pds-t-micro) !important;letter-spacing:.02em;color:var(--pds-ink-3) !important;white-space:nowrap;text-decoration:none}
+/* the Unbranded panel opens upward from the switch */
+:root:root[data-casv-lk="open"] #insp > .vs-sec:has(> .vs-seg > [data-look]){top:auto !important;bottom:var(--casv-lk-b) !important;max-height:var(--casv-lk-h) !important}
+
+/* the transport: time · playback · view tools, hairlines between, one solid play */
+:root:root .vs-tp{height:var(--pds-h-lg) !important;min-height:0 !important;padding:0 var(--pds-sp-6) 0 var(--pds-sp-20) !important;gap:var(--pds-sp-4) !important;box-sizing:border-box}
+:root:root .vs-tp .vs-time{min-width:112px;font:var(--pds-t-control) !important;font-variant-numeric:tabular-nums;color:var(--pds-ink) !important;white-space:nowrap}
+:root:root .vs-tp .vs-time s{text-decoration:none;color:var(--pds-ink-3) !important}
+:root:root .vs-tp .vs-tpc{gap:var(--pds-sp-2) !important;padding:0 var(--pds-sp-12);margin:0 var(--pds-sp-4);position:relative !important;
+  box-shadow:inset var(--pds-bw) 0 0 var(--pds-hair),inset calc(-1 * var(--pds-bw)) 0 0 var(--pds-hair)}
+:root:root .vs-tp :is(.vs-ib,.vs-chipb):not(.p){width:var(--pds-h-sm) !important;height:var(--pds-h-sm) !important;padding:0 !important;display:grid !important;place-items:center;border:0 !important;
+  border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important}
+:root:root .vs-tp :is(.vs-ib,.vs-chipb):not(.p):hover{background:var(--pds-fill) !important;color:var(--pds-ink) !important}
+:root:root .vs-tp .vs-chipb[aria-pressed=true]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+:root:root .vs-tp .vs-ib.p{width:36px !important;height:36px !important;margin:0 var(--pds-sp-4)}
+:root:root .vs-tp :is(.vs-ib,.vs-chipb) .vs-i{width:18px !important;height:18px !important}
+:root:root .vs-tp #safeBtn{margin-left:var(--pds-sp-4) !important}
+@media (max-width:760px){ :root:root .casv-cvfoot{display:none} }
+:root:root .vs-tp .vs-tpc{left:auto !important;top:auto !important;transform:none !important}
+/* on a phone the transport spans the screen: no dividers or fixed time width, tighter edges */
+@media (max-width:760px){
+  :root:root .vs-tp{padding:0 var(--pds-sp-4) 0 var(--pds-sp-16) !important;gap:0 !important}
+  :root:root .vs-tp .vs-time{min-width:0}
+  :root:root .vs-tp .vs-tpc{padding:0 !important;margin:0 auto !important;box-shadow:none !important;gap:0 !important}
+  :root:root .vs-tp #safeBtn{margin-left:0 !important}
+}
+/* on a phone the timeline's mode toggles are icons only (the word stays in the tooltip), so the two groups never overlap */
+@media (max-width:760px){
+  :root:root .vs-bar > div:last-child .vs-chipb{width:var(--pds-h-sm) !important;padding:0 !important;justify-content:center}
+  :root:root .vs-bar > div:last-child .vs-chipb > span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+
+/* ── 26. (2026-12-11) Look moves to the top bar, beside the video size: a menu button naming the
+   current look; its menu is the Brand rail's Look section as a popover (switch first, then the
+   Unbranded options). The size and length become the size switch's tooltip. ── */
+:root:root .casv-cvfoot,:root:root .casv-lkdock{display:none !important}
+:root:root .casv-lkbtn{display:inline-flex;align-items:center;gap:var(--pds-sp-6);flex:none;height:var(--pds-h-sm);padding:0 var(--pds-sp-8) 0 var(--pds-sp-12);border:0;cursor:pointer;
+  border-radius:var(--pds-r-full);background:var(--pds-fill);color:var(--pds-ink);font:var(--pds-t-control);white-space:nowrap}
+:root:root .casv-lkbtn:hover{background:var(--pds-fill-hover)}
+:root:root .casv-lkbtn[aria-expanded=true]{background:var(--pds-selected);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line)}
+:root:root .casv-lkbtn > svg{width:16px;height:16px;color:var(--pds-ink-2)}
+:root:root .casv-lkbtn > .casv-chev{width:14px;height:14px;color:var(--pds-ink-3);transition:transform .15s}
+:root:root .casv-lkbtn[aria-expanded=true] > .casv-chev{transform:rotate(180deg)}
+:root:root .vs-tp .vs-tpm{display:none !important}
+/* the popover opens downward from the button; its own Provident | Unbranded switch shows first */
+:root:root[data-casv-lk="open"] #insp > .vs-sec:has(> .vs-seg > [data-look]){top:var(--casv-lk-y) !important;bottom:auto !important;max-height:calc(100dvh - var(--casv-lk-y) - 16px) !important}
+:root:root[data-casv-lk="open"] #insp > .vs-sec:has(> .vs-seg > [data-look]) > .vs-seg{display:grid !important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px !important;height:var(--pds-h-sm) !important;padding:2px !important;
+  box-sizing:border-box;border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important;box-shadow:none !important;margin:var(--pds-sp-4) 0 var(--pds-sp-8) !important}
+:root:root[data-casv-lk="open"] #insp > .vs-sec:has(> .vs-seg > [data-look]) > .vs-seg > button{height:auto !important;padding:0 !important;border-radius:var(--pds-r-full) !important;background:transparent !important;
+  box-shadow:none !important;color:var(--pds-ink-2) !important;font:var(--pds-t-control) !important}
+:root:root[data-casv-lk="open"] #insp > .vs-sec:has(> .vs-seg > [data-look]) > .vs-seg > button[data-on]{background:var(--pds-raised) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+@media (max-width:760px){ :root:root .casv-lkbtn{display:none} }
+/* narrower desks: the Look button keeps its icon and chevron; the name stays in its tooltip and menu */
+@media (max-width:1360px){
+  :root:root .casv-lkbtn{padding:0 var(--pds-sp-8);gap:var(--pds-sp-4)}
+  :root:root .casv-lkbtn > span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+
+/* ── 27. (2026-12-11) the file menu: the name as an editable title, grouped actions with small caps,
+   a Theme row with a two-icon switch ── */
+:root:root #filePop{width:296px !important;padding:var(--pds-sp-6) !important;border-radius:var(--pds-r-md) !important;background:var(--pds-raised) !important;
+  box-shadow:var(--pds-shadow-pop),inset 0 0 0 var(--pds-bw) var(--pds-hair) !important}
+:root:root #filePop .vs-mname{display:flex !important;flex-direction:column;gap:2px !important;padding:var(--pds-sp-8) var(--pds-sp-8) var(--pds-sp-6) !important;margin:0 !important}
+:root:root #filePop .vs-mname label{font:var(--pds-t-micro) !important;letter-spacing:.08em;text-transform:uppercase;color:var(--pds-ink-3) !important;padding:0 var(--pds-sp-8)}
+:root:root #filePop .vs-mname input{height:40px !important;padding:0 var(--pds-sp-8) !important;border-radius:var(--pds-r-xs) !important;background:transparent !important;box-shadow:none !important;
+  font:var(--pds-t-title) !important;color:var(--pds-ink) !important;text-overflow:ellipsis}
+:root:root #filePop .vs-mname input:hover{background:var(--pds-fill) !important}
+:root:root #filePop .vs-mname input:focus{background:var(--pds-fill) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important;outline:0}
+:root:root #filePop .casv-mgrp{display:flex;flex-direction:column;gap:0;padding:var(--pds-sp-6) 0 var(--pds-sp-4);border-top:var(--pds-bw) solid var(--pds-hair)}
+:root:root #filePop .casv-mcap{padding:var(--pds-sp-6) var(--pds-sp-12) var(--pds-sp-4);font:var(--pds-t-micro);letter-spacing:.08em;text-transform:uppercase;color:var(--pds-ink-3)}
+:root:root #filePop .vs-mi{height:36px !important;min-height:0 !important;padding:0 var(--pds-sp-12) !important;gap:var(--pds-sp-12) !important;border-radius:var(--pds-r-sm) !important;
+  font:var(--pds-t-control) !important;color:var(--pds-ink) !important;background:transparent !important}
+:root:root #filePop .vs-mi:hover{background:var(--pds-fill) !important}
+:root:root #filePop .vs-mi .vs-i{width:18px !important;height:18px !important;color:var(--pds-ink-3) !important}
+:root:root #filePop .vs-mi > s{margin-left:auto;text-decoration:none;font:var(--pds-t-micro) !important;color:var(--pds-ink-3) !important;letter-spacing:.02em}
+:root:root #filePop .casv-gone{display:none !important}
+:root:root #filePop .casv-mtheme{display:flex;align-items:center;justify-content:space-between;gap:var(--pds-sp-12);padding:var(--pds-sp-8) var(--pds-sp-6) var(--pds-sp-6) var(--pds-sp-12);
+  border-top:var(--pds-bw) solid var(--pds-hair);font:var(--pds-t-control);color:var(--pds-ink-2)}
+:root:root #filePop .casv-mseg{display:inline-grid;grid-auto-flow:column;gap:2px;height:var(--pds-h-sm);padding:2px;box-sizing:border-box;border-radius:var(--pds-r-full);background:var(--pds-fill)}
+:root:root #filePop .casv-mseg > button{width:40px;border:0;padding:0;display:grid;place-items:center;cursor:pointer;border-radius:var(--pds-r-full);background:transparent;color:var(--pds-ink-3)}
+:root:root #filePop .casv-mseg > button:hover{color:var(--pds-ink)}
+:root:root #filePop .casv-mseg > button[data-on]{background:var(--pds-raised);color:var(--pds-ink);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line)}
+:root:root #filePop .casv-mseg svg{width:16px;height:16px}
+
+/* ── 30. THE INSPECTOR, FRAMER STYLE (2026-12-11, with the rollout) ─────────────────────────────
+   Every two-way choice (Wash behind it, Captions, Sound, Wordmark, Fade …) is a switch: the "on"
+   answer is always the first button, so the track is solid when the first one is chosen. Both
+   buttons stay in the tree, stacked and invisible; the chosen one ignores the pointer, so a click
+   lands on the other answer. Swatches are ringed circles; the chosen one gets an outer ring.
+   Word tracks sit at the control height. */
+:root:root .vs-rail.r :is(.vs-row,.vs-f,.vs-sec) > .vs-seg.s{position:relative;display:block !important;justify-self:end;flex:none;width:36px !important;height:20px !important;min-height:0 !important;padding:0 !important;
+  border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important;transition:var(--pds-tr);cursor:pointer}
+:root:root .vs-rail.r .vs-seg.s:has(> button:first-child[data-on]){background:var(--pds-solid) !important;box-shadow:none !important}
+:root:root .vs-rail.r .vs-seg.s::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:var(--pds-r-full);background:var(--pds-ink);transition:var(--pds-tr);pointer-events:none}
+:root:root .vs-rail.r .vs-seg.s:has(> button:first-child[data-on])::after{transform:translateX(16px);background:var(--pds-on-solid)}
+:root:root .vs-rail.r :is(.vs-row,.vs-f,.vs-sec) > .vs-seg.s > button{position:absolute !important;inset:0 !important;width:auto !important;height:auto !important;min-height:0 !important;padding:0 !important;margin:0 !important;flex:none !important;
+  opacity:0 !important;font-size:0 !important;border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:none !important}
+:root:root .vs-rail.r .vs-seg.s > button[data-on]{pointer-events:none}
+:root:root .vs-rail.r .vs-seg.s:focus-within{outline:2px solid var(--pds-ink);outline-offset:2px}
+:root:root .vs-rail.r .vs-row:has(> .vs-seg.s){grid-template-columns:minmax(0,1fr) auto !important}
+/* word tracks at the control height */
+:root:root .vs-rail.r :is(.vs-row,.vs-f,.vs-sec) > .vs-seg:not(.s){height:var(--pds-h-sm) !important;min-height:0 !important;padding:2px !important;box-sizing:border-box !important}
+:root:root .vs-rail.r :is(.vs-row,.vs-f,.vs-sec) > .vs-seg:not(.s) > button{height:auto !important;min-height:0 !important;font:var(--pds-t-label) !important}
+/* swatches */
+:root:root .vs-rail.r .vs-sws{display:flex !important;flex-wrap:wrap;gap:var(--pds-sp-8) !important}
+:root:root .vs-rail.r .vs-sws > button{width:24px !important;height:24px !important;min-width:0 !important;padding:0 !important;flex:none !important;border:0 !important;border-radius:var(--pds-r-full) !important;
+  box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important;transition:var(--pds-tr)}
+:root:root .vs-rail.r .vs-sws > button[data-on]{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong),0 0 0 2px var(--pds-raised),0 0 0 3px var(--pds-ink) !important}
+:root:root .vs-rail.r .vs-sws > button:hover:not([data-on]){transform:scale(1.08)}
+/* Voice & music: a single-line answer (Length, Voice) is a row — the name left, a compact control
+   right, the small print under it; the script and the long fields keep the full width. */
+:root:root .vs-rail.r .vs-f:is(:has(> #voTarget),:has(> #voVoice)){display:grid !important;grid-template-columns:minmax(0,1fr) 168px !important;align-items:center !important;column-gap:var(--pds-sp-12) !important;row-gap:var(--pds-sp-4) !important}
+:root:root .vs-rail.r .vs-f:is(:has(> #voTarget),:has(> #voVoice)) > label{grid-column:1;margin:0 !important;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+:root:root .vs-rail.r .vs-f:is(:has(> #voTarget),:has(> #voVoice)) > label s{font:var(--pds-t-micro) !important;color:var(--pds-ink-3) !important;text-align:left !important}
+:root:root .vs-rail.r .vs-f:is(:has(> #voTarget),:has(> #voVoice)) > :is(input,select){grid-column:2;width:100% !important;height:var(--pds-h-sm) !important;min-height:0 !important}
+:root:root .vs-rail.r .vs-f:is(:has(> #voTarget),:has(> #voVoice)) > :not(label):not(input):not(select){grid-column:1 / -1}
+:root:root .vs-rail.r #voTarget{text-align:right;font-variant-numeric:tabular-nums}

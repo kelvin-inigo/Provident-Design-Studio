@@ -13,7 +13,7 @@ area**; it records why things are the way they are and what was tried and reject
 |---|---|
 | `docs/notes/brand-rules.md` | any canvas output (binding rules, also summarised below) |
 | `docs/notes/architecture.md` | runtime.js, studio-base.js, storage, workspaces, recents, renderer parity, the MCP server, Photoshop, rembg |
-| `docs/notes/chrome-and-design-system.md` | `ui-design-system/`, tokens, any chrome colour/radius/type, contrast |
+| `docs/notes/chrome-and-design-system.md` | `design-system/`, `ui-design-system/`, tokens, any chrome colour/radius/type, contrast |
 | `docs/notes/cas.md` | CAS panels, components (modLayout), sizes, exports, Copy view, Arabic mirror, Unbranded look |
 | `docs/notes/ops-templates.md` | any OPS template, buildOps, the guided run / form rail, the carousel |
 | `docs/notes/reviews-sharing-drive.md` | ad sets, review links, Status, share-link.js, api/share.py, Drive, sign-in and roles |
@@ -38,7 +38,8 @@ Setup docs: `docs/google-drive-setup.md`, `docs/share-links-setup.md`,
 | `engine.js` · `engine-map.json` | the home's **Engine** page (`#/engine`): architecture, the live connection map (from `engine-map.json`), alerts, Share, every commit and deployment; admin and AI Engineers (capability `arch`). Fed by `POST /api/share?op=engine`; named roles by `op=accrole` |
 | `api/share.py`, `api/gauth.py` | Vercel functions (share store on Upstash, Google refresh tokens) |
 | `image-slot.js` · `support.js` · `_ds/` · `fonts/` · `icon-tags.js` · `vendor/` | shared |
-| `ui-design-system/` | the chrome design system; CAS and OPS mirror it |
+| `design-system/` | the chrome design system since 2026-12-11: `tokens.json` → `build.py` → `pds.css`, `check.py`; `skins/` lays it over Home (rebuilt), CAS, OPS and CASV (skinned). See `chrome-and-design-system.md` |
+| `ui-design-system/` | the old chrome kit, still loaded under the skins (`--ps-*` is bridged to `--pds-*`); no new work here |
 | `docs/architecture/` | the PDS architecture reference for the AI engineers: `pds-architecture.html` → `build.sh` → `PDS-Architecture.pdf`, with a timestamped Changelog (section 17) |
 | `CAS-OPS-GUIDE.md` | the user-facing guide (for Claude Cowork) — update it when a label, button, flow or export name a user sees changes |
 | `GROK-BOT-INSTRUCTIONS.md` | the Grok bot's instructions (help, copy, and Part 3: the studio tools) — update it with the guide |
@@ -67,9 +68,11 @@ of check is added there too. The live page re-reads the file whenever a new depl
 colour literal at a call site in `buildOps` or a canvas preview style. Merging the two leaked
 the UI's blue into finished posts once.
 
-**A kit change fans out.** Edit `ui-design-system/` first, then mirror into both
-studios' stylesheets AND their JS style objects (inline styles beat every rule) in the same
-pass, then verify in the browser.
+**A kit change fans out.** Chrome changes start in `design-system/` (tokens, then the app's
+skin in `design-system/skins/`); `python3 design-system/check.py` must say the system is whole;
+raise the `?v=` stamp in all four documents; then measure in the browser in both themes
+(`design-system/demo/census.js`). Skins override the studios' JS style objects with
+`:root:root … !important`.
 
 **Preview and export share one geometry.** Each template/component has one layout source
 (`modLayout`, `listedBox`, `csBox`, `revBox`, `rcvBox` …) read by both `buildOps` and the

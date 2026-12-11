@@ -29,7 +29,7 @@
 <!-- THE LANDING PAGE LINKS THE DESIGN SYSTEM RATHER THAN MIRRORING IT: it carries no colour
      literals in JS and is never opened off the disk, so it is a live consumer and cannot drift.
      The kit's @font-face resolves ../_ds/ against the stylesheet, so the real typeface comes with it. -->
-<link rel="stylesheet" href="ui-design-system/provident-ui.css">
+<link rel="stylesheet" id="legacy-kit" href="ui-design-system/provident-ui.css">
 <!-- ONE HOME: the studios' own code for the work, in the studios' order. studio-base.js supplies
      providentDrive; share-link.js CAS's Status (ad set pages), the campaign setup and the Drive kit;
      access.js in home mode (no gate, sign-in from a click, the admin's panel, the hand-off picker);
@@ -44,7 +44,7 @@
 <script src="help-content.js"></script>
 <script src="help.js"></script>
 
-<style>
+<style id="legacy-css">
 /* THE HOME (2026-11-02, "one home"). One page for every role over both studios: Home (what is
    waiting on you, from CAS and OPS, and where everything stands), Status (one board), an item page
    per queue row, New (the studio follows the role) and Access (the admin's panel; everyone else
@@ -1626,6 +1626,12 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
 @keyframes u-push{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){ #cas-host.mnt > div,#ops-host.mnt > div{animation:none !important} }
 </style>
+<link rel="stylesheet" href="design-system/pds.css?v=2026121103">
+<link rel="stylesheet" id="legacy-bridge" href="design-system/skins/ps-bridge.css?v=2026121103">
+<link rel="stylesheet" id="legacy-skin" href="design-system/skins/home-skin.css?v=2026121103">
+<link rel="stylesheet" href="design-system/skins/home.css?v=2026121103">
+<script src="design-system/pds.js"></script>
+<script>(function(){var r=document.documentElement;function f(){if(!r.hasAttribute("data-theme"))r.setAttribute("data-theme","dark")}f();new MutationObserver(f).observe(r,{attributes:true,attributeFilter:["data-theme"]})})()</script>
 </head>
 <body class="p-shell">
 
@@ -1662,8 +1668,8 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
 </defs>
 </svg>
 
-<header class="p-top">
-  <a class="p-wm" href="#/" aria-label="Home"><svg class="p-wm-a" viewBox="0 0 802.41 91.17" role="img" aria-label="Provident Design Studio">
+<header class="pds pds-topbar hm-top pds-only-desk">
+  <a class="pds-topbar-brand hm-wm" href="#/" aria-label="Home"><svg viewBox="0 0 802.41 91.17" role="img" aria-label="Provident Design Studio">
       <path d="M344.32,29.82v-4.79h-9.63v-10.16h-5.26v10.16h-6.32v4.79h6.32v26.24c0,4.11.87,6.94,2.61,8.51,1.74,1.54,3.84,2.31,6.29,2.31.74,0,1.48-.07,2.24-.2.76-.1,1.51-.27,2.24-.51.76-.24,1.14-.35,1.14-.35v-4.98s-.38.12-1.14.35c-.74.24-1.37.41-1.91.51-.54.08-1.14.12-1.8.12-1.4,0-2.49-.42-3.27-1.26-.76-.84-1.14-2.38-1.14-4.63v-26.12h9.63Z"/>
       <path d="M300.57,24.33c-2.65,0-5.11.68-7.39,2.04-2.25,1.36-4,3.06-5.22,5.1v-6.43h-5.18v41.15h5.26v-23.65c0-3.79,1.12-6.86,3.35-9.22,2.25-2.38,4.94-3.57,8.05-3.57,3.41,0,5.87,1.05,7.39,3.14,1.52,2.09,2.28,4.8,2.28,8.12v25.18h5.26v-26.16c0-4.63-1.21-8.39-3.64-11.3-2.4-2.93-5.78-4.39-10.15-4.39Z"/>
       <path d="M253.71,24.33c-5.37,0-9.99,2.01-13.86,6.04-3.87,4-5.81,9.07-5.81,15.22s1.94,11.27,5.81,15.3c3.87,4,8.54,6,14.01,6,2.92,0,5.44-.42,7.57-1.26,2.13-.86,4.02-2.12,5.66-3.77,1.64-1.67,3.13-3.94,4.45-6.79l-4.67-2.24c-1.25,2.2-2.48,3.88-3.68,5.06-1.18,1.15-2.52,2.04-4.04,2.67-1.52.6-3.28.9-5.29.9-3.75,0-7.11-1.48-10.07-4.43-2.67-2.68-4.13-6.04-4.4-10.08h32.93v-3.22c0-5.6-1.72-10.22-5.15-13.89-3.41-3.69-7.89-5.53-13.46-5.53ZM239.69,41.9c.57-2.93,1.87-5.48,3.88-7.65,2.84-3.06,6.23-4.59,10.15-4.59s6.9,1.16,9.3,3.49c2.4,2.33,3.65,5.24,3.75,8.75h-27.08Z"/>
@@ -1687,37 +1693,41 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
       <polygon points="729.43 29.23 728.93 29.23 728.93 29.73 728.93 61.44 728.93 61.94 729.43 61.94 734.3 61.94 734.8 61.94 734.8 61.44 734.8 29.73 734.8 29.23 734.3 29.23 729.43 29.23"/>
       <path d="M760.36,28.5c-4.68,0-8.69,1.62-11.94,4.83-3.25,3.2-4.9,7.31-4.9,12.19s1.64,9.03,4.87,12.27c3.23,3.24,7.26,4.89,11.97,4.89s8.71-1.65,11.95-4.91c3.23-3.26,4.87-7.37,4.87-12.22s-1.65-9.03-4.91-12.23c-3.26-3.2-7.26-4.82-11.91-4.82ZM771.31,45.54c0,3.3-1.06,6.07-3.14,8.23-2.08,2.15-4.7,3.25-7.81,3.25s-5.74-1.09-7.82-3.25c-2.09-2.16-3.15-4.94-3.15-8.26s1.07-6.05,3.17-8.17c2.1-2.12,4.72-3.2,7.8-3.2s5.68,1.07,7.78,3.18c2.1,2.11,3.16,4.88,3.16,8.21Z"/>
       <path d="M781.64,0h-387.07c-11.45,0-20.77,9.32-20.77,20.77v49.63c0,11.45,9.32,20.77,20.77,20.77h387.07c11.45,0,20.77-9.32,20.77-20.77V20.77c0-11.45-9.32-20.77-20.77-20.77ZM797.3,20.77v49.63c0,8.63-7.02,15.66-15.66,15.66h-387.07c-8.63,0-15.66-7.02-15.66-15.66V20.77c0-8.63,7.02-15.66,15.66-15.66h387.07c8.63,0,15.66,7.02,15.66,15.66Z"/>
-      <path class="p-wm-d" d="M357.14,67.05c2.21,0,3.99-1.79,3.99-3.99s-1.79-3.99-3.99-3.99-3.99,1.79-3.99,3.99,1.79,3.99,3.99,3.99Z"/>
+      <path class="hm-wm-d" d="M357.14,67.05c2.21,0,3.99-1.79,3.99-3.99s-1.79-3.99-3.99-3.99-3.99,1.79-3.99,3.99,1.79,3.99,3.99,3.99Z"/>
     </svg></a>
-  <a class="uh-back" id="uh-back" href="#/" hidden><svg class="i" aria-hidden="true"><use href="#g-chevl"/></svg><span id="uh-backl">Home</span></a>
-  <span class="uh-ttl" id="uh-ttl" aria-hidden="true"></span>
-  <nav class="uh-nav" aria-label="Main">
-    <a href="#/" data-nav="home"><svg class="i uh-ti" aria-hidden="true"><use href="#g-home"/></svg>My work <span class="uh-n" id="mine-n" hidden></span></a>
-    <a href="#/tracker" data-nav="tracker"><svg class="i uh-ti" aria-hidden="true"><use href="#g-list"/></svg>All work</a>
-    <a class="uh-new" id="newtab" href="#/new" aria-label="New"><svg class="i" aria-hidden="true"><use href="#g-plus"/></svg></a>
-    <a href="#/projects" data-nav="projects"><svg class="i uh-ti" aria-hidden="true"><use href="#g-folder"/></svg>Projects</a>
-    <a href="#/access" data-nav="access"><svg class="i uh-ti" aria-hidden="true"><use href="#g-key"/></svg>Access <span class="uh-n" id="acc-n" hidden></span></a>
-    <a href="#/engine" data-nav="engine" hidden><svg class="i uh-ti" aria-hidden="true"><use href="#g-eng"/></svg>Engine</a>
-    <a href="#/help" data-nav="help"><svg class="i uh-ti" aria-hidden="true"><use href="#g-help"/></svg>Help</a>
-    <button class="uh-more" id="uh-more" type="button" aria-haspopup="dialog"><svg class="i uh-ti" aria-hidden="true"><use href="#g-more"/></svg>More<span class="uh-n" id="more-n" hidden></span></button>
-  </nav>
-  <span class="sp"></span>
-  <a class="b b-p" id="newbtn" href="#/new"><svg class="i"><use href="#g-plus"/></svg><span id="newlbl">New</span></a>
-  <button class="p-ghost p-ico-t p-ico-o" id="themebtn" type="button" title="Switch theme" aria-label="Switch theme">
-    <svg class="p-g" aria-hidden="true"><use id="themeicon" href="#i-dark-mode"/></svg>
-  </button>
-  <button class="uh-me" id="meav" type="button" popovertarget="me-menu" aria-label="Your account"></button>
-  <div class="mn" id="me-menu" popover>
-    <div class="mn-h"><span class="uh-av" id="mn-av"></span><span><b id="mn-n"></b><small id="mn-e"></small></span></div>
-    <span class="mn-r" id="mn-r"></span>
-    <a class="mn-i" href="#/projects" id="mn-proj">Projects</a>
-    <a class="mn-i" href="#/help">Help</a>
-    <a class="mn-i" href="#/access">Your access <span class="uh-n" id="mn-acc-n" hidden></span></a>
-    <a class="mn-i" href="#/engine" id="mn-eng" hidden>Engine</a>
-    <button class="mn-i" type="button" id="mn-inst" title="Opens PDS in its own window, with its own icon in the Dock and Launchpad" hidden>Install PDS as an app</button>
-    <button class="mn-i" type="button" id="mn-x"></button>
+  <nav class="pds-segment" aria-label="Main"><a href="#/" data-nav="home">My work <span class="pds-badge is-quiet" id="mine-n" hidden></span></a><a href="#/tracker" data-nav="tracker">All work</a><a href="#/projects" data-nav="projects">Projects</a><a href="#/access" data-nav="access">Access <span class="pds-badge" id="acc-n" hidden></span></a><a href="#/engine" data-nav="engine" hidden>Engine</a><a href="#/help" data-nav="help">Help</a></nav>
+  <div class="pds-topbar-tools">
+    <a class="pds-btn is-solid" id="newbtn" href="#/new"><svg class="pds-ico" aria-hidden="true"><use href="#g-plus"/></svg><span id="newlbl">New</span></a>
+    <button class="pds-icon-btn" id="themebtn" type="button" title="Switch theme" aria-label="Switch theme"><svg class="pds-ico is-fill" aria-hidden="true"><use id="themeicon" href="#i-dark-mode"/></svg></button>
+    <button class="pds-avatar hm-me" id="meav" type="button" popovertarget="me-menu" aria-label="Your account"></button>
+    <div class="pds-menu hm-acct" id="me-menu" popover>
+      <div class="pds-user"><span class="pds-avatar" id="mn-av"></span><span><b id="mn-n"></b><small id="mn-e"></small></span></div>
+      <span class="pds-callout" id="mn-r"></span>
+      <hr class="pds-divider">
+      <a class="pds-menu-item" href="#/projects" id="mn-proj">Projects</a>
+      <a class="pds-menu-item" href="#/help">Help</a>
+      <a class="pds-menu-item" href="#/access">Your access <span class="pds-badge" id="mn-acc-n" hidden></span></a>
+      <a class="pds-menu-item" href="#/engine" id="mn-eng" hidden>Engine</a>
+      <button class="pds-menu-item" type="button" id="mn-inst" title="Opens PDS in its own window, with its own icon in the Dock and Launchpad" hidden>Install PDS as an app</button>
+      <hr class="pds-divider">
+      <span class="pds-label">Accent</span>
+      <div class="pds-swatches" role="group" aria-label="Accent colour"><button class="pds-swatch" type="button" data-accent="orange" aria-label="Orange"></button><button class="pds-swatch" type="button" data-accent="navy" aria-label="Navy"></button><button class="pds-swatch" type="button" data-accent="blue" aria-label="Blue"></button><button class="pds-swatch" type="button" data-accent="teal" aria-label="Teal"></button><button class="pds-swatch" type="button" data-accent="green" aria-label="Green"></button><button class="pds-swatch" type="button" data-accent="violet" aria-label="Violet"></button><button class="pds-swatch" type="button" data-accent="rose" aria-label="Rose"></button></div>
+      <hr class="pds-divider">
+      <button class="pds-menu-item" type="button" id="mn-x"></button>
+    </div>
   </div>
 </header>
+<header class="pds pds-navbar pds-only-phone" id="hm-bar">
+  <a class="pds-icon-btn" id="uh-back" href="#/" hidden><svg class="pds-ico" aria-hidden="true"><use href="#g-chevl"/></svg><span class="pds-sr" id="uh-backl">Home</span></a>
+  <span class="pds-navbar-title" id="uh-ttl" aria-hidden="true"></span>
+</header>
+<nav class="pds pds-tabbar pds-only-phone" aria-label="Main">
+  <a class="pds-tab" href="#/" data-nav="home" aria-label="My work"><svg class="pds-ico" aria-hidden="true"><use href="#g-home"/></svg></a>
+  <a class="pds-tab" href="#/tracker" data-nav="tracker" aria-label="All work"><svg class="pds-ico" aria-hidden="true"><use href="#g-list"/></svg></a>
+  <a class="pds-tab" id="newtab" href="#/new" aria-label="New"><svg class="pds-ico" aria-hidden="true"><use href="#g-plus"/></svg></a>
+  <a class="pds-tab" href="#/projects" data-nav="projects" aria-label="Projects"><svg class="pds-ico" aria-hidden="true"><use href="#g-folder"/></svg></a>
+  <button class="pds-tab" id="uh-more" type="button" aria-haspopup="dialog" aria-label="More"><svg class="pds-ico" aria-hidden="true"><use href="#g-more"/></svg><span class="pds-badge" id="more-n" hidden></span></button>
+</nav>
 
 <div class="pv" id="pv" role="status" hidden></div>
 <main class="pg" id="pg"></main>
@@ -1731,12 +1741,8 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
 
 <!-- THE SHEET (2026-11-26): on a phone, More and New open here, from the foot of the screen, as
      an iOS sheet: a grabber, drag down or tap outside to close, Escape on a keyboard. -->
-<div class="sht" id="sht" hidden><div class="sht-s" data-shtx></div><div class="sht-p" id="sht-p" role="dialog" aria-modal="true" aria-labelledby="sht-h" tabindex="-1"><span class="sht-g" aria-hidden="true"></span><div class="sht-b" id="sht-b"></div></div></div>
-<footer class="ft">
-  <span>Provident Design Studio</span>
-  <span class="sp"></span>
-  <a href="ui-design-system/index.html">Design system reference</a>
-</footer>
+<div class="pds" id="sht" hidden><div class="pds-veil" data-shtx></div><div class="pds-sheet" id="sht-p" role="dialog" aria-modal="true" aria-labelledby="sht-h" tabindex="-1"><span class="pds-sheet-grab" aria-hidden="true"></span><div class="pds-sheet-body" id="sht-b"></div></div></div>
+<footer class="pds pds-label hm-foot"><span>Provident Design Studio</span><a href="design-system/demo/index.html">Design system</a></footer>
 
 <script>
 /* The toggle writes the same `provident-theme` key the studios read. */
@@ -1812,7 +1818,7 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
   function ls(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
   function js(k){ try { return JSON.parse(ls(k) || 'null'); } catch (e) { return null; } }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-  function ico(id){ return '<svg class="i" aria-hidden="true"><use href="#g-' + id + '"/></svg>'; }
+  function ico(id){ return '<svg class="pds-ico i" aria-hidden="true"><use href="#g-' + id + '"/></svg>'; }
   function ago(ts){
     if (!ts) return '';
     var s = Math.max(0, (Date.now() - ts) / 1000);
@@ -1848,23 +1854,25 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
   function signedOff(x){ return x.studio === 'cas' && (x.ready || stageOf(x) === 'ready'); }
   function dueEl(x, q){
     var d = due(x.due); if (!d) return '';
-    if (signedOff(x)) return '<span class="due"' + (q ? ' data-q' : '') + '>Deadline ' + esc(tkDay(x.due)) + '</span>';
-    return '<span class="due" data-k="' + d.k + '"' + (q ? ' data-q' : '') + '>' + esc(d.t) + '</span>';
+    if (q === 'v') return (d.k === 'late' ? '<i class="pds-dot is-bad"></i>' : d.k === 'soon' ? '<i class="pds-dot is-warn"></i>' : '') + esc(signedOff(x) ? tkDay(x.due) : d.t.replace(/^Due /, '').replace(/^[a-z]/, function(c){ return c.toUpperCase(); }));
+    if (signedOff(x)) return '<span class="pds-chip">Deadline ' + esc(tkDay(x.due)) + '</span>';
+    return '<span class="pds-chip">' + (d.k === 'late' ? '<i class="pds-dot is-bad"></i>' : d.k === 'soon' ? '<i class="pds-dot is-warn"></i>' : '') + esc(d.t) + '</span>';
   }
   // what a signed-off ad set still lacks, counted the Tracker's way: '' when nothing (or not ready)
   function shortOf(x){ var k = signedOff(x) && x.dlv ? tkCount(x.dlv) : null, m = k && k.of ? k.of - k.n : 0; return m ? m + (m === 1 ? ' deliverable missing' : ' deliverables missing') : ''; }
-  function mk(s){ return '<span class="mk" data-s="' + s + '"><i></i>' + STUDIO[s].n + '</span>'; }
+  function mk(s){ return '<span class="pds-label">' + STUDIO[s].n + '</span>'; }
   function rd(x, h, t){
-    var a = x.ratio || STUDIO[x.studio].a, st = 'style="--a:' + a + ';--h:' + h + 'px"';
-    if (x.thumb && /^data:image\/|^https?:/.test(x.thumb)) return '<span class="rd" ' + st + '><img src="' + esc(x.thumb) + '" alt="" decoding="async"></span>';
-    return '<span class="rd" data-none ' + (t ? 'data-t="' + (x.open ? 'Not started yet' : 'No preview yet') + '" ' : '') + st + '></span>';
+    var a = x.ratio || STUDIO[x.studio].a, c = 'pds-preview' + (h >= 80 ? ' is-lg' : '');
+    void t;
+    if (x.thumb && /^data:image\/|^https?:/.test(x.thumb)) return '<span class="' + c + ' is-whole"><img src="' + esc(x.thumb) + '" alt="" decoding="async"></span>';
+    return '<span class="' + c + '" style="--a:' + a + '"></span>';
   }
   function segs(x){
     var s = x.segs || [];
     if (!s.length) return '';
-    return '<span class="seg" aria-hidden="true">' + s.map(function(v, i){
+    return '<span class="pds-steps" aria-hidden="true">' + s.map(function(v, i){
       var copy = x.studio === 'ops' ? i === 2 : i === 1 || i === 2;
-      return '<i data-s="' + (v === 'done' ? 'done' : v === 'cur' ? (copy ? 'warn' : 'cur') : 'todo') + '"></i>';
+      return '<i' + (v === 'done' ? ' class="is-done"' : v === 'cur' ? ' class="' + (copy ? 'is-warn' : 'is-now') + '"' : '') + '></i>';
     }).join('') + '</span>';
   }
   function stageOf(x){
@@ -2009,31 +2017,33 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
   function href(x){ var r = data.r; return (x.hub || (x.studio === 'cas' && (r === 'ct' || r === 'pm'))) && x.href ? esc(x.href) : itemLink(x); }
   // THE CONTENT TEAM'S CAMPAIGN COPY CHECK OPENS IN ITS OWN TAB (2026-11-04, by request)
   function tgt(x){ return data.r === 'ct' && x.studio === 'cas' && x.href && !x.hub ? ' target="_blank" rel="noopener"' : ''; }
-  function mkOf(x){ return x.hub ? '<span class="mk-h">' + ico('tray') + 'Content Hub</span>' : mk(x.studio); }
+  function mkOf(x){ return x.hub ? '<span class="pds-label">Content Hub</span>' : mk(x.studio); }
 
   // the states a page shows before there is a queue: signed out, never read Status, clear
   function quiet(where){
     var r = data.r;
-    if (!me || !me.email) return '<div class="qk"><span class="qk-o" data-k="info">' + ico('key') + '</span><div><h3>Sign in to see your work</h3>' +
-      '<p>Use your Provident Google account. What is waiting on you, and what is with others, follows your role.</p>' +
-      (acc ? '<div class="qk-a"><button class="b b-p b-lg" type="button" data-sign="in"' + (phase === 'busy' ? ' disabled' : '') + '>' + (phase === 'busy' ? 'Signing in…' : 'Sign in with Google') + '</button></div>' : '') + '</div></div>';
-    if (!studiosFor(r).length) return '<div class="qk"><span class="qk-o" data-k="info">' + ico('tray') + '</span><div><h3>Your role doesn’t follow campaigns or posts</h3>' +
-      '<p>All work lists them for the people who work on them. To follow every campaign without changing anything, ask the admin to give your role “View ad sets” under Access › Roles.</p></div></div>';
-    if (!data.known) return '<div class="qk"><span class="qk-o" data-k="info">' + ico('tray') + '</span><div><h3>' + (busy ? 'Reading your work from Google Drive\u2026' : 'Connect Google Drive') + '</h3>' +
-      '<p>' + (busy ? 'Campaigns and posts are kept on the team\u2019s Drive. This takes a few seconds the first time.' : 'Campaigns and posts are kept on the team\u2019s Drive. Connect it once on this computer and ' + (where === 'status' ? 'every campaign and post you can see is on this board.' : 'what is waiting on you, and what is with others, appears here.')) + '</p>' +
-      (busy ? '' : '<div class="qk-a"><button class="b b-p b-lg" type="button" data-drive>Connect Google Drive' + ico('r') + '</button></div>') + '</div></div>';
+    function box(icon, title, text, acts){
+      return '<div class="pds-panel"><div class="pds-empty"><span class="pds-icon-btn" aria-hidden="true">' + ico(icon) + '</span><b>' + title + '</b><p>' + text + '</p>' +
+        (acts ? '<div class="pds-cluster">' + acts + '</div>' : '') + '</div></div>';
+    }
+    if (!me || !me.email) return box('key', 'Sign in to see your work', 'Use your Provident Google account. What is waiting on you, and what is with others, follows your role.',
+      acc ? '<button class="pds-btn is-solid" type="button" data-sign="in"' + (phase === 'busy' ? ' disabled' : '') + '>' + (phase === 'busy' ? 'Signing in…' : 'Sign in with Google') + '</button>' : '');
+    if (!studiosFor(r).length) return box('tray', 'Your role doesn’t follow campaigns or posts',
+      'All work lists them for the people who work on them. To follow every campaign without changing anything, ask the admin to give your role “View ad sets” under Access › Roles.', '');
+    if (!data.known) return box('tray', busy ? 'Reading your work from Google Drive…' : 'Connect Google Drive',
+      busy ? 'Campaigns and posts are kept on the team’s Drive. This takes a few seconds the first time.' : 'Campaigns and posts are kept on the team’s Drive. Connect it once on this computer and ' + (where === 'status' ? 'every campaign and post you can see is on this board.' : 'what is waiting on you, and what is with others, appears here.'),
+      busy ? '' : '<button class="pds-btn is-solid" type="button" data-drive>Connect Google Drive' + ico('r') + '</button>');
     var o = data.others.length, cs = canStart(r);
-    return '<div class="qk"><span class="qk-o">' + ico('check') + '</span><div><h3>You’re clear</h3>' +
-      '<p>' + (viewOnly() ? (o ? (o === 1 ? 'One campaign is' : o + ' campaigns are') + ' in progress. You follow them on All work; nothing there waits on you.' : 'No campaign is in progress right now.')
-        : o ? (o === 1 ? 'One campaign or post is' : o + ' campaigns and posts are') + ' with others. Nothing needs you until someone hands it back.' : 'Nothing is in flight right now.') + '</p>' +
-      (!cs.length && viewOnly() && o ? '<div class="qk-a"><a class="b b-p b-lg" href="#/tracker?v=kanban">See the board' + ico('r') + '</a></div>' : '') +
-      (cs.length ? '<div class="qk-a"><a class="b b-p b-lg" href="' + (cs.length > 1 ? '#/new' : STUDIO[cs[0]].start) + '">Start something' + ico('r') + '</a><a class="b b-l" href="#/tracker?v=kanban">See the board</a></div>' : '') + '</div></div>';
+    return box('check', 'You’re clear',
+      viewOnly() ? (o ? (o === 1 ? 'One campaign is' : o + ' campaigns are') + ' in progress. You follow them on All work; nothing there waits on you.' : 'No campaign is in progress right now.')
+        : o ? (o === 1 ? 'One campaign or post is' : o + ' campaigns and posts are') + ' with others. Nothing needs you until someone hands it back.' : 'Nothing is in flight right now.',
+      (!cs.length && viewOnly() && o ? '<a class="pds-btn is-solid" href="#/tracker">See all work' + ico('r') + '</a>' : '') +
+      (cs.length ? '<a class="pds-btn is-solid" href="' + (cs.length > 1 ? '#/new' : STUDIO[cs[0]].start) + '">Start something' + ico('r') + '</a><a class="pds-btn" href="#/tracker">See all work</a>' : ''));
   }
   function freshLine(){
     if (!data.known) return '';
-    // the Drive sign-in lapsed and could not be renewed: say so, rather than a Refresh that reads nothing
     var R = window.providentReviews, lapsed = !busy && sees('cas') && R && R.sumSign;
-    return '<p class="fresh">' + (busy ? 'Reading from Google Drive\u2026' : lapsed ? 'Last read from Google Drive ' + esc(ago(data.at)) + '. The Google Drive sign-in has run out. <a href="#" data-drive>Sign in again</a>'
+    return '<p class="pds-label hm-fresh">' + (busy ? 'Reading from Google Drive…' : lapsed ? 'Last read from Google Drive ' + esc(ago(data.at)) + '. The Google Drive sign-in has run out. <a href="#" data-drive>Sign in again</a>'
       : 'Read from Google Drive ' + esc(ago(data.at)) + '.' + hubLine() + ' <a href="#" data-refresh>Refresh</a>') + '</p>';
   }
 
@@ -2046,16 +2056,15 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
       busy: ['Sign in', 'Finish signing in in the Google window.', 'busy'],
       pending: ['Waiting for the admin', 'You asked to use the studios. The admin sees your request and lets you in; this page opens by itself when they do.', 'other'],
       declined: ['No access yet', 'The admin has not let this account in. Ask them, or sign in with another account.', 'other'],
-      outside: ['That account can\u2019t sign in', 'Use your Provident Google account (@providentestate.com).', 'other']
+      outside: ['That account can’t sign in', 'Use your Provident Google account (@providentestate.com).', 'other']
     }[phase] || ['Sign in', '', 'in'];
     var er = phase === 'signin' && acc && acc.err ? acc.err() : '';
-    return '<div class="gt"><div class="gt-c"><h1 class="h1">' + m[0] + '</h1><p class="lede">' + m[1] + '</p>' +
-      (er ? '<p class="gt-err" role="alert">' + esc(er) + '</p>' : '') +
-      (m[2] === 'in' ? '<div class="qk-a"><button class="b b-p b-lg" type="button" data-sign="in">Sign in with Google' + ico('r') + '</button></div>' : '') +
-      (m[2] === 'busy' || phase === 'check' ? '<div class="gt-busy"><i></i>' + (phase === 'check' ? 'Checking\u2026' : 'Signing in\u2026') + '</div>' : '') +
-      (m[2] === 'other' ? '<div class="qk-a"><button class="b b-p b-lg" type="button" data-sign="other">Use another account' + ico('r') + '</button></div>' : '') +
-      '<p class="gt-n">Provident Design Studio \u00b7 Campaign ads and Organic posts' + (m[2] === 'other' ? ' \u00b7 <button type="button" data-sign="out">Sign out</button>' : '') + '</p></div>' +
-      '<div class="gt-art" aria-hidden="true">' + [['campaign-d', 1], ['organic-listed', .75], ['campaign-h', 1]].map(function(r){ return '<span class="rd" style="--a:' + r[1] + '"><img src="preview/' + r[0] + '.webp" alt=""></span>'; }).join('') + '</div></div>';
+    return '<div class="pds pds-page hm-page hm-gate"><div class="pds-panel"><div class="pds-empty"><h1 class="pds-display">' + m[0] + '</h1><p class="pds-body">' + m[1] + '</p>' +
+      (er ? '<p class="pds-chip" role="alert"><i class="pds-dot is-bad"></i>' + esc(er) + '</p>' : '') +
+      (m[2] === 'in' ? '<button class="pds-btn is-solid is-lg" type="button" data-sign="in">Sign in with Google' + ico('r') + '</button>' : '') +
+      (m[2] === 'busy' || phase === 'check' ? '<p class="pds-label">' + (phase === 'check' ? 'Checking…' : 'Signing in…') + '</p>' : '') +
+      (m[2] === 'other' ? '<div class="pds-cluster"><button class="pds-btn is-solid is-lg" type="button" data-sign="other">Use another account' + ico('r') + '</button><button class="pds-btn is-lg" type="button" data-sign="out">Sign out</button></div>' : '') +
+      '<p class="pds-label">Provident Design Studio · Campaign ads and Organic posts</p></div></div></div>';
   }
 
   // ═════ HOME ═════
@@ -2065,30 +2074,47 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
   // off, Where everything is, the Access card and Your studios are gone from this page (Projects,
   // Access, Engine and Help are in the account menu; the board is Tracker). Same rows as before:
   // data.mine / data.others from build(), the studios' own verb, href, note and due.
-  function card(x){
-    var link = itemLink(x), r = data.r;
-    var main = dlOf(x) ? '<a class="b b-p b-lg" href="#/files/' + encodeURIComponent(x.dl) + '">Open the files' + ico('r') + '</a>'
-      : '<a class="b b-p b-lg" href="' + href(x) + '"' + tgt(x) + '>' + esc(x.verb || 'Open') + ico('r') + '</a>';
-    var more = (dlOf(x) ? postedBtn(x, 'b b-q') : r === 'pm' && x.launch ? '<button class="b b-q" type="button" data-launch="' + esc(x.launch) + '" data-nm="' + esc(x.name) + '">' + ico('check') + '<span>Launch</span></button>' : '') + hubOkBtn(x, 'b b-q');
-    return '<li class="wk"><a class="wk-th" href="' + link + '" tabindex="-1" aria-hidden="true">' + rd(x, 88) + '</a><div class="wk-b">' +
-      '<div class="wk-k">' + mkOf(x) + dueEl(x) + '</div><h3><a href="' + link + '">' + esc(x.name) + '</a></h3>' +
-      '<p class="wk-why"><b>' + esc(x.step || '') + '</b>' + (x.sub ? ' · ' + esc(x.sub) : '') + (x.from ? '<span class="ph-x"> · from ' + esc(x.from) + (x.at ? ', ' + esc(ago(x.at)) : '') + '</span>' : '') + '</p>' + noteEl(x, 'row-nt') + '</div>' +
-      '<div class="wk-a">' + main + more + '</div></li>';
+  function card(x, i){
+    var link = itemLink(x), r = data.r, top = i === 0 ? 'pds-btn is-solid' : 'pds-btn';
+    // ONE SOLID: the first thing in the queue is the next thing to do; the rest offer the same step as an outline
+    var main = dlOf(x) ? '<a class="' + top + '" href="#/files/' + encodeURIComponent(x.dl) + '">Open the files' + ico('r') + '</a>'
+      : '<a class="' + top + '" href="' + href(x) + '"' + tgt(x) + '>' + esc(x.verb || 'Open') + ico('r') + '</a>';
+    var more = (dlOf(x) ? postedBtn(x, 'pds-btn is-quiet') : r === 'pm' && x.launch ? '<button class="pds-btn is-quiet" type="button" data-launch="' + esc(x.launch) + '" data-nm="' + esc(x.name) + '">' + ico('check') + '<span>Launch</span></button>' : '') + hubOkBtn(x, 'pds-btn is-quiet');
+    var art = function(c){ return '<a class="hm-art ' + c + '" href="' + itemLink(x) + '" tabindex="-1" aria-hidden="true">' + (x.thumb && /^data:image\/|^https?:/.test(x.thumb) ? '<img src="' + esc(x.thumb) + '" alt="" decoding="async">' : rd(x, 88)) + '</a>'; };
+    var fig = '<div class="pds-kv"><span class="pds-label">' + (signedOff(x) ? 'Deadline' : 'Due') + ' \u00b7 ' + esc(x.step || '') + '</span><b class="pds-value">' + (dueEl(x, 'v') || '\u2013') + '</b></div>';
+    // the large tile: the next thing to do, with the page's one solid action
+    if (i === 0) return '<li class="pds-tile pds-glow is-full hm-bt is-big"><div class="pds-tile-top"><span class="pds-label">Next up \u00b7 ' + (x.hub ? 'Content Hub' : STUDIO[x.studio].n) + '</span></div>' +
+      '<div class="hm-bt-body"><div class="hm-bt-main"><h3 class="pds-value"><a href="' + link + '">' + esc(x.name) + '</a></h3>' + fig + '<div class="pds-cluster">' + main + more + '</div></div>' + art('is-lg') + '</div></li>';
+    // a small tile: the name, an arrow, when it is due, the picture
+    return '<li class="pds-tile pds-glow is-full hm-bt"><div class="pds-tile-top"><h3 class="pds-heading"><a href="' + link + '">' + esc(x.name) + '</a></h3>' +
+      '<a class="pds-icon-btn" href="' + (dlOf(x) ? '#/files/' + encodeURIComponent(x.dl) : href(x)) + '"' + (dlOf(x) ? '' : tgt(x)) + ' aria-label="' + esc((dlOf(x) ? 'Open the files' : x.verb || 'Open') + ': ' + x.name) + '" title="' + esc(dlOf(x) ? 'Open the files' : x.verb || 'Open') + '">' + ico('r') + '</a></div>' +
+      '<div class="hm-bt-foot">' + fig + art('is-sm') + '</div></li>';
   }
   function viewHome(){
     var list = data.mine, n = list.length, vn = viewerName(), nm = vn ? ', ' + esc(first(vn)) : '';
     var known = me && me.email && studiosFor(data.r).length && data.known;
-    // THE GREETING IS BACK (2026-11-27, by request: "also bring this back"): the sky for the time of
-    // day, the date and time, and one line saying how much waits on you, over the one list
-    var hr = new Date().getHours(), hi = 'Good ' + (hr < 12 ? 'morning' : hr < 18 ? 'afternoon' : 'evening') + nm + '.';
-    var tail = !me || !me.email ? 'Sign in to see what is waiting on you.' : !known ? 'Your work fills in from All work.' : !n ? 'Nothing is waiting on you.' : (n === 1 ? 'One thing is' : n + ' things are') + ' waiting on you.';
-    var h = '<div class="mw"><section class="sky" id="sky" aria-label="Today"><div class="sky-l" aria-hidden="true"><i class="sky-g"></i><i class="sky-st"></i><i class="sky-sun"></i>' +
-      SKY_CLOUDS.map(function(c, i){ return '<i class="sky-c" style="--x:' + c[0] + '%;--y:' + c[1] + '%;--w:' + c[2] + 'px;--k:' + c[3] + ';--i:' + i + '"></i>'; }).join('') +
-      '</div><h1 class="h1">' + hi + '<span>' + tail + '</span></h1><time class="sky-t" id="sky-t">' + skyClock() + '</time></section>';
-    h += n ? '<ol class="wks">' + list.map(card).join('') + '</ol>' : quiet('home');
+    var d = new Date(), hr = d.getHours(), hi = 'Good ' + (hr < 12 ? 'morning' : hr < 18 ? 'afternoon' : 'evening') + nm + '.';
+    var all = list.concat(data.others || []), kOf = function(k){ return all.filter(function(x){ var z = due(x.due); return z && z.k === k && !signedOff(x); }).length; };
+    var stat = function(tag, v, cap, c){ return '<div class="pds-stat"><dt><span class="pds-tag' + (c || '') + '">' + tag + '</span></dt><dd>' + v + '</dd><dd>' + cap + '</dd></div>'; };
+    // the head of the page sits on the ground: the date, the greeting, then the figures
+    var h = '<div class="pds pds-page hm-page"><section class="hm-hero" aria-label="Today"><div class="hm-hero-main"><p class="pds-label"><span id="hm-date"></span> \u00b7 <span id="hm-time"></span></p>' +
+      '<h1 class="pds-display">' + hi + '</h1>' +
+      (known ? '<dl class="pds-stats">' + stat('Waiting on you', n, 'In your queue', ' is-accent') + stat('Due soon', kOf('soon'), 'Today or tomorrow') + stat('Overdue', kOf('late'), 'Past the date') + stat('With others', (data.others || []).length, 'In other hands') + '</dl>'
+        : '<p class="pds-body">' + (!me || !me.email ? 'Sign in to see what is waiting on you.' : 'Your work fills in from All work.') + '</p>') + '</div>';
+    if (n){
+      var x0 = list[0], st = x0.steps || ['Draft', 'Design', 'Copy check', 'Ready'], sg = x0.segs || [];
+      // beside it: where the next thing stands, step by step
+      h += '<ol class="pds-timeline pds-only-desk" aria-label="Steps of ' + esc(x0.name) + '">' + st.map(function(s, j){ var v = sg[j] || 'pend', c = v === 'done' ? 'done' : v === 'pend' || v === 'todo' ? 'next' : 'now';
+        return '<li' + (c === 'now' ? ' class="is-now"' : '') + '>' + esc(s) + '<span class="pds-tag' + (c === 'now' ? ' is-solid' : '') + '">' + (c === 'done' ? 'Done' : c === 'now' ? 'Now' : 'Next') + '</span></li>'; }).join('') + '</ol>' +
+        '<aside class="pds-panel hm-next pds-only-desk" aria-label="Next up"><span class="pds-heading">' + esc(x0.name) + '</span>' +
+        '<div class="pds-kv"><b class="pds-value">' + esc(x0.step || '') + '</b><span class="pds-label">' + (x0.from ? 'From ' + esc(x0.from) + (x0.at ? ', ' + esc(ago(x0.at)) : '') : esc(x0.sub || '')) + '</span></div></aside>';
+    }
+    h += '</section>';
+    h += n ? '<div class="pds-spread hm-sec"><h2 class="pds-heading">Your queue <span class="pds-badge is-quiet">' + n + '</span></h2></div><ol class="pds-bento">' + list.map(card).join('') + '</ol>' : quiet('home');
     if (data.others.length){
-      h += '<section class="oth" aria-labelledby="h-oth"><div class="sh" role="heading" aria-level="2" id="h-oth" style="color:var(--ps-ink-2)">' + (viewOnly() ? 'In progress' : 'With others') + '<small>' + data.others.length + '</small><span class="sp"></span><a class="b b-l" href="#/tracker">See everything</a></div><ol class="rows">' +
-        data.others.slice(0, 5).map(function(x){ return row(x, true); }).join('') + '</ol></section>';
+      h += '<section class="pds-stack" aria-labelledby="h-oth"><div class="pds-spread hm-sec"><h2 class="pds-heading" id="h-oth">' + (viewOnly() ? 'In progress' : 'With others') + ' <span class="pds-badge is-quiet">' + data.others.length + '</span></h2>' +
+        '<a class="pds-btn is-quiet is-sm" href="#/tracker">See everything</a></div><div class="pds-list is-pills" role="list">' +
+        data.others.slice(0, 5).map(function(x){ return row(x, true); }).join('') + '</div></section>';
     }
     return h + freshLine() + '</div>';
   }
@@ -2100,29 +2126,30 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
   function fmtOf(n){ return /_9x16\b/i.test(n) ? 'Story 9:16' : /_3x4\b/i.test(n) ? 'Feed 3:4' : /_1x1\b/i.test(n) ? 'Square 1:1' : ''; }
   function kb(n){ n = +n || 0; return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
   function viewFiles(id){
-    var x = get('ops', id), F = window.providentPostFeed, back = '<a class="b b-q fz-back" href="#/">' + ico('l') + 'Home</a>';
-    if (!x) return back + '<div class="qk" style="margin-top:16px"><span class="qk-o" data-k="info">' + ico('tray') + '</span><div><h3>' + (data.known ? 'This post isn\u2019t ready' : 'Reading your posts\u2026') + '</h3><p>' + (data.known ? 'It may have been sent back, or it is not on Tracker any more.' : 'One moment.') + '</p></div></div>';
+    var x = get('ops', id), F = window.providentPostFeed;
+    var open = '<div class="pds pds-page hm-page"><p class="pds-only-desk"><a class="pds-btn is-quiet is-sm" href="#/">' + ico('l') + 'My work</a></p>';
+    var none = function(t, p){ return '<div class="pds-panel"><div class="pds-empty"><span class="pds-icon-btn" aria-hidden="true">' + ico('tray') + '</span><b role="heading" aria-level="2">' + t + '</b><p>' + p + '</p></div></div>'; };
+    if (!x) return open + none(data.known ? 'This post isn’t ready' : 'Reading your posts…', data.known ? 'It may have been sent back, or it is not on All work any more.' : 'One moment.') + '</div>';
     var L = FL[id];
     if (!L && F && F.files) { L = FL[id] = { busy: true }; F.files(id).then(function(r){ FL[id] = { files: r.files, folder: r.rs.folder }; redraw(); }).catch(function(e){ FL[id] = { err: (e && e.message) || 'Google Drive refused.' }; redraw(); }); }
     L = L || {};
     var fs = L.files || [];
-    var h = back + '<header class="fz-h"><div><div class="nx-src">' + mk('ops') + '</div><h1 class="h2">' + esc(x.name) + '</h1>' +
-      '<p class="lede" style="font-size:14px"><b style="font-weight:500;color:var(--ps-ink)">Ready to publish</b>' + (x.from ? ' · from ' + esc(x.from) : '') + (x.at ? ', ' + esc(ago(x.at)) : '') + (fs.length ? ' · ' + fs.length + (fs.length === 1 ? ' image' : ' images') : '') + '</p></div>' +
-      '<div class="fz-acts">' + (L.folder ? '<a class="b b-g" href="https://drive.google.com/drive/folders/' + esc(L.folder) + '" target="_blank" rel="noopener">' + ico('folder') + 'Drive folder</a>' : '') +
-      '<a class="b b-q" href="' + itemLink(x) + '">Details</a>' +
-      postedBtn(x, 'b b-o') +
-      (fs.length ? '<button class="b b-p" type="button" data-dl="' + esc(id) + '">' + ico('down') + '<span>' + (fs.length > 1 ? 'Download all' : 'Download') + '</span></button>' : '') + '</div></header>';
-    if (L.busy) return h + '<p class="fz-wait">Reading the files from Google Drive\u2026</p>';
-    if (L.err) return h + '<p class="fz-wait" role="alert">' + esc(L.err) + '</p>';
-    if (!fs.length) return h + '<div class="qk"><span class="qk-o" data-k="info">' + ico('tray') + '</span><div><h3>Nothing exported yet</h3><p>The images appear here once the designer exports the post. They go into its Drive folder.</p></div></div>';
-    return h + '<ul class="fz-g">' + fs.map(function(f){
+    var h = open + '<section class="hm-hero is-two"><div class="hm-hero-main"><p class="pds-label">Organic posts · Ready to publish' + (x.from ? ' · from ' + esc(x.from) : '') + (x.at ? ', ' + esc(ago(x.at)) : '') + (fs.length ? ' · ' + fs.length + (fs.length === 1 ? ' image' : ' images') : '') + '</p>' +
+      '<h1 class="pds-display">' + esc(x.name) + '</h1>' +
+      '<div class="pds-cluster hm-acts">' + (fs.length ? '<button class="pds-btn is-solid" type="button" data-dl="' + esc(id) + '">' + ico('down') + '<span>' + (fs.length > 1 ? 'Download all' : 'Download') + '</span></button>' : '') +
+      (L.folder ? '<a class="pds-btn" href="https://drive.google.com/drive/folders/' + esc(L.folder) + '" target="_blank" rel="noopener">' + ico('folder') + 'Drive folder</a>' : '') +
+      postedBtn(x, 'pds-btn') + '<a class="pds-btn is-quiet" href="' + itemLink(x) + '">Details</a></div></div></section>';
+    if (L.busy) return h + '<p class="pds-label hm-fresh">Reading the files from Google Drive…</p></div>';
+    if (L.err) return h + '<p class="pds-label hm-fresh" role="alert">' + esc(L.err) + '</p></div>';
+    if (!fs.length) return h + none('Nothing exported yet', 'The images appear here once the designer exports the post. They go into its Drive folder.') + '</div>';
+    return h + '<ul class="pds-tiles">' + fs.map(function(f){
       var u = FLB[f.id];
       if (u === undefined && F && F.blob && /\.(jpe?g|png|webp|svg)$/i.test(f.name)) { FLB[f.id] = null; F.blob(f.id).then(function(b){ FLB[f.id] = URL.createObjectURL(b); var im = document.querySelector('[data-fid="' + f.id + '"]'); if (im) im.src = FLB[f.id]; }).catch(function(){}); }
       var fm = fmtOf(f.name);
-      return '<li class="fz-c"><span class="fz-th"><img data-fid="' + esc(f.id) + '" alt=""' + (u ? ' src="' + u + '"' : '') + '></span>' +
-        '<span class="fz-t"><b>' + esc(fm || f.name) + '</b><small>' + (fm ? esc(f.name) + ' · ' : '') + kb(f.size) + '</small></span>' +
-        '<button class="b b-g" type="button" data-dl="' + esc(id) + '" data-f="' + esc(f.id) + '">' + ico('down') + '<span>Download</span></button></li>';
-    }).join('') + '</ul>';
+      return '<li class="pds-tile"><span class="hm-art is-md"><img data-fid="' + esc(f.id) + '" alt=""' + (u ? ' src="' + u + '"' : '') + '></span>' +
+        '<div class="pds-tile-name"><h2 class="pds-title">' + esc(fm || f.name) + '</h2><span class="pds-label">' + (fm ? esc(f.name) + ' · ' : '') + kb(f.size) + '</span></div>' +
+        '<div class="pds-tile-end"><button class="pds-btn" type="button" data-dl="' + esc(id) + '" data-f="' + esc(f.id) + '">' + ico('down') + '<span>Download</span></button></div></li>';
+    }).join('') + '</ul></div>';
   }
   // COPY APPROVED (2026-11-11, by request): a Content Hub post waiting for approval; the first
   // click arms it, the second marks it approved (op hubok) and it moves to Ready
@@ -2149,12 +2176,13 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
   function noteEl(x, cls){ return x && x.note && x.note.t ? '<p class="' + cls + '"><q>' + esc(x.note.t) + '</q>' + (x.note.by ? ' <span>\u2014 ' + esc(x.note.by) + '</span>' : '') + '</p>' : ''; }
   function row(x, other){
     var link = itemLink(x);
-    return '<li class="row"><a class="th" style="--w:' + (other ? 44 : 56) + 'px" href="' + link + '" tabindex="-1" aria-hidden="true">' + rd(x, other ? 44 : 56) + '</a><div class="row-t"><a href="' + link + '">' + esc(x.name) + '</a>' +
-      '<div class="row-m">' + mkOf(x) + segs(x) + '<span><b>' + esc(x.step || '') + '</b>' + (x.sub ? '<span class="ph-x"> · ' + esc(x.sub) + '</span>' : '') + (other ? '' : x.from ? ' · from ' + esc(x.from) + (x.at ? ', ' + esc(ago(x.at)) : '') : '') + '</span></div>' + (other ? '' : noteEl(x, 'row-nt')) + '</div>' +
-      // a row's actions: open it, and (2026-11-04, by request) social media's Posted and
-      // performance marketing's Launch, as on Next up
-      dueEl(x) + (other ? '' : '<span class="row-a">' + (dlOf(x) ? '<a class="b b-g" href="#/files/' + encodeURIComponent(x.dl) + '">Open the files</a>' : '<a class="b b-g" href="' + href(x) + '"' + tgt(x) + '>' + esc(x.verb || 'Open') + '</a>') +
-        hubOkBtn(x, 'b b-q') + (dlOf(x) ? postedBtn(x, 'b b-q') : data.r === 'pm' && x.launch ? '<button class="b b-q" type="button" data-launch="' + esc(x.launch) + '" data-nm="' + esc(x.name) + '">' + ico('check') + '<span>Launch</span></button>' : '') + '</span>') + '</li>';
+    if (other) return '<a class="pds-row" role="listitem" href="' + link + '"><span class="pds-row-main"><b>' + esc(x.name) + '</b>' +
+      '<small>' + (x.hub ? 'Content Hub' : STUDIO[x.studio].n) + ' · ' + esc(x.step || '') + (x.sub ? '<span class="pds-only-desk"> · ' + esc(x.sub) + '</span>' : '') + '</small></span>' +
+      '<span class="pds-row-end">' + segs(x) + dueEl(x) + '</span></a>';
+    return '<div class="pds-row" role="listitem"><a href="' + link + '" tabindex="-1" aria-hidden="true">' + rd(x, 56) + '</a><span class="pds-row-main"><b><a href="' + link + '">' + esc(x.name) + '</a></b>' +
+      '<small>' + (x.hub ? 'Content Hub' : STUDIO[x.studio].n) + ' · ' + esc(x.step || '') + (x.sub ? ' · ' + esc(x.sub) : '') + (x.from ? ' · from ' + esc(x.from) + (x.at ? ', ' + esc(ago(x.at)) : '') : '') + '</small>' + noteEl(x, 'pds-label hm-note') + '</span>' +
+      '<span class="pds-row-end">' + dueEl(x) + (dlOf(x) ? '<a class="pds-btn is-sm" href="#/files/' + encodeURIComponent(x.dl) + '">Open the files</a>' : '<a class="pds-btn is-sm" href="' + href(x) + '"' + tgt(x) + '>' + esc(x.verb || 'Open') + '</a>') +
+      hubOkBtn(x, 'pds-btn is-quiet is-sm') + (dlOf(x) ? postedBtn(x, 'pds-btn is-quiet is-sm') : data.r === 'pm' && x.launch ? '<button class="pds-btn is-quiet is-sm" type="button" data-launch="' + esc(x.launch) + '" data-nm="' + esc(x.name) + '">' + ico('check') + '<span>Launch</span></button>' : '') + '</span></div>';
   }
 
   // ═════ THE SKY: the greeting panel's time of day ═════
@@ -2193,16 +2221,9 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
       esc(d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
   }
   function skyPaint(){
-    var el = $('sky'); if (!el) return;
-    var d = new Date(), m = d.getHours() * 60 + d.getMinutes(), k = skyAt(m), st = el.style;
-    st.setProperty('--s1', k[0]); st.setProperty('--s2', k[1]); st.setProperty('--s3', k[2]); st.setProperty('--sc', k[3]);
-    st.setProperty('--st', k[4].toFixed(2)); st.setProperty('--co', k[5].toFixed(2)); st.setProperty('--cc', k[6]);
-    // the sun crosses the right of the panel from 6:30 to 18:30, lowest at the ends; after that a
-    // small moon sits high on the right
-    var t = (m - 390) / 720;
-    if (t >= 0 && t <= 1) { st.setProperty('--sx', (54 + t * 40).toFixed(1) + '%'); st.setProperty('--sy', (96 - Math.sin(Math.PI * t) * 74).toFixed(1) + '%'); st.setProperty('--sr', Math.round(120 + Math.pow(Math.abs(t - .5) * 2, 3) * 60) + 'px'); }
-    else { st.setProperty('--sx', '84%'); st.setProperty('--sy', '30%'); st.setProperty('--sr', '64px'); }
-    var tt = $('sky-t'); if (tt) tt.innerHTML = skyClock();
+    var a = $('hm-date'), b = $('hm-time'), d = new Date(); if (!a || !b) return;
+    a.textContent = d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+    b.textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   }
   setInterval(skyPaint, 30000);
 
@@ -2242,7 +2263,7 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     b.setAttribute('aria-expanded', String(op)); b.firstChild.textContent = (op ? 'Hide' : 'Show') + ' the deliverables';
   });
   // what waits on the viewer says so on Progress too, as the Kanban's card does (.cd-you)
-  function tkYou(x){ return x.mine ? '<span class="cd-you tk-you">Waits on you</span>' : ''; }
+  function tkYou(x){ return x.mine ? '<span class="pds-chip"><i class="pds-dot is-accent"></i>Waits on you</span>' : ''; }
   function tkCampaign(x){
     var d = x.dlv, k = d ? tkCount(d) : null, p = k && k.of ? Math.round(k.n / k.of * 100) : 0;
     var h = '<article class="tk-r"' + (isLate(x) && !x.ready ? ' data-hot' : '') + (x.mine ? ' data-mine' : '') + (tkOpen[x.id] ? ' data-open' : '') + '>' + tkWhen(x, 'no deadline on the ticket') +
@@ -2323,8 +2344,9 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     return { both: both, all: all, hubN: hubN, pass: pass, opts: opts, nF: sxFl.stage.length + sxFl.due.length + sxFl.from.length + sxFl.miss.length };
   }
   function po(attr, val, label, count, on, radio, sub){
-    return '<button type="button" class="po"' + (radio ? ' data-rd' : '') + ' ' + attr + '="' + esc(val) + '" data-fk="' + esc(attr + ':' + val) + '" aria-pressed="' + !!on + '"><span class="po-c">' + (on ? ico('check') : '') + '</span>' +
-      '<span class="po-l">' + esc(label) + (sub ? '<span class="po-s">' + sub + '</span>' : '') + '</span>' + (count != null ? '<small>' + count + '</small>' : '<small></small>') + '</button>';
+    return '<button type="button" class="pds-menu-item"' + (radio ? ' data-rd' : '') + ' ' + attr + '="' + esc(val) + '" data-fk="' + esc(attr + ':' + val) + '" aria-pressed="' + !!on + '">' +
+      '<svg class="pds-ico" aria-hidden="true">' + (on ? '<use href="#g-check"/>' : '') + '</svg>' +
+      '<span class="pds-row-main"><b>' + esc(label) + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + (count != null ? '<small>' + count + '</small>' : '') + '</button>';
   }
   // the shared controls: kind chips and search, then Filter and the two switches; board (the
   // Kanban's own controls) joins the second row after them
@@ -2332,27 +2354,28 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
   function tkBar(S, pmIn, board, phx, W){
     W = W || {};
     if (phoneQ()) return tkBarPhone(S, pmIn, phx || '', W);
-    var h = '<div class="sx-tools">';
-    if (S.both) h += '<div class="flt" role="group" aria-label="Show">' + [['all','Everything'], ['cas', W.cas || 'Campaign ads'], ['ops', W.ops || 'Organic posts']].concat(S.hubN ? [['hub', 'Content Hub']] : []).map(function(f){
+    var h = '<div class="pds-spread hm-tools">';
+    if (S.both) h += '<div class="pds-segment" role="group" aria-label="Show">' + [['all','Everything'], ['cas', W.cas || 'Campaign ads'], ['ops', W.ops || 'Organic posts']].concat(S.hubN ? [['hub', 'Content Hub']] : []).map(function(f){
       var c = S.all.filter(function(x){ return f[0] === 'all' || (f[0] === 'hub' ? x.hub : x.studio === f[0]); }).length;
       return '<button type="button" data-sf="' + f[0] + '" data-fk="sf:' + f[0] + '" aria-pressed="' + (sxF === f[0]) + '">' + f[1] + ' <small>' + c + '</small></button>'; }).join('') + '</div>';
-    h += '<label class="srch">' + ico('search') + '<input id="sx-q" type="search" placeholder="Find by name" value="' + esc(sxQ) + '" aria-label="Find by name"></label></div>';
-    h += '<div class="sx-bar"><div class="pp"><button class="pb" type="button" data-mn="filter" data-fk="mn:filter" aria-expanded="' + (sxMenu === 'filter') + '">' + ico('filter') + 'Filter' + (S.nF ? '<span class="pb-n">' + S.nF + '</span>' : '') + '</button>';
+    else h += '<span></span>';
+    h += '<label class="pds-search hm-find">' + ico('search') + '<input class="pds-input" id="sx-q" type="search" placeholder="Find by name" value="' + esc(sxQ) + '" aria-label="Find by name"></label></div>';
+    h += '<div class="pds-cluster hm-bar"><div class="pds-anchor" data-pp><button class="pds-btn" type="button" data-mn="filter" data-fk="mn:filter" aria-expanded="' + (sxMenu === 'filter') + '">' + ico('filter') + 'Filter' + (S.nF ? '<span class="pds-badge is-quiet">' + S.nF + '</span>' : '') + '</button>';
     if (sxMenu === 'filter') {
       var secs = tkFacets(S);
-      h += '<div class="pm"' + pmIn + ' role="group" aria-label="Filter">' + (secs || '<p class="pm-n">Everything here is at the same stage, from the same person, with the same due state. There is nothing to narrow.</p>') + '</div>';
+      h += '<div class="pds-menu is-drop" role="group" aria-label="Filter">' + (secs || '<p class="pds-label">Everything here is at the same stage, from the same person, with the same due state. There is nothing to narrow.</p>') + '</div>';
     }
     h += '</div>';
-    if (roleOf() !== 'ct') h += '<button class="tg" type="button" id="sx-mine" data-fk="sx-mine" aria-pressed="' + sxMine + '"><i></i>Only what waits on me</button>';
-    if (data.closed.length) h += '<button class="tg" type="button" id="sx-closed" data-fk="sx-closed" aria-pressed="' + sxClosed + '" title="Launched campaigns and posted posts"><i></i>' + (W.closed || 'Show closed') + ' <small>' + data.closed.length + '</small></button>';
+    var sw = function(id, label, val, title, n){ return '<button class="pds-option" type="button" id="' + id + '" data-fk="' + id + '" role="switch" aria-checked="' + !!val + '"' + (title ? ' title="' + title + '"' : '') + '><span class="pds-switch" aria-checked="' + !!val + '" aria-hidden="true"></span>' + label + (n ? ' <span class="pds-badge is-quiet">' + n + '</span>' : '') + '</button>'; };
+    if (roleOf() !== 'ct') h += sw('sx-mine', 'Only what waits on me', sxMine);
+    if (data.closed.length) h += sw('sx-closed', W.closed || 'Show closed', sxClosed, 'Launched campaigns and posted posts', data.closed.length);
     return h + (board || '') + '</div>';
   }
   function tkFacets(S){
     return [['stage', 'Stage'], ['due', 'Due'], ['from', 'From'], ['miss', 'Still missing']].map(function(f){
       var o = S.opts(f[0]);
-      // a facet with one value is no choice: it shows only while something in it is ticked
       if (o.length < 2 && !sxFl[f[0]].length) return '';
-      return '<p class="pm-h">' + f[1] + '</p>' + o.map(function(v){ return po('data-ff', f[0] + ':' + v[0], v[1], v[2], sxFl[f[0]].indexOf(v[0]) >= 0); }).join('');
+      return '<p class="pds-label">' + f[1] + '</p>' + o.map(function(v){ return po('data-ff', f[0] + ':' + v[0], v[1], v[2], sxFl[f[0]].indexOf(v[0]) >= 0); }).join('');
     }).join('');
   }
   // TRACKER ON A PHONE (2026-11-26, by request: "more compactness and more iOS style layout for
@@ -2363,19 +2386,19 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
   function tkBarPhone(S, pmIn, phx, W){
     W = W || {};
     var mineOk = roleOf() !== 'ct', on = S.nF + (sxMine && mineOk ? 1 : 0) + (sxClosed && data.closed.length ? 1 : 0);
-    var sw = function(id, label, val, sub){ return '<button class="pm-sw" type="button" id="' + id + '" data-fk="' + id + '" role="switch" aria-checked="' + !!val + '"><span class="po-l">' + label + (sub ? '<span class="po-s">' + sub + '</span>' : '') + '</span><i aria-hidden="true"></i></button>'; };
-    var h = '<div class="sx-tools sx-ph"><div class="sx-row"><label class="srch">' + ico('search') + '<input id="sx-q" type="search" placeholder="Find by name" value="' + esc(sxQ) + '" aria-label="Find by name" enterkeyhint="search"></label>' +
-      '<div class="pp"><button class="pb sx-fb" type="button" data-mn="filter" data-fk="mn:filter" aria-expanded="' + (sxMenu === 'filter') + '" aria-label="Filter and view' + (on ? ', ' + on + ' on' : '') + '"' + (on ? ' data-on' : '') + '>' + ico('filter') + (on ? '<span class="pb-n">' + on + '</span>' : '') + '</button>';
+    var sw = function(id, label, val, sub){ return '<button class="pds-row" type="button" id="' + id + '" data-fk="' + id + '" role="switch" aria-checked="' + !!val + '"><span class="pds-row-main"><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span><span class="pds-switch" aria-checked="' + !!val + '" aria-hidden="true"></span></button>'; };
+    var h = '<div class="pds-stack"><div class="hm-findrow"><label class="pds-search hm-find">' + ico('search') + '<input class="pds-input" id="sx-q" type="search" placeholder="Find by name" value="' + esc(sxQ) + '" aria-label="Find by name" enterkeyhint="search"></label>' +
+      '<div data-pp><button class="pds-icon-btn" type="button" data-mn="filter" data-fk="mn:filter" aria-expanded="' + (sxMenu === 'filter') + '" aria-pressed="' + !!on + '" aria-label="Filter and view' + (on ? ', ' + on + ' on' : '') + '"' + (on ? ' data-mark' : '') + '>' + ico('filter') + '</button>';
     if (sxMenu === 'filter') {
-      var body = (mineOk || data.closed.length ? '<div class="pm-g">' + (mineOk ? sw('sx-mine', 'Only what waits on me', sxMine) : '') +
+      var body = (mineOk || data.closed.length ? '<div class="pds-list">' + (mineOk ? sw('sx-mine', 'Only what waits on me', sxMine) : '') +
         (data.closed.length ? sw('sx-closed', W.closed || 'Show closed', sxClosed, data.closed.length + ' launched or posted') : '') + '</div>' : '') +
-        tkFacets(S) + phx;
-      h += '<button class="pm-dim" type="button" data-mn="filter" tabindex="-1" aria-label="Close"></button>' +
-        '<div class="pm pm-sh"' + pmIn + ' role="dialog" aria-label="Filter and view"><div class="pm-top"><b>Filter and view</b><span class="sp"></span>' +
-        (on || sxQ || sxF !== 'all' ? '<button class="pm-a" type="button" data-fx="*">Clear</button>' : '') + '<button class="pm-a pm-done" type="button" data-mn="filter">Done</button></div>' + body + '</div>';
+        '<div class="pds-stack">' + tkFacets(S) + phx + '</div>';
+      h += '<button class="pds-veil is-open" type="button" data-mn="filter" tabindex="-1" aria-label="Close"></button>' +
+        '<div class="pds-sheet is-open" data-detent="l" role="dialog" aria-label="Filter and view"><div class="pds-sheet-grab" aria-hidden="true"></div><div class="pds-sheet-head"><b>Filter and view</b><span class="pds-cluster">' +
+        (on || sxQ || sxF !== 'all' ? '<button class="pds-btn is-quiet is-sm" type="button" data-fx="*">Clear</button>' : '') + '<button class="pds-btn is-solid is-sm" type="button" data-mn="filter">Done</button></span></div><div class="pds-sheet-body">' + body + '</div></div>';
     }
     h += '</div></div>';
-    if (S.both) h += '<div class="sx-seg" role="group" aria-label="Show">' + [['all','Everything'], ['cas', W.cas || 'Campaign ads'], ['ops', W.ops || 'Organic posts']].concat(S.hubN ? [['hub', 'Hub']] : []).map(function(f){
+    if (S.both) h += '<div class="pds-segment is-block" role="group" aria-label="Show">' + [['all','Everything'], ['cas', W.cas || 'Campaign ads'], ['ops', W.ops || 'Organic posts']].concat(S.hubN ? [['hub', 'Hub']] : []).map(function(f){
       return '<button type="button" data-sf="' + f[0] + '" data-fk="sf:' + f[0] + '" aria-pressed="' + (sxF === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div>';
     return h + '</div>';
   }
@@ -2393,9 +2416,9 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
   }
   function tkActRow(act, n, of, hid){
     if (!act.length && !hid) return '';
-    return '<div class="sx-act">' + act.map(function(c){ return '<button class="fc" type="button" data-fx="' + esc(c[0]) + '" aria-label="Remove the filter ' + esc(c[1]) + '">' + esc(c[1]) + ico('x') + '</button>'; }).join('') +
-      (act.length > 1 ? '<button class="b b-l" type="button" data-fx="*">Clear all</button>' : '') +
-      '<span class="sx-n" role="status">' + n + ' of ' + of + ' shown' + (hid ? ' · ' + hid + ' overdue hidden' : '') + '</span></div>';
+    return '<div class="pds-cluster">' + act.map(function(c){ return '<button class="pds-chip" type="button" data-fx="' + esc(c[0]) + '" aria-label="Remove the filter ' + esc(c[1]) + '">' + esc(c[1]) + ico('x') + '</button>'; }).join('') +
+      (act.length > 1 ? '<button class="pds-btn is-quiet is-sm" type="button" data-fx="*">Clear all</button>' : '') +
+      '<span class="pds-label" role="status">' + n + ' of ' + of + ' shown' + (hid ? ' · ' + hid + ' overdue hidden' : '') + '</span></div>';
   }
   // ═════ ALL WORK (2026-11-27, branch home/streamline) ═════
   // Tracker is one table: every campaign and post, in the order that needs attention, with its
@@ -2413,33 +2436,34 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     var d = x.dlv, ok = [], no = [];
     if (d) TK_DL.forEach(function(t){ var z = d[t[0]]; if (!z) return;
       (TK_EN[t[0]] ? [['e', '']] : [['e', ' EN'], ['a', ' AR']]).forEach(function(l){ var v = z[l[0]]; if (!v || !v[1]) return;
-        if (v[0] >= v[1]) ok.push(t[1] + l[1]); else no.push(t[1] + l[1] + (v[0] ? ', ' + v[0] + ' of ' + v[1] : '')); }); });
+        if (v[0] >= v[1]) ok.push(t[1] + l[1]); else no.push(t[1] + l[1] + (v[0] ? ' (' + v[0] + ' of ' + v[1] + ')' : '')); }); });
     var n = ok.length + no.length, pm = data.r === 'pm';
-    var li = function(a, tick){ return a.map(function(t){ return '<li>' + (tick ? '<svg class="i" aria-hidden="true"><use href="#g-check"/></svg>' : '<i></i>') + esc(t) + '</li>'; }).join(''); };
-    var body = x.open ? '<p class="rp-q">A ticket. There is nothing to track until a designer picks it up.</p>'
-      : !d || !n ? '<p class="rp-q">Open it to see what is ready.</p>'
-      : (ok.length ? '<div class="rp-l" data-s="ready"><span class="rp-k">Ready <b>' + ok.length + '</b></span><ul>' + li(ok, 1) + '</ul></div>' : '') +
-        (no.length ? '<div class="rp-l" data-s="pend"><span class="rp-k">Pending <b>' + no.length + '</b></span><ul>' + li(no, 0) + '</ul></div>' : '<p class="rp-q rp-all">Everything is ready.</p>');
-    return '<li class="rp"' + (x.mine ? ' data-mine' : '') + '><div class="rp-h"><div class="rp-t"><h3><a href="' + itemLink(x) + '">' + esc(x.name) + '</a></h3>' +
-      '<p class="rp-m">' + dueEl(x) + '<span>' + esc(x.step || '') + (x.sub && !/deliverables? missing/.test(x.sub) ? ' · ' + esc(x.sub) : '') + '</span>' + tkYou(x) + '</p></div>' +
-      (n ? '<span class="rp-n"><b>' + ok.length + ' of ' + n + '</b> ready</span>' : '') +
-      '<a class="b b-g" href="' + href(x) + '"' + tgt(x) + ' aria-label="' + esc((pm && x.verb ? x.verb : 'Open') + ': ' + x.name) + '">' + esc(pm && x.verb ? x.verb : 'Open') + '</a></div>' + body + '</li>';
+    var art = function(c){ return '<a class="hm-art ' + c + '" href="' + itemLink(x) + '" tabindex="-1" aria-hidden="true">' + (x.thumb && /^data:image\/|^https?:/.test(x.thumb) ? '<img src="' + esc(x.thumb) + '" alt="" decoding="async">' : rd(x, 88)) + '</a>'; };
+    return '<li class="pds-row' + (x.mine ? ' is-selected' : '') + '">' + '<span class="pds-row-main"><b><a href="' + itemLink(x) + '">' + esc(x.name) + '</a></b>' +
+      '<small>' + esc(x.step || '') + (x.open ? '' : no.length ? ' \u00b7 still to come: ' + esc(no.join(', ')) : n ? ' \u00b7 everything is ready' : '') + '</small></span>' +
+      '<span class="pds-row-end">' + (n ? '<span class="pds-label hm-n pds-only-desk">' + ok.length + ' of ' + n + ' ready</span>' : '') + dueEl(x) +
+      '<a class="pds-btn is-sm" href="' + href(x) + '"' + tgt(x) + ' aria-label="' + esc((pm && x.verb ? x.verb : 'Open') + ': ' + x.name) + '">' + esc(pm && x.verb ? x.verb : 'Open') + '</a></span></li>';
   }
   function viewAll(){
     var ss = studiosFor(data.r), both = ss.length > 1;
-    var h = '<div class="sx-head"><div><h1 class="h1">All work</h1><p class="lede">' + (both ? 'Every campaign and post, who has it, and when it is due.' : ss[0] === 'ops' ? 'Every post, the step it is at, and when it is due.' : 'Every campaign, the step it is at, and when it is due.') + '</p></div></div>';
-    if (!data.known || !me || !me.email || !ss.length) return h + quiet('status');
-    // SORT AND FILTER (2026-12-07, by request: "on the tracker page, add sorting and filter
-    // functions"). All work takes the Tracker's shared controls (tkBar: the kind chips, Find by name,
-    // Filter with Stage, Due, From and Still missing, Only what waits on me, Show finished; on a
-    // phone one Filter and view sheet) in its own words, and a Sort menu of its own (awSort).
-    // Filters last for the visit; the sort is kept.
+    var lead = both ? 'Every campaign and post, who has it, and when it is due.' : ss[0] === 'ops' ? 'Every post, the step it is at, and when it is due.' : 'Every campaign, the step it is at, and when it is due.';
+    var h = '<div class="pds pds-page hm-page">';
+    if (!data.known || !me || !me.email || !ss.length) return h + '<section class="hm-hero"><div class="hm-hero-main"><p class="pds-label">' + lead + '</p><h1 class="pds-display">All work</h1></div></section>' + quiet('status') + '</div>';
     if (!both || ['all', 'cas', 'ops', 'hub'].indexOf(sxF) < 0) sxF = 'all';
-    var S = tkScope(), pmIn = sxMenuIn ? ' data-in' : ''; sxMenuIn = false;
+    var S = tkScope(), pmIn = ''; sxMenuIn = false;
+    // the head of the page, as on My work: the line, the title, the figures; beside it the nearest deadline
+    var open = S.all.filter(function(x){ return x.stage !== 'closed' && !signedOff(x); });
+    var kOf = function(k){ return open.filter(function(x){ var z = due(x.due); return z && z.k === k; }).length; };
+    var stat = function(tag, v, cap, c){ return '<div class="pds-stat"><dt><span class="pds-tag' + (c || '') + '">' + tag + '</span></dt><dd>' + v + '</dd><dd>' + cap + '</dd></div>'; };
+    var nx = open.filter(function(x){ return due(x.due); }).sort(function(a, b){ return due(a.due).n - due(b.due).n; })[0];
+    h += '<section class="hm-hero is-two" aria-label="Overview"><div class="hm-hero-main"><p class="pds-label">' + lead + '</p><h1 class="pds-display">All work</h1>' +
+      '<dl class="pds-stats">' + stat('In motion', open.length, 'Not signed off yet') + stat('Waiting on you', open.filter(function(x){ return x.mine; }).length, 'In your queue', ' is-accent') + stat('Due soon', kOf('soon'), 'Today or tomorrow') + stat('Overdue', kOf('late'), 'Past the date') + '</dl></div>' +
+      (nx ? '<aside class="pds-panel pds-glow is-full hm-next pds-only-desk" aria-label="Most pressing"><div class="pds-kv"><span class="pds-label">Most pressing</span><a class="pds-heading" href="' + itemLink(nx) + '">' + esc(nx.name) + '</a></div>' +
+        '<div class="pds-kv"><b class="pds-value">' + dueEl(nx, 'v') + '</b><span class="pds-label">' + esc(nx.step || '') + (nx.mine ? ' \u00b7 waits on you' : '') + '</span></div></aside>' : '') + '</section>';
     var soL = (AWS.filter(function(o){ return o[0] === awSort; })[0] || AWS[0]);
-    var sortMenu = '<span class="sp"></span><div class="pp"><button class="pb" type="button" data-mn="awsort" data-fk="mn:awsort" aria-expanded="' + (sxMenu === 'awsort') + '" aria-label="Sort by ' + esc(soL[1].toLowerCase()) + '">' + ico('tune') + 'Sort: ' + esc(soL[1]) + '</button>' +
-      (sxMenu === 'awsort' ? '<div class="pm" data-r' + pmIn + ' role="group" aria-label="Sort by"><p class="pm-h">Sort by</p>' + AWS.map(function(o){ return po('data-as', o[0], o[1], null, awSort === o[0], 1, o[2]); }).join('') + '</div>' : '') + '</div>';
-    var sortPh = '<p class="pm-h">Sort by</p>' + AWS.map(function(o){ return po('data-as', o[0], o[1], null, awSort === o[0], 1); }).join('');
+    var sortMenu = '<div class="pds-anchor hm-end" data-pp><button class="pds-btn" type="button" data-mn="awsort" data-fk="mn:awsort" aria-expanded="' + (sxMenu === 'awsort') + '" aria-label="Sort by ' + esc(soL[1].toLowerCase()) + '">' + ico('tune') + 'Sort: ' + esc(soL[1]) + '</button>' +
+      (sxMenu === 'awsort' ? '<div class="pds-menu is-drop is-end" role="group" aria-label="Sort by"><p class="pds-label">Sort by</p>' + AWS.map(function(o){ return po('data-as', o[0], o[1], null, awSort === o[0], 1, o[2]); }).join('') + '</div>' : '') + '</div>';
+    var sortPh = '<p class="pds-label">Sort by</p>' + AWS.map(function(o){ return po('data-as', o[0], o[1], null, awSort === o[0], 1); }).join('');
     h += tkBar(S, pmIn, sortMenu, sortPh, { cas: 'Campaigns', ops: 'Posts', closed: 'Show finished' });
     var act = tkActs(), ql = sxQ.toLowerCase();
     var SI = {}; STAGES.forEach(function(s, i){ SI[s.k] = i; });
@@ -2447,7 +2471,6 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     function att(x){ return x.stage === 'closed' ? 5 : x.mine ? 0 : isLate(x) ? 1 : !signedOff(x) && x.stage !== 'ready' ? 2 : shortOf(x) ? 3 : 4; }
     function upd(x){ return x.live > 1 ? x.live : x.at || 0; }
     function cmp(a, b){
-      // a signed-off campaign's deadline was met by its package: it follows the open work, not leads it
       if (awSort === 'due') return (signedOff(a) ? 1 : 0) - (signedOff(b) ? 1 : 0) || dn(a) - dn(b) || upd(b) - upd(a);
       if (awSort === 'updated') return upd(b) - upd(a);
       if (awSort === 'name') return String(a.name).localeCompare(String(b.name), undefined, { numeric: true, sensitivity: 'base' });
@@ -2456,24 +2479,37 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     }
     var rows = S.all.filter(function(x){ return S.pass(x); }).sort(cmp);
     h += tkActRow(act, rows.length, S.all.length, 0);
-    if (!rows.length && act.length) return h + '<div class="qk sx-none"><span class="qk-o" data-k="info">' + ico('filter') + '</span><div><h3 aria-level="2">Nothing matches these filters</h3><p>Take a filter off, or clear them all.</p><div class="qk-a"><button class="b b-g" type="button" data-fx="*">Clear the filters</button></div></div></div>' + freshLine();
-    if (!rows.length) return h + '<div class="qk sx-none"><span class="qk-o" data-k="info">' + ico('tray') + '</span><div><h3 aria-level="2">' + (ql ? 'Nothing by that name' : 'Nothing in motion') + '</h3><p>' + (ql ? 'Try fewer letters.' : 'Campaigns and posts appear here as they are filed.') + '</p></div></div>' + freshLine();
-    // WHAT IS READY, PER CAMPAIGN (2026-11-27, later; the user: "what happened to the check that PM
-    // needs on his view in order to track what's ready?"). The first cut of All work kept only a
-    // count ("2 of 4"). When the list is campaigns only — performance marketing's whole view, or
-    // the Campaigns chip for anyone else — each campaign is drawn with its deliverables check
-    // again: Static, Animated, MVP video and Copy, English and Arabic, Done / n of m / Missing
-    // (tkCampaign, as Progress drew it), in the same attention order. Everything and Posts stay
-    // the one compact table.
-    if (sxF === 'cas' || (!both && ss[0] === 'cas')) return h + '<ol class="rps">' + rows.map(rpCampaign).join('') + '</ol>' + freshLine();
-    h += '<div class="aw-h" aria-hidden="true"><span></span><span>Name</span><span>Step</span><span>Made</span><span>Due</span></div><ol class="aw">' + rows.map(function(x){
-      var k = x.studio === 'cas' && x.dlv ? tkCount(x.dlv) : null, st = SC[x.stage] || {};
-      return '<li><a href="' + itemLink(x) + '"' + (x.mine ? ' data-mine' : '') + '><span class="aw-th">' + rd(x, 44) + '</span>' +
-        '<span class="aw-n"><b>' + esc(x.name) + '</b><small>' + (x.hub ? 'Content Hub post' : x.studio === 'cas' ? 'Campaign' : 'Post') + (x.mine ? ' · <em>waits on you</em>' : '') + '</small></span>' +
-        '<span class="aw-s">' + segs(x) + '<span><b>' + esc(x.studio === 'ops' ? x.step || st.n || '' : st.n || x.step || '') + '</b>' + (x.sub ? '<span class="ph-x"> · ' + esc(x.sub) + '</span>' : '') + '</span></span>' +
-        '<span class="aw-m"' + (k && k.of ? ' title="' + k.n + ' of ' + k.of + ' deliverables in. The Campaigns chip shows which."' : '') + '>' + (k && k.of ? k.n + ' of ' + k.of : '') + '</span>' + dueEl(x) + '</a></li>';
-    }).join('') + '</ol>';
-    return h + freshLine();
+    function none(icon, title, text, btn){ return '<div class="pds-panel"><div class="pds-empty"><span class="pds-icon-btn" aria-hidden="true">' + ico(icon) + '</span><b role="heading" aria-level="2">' + title + '</b><p>' + text + '</p>' + (btn || '') + '</div></div>'; }
+    if (!rows.length && act.length) return h + none('filter', 'Nothing matches these filters', 'Take a filter off, or clear them all.', '<button class="pds-btn" type="button" data-fx="*">Clear the filters</button>') + freshLine() + '</div>';
+    if (!rows.length) return h + none('tray', ql ? 'Nothing by that name' : 'Nothing in motion', ql ? 'Try fewer letters.' : 'Campaigns and posts appear here as they are filed.') + freshLine() + '</div>';
+    // a gallery, as on Projects: each group is a line, its name on the left, its work beside it as the artwork itself
+    var GN = ['Waiting on you', 'Overdue', 'In progress', 'Pieces missing', 'Ready', 'Finished'];
+    var keyOf = function(x){ return awSort === 'stage' ? ((SC[x.stage] || {}).n || x.step || 'Other') : awSort === 'due' || awSort === 'updated' || awSort === 'name' ? (x.hub ? 'Content Hub posts' : x.studio === 'cas' ? 'Campaigns' : 'Posts') : GN[att(x)]; };
+    var groups = [], by = {};
+    rows.forEach(function(x){ var k = keyOf(x); if (!by[k]) { by[k] = { name: k, items: [] }; groups.push(by[k]); } by[k].items.push(x); });
+    h += '<div class="pds-stack">' + groups.map(function(g){
+      return '<section class="hm-pjg" aria-label="' + esc(g.name) + '"><div class="pds-kv"><b class="pds-title">' + esc(g.name) + '</b><span class="pds-label">' + g.items.length + (g.items.length === 1 ? ' item' : ' items') + '</span></div>' +
+        '<ol class="hm-wks">' + g.items.map(function(x){
+          var steps = x.steps || (x.studio === 'cas' ? ['Ticket', 'Design', 'Copy check', 'Ready'] : ['Draft', 'Design', 'Copy check', 'Ready']), sg = x.segs || [];
+          // the stage: every step named, the finished ones ticked, the one in hand in solid
+          var stage = sg.length ? '<ol class="hm-stage" aria-label="Stage">' + steps.map(function(n, j){ var v = sg[j] || 'pend';
+            return v === 'done' ? '<li class="is-done">' + ico('check') + esc(n) + '</li>' : v === 'pend' || v === 'todo' ? '<li>' + esc(n) + '</li>' : '<li class="pds-tag is-accent">' + esc(n) + '</li>'; }).join('') + '</ol>'
+            : '<ol class="hm-stage"><li class="pds-tag is-accent">' + esc((SC[x.stage] || {}).n || x.step || '') + '</li></ol>';
+          // a campaign's deliverables: a bar for the count, then each one by name
+          var d = x.studio === 'cas' ? x.dlv : null, ok = 0, items = [];
+          if (d) TK_DL.forEach(function(t){ var z = d[t[0]]; if (!z) return;
+            (TK_EN[t[0]] ? [['e', '']] : [['e', ' EN'], ['a', ' AR']]).forEach(function(l){ var v = z[l[0]]; if (!v || !v[1]) return;
+              var done = v[0] >= v[1]; if (done) ok++; items.push([t[1] + l[1], done, v[0], v[1]]); }); });
+          items.sort(function(a, b){ return (b[1] ? 1 : 0) - (a[1] ? 1 : 0) || b[2] / b[3] - a[2] / a[3]; });
+          var dlv = items.length ? '<div class="hm-dlv"><div class="hm-dlv-h"><span class="pds-steps is-wide" aria-hidden="true">' + items.map(function(i){ return '<i' + (i[1] ? ' class="is-done"' : '') + '></i>'; }).join('') + '</span><span class="pds-label"><b>' + ok + ' of ' + items.length + '</b> ready</span></div>' +
+            '<ul class="pds-cluster">' + items.map(function(i){ return '<li class="pds-chip' + (i[1] ? ' is-done' : '') + '">' + (i[1] ? ico('check') : '<i class="pds-dot"></i>') + esc(i[0]) + (!i[1] && i[2] ? ' <small>' + i[2] + '/' + i[3] + '</small>' : '') + '</li>'; }).join('') + '</ul></div>' : '';
+          return '<li class="hm-wk"><a class="hm-wk-art' + (items.length > 1 ? ' is-set' : '') + '" href="' + itemLink(x) + '" tabindex="-1" aria-hidden="true">' + (x.thumb && /^data:image\/|^https?:/.test(x.thumb) ? '<img src="' + esc(x.thumb) + '" alt="" decoding="async">' : '<span class="pds-preview hm-noart" style="--a:' + (x.ratio || STUDIO[x.studio].a) + '">' + ico('file') + '</span>') + '</a>' +
+            '<div class="hm-wk-main"><div class="hm-wk-id"><b>' + (x.mine ? '<i class="pds-dot is-accent" title="Waits on you"></i>' : '') + '<a href="' + itemLink(x) + '">' + esc(x.name) + '</a></b>' +
+            '<span class="pds-label">' + (x.hub ? 'Content Hub post' : x.studio === 'cas' ? 'Campaign' : 'Post') + (x.sub && !/deliverables? missing/.test(x.sub) ? ' \u00b7 ' + esc(x.sub) : '') + '</span></div>' +
+            stage + (dlv || '<span></span>') + '<span class="hm-wk-due">' + dueEl(x) + '</span></div></li>';
+        }).join('') + '</ol></section>';
+    }).join('') + '</div>';
+    return h + freshLine() + '</div>';
   }
   function viewTracker(q){
     // the old Launch | Organic posts chips' address lands on the Organic posts kind chip
@@ -2620,24 +2656,23 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
   // ═════ NEW: the studio follows the role ═════
   function viewNew(){
     var r = data.r, ok = canStart(r);
-    if (!ok.length) return '<div class="nw nw-w"><h1 class="h1">New</h1><div class="qk" style="margin-top:24px"><span class="qk-o" data-k="info">' + ico('tray') + '</span><div><h3>' + (r === 'ct' ? 'The content team checks, it doesn’t start' : 'Your role doesn’t start campaigns or posts') + '</h3><p>Campaigns start as a ticket from performance marketing, and posts as a draft from social media.' + (r === 'ct' ? ' Copy checks come to your Home.' : '') + '</p></div></div></div>';
-    // the stages: real template renders, never cropped to a shape they weren't made in
-    var casStage = '<span class="cg"><span class="cg-f cg-191"><b>1.91:1</b></span><span class="cg-f cg-45"><b>4:5</b></span><span class="cg-f cg-916"><b>9:16</b></span>' +
-      '<span class="cg-f cg-11"><img src="preview/campaign-d.webp" alt=""><b>1:1</b></span></span>';
-    var opsStage = '<span class="og"><span class="og-col"><span class="og-car"><img src="preview/organic-weekly.webp" alt=""><img src="preview/organic-agents.webp" alt=""><img src="preview/organic-review.webp" alt=""></span>' +
-      '<span class="og-dots"><i></i><i></i><i></i></span><small>Feed 3:4 \u00b7 one page or a carousel</small></span>' +
-      '<span class="og-col"><span class="og-sto"><img src="preview/organic-listed.webp" alt=""></span><span class="og-dots" style="visibility:hidden"><i></i></span><small>Story 9:16</small></span></span>';
+    var head = function(line){ return '<div class="pds pds-page hm-page"><section class="hm-hero is-two"><div class="hm-hero-main"><p class="pds-label">' + line + '</p><h1 class="pds-display">' + (ok.length ? 'What are you starting?' : 'New') + '</h1></div></section>'; };
+    if (!ok.length) return head('Starting a campaign or a post') + '<div class="pds-panel"><div class="pds-empty"><span class="pds-icon-btn" aria-hidden="true">' + ico('tray') + '</span><b role="heading" aria-level="2">' + (r === 'ct' ? 'The content team checks, it doesn’t start' : 'Your role doesn’t start campaigns or posts') + '</b>' +
+      '<p>Campaigns start as a ticket from performance marketing, and posts as a draft from social media.' + (r === 'ct' ? ' Copy checks come to your Home.' : '') + '</p></div></div></div>';
+    // a door: one large tile for each thing a role can start. Name, one line, the pictures, the way in
+    var door = function(k, name, text, note, go, pics){
+      return '<a class="pds-tile pds-glow is-full hm-door" href="' + STUDIO[k].start + '"><span class="pds-tile-top"><span class="pds-label">' + STUDIO[k].n + '</span></span>' +
+        '<span class="hm-bt-body"><span class="hm-bt-main"><span class="pds-kv"><b class="pds-value">' + name + '</b><span class="pds-body">' + text + '</span></span>' +
+        '<span class="pds-kv"><span class="pds-label">' + note + '</span><span class="pds-btn is-solid">' + go + ico('r') + '</span></span></span>' +
+        '<span class="hm-art is-lg" aria-hidden="true">' + pics.map(function(u){ return '<img src="' + u + '" alt="">'; }).join('') + '</span></span></a>';
+    };
     var doors = {
-      cas: '<a class="door" href="' + STUDIO.cas.start + '"><span class="door-st" aria-hidden="true">' + casStage + '</span>' +
-        '<span class="door-b">' + mk('cas') + '<b>A campaign</b><p>Paid Meta ads for one or more audiences, English then Arabic, in every size.</p>' +
-        '<span class="door-f"><small>' + (r === 'pm' ? 'Files a ticket for the designers' : 'Usually a ticket from performance marketing') + '</small><span class="door-go">' + (r === 'pm' ? 'File a ticket' : 'Start a campaign') + ico('r') + '</span></span></span></a>',
-      ops: '<a class="door" href="' + STUDIO.ops.start + '"><span class="door-st" aria-hidden="true">' + opsStage + '</span>' +
-        '<span class="door-b">' + mk('ops') + '<b>An organic post</b><p>A feed or story post from one of the locked templates, one page or a carousel.</p>' +
-        '<span class="door-f"><small>' + (r === 'smm' ? 'Drafts a post for the designers' : 'Usually a draft from social media') + '</small><span class="door-go">' + (r === 'smm' ? 'Draft a post' : 'Start a post') + ico('r') + '</span></span></span></a>'
+      cas: door('cas', 'A campaign', 'Paid Meta ads for one or more audiences, English then Arabic, in every size.', r === 'pm' ? 'Files a ticket for the designers' : 'Usually a ticket from performance marketing', r === 'pm' ? 'File a ticket' : 'Start a campaign', ['preview/campaign-d.webp']),
+      ops: door('ops', 'An organic post', 'A feed or story post from one of the locked templates, one page or a carousel.', r === 'smm' ? 'Drafts a post for the designers' : 'Usually a draft from social media', r === 'smm' ? 'Draft a post' : 'Start a post', ['preview/organic-weekly.webp', 'preview/organic-listed.webp'])
     };
     var waiting = data.mine.filter(function(x){ return x.stage === 'new'; }).length;
-    return '<div class="nw nw-w"><h1 class="h1">What are you starting?</h1><p class="lede">Each opens in its own studio, and both show up on All work.</p><div class="doors"' + (ok.length < 2 ? ' style="grid-template-columns:minmax(0,560px)"' : '') + '>' + ok.map(function(k){ return doors[k]; }).join('') + '</div>' +
-      (waiting ? '<p class="door-alt">' + ico('tray') + '<span>Picking up something already filed? <a href="#/">' + waiting + (waiting === 1 ? ' item is' : ' items are') + ' waiting on your Home</a>.</span></p>' : '') + '</div>';
+    return head('Each opens in its own studio, and both show up on All work.') + '<div class="hm-doors' + (ok.length < 2 ? ' is-one' : '') + '">' + ok.map(function(k){ return doors[k]; }).join('') + '</div>' +
+      (waiting ? '<p class="pds-label hm-fresh">Picking up something already filed? <a href="#/">' + waiting + (waiting === 1 ? ' item is' : ' items are') + ' waiting on My work</a>.</p>' : '') + '</div>';
   }
 
   // ═════ ACCESS ═════
@@ -2646,23 +2681,39 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
   var CAN = (acc && acc.caps ? acc.caps() : []).map(function(c){ return [c[1], c[2], c[0]]; })
     .concat([['Let people in', 'Answer access requests and change roles', 'admin']]);
   function viewAccess(){
-    var h = '<h1 class="h1">Access</h1>';
-    if (isAdmin()) return h + '<p class="lede">Who can sign in to the studios, as what, and what each role opens (Roles). Changes reach people within five minutes.</p>';
-    if (!me || !me.email || phase === 'signin' || phase === 'busy') return h + '<p class="lede" style="margin-bottom:24px">Who you are signed in as, and what your role lets you do.</p>' + quiet('access');
+    var hero = function(lead, aside){ return '<section class="hm-hero is-two" aria-label="Access"><div class="hm-hero-main"><p class="pds-label">' + lead + '</p><h1 class="pds-display">Access</h1></div>' + (aside || '') + '</section>'; };
+    // the admin's panel is access.js's own, drawn under this head (#acc-adm): only the head is drawn here
+    if (isAdmin()) return '<div class="hm-acc">' + hero('Who can sign in to the studios, as what, and what each role opens. Changes reach people within five minutes.') + '</div>';
+    if (!me || !me.email || phase === 'signin' || phase === 'busy') return '<div class="pds pds-page hm-page">' + hero('Who you are signed in as, and what your role lets you do.') + quiet('access') + '</div>';
     var raw = rawRole() || '', P = me, can = CAN.map(function(c){ return c[2] === 'admin' ? isAdmin() : !!(acc && acc.can && acc.can(c[2])); });
-    h = '<div class="ax2"><div class="ax2-main">' + h + '<p class="lede">Who you are signed in as, and what your role lets you do.</p>' +
-      '<section class="idc"><span class="uh-av">' + avIn(P.name, P.email) + '</span><div><b>' + esc(P.name || P.email) + '</b><small>' + esc(P.email) + '</small><div class="idc-t">' +
-        (raw ? '<span class="idc-r">' + esc(roleLabel(raw)) + '</span>' : '<span class="chip">Role not confirmed yet</span>') + (isAdmin() ? '<span class="idc-r">Admin</span>' : '') + '<span class="chip">Signed in with Google</span></div></div></section>' +
-      '<section class="pan"><div class="sh" role="heading" aria-level="2">What your role opens<small>' + can.filter(Boolean).length + ' of ' + CAN.length + '</small></div><ul class="cn">' + CAN.map(function(c, i){
-        return '<li data-on="' + (can[i] ? 1 : 0) + '"><span class="cn-i">' + (can[i] ? ico('check') : '') + '</span><span><b>' + c[0] + '</b><small>' + c[1] + '</small></span><span class="cn-s">' + (can[i] ? 'Yes' : 'No') + '</span></li>';
-      }).join('') + '</ul></section></div><aside class="ax2-side">' +
-      '<section class="pan"><div class="sh" role="heading" aria-level="2">A different role</div><p class="br">The admin sets each person’s role, and what each role opens. Ask them; a change reaches you within five minutes.</p>' +
-      (phase === 'pending' ? '<p class="lede" style="font-size:13px">Your request to get in is with the admin.</p>' : '') +
-      '<div class="qk-a"><button class="b b-g" type="button" data-sign="out">Sign out</button></div></section></aside></div>';
-    return h;
+    // who you are: the page's one glow
+    var who = '<aside class="pds-panel pds-glow is-full hm-next hm-who" aria-label="Signed in as"><span class="pds-avatar">' + avIn(P.name, P.email) + '</span>' +
+      '<div class="pds-kv"><b class="pds-value">' + esc(P.name || P.email) + '</b><span class="pds-label">' + esc(P.email) + '</span>' +
+      '<span class="pds-cluster">' + (raw ? '<span class="pds-tag is-solid">' + esc(roleLabel(raw)) + '</span>' : '<span class="pds-tag">Role not confirmed yet</span>') + '</span></div></aside>';
+    return '<div class="pds pds-page hm-page">' + hero('Who you are signed in as, and what your role lets you do.', who) +
+      '<section class="hm-pjg" aria-label="What your role opens"><div class="pds-kv"><b class="pds-title">What your role opens</b><span class="pds-label">' + can.filter(Boolean).length + ' of ' + CAN.length + '</span></div>' +
+      '<ul class="hm-can">' + CAN.map(function(c, i){
+        return '<li' + (can[i] ? ' class="is-on"' : '') + '><span class="hm-can-i" aria-hidden="true">' + (can[i] ? ico('check') : '') + '</span><span class="pds-kv"><b>' + c[0] + '</b><span class="pds-label">' + c[1] + '</span></span><span class="pds-label">' + (can[i] ? 'Yes' : 'No') + '</span></li>';
+      }).join('') + '</ul></section>' +
+      '<section class="hm-pjg" aria-label="A different role"><div class="pds-kv"><b class="pds-title">A different role</b></div>' +
+      '<div class="pds-stack hm-ask"><p class="pds-body">The admin sets each person’s role, and what each role opens. Ask them; a change reaches you within five minutes.</p>' +
+      (phase === 'pending' ? '<p class="pds-label">Your request to get in is with the admin.</p>' : '') +
+      '<div class="pds-cluster"><button class="pds-btn" type="button" data-sign="out">Sign out</button></div></div></section></div>';
   }
 
   // ═════ routing and wiring ═════
+  var PDS_ACCENTS = ["orange", "navy", "blue", "teal", "green", "violet", "rose"];
+  function pdsAfterRoute(){
+    var pg = $('pg'), f = pg.firstElementChild, fresh = !pg.hidden && !!f && f.classList.contains('pds');
+    ['legacy-kit', 'legacy-css', 'legacy-bridge', 'legacy-skin'].forEach(function(id){ var s = $(id); if (s) s.disabled = fresh; });
+    document.body.classList.toggle('pds', fresh);
+    document.documentElement.toggleAttribute('data-pds-page', fresh);
+    $('hm-bar').classList.toggle('has-large', fresh && !/^#\/item\//.test(location.hash));
+    // the phone's tabs follow the desktop's sections: hidden when a role does not have the page
+    [].forEach.call(document.querySelectorAll('.pds-tabbar [data-nav]'), function(t){
+      var d = document.querySelector('.pds-segment [data-nav="' + t.dataset.nav + '"]'); if (d) t.hidden = d.hidden; });
+    skyPaint();
+  }
   function route(anim){
     data = build();
     var hs = location.hash.replace(/^#\/?/, ''), q = {}, path = hs.split('?')[0], parts = path.split('/');
@@ -2753,7 +2804,7 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     // coming back from filing, a campaign or post page, read the queues afresh: a ticket filed
     // a moment ago, or a step taken there, is on the board at once (2026-11-03)
     if ((nav === 'tracker' || nav === 'home') && /^(new|item)/.test(lastNav) && !host) refreshAll(true);
-    lastNav = host ? (host === 'plan' ? 'new' : 'item') : nav;
+    lastNav = host ? (host === 'plan' ? 'new' : 'item') : nav; pdsAfterRoute();
   }
   var lastNav = '';
   window.addEventListener('hashchange', function(){ route(true); });
@@ -2761,48 +2812,48 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
   // ═════ THE PHONE'S SHEETS AND TABS (2026-11-26, the home-screen app pass) ═════
   // More (Access, Engine, Help, appearance, your account) and New open as an iOS sheet from the
   // foot of the screen. The sheet is one element (#sht); its content is drawn when it opens.
-  function phoneQ(){ try { return matchMedia('(max-width:640px)').matches; } catch (x) { return false; } }
+  function phoneQ(){ try { return matchMedia('(max-width:760px)').matches; } catch (x) { return false; } }
   var shtLast = null, shtT = 0;
   function sheetOpen(html){
     var sh = $('sht'), p = $('sht-p');
-    clearTimeout(shtT); $('sht-b').innerHTML = html; p.style.removeProperty('--dy'); p.scrollTop = 0;
+    clearTimeout(shtT); $('sht-b').innerHTML = html; p.style.removeProperty('--dy'); $('sht-b').scrollTop = 0;
     if (sh.hidden) { shtLast = document.activeElement; sh.hidden = false; void p.offsetWidth; }
-    sh.setAttribute('data-on', ''); document.documentElement.setAttribute('data-sheet', '');
+    sh.firstChild.classList.add('is-open'); p.classList.add('is-open'); document.documentElement.setAttribute('data-sheet', '');
+    if (window.PDS && PDS.accent) PDS.accent(PDS.accent());
     try { p.focus({ preventScroll: true }); } catch (x) {}
   }
   function sheetClose(now){
     var sh = $('sht'); if (sh.hidden) return;
-    sh.removeAttribute('data-on'); document.documentElement.removeAttribute('data-sheet');
-    clearTimeout(shtT); shtT = setTimeout(function(){ sh.hidden = true; $('sht-b').innerHTML = ''; }, now ? 0 : 320);
+    sh.firstChild.classList.remove('is-open'); $('sht-p').classList.remove('is-open'); document.documentElement.removeAttribute('data-sheet');
+    clearTimeout(shtT); shtT = setTimeout(function(){ sh.hidden = true; $('sht-b').innerHTML = ''; }, now ? 0 : 420);
     if (shtLast && shtLast.focus && document.contains(shtLast)) try { shtLast.focus({ preventScroll: true }); } catch (x) {}
   }
   function shRow(href, icon, label, tail, attr){
-    var inner = '<svg class="i" aria-hidden="true"><use href="#g-' + icon + '"/></svg><span class="sht-t">' + label + '</span>' + (tail || '') + '<svg class="i sht-c" aria-hidden="true"><use href="#g-chev"/></svg>';
-    return href ? '<a class="sht-r" href="' + href + '"' + (attr || '') + '>' + inner + '</a>' : '<button class="sht-r" type="button"' + (attr || '') + '>' + inner + '</button>';
+    var inner = ico(icon) + '<span class="pds-row-main"><b>' + label + '</b></span><span class="pds-row-end">' + (tail || '') + ico('chev') + '</span>';
+    return href ? '<a class="pds-row" href="' + href + '"' + (attr || '') + '>' + inner + '</a>' : '<button class="pds-row" type="button"' + (attr || '') + '>' + inner + '</button>';
   }
   function moreSheet(){
     var light = document.documentElement.getAttribute('data-theme') === 'light';
     var nm = me && (me.name || me.email), on = phase === 'in';
     var navAcc = document.querySelector('[data-nav="access"]'), navEng = document.querySelector('[data-nav="engine"]');
     var pend = isAdmin() && acc && acc.now ? acc.now().pending : 0;
-    var h = '<h2 class="sht-h" id="sht-h">More</h2>';
-    if (nm) h += '<div class="sht-me"><span class="uh-av">' + avIn(me.name, me.email) + '</span><span><b>' + esc(nm) + '</b><small>' + esc(me.email || '') + '</small>' +
-      (data.r ? '<small>' + esc(isAdmin() ? 'Admin' : roleLabel(rawRole()) || roleLabel(data.r)) + '</small>' : '') + '</span></div>';
-    var rows = (navAcc && !navAcc.hidden ? shRow('#/access', 'key', 'Access', pend ? '<span class="sht-n">' + pend + '</span>' : '') : '') +
-      (navEng && !navEng.hidden ? shRow('#/engine', 'eng', 'Engine') : '') + shRow('#/help', 'help', 'Help');
-    h += '<div class="sht-l">' + rows + '</div>';
-    h += '<div class="sht-l"><div class="sht-r sht-r-v"><svg class="i" aria-hidden="true"><use href="#g-' + (light ? 'sun' : 'eng') + '"/></svg><span class="sht-t">Appearance</span>' +
-      '<span class="sht-seg" role="group" aria-label="Appearance"><button type="button" data-thm="light" aria-pressed="' + light + '">Light</button><button type="button" data-thm="dark" aria-pressed="' + !light + '">Dark</button></span></div></div>';
-    if (acc) h += '<div class="sht-l"><button class="sht-r sht-r-x" type="button" data-sign="' + (on ? 'out' : 'in') + '"><span class="sht-t">' + (on ? 'Sign out' : 'Sign in with Google') + '</span></button></div>';
-    h += '<p class="sht-f"><a href="ui-design-system/index.html">Design system reference</a></p>';
+    var h = '<h2 class="pds-title" id="sht-h">More</h2>';
+    if (nm) h += '<div class="pds-user"><span class="pds-avatar">' + avIn(me.name, me.email) + '</span><span><b>' + esc(nm) + '</b><small>' + esc(me.email || '') +
+      (data.r ? ' · ' + esc(isAdmin() ? 'Admin' : roleLabel(rawRole()) || roleLabel(data.r)) : '') + '</small></span></div>';
+    h += '<div class="pds-list">' + (navAcc && !navAcc.hidden ? shRow('#/access', 'key', 'Access', pend ? '<span class="pds-badge">' + pend + '</span>' : '') : '') +
+      (navEng && !navEng.hidden ? shRow('#/engine', 'eng', 'Engine') : '') + shRow('#/help', 'help', 'Help') + '</div>';
+    h += '<div class="pds-list"><div class="pds-row">' + ico('sun') + '<span class="pds-row-main"><b>Appearance</b></span>' +
+      '<span class="pds-segment" role="group" aria-label="Appearance"><button type="button" data-thm="light" aria-pressed="' + light + '">Light</button><button type="button" data-thm="dark" aria-pressed="' + !light + '">Dark</button></span></div>' +
+      '<div class="pds-row"><span class="pds-row-main"><b>Accent</b></span><span class="pds-swatches" role="group" aria-label="Accent colour">' + PDS_ACCENTS.map(function(a){ return '<button class="pds-swatch" type="button" data-accent="' + a + '" aria-label="' + a.charAt(0).toUpperCase() + a.slice(1) + '"></button>'; }).join('') + '</span></div></div>';
+    if (acc) h += '<div class="pds-list"><button class="pds-row" type="button" data-sign="' + (on ? 'out' : 'in') + '"><span class="pds-row-main"><b>' + (on ? 'Sign out' : 'Sign in with Google') + '</b></span></button></div>';
     return h;
   }
   function newSheet(){
     var r = data.r, cs = canStart(r);
     var ln = { cas: [r === 'pm' ? 'File a ticket' : 'A campaign', 'Paid Meta ads for one or more audiences, English then Arabic, in every size.'],
       ops: [r === 'smm' ? 'Draft a post' : 'An organic post', 'A feed or story post from one of the locked templates, one page or a carousel.'] };
-    return '<h2 class="sht-h" id="sht-h">What are you starting?</h2><div class="sht-l">' + cs.map(function(k){
-      return '<a class="sht-r sht-r2" href="' + STUDIO[k].start + '">' + mk(k).replace(STUDIO[k].n, '') + '<span class="sht-t"><b>' + ln[k][0] + '</b><small>' + ln[k][1] + '</small></span><svg class="i sht-c" aria-hidden="true"><use href="#g-chev"/></svg></a>';
+    return '<h2 class="pds-title" id="sht-h">What are you starting?</h2><div class="pds-list">' + cs.map(function(k){
+      return '<a class="pds-row" href="' + STUDIO[k].start + '"><span class="pds-row-main"><b>' + ln[k][0] + '</b><small>' + ln[k][1] + '</small></span><span class="pds-row-end">' + ico('chev') + '</span></a>';
     }).join('') + '</div>';
   }
   $('uh-more').addEventListener('click', function(){ sheetOpen(moreSheet()); });
@@ -2865,11 +2916,11 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     new MutationObserver(function(){ var t = document.querySelector('.pj-tools'); if (t && !t._ro) { t._ro = 1; toolsRO.observe(t); } }).observe($('pg'), { childList: true, subtree: true });
   }
   // a phone turned into a tablet (or the other way) redraws Tracker, whose markup differs
-  try { matchMedia('(max-width:640px)').addEventListener('change', function(){ if (/^#\/tracker/.test(location.hash)) route(); sheetClose(true); }); } catch (x) {}
+  try { matchMedia('(max-width:760px)').addEventListener('change', function(){ if (/^#\/tracker/.test(location.hash)) route(); sheetClose(true); }); } catch (x) {}
   // GROUPS FOLD ON A PHONE (2026-11-26): Projects' studio headings and campaign groups, and the
   // side panels on Home. What is folded is remembered on this phone (provident-home-fold). The
   // pages are redrawn as HTML, so the fold is put back whenever #pg's children change.
-  var FOLD_Q = '.pj-s > h2, .pj-gh, .hm-side .pan > .sh', foldMq = window.matchMedia('(max-width:640px)'), folds = {};
+  var FOLD_Q = '.pj-s > h2, .pj-gh, .hm-side .pan > .sh', foldMq = window.matchMedia('(max-width:760px)'), folds = {};
   try { folds = JSON.parse(localStorage.getItem('provident-home-fold') || '{}') || {}; } catch (x) {}
   function foldKey(h){
     var s = h.closest('.pj-s'), t = function(e){ return e ? e.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) : ''; };
@@ -2905,7 +2956,7 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
   if (foldMq.addEventListener) foldMq.addEventListener('change', foldApply);
   document.addEventListener('click', function(e){
     // a Status menu closes on a click anywhere outside it
-    if (sxMenu && !(e.target.closest && e.target.closest('.pp'))) { sxMenu = ''; setTimeout(sxDraw, 0); }
+    if (sxMenu && !(e.target.closest && e.target.closest('[data-pp]'))) { sxMenu = ''; setTimeout(sxDraw, 0); }
     var t = e.target.closest && e.target.closest('button, a'); if (!t) return;
     var D = t.dataset;
     if (D.mn){ sxMenu = sxMenu === D.mn ? '' : D.mn; sxMenuIn = !!sxMenu; sxDraw(D.fk); return; }
@@ -2936,7 +2987,7 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
     if (t.dataset.dl){ download(t); return; }
     if (t.hasAttribute('data-endpv')){ if (acc && acc.preview) acc.preview(null); return; }
     if (t.dataset.sign){ try { $('me-menu').hidePopover(); } catch (x) {} if (acc) { if (t.dataset.sign === 'in') acc.signIn(); else if (t.dataset.sign === 'other') { acc.signOut(); acc.signIn(); } else acc.signOut(); } return; }
-    if (t.classList.contains('mn-i')) { try { $('me-menu').hidePopover(); } catch (x) {} }
+    if (t.closest('#me-menu') && !t.closest('.pds-swatch')) { try { $('me-menu').hidePopover(); } catch (x) {} }
   });
   // Tracker (Progress or Kanban) redrawn in place, the focus put back on the control that was pressed
   function sxDraw(fk){
@@ -3194,10 +3245,11 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
   var DESK_MAX = 8;
   function tileHtml(x, title, sub){
     var r = x.r, st = STUDIO[x.k], pid = r.pid || r.state.pid, nm = recName(r.name), th = (r.thumbs || []).filter(function(t){ return /^data:image\//.test(t || ''); });
-    var pages = th.length, tag = nm.fmt ? nm.fmt + (pages > 1 ? ' \u00b7 ' + pages + ' pages' : '') : pages > 1 ? pages + (x.k === 'cas' ? ' variants' : ' pages') : '';
-    return '<li><a class="rc" href="' + st.file + '#recent=' + encodeURIComponent(pid) + '" title="' + esc(r.name || 'Untitled') + '">' +
-      '<span class="rc-st">' + (th[0] ? '<img src="' + th[0] + '" alt="" decoding="async">' : '') + '</span>' +
-      '<b>' + esc(title || nm.name) + '</b><small>' + (sub ? '<span>' + esc(sub) + '</span>' : mk(x.k)) + (tag ? '<span aria-hidden="true">\u00b7</span><span>' + esc(tag) + '</span>' : '') + '<span aria-hidden="true">\u00b7</span>' + esc(ago(r.ts || 0)) + '</small></a></li>';
+    var pages = th.length, tag = nm.fmt ? nm.fmt + (pages > 1 ? ' · ' + pages + ' pages' : '') : pages > 1 ? pages + (x.k === 'cas' ? ' variants' : ' pages') : '';
+    // a project is its own artwork, whole and unboxed, with its name and one grey line under it
+    return '<li><a class="hm-pj" href="' + st.file + '#recent=' + encodeURIComponent(pid) + '" title="' + esc(r.name || 'Untitled') + '">' +
+      (th[0] ? '<img src="' + th[0] + '" alt="" decoding="async">' : '<span class="pds-preview"></span>') +
+      '<b>' + esc(title || nm.name) + '</b><span class="pds-label">' + [sub ? esc(sub) : '', tag ? esc(tag) : '', esc(ago(r.ts || 0))].filter(Boolean).join(' \u00b7 ') + '</span></a></li>';
   }
   // the pinboard: each tile spans as many 2px rows as it is tall — again as each picture loads,
   // and whenever the grid's width changes. A grid that is not on screen yet (no width) waits for
@@ -3235,27 +3287,25 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
   // ═════ PROJECTS ═════
   var pjF = 'all', pjQ = '';
   function viewProjects(){
-    var r = data.r, ks = designs(); void r;
-    if (!ks.length) return '<h1 class="h1">Projects</h1><div class="qk pj-none"><span class="qk-o" data-k="info">' + ico('tray') + '</span><div><h3>No projects for your role</h3><p>Your work comes to you as review links and on My work.</p></div></div>';
-    return '<h1 class="h1">Projects</h1><p class="lede">Every project saved on this computer, newest first. Open one to keep designing.</p>' +
-      (phoneQ() ? '<div class="pj-tools pj-ph"><div class="sx-row"><label class="srch">' + ico('search') + '<input id="pj-q" type="search" placeholder="Find by name" value="' + esc(pjQ) + '" aria-label="Find a project by name" enterkeyhint="search"></label>' +
-        '<button class="pb sx-fb" type="button" data-pjopen aria-label="Open a file">' + ico('folder') + '</button></div>' +
-        (ks.length > 1 ? '<div class="flt" role="group" aria-label="Show" id="pj-f"></div>' : '') + '</div>' +
-        '<div id="pj"><div class="gt-busy"><i></i>Reading this computer\u2019s projects\u2026</div></div>' : '') +
-      (phoneQ() ? '' : '<div class="pj-tools">' + (ks.length > 1 ? '<div class="flt" role="group" aria-label="Show" id="pj-f"></div>' : '') +
-        '<div class="pj-open">' + ks.map(function(k){ return '<a class="b b-g" href="' + STUDIO[k].file + '#view=open">' + ico('out') + (k === 'cas' ? 'Open a project file' : 'Open a post file') + '</a>'; }).join('') + '</div>' +
-        '<label class="srch">' + ico('search') + '<input id="pj-q" type="search" placeholder="Find by name" value="' + esc(pjQ) + '" aria-label="Find a project by name"></label></div>' +
-      '<div id="pj"><div class="gt-busy"><i></i>Reading this computer\u2019s projects\u2026</div></div>');
+    var ks = designs();
+    var head = '<div class="pds pds-page hm-page"><section class="hm-hero is-two"><div class="hm-hero-main"><p class="pds-label">Every project saved on this computer, newest first. Open one to keep designing.</p><h1 class="pds-display">Projects</h1></div></section>';
+    if (!ks.length) return head + '<div class="pds-panel"><div class="pds-empty"><span class="pds-icon-btn" aria-hidden="true">' + ico('tray') + '</span><b role="heading" aria-level="2">No projects for your role</b><p>Your work comes to you as review links and on My work.</p></div></div></div>';
+    var find = '<label class="pds-search hm-find">' + ico('search') + '<input class="pds-input" id="pj-q" type="search" placeholder="Find by name" value="' + esc(pjQ) + '" aria-label="Find a project by name" enterkeyhint="search"></label>';
+    var seg = ks.length > 1 ? '<div class="pds-segment" role="group" aria-label="Show" id="pj-f"></div>' : '<span></span>';
+    return head + (phoneQ()
+      ? '<div class="hm-findrow">' + find + '<button class="pds-icon-btn" type="button" data-pjopen aria-label="Open a file">' + ico('folder') + '</button></div>' + seg
+      : '<div class="pds-spread hm-tools">' + seg + '<div class="pds-cluster">' + ks.map(function(k){ return '<a class="pds-btn" href="' + STUDIO[k].file + '#view=open">' + ico('out') + (k === 'cas' ? 'Open a project file' : 'Open a post file') + '</a>'; }).join('') + find + '</div></div>') +
+      '<div id="pj" class="pds-stack"><p class="pds-label hm-fresh">Reading this computer’s projects…</p></div></div>';
   }
   function paintProjects(){
     var host = $('pj'); if (!host) return;
-    var r = data.r, ks = designs(); void r;
+    var ks = designs();
     var rows = (deskRows || []).filter(function(x){ return ks.indexOf(x.k) >= 0; });
     var cnt = { all: rows.length, cas: 0, ops: 0 }; rows.forEach(function(x){ cnt[x.k]++; });
     var f = $('pj-f'); if (f) f.innerHTML = [['all','Everything'], ['cas','Campaign ads'], ['ops','Organic posts']].map(function(o){ return '<button type="button" data-pf="' + o[0] + '" aria-pressed="' + (pjF === o[0]) + '">' + o[1] + ' <small>' + cnt[o[0]] + '</small></button>'; }).join('');
     var q = pjQ.toLowerCase();
     rows = rows.filter(function(x){ return (pjF === 'all' || pjF === x.k) && (!q || String(x.r.name || '').toLowerCase().indexOf(q) >= 0); });
-    if (!rows.length) { host.innerHTML = '<div class="qk pj-none"><span class="qk-o" data-k="info">' + ico('tray') + '</span><div><h3>' + (q || pjF !== 'all' ? 'Nothing matches' : 'Nothing saved on this computer yet') + '</h3><p>' + (q || pjF !== 'all' ? 'Try another name, or show everything.' : 'A project shows here once it is saved in a studio. Start one from New.') + '</p></div></div>'; return; }
+    if (!rows.length) { host.innerHTML = '<div class="pds-panel"><div class="pds-empty"><span class="pds-icon-btn" aria-hidden="true">' + ico('tray') + '</span><b role="heading" aria-level="2">' + (q || pjF !== 'all' ? 'Nothing matches' : 'Nothing saved on this computer yet') + '</b><p>' + (q || pjF !== 'all' ? 'Try another name, or show everything.' : 'A project shows here once it is saved in a studio. Start one from New.') + '</p></div></div>'; return; }
     var out = '';
     ['cas', 'ops'].forEach(function(k){
       var list = rows.filter(function(x){ return x.k === k; }); if (!list.length) return;
@@ -3273,27 +3323,24 @@ html[data-pv="home"] .ft,html[data-pv="tracker"] .ft,html[data-pv="item"] .ft{ma
         by[key].items.push({ x: x, title: title, sub: sub }); by[key].ts = Math.max(by[key].ts, x.r.ts || 0);
       });
       groups.sort(function(a, b){ return b.ts - a.ts; });
-      // as the studios did: a group of one gets no heading of its own; they share one row, each
-      // tile naming its campaign (CAS) or keeping its own title (OPS)
       var solo = groups.filter(function(g){ return g.items.length === 1; });
       if (solo.length > 1 || (solo.length && solo.length < groups.length)) {
         groups = groups.filter(function(g){ return g.items.length > 1; });
         groups.push({ name: groups.length ? (k === 'cas' ? 'Other campaigns' : 'Other posts') : (k === 'cas' ? 'Campaigns' : 'Posts'), ts: solo[0].ts,
-          items: solo.map(function(g){ var it = g.items[0]; return k === 'cas' ? { x: it.x, title: g.name, sub: [it.title === 'Single ad' ? '' : it.title, it.sub].filter(Boolean).join(' \u00b7 ') } : it; }) });
+          items: solo.map(function(g){ var it = g.items[0]; return k === 'cas' ? { x: it.x, title: g.name, sub: [it.title === 'Single ad' ? '' : it.title, it.sub].filter(Boolean).join(' · ') } : it; }) });
       }
-      out += '<section class="pj-s" aria-label="' + STUDIO[k].n + '"><h2>' + mk(k) .replace('class="mk"', 'class="mk" style="font:inherit;color:inherit"') + '<small style="font:400 13px/1 var(--ps-font);color:var(--ps-ink-2)">' + list.length + '</small></h2>' +
+      out += '<section class="pds-stack pj-s" aria-label="' + STUDIO[k].n + '"><div class="pds-spread hm-sec"><h2 class="pds-heading">' + STUDIO[k].n + ' <span class="pds-badge is-quiet">' + list.length + '</span></h2></div>' +
         groups.map(function(gr){
-          return '<div class="pj-g"><div class="pj-gh"><b>' + esc(gr.name) + '</b><small>' + gr.items.length + (gr.items.length === 1 ? ' project' : ' projects') + ' \u00b7 last saved ' + esc(ago(gr.ts)) + '</small></div>' +
-            '<ol class="dk2">' + gr.items.map(function(it){ return tileHtml(it.x, it.title, it.sub); }).join('') + '</ol></div>';
+          return '<div class="hm-pjg"><div class="pds-kv"><b class="pds-title">' + esc(gr.name) + '</b><span class="pds-label">' + gr.items.length + (gr.items.length === 1 ? ' project' : ' projects') + ' \u00b7 last saved ' + esc(ago(gr.ts)) + '</span></div>' +
+            '<ol class="hm-pjs">' + gr.items.map(function(it){ return tileHtml(it.x, it.title, it.sub); }).join('') + '</ol></div>';
         }).join('') + '</section>';
     });
     host.innerHTML = out;
-    stack(host);
   }
   function paintDesk(){
     var sec = $('desk'); if (!sec || !deskRows || !deskRows.length) return;
     // a phone shows four: the board and the queue come first (2026-11-21, phone critique)
-    var show = deskRows.slice(0, matchMedia('(max-width:640px)').matches ? 4 : DESK_MAX), more = deskRows.length - show.length;
+    var show = deskRows.slice(0, matchMedia('(max-width:760px)').matches ? 4 : DESK_MAX), more = deskRows.length - show.length;
     $('desk-n').textContent = deskRows.length;
     $('reel').innerHTML = show.map(function(x){ return tileHtml(x); }).join('');
     $('desk-more').hidden = !more;

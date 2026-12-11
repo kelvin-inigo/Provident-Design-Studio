@@ -1,0 +1,31 @@
+/* THE TOKEN BRIDGE, shared by every skin. Points each old --ps-* token at a new --pds-* token,
+   so the thousands of places the apps read an old token take the new palette, radius and ink
+   with no rule changed. For the dummies only: a real migration replaces the apps' rules with
+   .pds-* components and deletes this file. It declares no --pds-* token. */
+
+/* ── 1. THE TOKEN BRIDGE ─────────────────────────────────────────────────── */
+:root:root:root{
+  --ps-app:var(--pds-bg); --ps-sb:var(--pds-bg); --ps-stage:var(--pds-bg); --ps-deep:var(--pds-bg);
+  --ps-card:var(--pds-panel); --ps-card-h:var(--pds-raised); --ps-chip:var(--pds-fill);
+  --ps-fill:var(--pds-fill); --ps-fill-h:var(--pds-fill-hover);
+  --ps-fill-on:var(--pds-selected); --ps-fill-dis:var(--pds-fill);
+  --ps-hair:var(--pds-hair); --ps-line:var(--pds-line);
+  --ps-ink:var(--pds-ink); --ps-ink-2:var(--pds-ink-2); --ps-dim:var(--pds-ink-3); --ps-mute:var(--pds-ink-3);
+  --ps-accent:var(--pds-selected); --ps-accent-i:var(--pds-ink); --ps-accent-i-q:var(--pds-ink-2);
+  --ps-accent-h:var(--pds-solid); --ps-accent-h2:var(--pds-solid-hover); --ps-accent-q:var(--pds-fill);
+  --ps-primary:var(--pds-solid); --ps-primary-h:var(--pds-solid-hover); --ps-primary-a:var(--pds-solid-hover);
+  --ps-primary-i:var(--pds-on-solid);
+  --ps-link:var(--pds-ink); --ps-focus:var(--pds-ink);
+  --ps-brand:var(--pds-accent); --ps-brand-h:var(--pds-accent);
+  --ps-bad:var(--pds-bad); --ps-bad-q:var(--pds-bad-wash);
+  --ps-good:var(--pds-good); --ps-good-q:color-mix(in srgb,var(--pds-good-mark) 14%,transparent);
+  --ps-warn:var(--pds-warn); --ps-warn-q:color-mix(in srgb,var(--pds-warn-mark) 16%,transparent);
+  --ps-shadow:none; --ps-shade:transparent;
+  --ps-skel:color-mix(in srgb,var(--pds-ink) 50%,transparent); --ps-skel-q:color-mix(in srgb,var(--pds-ink) 24%,transparent);
+  --ps-tint-1:var(--pds-fill); --ps-tint-2:var(--pds-fill); --ps-tint-3:var(--pds-fill); --ps-tint-ink:var(--pds-ink);
+  --ps-r-sm:var(--pds-r-sm); --ps-r:var(--pds-r-md); --ps-r-lg:var(--pds-r-lg);
+  --ps-r-ctl:var(--pds-r-full); --ps-r-tile:var(--pds-r-md); --ps-r-drop:var(--pds-r-md);
+  --ps-r-field:var(--pds-r-sm); --ps-pill:var(--pds-r-full);
+  --ps-font:var(--pds-font); --ps-motion:var(--pds-dur-fast); --ps-ease:var(--pds-ease);
+  --ps-wm:var(--pds-ink); --ps-wm-dot:var(--pds-accent);
+}

@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PDS dummy: new design system</title>
+<script>try{var t=localStorage.getItem('provident-theme');if(t)document.documentElement.setAttribute('data-theme',t);var a=localStorage.getItem('pds-accent');if(a)document.documentElement.setAttribute('data-accent',a)}catch(e){}</script>
+<link rel="stylesheet" href="../pds.css">
+<style>
+/* Layout for this dummy only. It reads tokens and declares none. */
+html,body{margin:0;min-height:100%}
+body{min-height:100dvh}
+.view{display:none}
+.view.is-on{display:block}
+.wm{font:var(--pds-t-title);color:var(--pds-ink);letter-spacing:-0.02em}
+.wm i{font-style:normal;color:var(--pds-accent)}
+.wm small{font:var(--pds-t-label);color:var(--pds-ink-3);margin-left:var(--pds-sp-8)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--pds-sp-12)}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--pds-sp-12)}
+.toolbar{display:flex;align-items:center;gap:var(--pds-sp-8);flex-wrap:wrap}
+.toolbar .pds-search{flex:1;min-width:calc(var(--pds-rail-w) * .6)}
+.stage{background:var(--pds-panel);border-radius:var(--pds-r-lg);padding:var(--pds-sp-20);display:flex;flex-direction:column;gap:var(--pds-sp-16);min-width:0}
+.canvas-wrap{flex:1;display:flex;align-items:center;justify-content:center;gap:var(--pds-sp-16);min-height:calc(var(--pds-rail-w) * 1.1)}
+.art{width:min(100%,calc(var(--pds-rail-w) * .95));aspect-ratio:4/5;border-radius:var(--pds-r-sm);background:#F3793C;
+  display:flex;flex-direction:column;justify-content:space-between;padding:var(--pds-sp-20);position:relative;overflow:hidden}
+.art::before{content:"";position:absolute;inset:0 0 55% 0;background:var(--pds-raised);border-bottom:var(--pds-bw) dashed var(--pds-line-strong)}
+.art > *{position:relative}
+.art b{font:var(--pds-t-value);color:var(--pds-on-solid)}
+.art span{font:var(--pds-t-label);color:var(--pds-on-solid)}
+.art .pds-icon-btn{align-self:center}
+.mini{aspect-ratio:16/10;border-radius:var(--pds-r-sm);background:var(--pds-fill);display:flex;align-items:flex-end;padding:var(--pds-sp-8)}
+.mini i{display:block;width:60%;height:55%;border-radius:var(--pds-r-xs);background:var(--pds-accent)}
+.mini.is-grey i{background:var(--pds-ink-off)}
+.dots{display:grid;grid-template-columns:repeat(16,1fr);gap:var(--pds-sp-2);width:min(100%,calc(var(--pds-rail-w) * .6));margin-inline:auto}
+.dots i{aspect-ratio:1;border-radius:var(--pds-r-full);background:var(--pds-line)}
+.dots i.on{background:var(--pds-accent)}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--pds-rail-w) * .9),1fr));gap:var(--pds-sp-12)}
+.gal .pds-panel{display:flex;flex-direction:column;gap:var(--pds-sp-16)}
+.swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--pds-sp-8)}
+.sw{height:var(--pds-h-lg);border-radius:var(--pds-r-sm);border:var(--pds-bw) solid var(--pds-line)}
+.float-menu{position:static}
+@media (max-width:1024px){.cols{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){
+  .pds-page{padding-inline:0;padding-top:0}
+  .pds-page.has-tabbar{padding-bottom:calc(var(--pds-tab-h) + var(--pds-sp-32) + var(--pds-safe-b))}
+  .rail-desk{display:none}
+}
+</style>
+</head>
+<body class="pds">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-track" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-studio" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 15l4.5-4 4 3.5 3-2.5L20 16"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/></symbol>
+  <symbol id="i-parts" viewBox="0 0 24 24"><circle cx="8" cy="8" r="4"/><rect x="13" y="13" width="7" height="7" rx="2"/><path d="M14 8h6M5 16.500h6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.500-4.500"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+</svg>
+
+<!-- DESKTOP: the top bar -->
+<header class="pds-topbar pds-only-desk">
+  <div class="pds-topbar-brand"><span class="wm">provident<i>.</i><small>Design Studio</small></span></div>
+  <nav class="pds-topbar-nav" aria-label="Sections">
+    <button class="pds-icon-btn" data-view="home" aria-current="page" title="Home"><svg class="pds-ico"><use href="#i-home"/></svg></button>
+    <button class="pds-icon-btn" data-view="tracker" title="Tracker"><svg class="pds-ico"><use href="#i-track"/></svg></button>
+    <button class="pds-icon-btn" data-view="studio" title="Campaign Ads Studio"><svg class="pds-ico"><use href="#i-studio"/></svg></button>
+    <button class="pds-icon-btn" data-view="parts" title="Components"><svg class="pds-ico"><use href="#i-parts"/></svg></button>
+  </nav>
+  <div class="pds-topbar-tools">
+    <button class="pds-icon-btn" title="Search"><svg class="pds-ico"><use href="#i-search"/></svg></button>
+    <button class="pds-icon-btn" data-mark title="Notifications"><svg class="pds-ico"><use href="#i-bell"/></svg></button>
+    <button class="pds-icon-btn" data-pds-open="#settingsSheet" title="Settings"><svg class="pds-ico"><use href="#i-gear"/></svg></button>
+    <span class="pds-user"><span class="pds-avatar">KI</span><span><b>Kelvin Inigo</b><small>Designer</small></span></span>
+  </div>
+</header>
+
+<!-- PHONE: the navigation bar -->
+<header class="pds-navbar has-large pds-only-phone">
+  <button class="pds-icon-btn" title="Back"><svg class="pds-ico"><use href="#i-left"/></svg></button>
+  <span class="pds-navbar-title" id="navTitle">Home</span>
+  <div class="pds-navbar-tools">
+    <button class="pds-icon-btn" title="Search"><svg class="pds-ico"><use href="#i-search"/></svg></button>
+    <button class="pds-icon-btn" data-pds-open="#settingsSheet" title="Settings"><svg class="pds-ico"><use href="#i-gear"/></svg></button>
+  </div>
+</header>
+
+<!-- ═════ HOME ═════ -->
+<main class="view is-on" id="v-home">
+  <h1 class="pds-largetitle pds-only-phone">Home</h1>
+  <div class="pds-page has-tabbar">
+    <section class="pds-panel">
+      <div class="pds-panel-head"><span>Good morning, Kelvin</span><button class="pds-btn is-solid" data-pds-open="#newSheet"><svg class="pds-ico"><use href="#i-plus"/></svg>New</button></div>
+      <div class="stats">
+        <dl class="pds-kv is-lg"><dt>Waiting on you</dt><dd>4</dd></dl>
+        <dl class="pds-kv is-lg"><dt>In design</dt><dd>12</dd></dl>
+        <dl class="pds-kv is-lg"><dt>Copy check</dt><dd>3</dd></dl>
+        <dl class="pds-kv is-lg"><dt>Signed off</dt><dd>27</dd></dl>
+      </div>
+    </section>
+    <div class="cols">
+      <section class="pds-panel">
+        <div class="pds-panel-head"><span>Next up</span><button class="pds-icon-btn" title="Filter"><svg class="pds-ico"><use href="#i-sliders"/></svg></button></div>
+        <div class="pds-list">
+          <button class="pds-row"><span class="pds-dot is-accent"></span><span class="pds-row-main"><b>Palm Jebel Ali, launch ad set</b><small>Campaign · 6 of 9 deliverables</small></span><span class="pds-row-end">Today<svg class="pds-ico"><use href="#i-right"/></svg></span></button>
+          <button class="pds-row"><span class="pds-dot is-info"></span><span class="pds-row-main"><b>Top agents of the month</b><small>Organic post · carousel, 8 pages</small></span><span class="pds-row-end">Thu<svg class="pds-ico"><use href="#i-right"/></svg></span></button>
+          <button class="pds-row"><span class="pds-dot is-good"></span><span class="pds-row-main"><b>Dubai Hills, weekly property</b><small>Organic post · signed off</small></span><span class="pds-row-end">Done<svg class="pds-ico"><use href="#i-right"/></svg></span></button>
+          <button class="pds-row"><span class="pds-dot is-warn"></span><span class="pds-row-main"><b>Emaar South, video cut</b><small>Video · copy check</small></span><span class="pds-row-end">Fri<svg class="pds-ico"><use href="#i-right"/></svg></span></button>
+        </div>
+      </section>
+      <section class="pds-panel">
+        <div class="pds-panel-head"><span>This week</span><span class="pds-callout"><svg class="pds-ico is-good"><use href="#i-up"/></svg><b>80%</b> on schedule</span></div>
+        <div class="dots" id="dots" aria-hidden="true"></div>
+        <dl class="pds-kvs" style="margin-top:var(--pds-sp-20)">
+          <div class="pds-kv"><dt>Deliverables sent</dt><dd>38 of 46</dd></div>
+          <div class="pds-kv is-end"><dt>Average turnaround</dt><dd>1.4 days</dd></div>
+        </dl>
+        <div class="pds-progress" style="margin-top:var(--pds-sp-16)"><i style="width:80%"></i></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- ═════ TRACKER ═════ -->
+<main class="view" id="v-tracker">
+  <h1 class="pds-largetitle pds-only-phone">Tracker</h1>
+  <div class="pds-page has-tabbar">
+    <section class="pds-panel">
+      <div class="toolbar" style="margin-bottom:var(--pds-sp-16)">
+        <label class="pds-search"><svg class="pds-ico"><use href="#i-search"/></svg><input class="pds-input" placeholder="Search campaigns and posts" aria-label="Search"></label>
+        <div class="pds-segment"><button aria-pressed="true">Everything</button><button aria-pressed="false">Campaigns</button><button aria-pressed="false">Posts</button></div>
+        <label class="pds-select"><span class="pds-dot is-accent"></span><select aria-label="Step"><option>Design</option><option>Copy check</option><option>Signed off</option></select><svg class="pds-ico"><use href="#i-down"/></svg></label>
+      </div>
+      <div class="pds-only-desk">
+        <table class="pds-table">
+          <thead><tr><th>Name</th><th>Kind</th><th>Step</th><th>Deliverables</th><th>Due</th></tr></thead>
+          <tbody>
+            <tr><td>Palm Jebel Ali, launch</td><td>Campaign</td><td><span class="pds-chip"><span class="pds-dot is-accent"></span>Design</span></td><td>6 / 9</td><td>9 Dec</td></tr>
+            <tr><td>Top agents of the month</td><td>Organic post</td><td><span class="pds-chip"><span class="pds-dot is-info"></span>Copy check</span></td><td>8 / 8</td><td>11 Dec</td></tr>
+            <tr><td>Dubai Hills, weekly property</td><td>Organic post</td><td><span class="pds-chip"><span class="pds-dot is-good"></span>Signed off</span></td><td>2 / 2</td><td>8 Dec</td></tr>
+            <tr><td>Emaar South, video cut</td><td>Video</td><td><span class="pds-chip"><span class="pds-dot is-warn"></span>Waits on you</span></td><td>1 / 3</td><td>12 Dec</td></tr>
+            <tr><td>Creek Harbour, investors</td><td>Campaign</td><td><span class="pds-chip"><span class="pds-dot"></span>New</span></td><td>0 / 9</td><td>15 Dec</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pds-list pds-only-phone">
+        <button class="pds-row"><span class="pds-dot is-accent"></span><span class="pds-row-main"><b>Palm Jebel Ali, launch</b><small>Campaign · Design · 6 / 9</small></span><span class="pds-row-end">9 Dec</span></button>
+        <button class="pds-row"><span class="pds-dot is-info"></span><span class="pds-row-main"><b>Top agents of the month</b><small>Organic post · Copy check · 8 / 8</small></span><span class="pds-row-end">11 Dec</span></button>
+        <button class="pds-row"><span class="pds-dot is-good"></span><span class="pds-row-main"><b>Dubai Hills, weekly property</b><small>Organic post · Signed off</small></span><span class="pds-row-end">8 Dec</span></button>
+        <button class="pds-row"><span class="pds-dot is-warn"></span><span class="pds-row-main"><b>Emaar South, video cut</b><small>Video · Waits on you · 1 / 3</small></span><span class="pds-row-end">12 Dec</span></button>
+        <button class="pds-row"><span class="pds-dot"></span><span class="pds-row-main"><b>Creek Harbour, investors</b><small>Campaign · New · 0 / 9</small></span><span class="pds-row-end">15 Dec</span></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ═════ STUDIO (a dummy CAS) ═════ -->
+<main class="view" id="v-studio">
+  <div class="pds-page is-3 has-tabbar">
+    <aside class="pds-panel rail-desk">
+      <div class="pds-panel-head"><span>Ad details</span><button class="pds-icon-btn" title="Settings"><svg class="pds-ico"><use href="#i-gear"/></svg></button></div>
+      <dl class="pds-kv is-lg" style="margin-bottom:var(--pds-sp-24)"><dt>Ad set</dt><dd>PJA-0412</dd></dl>
+      <dl class="pds-kvs">
+        <div class="pds-kv"><dt>Audience</dt><dd>Families, local</dd></div>
+        <div class="pds-kv is-end"><dt>Size</dt><dd>1080 × 1350</dd></div>
+        <div class="pds-kv"><dt>Status</dt><dd>Ready for copy check</dd></div>
+        <div class="pds-kv is-end"><dt>Language</dt><dd>English</dd></div>
+      </dl>
+      <hr class="pds-divider" style="margin-block:var(--pds-sp-20)">
+      <div class="pds-stack">
+        <div class="pds-field"><label for="hl">Headline</label><input id="hl" class="pds-input" value="Waterfront living, from AED 2.1M"></div>
+        <div class="pds-field"><label for="bd">Body</label><textarea id="bd" class="pds-input">Three and four bedroom villas on the Palm. Handover Q4 2027.</textarea></div>
+      </div>
+    </aside>
+
+    <section class="stage">
+      <div class="pds-spread"><span class="pds-heading">Canvas</span>
+        <div class="pds-cluster"><button class="pds-btn is-sm pds-only-phone" data-pds-open="#editSheet"><svg class="pds-ico"><use href="#i-sliders"/></svg>Edit</button><button class="pds-btn is-sm" id="saveBtn"><svg class="pds-ico"><use href="#i-share"/></svg>Save</button></div></div>
+      <div class="canvas-wrap">
+        <button class="pds-icon-btn pds-only-desk" title="Previous"><svg class="pds-ico"><use href="#i-left"/></svg></button>
+        <div class="art"><button class="pds-icon-btn is-solid" title="Add a component"><svg class="pds-ico"><use href="#i-plus"/></svg></button><div><b>Waterfront living</b><br><span>From AED 2.1M · provident.</span></div></div>
+        <button class="pds-icon-btn pds-only-desk" title="Next"><svg class="pds-ico"><use href="#i-right"/></svg></button>
+      </div>
+      <div class="pds-stepper" style="align-self:center;width:min(100%,var(--pds-rail-w))">
+        <button class="pds-icon-btn" id="zOut" title="Zoom out"><svg class="pds-ico"><use href="#i-minus"/></svg></button>
+        <input type="range" class="pds-slider" id="zoom" min="10" max="200" value="60" aria-label="Zoom">
+        <button class="pds-icon-btn" id="zIn" title="Zoom in"><svg class="pds-ico"><use href="#i-plus"/></svg></button>
+      </div>
+      <div class="pds-strip">
+        <button class="pds-card"><span class="pds-card-head"><span>S1</span><span>1080 × 1080</span></span><span class="mini is-grey"><i></i></span></button>
+        <button class="pds-card" aria-selected="true"><span class="pds-card-head"><span>S2</span><span>1080 × 1350</span></span><span class="mini"><i></i></span></button>
+        <button class="pds-card"><span class="pds-card-head"><span>S3</span><span>1080 × 1920</span></span><span class="mini"><i></i></span></button>
+        <button class="pds-card"><span class="pds-card-head"><span>S4</span><span>1200 × 628</span></span><span class="mini is-grey"><i></i></span></button>
+        <button class="pds-card"><span class="pds-card-head"><span>S5</span><span>1920 × 1080</span></span><span class="mini is-grey"><i></i></span></button>
+      </div>
+    </section>
+
+    <aside class="pds-stack rail-desk">
+      <section class="pds-panel">
+        <div class="pds-panel-head"><span>Layout</span><button class="pds-icon-btn" title="Settings"><svg class="pds-ico"><use href="#i-gear"/></svg></button></div>
+        <div class="pds-stack" style="gap:var(--pds-sp-16)">
+          <div class="pds-field"><span class="pds-label">Logo position</span><div class="pds-segment is-block"><button aria-pressed="true">Left</button><button aria-pressed="false">Centre</button></div></div>
+          <div class="pds-field"><span class="pds-label">Palette</span><label class="pds-select is-block"><span class="pds-dot is-accent"></span><select><option>Orange on white</option><option>Navy</option><option>Unbranded</option></select><svg class="pds-ico"><use href="#i-down"/></svg></label></div>
+          <div class="pds-field"><span class="pds-label">Scrim strength</span><input type="range" class="pds-slider" value="40" aria-label="Scrim strength"></div>
+          <div class="pds-spread"><span class="pds-body">Show QR code</span><button class="pds-switch" role="switch" aria-checked="true" aria-label="Show QR code"></button></div>
+          <div class="pds-spread"><span class="pds-body">Arabic mirror</span><button class="pds-switch" role="switch" aria-checked="false" aria-label="Arabic mirror"></button></div>
+        </div>
+      </section>
+      <section class="pds-panel">
+        <div class="pds-panel-head"><span>Deliver</span></div>
+        <div class="pds-stack"><button class="pds-btn is-solid is-block">Send to copy check</button><button class="pds-btn is-block">Export PNG</button></div>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<!-- ═════ COMPONENTS ═════ -->
+<main class="view" id="v-parts">
+  <h1 class="pds-largetitle pds-only-phone">Components</h1>
+  <div class="pds-page has-tabbar">
+    <div class="gal">
+      <section class="pds-panel"><span class="pds-heading">Buttons</span>
+        <div class="pds-cluster"><button class="pds-btn is-solid">Primary</button><button class="pds-btn">Outline</button><button class="pds-btn is-quiet">Quiet</button><button class="pds-btn is-danger">Delete</button><button class="pds-btn" disabled>Disabled</button></div>
+        <div class="pds-cluster"><button class="pds-btn is-solid is-sm">Small</button><button class="pds-btn is-sm">Small</button><button class="pds-btn is-solid is-lg">Large</button></div>
+        <div class="pds-cluster"><button class="pds-icon-btn" title="Add"><svg class="pds-ico"><use href="#i-plus"/></svg></button><button class="pds-icon-btn is-solid" title="Add"><svg class="pds-ico"><use href="#i-plus"/></svg></button><button class="pds-icon-btn" aria-pressed="true" title="Settings"><svg class="pds-ico"><use href="#i-gear"/></svg></button><button class="pds-icon-btn is-quiet" title="Search"><svg class="pds-ico"><use href="#i-search"/></svg></button><button class="pds-icon-btn" data-mark title="Alerts"><svg class="pds-ico"><use href="#i-bell"/></svg></button><button class="pds-icon-btn is-sm pds-hit" title="Small"><svg class="pds-ico"><use href="#i-minus"/></svg></button><button class="pds-icon-btn is-lg" title="Large"><svg class="pds-ico"><use href="#i-plus"/></svg></button></div>
+      </section>
+      <section class="pds-panel"><span class="pds-heading">Fields</span>
+        <div class="pds-field"><label for="f1">Project name</label><input id="f1" class="pds-input" placeholder="Name this campaign"></div>
+        <div class="pds-field is-bad"><label for="f2">Listing number</label><input id="f2" class="pds-input" value="12"><small>A listing number has at least six digits.</small></div>
+        <label class="pds-search"><svg class="pds-ico"><use href="#i-search"/></svg><input class="pds-input" placeholder="Search" aria-label="Search"></label>
+        <div class="pds-cluster"><label class="pds-select"><span class="pds-dot is-good"></span><select><option>L 184 12</option><option>Q 143 12</option></select><svg class="pds-ico"><use href="#i-down"/></svg></label><label class="pds-select"><span class="pds-dot is-info"></span><select><option>BNPH</option><option>NSAI</option></select><svg class="pds-ico"><use href="#i-down"/></svg></label></div>
+      </section>
+      <section class="pds-panel"><span class="pds-heading">Choices</span>
+        <div class="pds-segment"><button aria-pressed="true">Progress</button><button aria-pressed="false">Kanban</button><button aria-pressed="false">List</button></div>
+        <div class="pds-spread"><span class="pds-body">Only what waits on me</span><button class="pds-switch" role="switch" aria-checked="true" aria-label="Only what waits on me"></button></div>
+        <label class="pds-option"><input type="checkbox" class="pds-check" checked>Show closed</label>
+        <label class="pds-option"><input type="radio" name="r" class="pds-check" checked>English</label>
+        <label class="pds-option"><input type="radio" name="r" class="pds-check">Arabic</label>
+        <div class="pds-stepper"><button class="pds-icon-btn" title="Less"><svg class="pds-ico"><use href="#i-minus"/></svg></button><input type="range" class="pds-slider" value="30" aria-label="Amount"><button class="pds-icon-btn" title="More"><svg class="pds-ico"><use href="#i-plus"/></svg></button></div>
+      </section>
+      <section class="pds-panel"><span class="pds-heading">Type</span>
+        <span class="pds-display">Display</span>
+        <dl class="pds-kv is-lg"><dt>Flat ID</dt><dd>PJA-0412</dd></dl>
+        <span class="pds-title">Title, 18 regular</span>
+        <span class="pds-body">Body, 14 regular. Running text and the value in a pair.</span>
+        <span class="pds-label">Label, 12 regular, the quiet grey above a value</span>
+      </section>
+      <section class="pds-panel"><span class="pds-heading">Small parts</span>
+        <div class="pds-cluster"><span class="pds-chip"><span class="pds-dot is-accent"></span>Design</span><span class="pds-chip"><span class="pds-dot is-good"></span>Signed off</span><span class="pds-chip"><span class="pds-dot is-bad"></span>Blocked</span><button class="pds-chip" type="button">Campaign ads<svg class="pds-ico"><use href="#i-x"/></svg></button><span class="pds-callout"><svg class="pds-ico is-good"><use href="#i-up"/></svg><b>80%</b> Stable</span><span class="pds-badge">12</span></div>
+        <span class="pds-user"><span class="pds-avatar">KI</span><span><b>Kelvin Inigo</b><small>Designer</small></span></span>
+        <div class="pds-progress"><i style="width:62%"></i></div>
+        <div class="pds-skeleton" style="height:var(--pds-h)"></div>
+      </section>
+      <section class="pds-panel"><span class="pds-heading">Menu and overlays</span>
+        <div class="pds-menu float-menu"><button class="pds-menu-item"><svg class="pds-ico"><use href="#i-copy"/></svg>Duplicate</button><button class="pds-menu-item"><svg class="pds-ico"><use href="#i-share"/></svg>Share</button><button class="pds-menu-item is-danger"><svg class="pds-ico"><use href="#i-trash"/></svg>Delete</button></div>
+        <div class="pds-cluster"><button class="pds-btn" data-pds-open="#newSheet">Open a sheet</button><button class="pds-btn" data-pds-open="#delDialog">Open a dialog</button><button class="pds-btn" id="toastBtn">Show a toast</button></div>
+      </section>
+      <section class="pds-panel"><span class="pds-heading">Surfaces</span>
+        <div class="swatches"><div class="sw" style="background:var(--pds-bg)"></div><div class="sw" style="background:var(--pds-panel)"></div><div class="sw" style="background:var(--pds-raised)"></div><div class="sw" style="background:var(--pds-fill)"></div><div class="sw" style="background:var(--pds-solid)"></div><div class="sw" style="background:var(--pds-accent)"></div></div>
+        <span class="pds-label">Ground, panel, raised, fill, solid, accent</span>
+        <div class="pds-empty"><b>Nothing here yet</b>Start a campaign and it shows up here.<button class="pds-btn is-solid" data-pds-open="#newSheet">New campaign</button></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- PHONE: the tab bar -->
+<nav class="pds-tabbar pds-only-phone" aria-label="Sections">
+  <button class="pds-tab" data-view="home" aria-current="page" aria-label="Home"><svg class="pds-ico"><use href="#i-home"/></svg></button>
+  <button class="pds-tab" data-view="tracker" aria-label="Tracker"><svg class="pds-ico"><use href="#i-track"/></svg></button>
+  <button class="pds-tab" data-view="studio" aria-label="Studio"><svg class="pds-ico"><use href="#i-studio"/></svg></button>
+  <button class="pds-tab" data-view="parts" aria-label="Components"><svg class="pds-ico"><use href="#i-parts"/></svg></button>
+</nav>
+
+<!-- a sheet on a phone, a dialog on a desktop -->
+<div class="pds-sheet" id="newSheet" aria-label="New">
+  <button class="pds-sheet-grab" aria-label="Drag to resize"></button>
+  <div class="pds-sheet-head"><span>New</span><button class="pds-icon-btn is-quiet" data-pds-close title="Close"><svg class="pds-ico"><use href="#i-plus" transform="rotate(45 12 12)"/></svg></button></div>
+  <div class="pds-sheet-body">
+    <div class="pds-field"><label for="nn">Name</label><input id="nn" class="pds-input" placeholder="Name this project"></div>
+    <div class="pds-field"><span class="pds-label">Kind</span><div class="pds-segment is-block"><button aria-pressed="true">Campaign</button><button aria-pressed="false">Organic post</button><button aria-pressed="false">Video</button></div></div>
+    <div class="pds-list">
+      <div class="pds-row"><span class="pds-row-main"><b>Arabic version</b><small>Mirrors every design</small></span><button class="pds-switch" role="switch" aria-checked="true" aria-label="Arabic version"></button></div>
+      <div class="pds-row"><span class="pds-row-main"><b>Save to Drive</b><small>Campaigns / 2026 / December</small></span><button class="pds-switch" role="switch" aria-checked="false" aria-label="Save to Drive"></button></div>
+    </div>
+  </div>
+  <div class="pds-sheet-foot"><button class="pds-btn is-lg" data-pds-close>Cancel</button><button class="pds-btn is-solid is-lg" data-pds-close>Create</button></div>
+</div>
+
+<div class="pds-sheet" id="editSheet" aria-label="Edit">
+  <button class="pds-sheet-grab" aria-label="Drag to resize"></button>
+  <div class="pds-sheet-head"><span>Layout</span><button class="pds-btn is-sm is-solid" data-pds-close>Done</button></div>
+  <div class="pds-sheet-body">
+    <div class="pds-field"><label for="hl2">Headline</label><input id="hl2" class="pds-input" value="Waterfront living, from AED 2.1M"></div>
+    <div class="pds-field"><span class="pds-label">Logo position</span><div class="pds-segment is-block"><button aria-pressed="true">Left</button><button aria-pressed="false">Centre</button></div></div>
+    <div class="pds-field"><span class="pds-label">Scrim strength</span><input type="range" class="pds-slider" value="40" aria-label="Scrim strength"></div>
+    <div class="pds-list">
+      <div class="pds-row"><span class="pds-row-main"><b>Show QR code</b></span><button class="pds-switch" role="switch" aria-checked="true" aria-label="Show QR code"></button></div>
+      <div class="pds-row"><span class="pds-row-main"><b>Arabic mirror</b></span><button class="pds-switch" role="switch" aria-checked="false" aria-label="Arabic mirror"></button></div>
+    </div>
+  </div>
+</div>
+
+<div class="pds-sheet" id="settingsSheet" aria-label="Settings">
+  <button class="pds-sheet-grab" aria-label="Drag to resize"></button>
+  <div class="pds-sheet-head"><span>Settings</span><button class="pds-btn is-sm is-solid" data-pds-close>Done</button></div>
+  <div class="pds-sheet-body">
+    <div class="pds-field"><span class="pds-label">Appearance</span>
+      <div class="pds-segment is-block"><button data-pds-theme="light" aria-pressed="true">Light</button><button data-pds-theme="dark" aria-pressed="false">Dark</button></div></div>
+    <div class="pds-field"><span class="pds-label">Accent colour</span>
+      <div class="pds-swatches" style="padding:var(--pds-sp-4) var(--pds-px-sm)">
+        <button class="pds-swatch pds-hit" data-accent="orange" aria-pressed="true" aria-label="Orange" title="Orange"></button>
+        <button class="pds-swatch pds-hit" data-accent="navy" aria-pressed="false" aria-label="Navy" title="Navy"></button>
+        <button class="pds-swatch pds-hit" data-accent="blue" aria-pressed="false" aria-label="Blue" title="Blue"></button>
+        <button class="pds-swatch pds-hit" data-accent="teal" aria-pressed="false" aria-label="Teal" title="Teal"></button>
+        <button class="pds-swatch pds-hit" data-accent="green" aria-pressed="false" aria-label="Green" title="Green"></button>
+        <button class="pds-swatch pds-hit" data-accent="violet" aria-pressed="false" aria-label="Violet" title="Violet"></button>
+        <button class="pds-swatch pds-hit" data-accent="rose" aria-pressed="false" aria-label="Rose" title="Rose"></button>
+      </div>
+      <small>Used for status dots, charts and progress across every PDS app in this browser.</small></div>
+  </div>
+</div>
+
+<div class="pds-dialog" id="delDialog" aria-label="Delete">
+  <b>Delete this ad set?</b>
+  <span class="pds-body">Its nine designs go with it. This cannot be undone.</span>
+  <div class="pds-dialog-actions"><button class="pds-btn" data-pds-close>Cancel</button><button class="pds-btn is-solid" data-pds-close>Delete</button></div>
+</div>
+
+<script src="../pds.js"></script>
+<script>
+(function(){
+  var names={home:'Home',tracker:'Tracker',studio:'Campaign Ads Studio',parts:'Components'};
+  function go(v){
+    document.querySelectorAll('.view').forEach(function(m){m.classList.toggle('is-on',m.id==='v-'+v)});
+    document.querySelectorAll('[data-view]').forEach(function(b){if(b.getAttribute('data-view')===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+    document.getElementById('navTitle').textContent=names[v];
+    document.querySelector('.pds-navbar').classList.toggle('has-large',v!=='studio');
+    window.scrollTo(0,0); try{history.replaceState(null,'','#'+v)}catch(e){}
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-view]'); if(b){go(b.getAttribute('data-view'));return}
+  });
+  var z=document.getElementById('zoom');
+  document.getElementById('zOut').onclick=function(){z.value=+z.value-10};
+  document.getElementById('zIn').onclick=function(){z.value=+z.value+10};
+  document.getElementById('saveBtn').onclick=function(){PDS.toast('Saved to Drive')};
+  document.getElementById('toastBtn').onclick=function(){PDS.toast('Sent to copy check')};
+  var d=document.getElementById('dots'),h='';
+  for(var r=0;r<10;r++)for(var c=0;c<16;c++)h+='<i'+((c<10&&r>2&&c>2&&r<9&&(c+r)<16)?' class="on"':'')+'></i>';
+  d.innerHTML=h;
+  var v=(location.hash||'').slice(1); if(names[v])go(v);
+})();
+</script>
+</body>
+</html>

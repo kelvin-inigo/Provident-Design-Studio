@@ -3706,3 +3706,40 @@ batch, one confirmation round with desktop 1440.
 - Fingertip hit areas (`::after`, look unchanged): the plate's **Edit** (`.pv-ed`, 27×20, both
   studios) and OPS's section fold chevron (`.gd-sec-f`, 24×24).
 - Both sheets (home `#sht`, studios `.php-sht`) keep Tab inside themselves while open.
+
+## THE NEW DESIGN SYSTEM IS LIVE (2026-12-11, `design-system/`)
+By request ("roll out these changes to the main branch"), after every area was approved on dummy
+copies (2026-12-09 → 12-11). It replaces `ui-design-system/` as the source for chrome work; the old
+kit is still loaded underneath and `--ps-*` tokens still exist, because the studios' own markup and
+style objects read them.
+- **Source:** `design-system/tokens.json` → `build.py` → `pds.css` (`--pds-*` tokens, `.pds-*`
+  parts, refuses text under 4.5:1) + `pds.js`. `check.py` must print "design system is whole"; it
+  rejects unknown tokens and breakpoints other than 760 / 1024 / 1360. `demo/index.html` is the
+  parts gallery; `demo/census.js` is the radius / heavy-ring / contrast census used to check a
+  screen (fetch it and `eval` in the page).
+- **How each app takes it** (`design-system/skins/`, linked with `?v=<stamp>`; raise the stamp in
+  all four documents when a skin changes, or browsers keep the old copy):
+  - **Home (`index.html`) is REBUILT:** its shell and pages are `.pds-*` markup (the functions that
+    were `demo/home-rebuild.js` now live in `index.html`); `home.css` restyles what other scripts
+    draw (share-link.js ad set and post pages, access.js, engine.js, help.js) by CSS only.
+    `home-skin.css` + `ps-bridge.css` (ids `legacy-skin` / `legacy-bridge`) and Home's own sheet
+    (`legacy-css`) and the old kit (`legacy-kit`) are switched off on rebuilt pages. Home's dark
+    mode is "no data-theme"; a head script names it `dark` for the system.
+  - **CAS, OPS, CASV are SKINNED:** `ps-bridge.css` points each `--ps-*` token at a `--pds-*` one;
+    `cas-skin.css` (CAS and OPS share `.p-*` chrome), `ops-skin.css`, `casv-skin.css` reshape the
+    controls with `:root:root … !important` (inline styles otherwise win). `cas.js` / `ops.js` /
+    `casv.js` / `casv-brand.js` only add titles, roles, icons and classes after each render
+    (MutationObserver, debounced, writing only changed values — or it loops).
+- **Rules the skins encode** (all approved by the user): stroke only on what can be pressed; never
+  a box inside a box; chosen = light fill + one hairline; one solid per region (OPS: Next is the
+  solid while the guided run is open; on Finish, Save all is, and Done is outlined); radius one step
+  per kind (r-lg panel, r-md sheet/field on the ground, r-sm inside a panel, r-xs marks, r-full
+  controls); the Framer inspector — label left, compact control right (168/176, 136 narrow), drawable
+  choices as icon-only 32px tracks, on/off as switches, ringed swatches, sliders with a live value;
+  no underline tabs; one glow per page and none in the editors.
+- **Canvas untouched:** the four studio documents only gained `<link>` / `<script>` lines; no skin
+  rule names a canvas class (`buildOps`, renderers, previews, `[data-cwpx]`, `.mk-*` mockups).
+- **Retired:** the `_PDS-dummy *` files and `demo/make-dummies.py` (the rollout ran its edits once
+  on the real files).
+- **Next migration step (not done):** move each studio's own `.p-*` rules onto `--pds-*` and drop
+  the bridge and `ui-design-system/` — app by app, with a census at each step.
