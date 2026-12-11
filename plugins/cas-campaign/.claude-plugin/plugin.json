@@ -1,0 +1,7 @@
+{
+  "name": "cas-campaign",
+  "version": "0.1.0",
+  "description": "Set up a CAS (Campaign Ads Studio) campaign's first designs from the team's ad-copy brief and the developer brochure: one CAS project per ad creative, copy word for word, photos picked and cropped from the brochure, renders checked, through the provident-studio connector.",
+  "author": { "name": "Provident Design Studio" },
+  "keywords": ["provident", "cas", "campaign", "meta-ads", "brochure"]
+}

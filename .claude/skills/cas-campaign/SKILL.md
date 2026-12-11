@@ -59,7 +59,7 @@ How to read it:
 
 | brief line | CAS component |
 |---|---|
-| `Header: …` | `hero`. Break it into 2 lines at a natural phrase ("Explore Refined Living\nin Meydan"). |
+| `Header: …` | `hero`, in 2 lines of about equal length ("Explore Refined\nLiving in Meydan"). The 9:16 column is narrower; a long first line wraps there and leaves one word alone, so check the `st` render. |
 | the first line after the header (unit mix, price) | `hook` |
 | a line that is only a price label and figure ("Starting Price AED 2.1M") | `price`, with `sub` "Starting Price" and `text` "AED 2.1M" |
 | a line of points split by `\|` | `tags` style `rule` (a divided strip), one chip per point |
