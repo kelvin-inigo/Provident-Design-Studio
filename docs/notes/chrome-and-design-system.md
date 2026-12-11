@@ -3722,8 +3722,9 @@ style objects read them.
   - **Home (`index.html`) is REBUILT:** its shell and pages are `.pds-*` markup (the functions that
     were `demo/home-rebuild.js` now live in `index.html`); `home.css` restyles what other scripts
     draw (share-link.js ad set and post pages, access.js, engine.js, help.js) by CSS only.
-    `home-skin.css` + `ps-bridge.css` (ids `legacy-skin` / `legacy-bridge`) and Home's own sheet
-    (`legacy-css`) and the old kit (`legacy-kit`) are switched off on rebuilt pages. Home's dark
+    Until later the same day Home also carried `home-skin.css`, its own old sheet (`legacy-css`)
+    and the old kit (`legacy-kit`), switched off on rebuilt pages; all three are deleted now (see
+    "HOME'S OLD SHEETS ARE DELETED" below). Only `ps-bridge.css` (`host-bridge`) stays, for host pages. Home's dark
     mode is "no data-theme"; a head script names it `dark` for the system.
   - **CAS, OPS, CASV are SKINNED:** `ps-bridge.css` points each `--ps-*` token at a `--pds-*` one;
     `cas-skin.css` (CAS and OPS share `.p-*` chrome), `ops-skin.css`, `casv-skin.css` reshape the
@@ -3862,8 +3863,30 @@ style objects read them.
   Proof: Requests, People, Roles and Activity, light and dark, `#pg` and `#acc-adm` subtrees plus
   `html` and `body`, geometry included: zero at 1440 and at 375. Not measured: hover and pressed
   states, the Preview-as menu open, a row being edited.
-  **One page remains on the old sheets: Engine** (engine.js). When it has moved, `legacy-kit`,
-  `legacy-css`, `home-skin.css` and the sheet switching in `pdsAfterRoute` can be deleted from
-  Home, and the bridge stays on only for host pages.
+- **Engine followed, and HOME'S OLD SHEETS ARE DELETED (2026-12-11).** Engine is the sixth host
+  page, kind `engine` (`.eg` first in `#pg`); it took the page frame, Home's general classes and
+  home-skin's outlined buttons and light title. Census, `#pg` plus `html` and `body`, light and
+  dark, 1440 and 375: zero style differences (one live status label changed its text and width).
+  With no page left on them, removed from `index.html`: the `legacy-kit` sheet, the `legacy-css`
+  sheet (what was left of 1,267 rules), the `home-skin.css` link, and the switching of all three
+  in `pdsAfterRoute`; `design-system/skins/home-skin.css` is deleted from the repo. The bridge
+  link is now `id="host-bridge"`.
+  **What Home is now:** a page is either REBUILT (`#pg`'s first element is `.pds`: `body.pds`,
+  `html[data-pds-page]`, bridge and `host-kit` off) or a HOST page (`html[data-pds-host="cas|ops|
+  plan|help|access|engine"]`, bridge and `host-kit` on). There is no third kind: checked on 25
+  routes signed in (unknown routes and bad item ids included) and 7 signed out. `index.html` went
+  from 307 KB at the start of the day to 185 KB.
+  **Final sweep before the commit:** every visible element on the whole page, shell included, the
+  last file with the old sheets against the one without, 16 views (Home, All work in both views,
+  Projects, New, New campaign, New post, Access, three Help views, Engine, two ad sets, two
+  posts), light and dark: at 1440 zero, except the theme button on Engine (a border where
+  home-skin drew a ring, as on every other page since the ad set move) and one ad set row that was
+  under the pointer; at 375 zero.
+  **What is still old on Home:** the six host pages' markup and their scripts' own sheets
+  (share-link.js, post-flow.js, help.js, access.js, engine.js write `.p-*` classes and read
+  `--ps-*`, which both studios also need), `host-kit`, the bridge, and the restated blocks in
+  `home.css`. Those go when a page is rebuilt as `.pds-*` markup, which changes how it looks and
+  needs the user's eye; delete its block in `home.css` then, and `host-kit` and the bridge link
+  with the last one. Not measured anywhere in these moves: hover and pressed states.
 - **Next migration step (not done):** move each studio's own `.p-*` rules onto `--pds-*` and drop
   the bridge and `ui-design-system/` — app by app, with a census at each step.

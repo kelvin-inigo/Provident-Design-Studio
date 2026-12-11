@@ -185,14 +185,16 @@ body[data-gate] :is(.hm-top,.pds-tabbar,.pds-navbar,.hm-foot){display:none}
 
 /* the top bar must fit: on a tablet the brand and tools take their own width, New is its plus alone,
    and the sections scroll sideways inside their capsule if they still do not fit */
-/* ═════ A HOST PAGE: OFF THE OLD SHEETS, STILL DRAWN BY A SHARED SCRIPT (2026-12-11) ═════
-   The ad set page is the first. While it is mounted Home switches off legacy-kit, legacy-css and
-   home-skin.css and names the state html[data-pds-host] (index.html, pdsAfterRoute). The old button,
-   field and tab classes come from host-kit (index.html), on the new tokens. Here: the document's own
-   base, which the old Home sheet gave, and what home-skin.css did to those controls (its rules, kept
-   at its specificity with :where(): a dialog's own rule further down must still beat them). The base
-   rules are element rules in :where() for the same reason: written with the attribute in the open they
-   beat share-link.js's own field sizes, and the form's small fields went from 14px to 16px on a phone. */
+/* ═════ A HOST PAGE: NOT REBUILT, DRAWN BY A SHARED SCRIPT (2026-12-11) ═════
+   Six kinds of page: the ad set page, the post page, New campaign, Help, Access, Engine. While one
+   is open Home names the state html[data-pds-host="cas|ops|plan|help|access|engine"] and switches
+   on host-kit (index.html: the old button, field and tab classes on the new tokens) and the token
+   bridge. Home's old sheets are gone; what each page took from them is restated below on tokens,
+   page by page. First: the document's own base, and what the old Home skin did to those controls
+   (its rules, kept at their specificity with :where(): a dialog's own rule further down must still
+   beat them). The base rules are element rules in :where() for the same reason: written with the
+   attribute in the open they beat share-link.js's own field sizes, and the form's small fields went
+   from 14px to 16px on a phone. */
 html[data-pds-host]{text-size-adjust:100%}
 :where(html[data-pds-host]) body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--pds-bg);color:var(--pds-ink);
   font-family:var(--pds-font);-webkit-tap-highlight-color:transparent;padding:0 var(--pds-safe-r) var(--pds-safe-b) var(--pds-safe-l)}
@@ -515,6 +517,55 @@ main :is(h1,.h1):where(html[data-pds-host="help"] #pg,html[data-pds-host="help"]
 }
 table:where(html[data-pds-host="access"] :is(#pg,[id="acc-adm"]),html[data-pds-host="access"] :is(#pg,[id="acc-adm"]) *){font-variant-numeric:tabular-nums}
 main :is(h1,.h1):where(html[data-pds-host="access"] :is(#pg,[id="acc-adm"]),html[data-pds-host="access"] :is(#pg,[id="acc-adm"]) *){font-weight:var(--pds-fw-light) !important;letter-spacing:-0.02em}
+
+/* Engine (2026-12-11): the sixth and last host page (engine.js draws .eg inside #pg, with its own
+   sheet). From the old sheets it took the page frame, Home's general classes and home-skin's
+   outlined buttons and light title; restated here for it alone, like Help. */
+.sp:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){flex:1}
+svg.i:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){width:calc(var(--pds-sp-16) + var(--pds-sp-2));height:calc(var(--pds-sp-16) + var(--pds-sp-2));fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.b:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){display:inline-flex;align-items:center;justify-content:center;gap:var(--pds-sp-8);height:calc(var(--pds-sp-32) + var(--pds-sp-4));padding:0 var(--pds-sp-16);border:0;border-radius:var(--pds-r-full);cursor:pointer;font:var(--pds-fw-medium) var(--pds-fs-14)/1 var(--pds-font);letter-spacing:.16px;text-decoration:none;white-space:nowrap;transition:background-color var(--pds-dur-fast) var(--pds-ease), color var(--pds-dur-fast) var(--pds-ease), box-shadow var(--pds-dur-fast) var(--pds-ease), transform var(--pds-dur-fast) var(--pds-ease)}
+.b:active:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){transform:translateY(1px)}
+.b-p:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){background:var(--pds-solid);color:var(--pds-on-solid)}
+.b-p:hover:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){background:var(--pds-solid-hover)}
+.b-g:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){background:var(--pds-fill);color:var(--pds-ink)}
+.b-g:hover:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){background:var(--pds-fill-hover)}
+.b-q:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){background:transparent;color:var(--pds-ink-2)}
+.b-q:hover:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){background:var(--pds-fill);color:var(--pds-ink)}
+.b-l:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){height:auto;padding:0;background:none;color:var(--pds-ink);font-weight:500;text-underline-offset:calc(var(--pds-sp-2) + 1px)}
+.b-l:hover:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){text-decoration:underline}
+.b svg.i:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){width:calc(var(--pds-sp-16) + 1px);height:calc(var(--pds-sp-16) + 1px)}
+.pg:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){width:100%;max-width:calc(var(--pds-sp-64) * 20 + var(--pds-sp-40));margin:0 auto;padding:var(--pds-sp-40) var(--pds-sp-32) var(--pds-sp-48);box-sizing:border-box}
+.h1:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){margin:0;font:var(--pds-fw-regular) clamp(calc(var(--pds-sp-24) + var(--pds-sp-6)),3.4vw,calc(var(--pds-sp-40) + var(--pds-sp-6)))/1.12 var(--pds-font);letter-spacing:-.028em;color:var(--pds-ink);text-wrap:balance}
+.h1 span:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){display:block;color:var(--pds-ink-2)}
+.sh:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){display:flex;align-items:baseline;gap:calc(var(--pds-sp-8) + var(--pds-sp-2));margin:0 0 var(--pds-sp-12);font:var(--pds-fw-medium) var(--pds-fs-14)/1.3 var(--pds-font);color:var(--pds-ink)}
+.sh small:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){font:var(--pds-fw-regular) var(--pds-fs-13)/1.3 var(--pds-font);color:var(--pds-ink-3);font-variant-numeric:tabular-nums}
+.sh .sp:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){flex:1}
+.lede:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){margin:var(--pds-sp-8) 0 0;font:var(--pds-fw-regular) calc(var(--pds-sp-12) + var(--pds-sp-2) + 1px)/1.5 var(--pds-font);color:var(--pds-ink-2);max-width:62ch}
+.pg[data-in]:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){animation:hm-pg-in 340ms cubic-bezier(.16,1,.3,1)}
+#pg:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){font-variant-numeric:tabular-nums}
+@media (max-width:760px){
+  .pg:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){padding:var(--pds-sp-24) var(--pds-sp-16) var(--pds-sp-32)}
+  .pg:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){padding-bottom:calc(var(--pds-sp-32) + var(--tabbar-h))}
+  .pg:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){padding-top:var(--pds-sp-16)}
+  .pg[data-in]:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){animation-duration:220ms}
+  .pg > .lede:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){font-size:var(--pds-fs-14)}
+  .pg:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){padding-bottom:calc(var(--pds-sp-24) + var(--tabbar-h))}
+  .pg > h1.h1 + .lede:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){display:none}
+  .pg:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){padding-top:var(--pds-sp-8)}
+}
+@media (pointer:coarse){
+  .b:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){min-height:calc(var(--pds-sp-40) + var(--pds-sp-4))}
+  .b-l:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){min-height:0}
+  .b-l:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){position:relative}
+  .b-l:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *)::after{content:"";position:absolute;inset:-14px -6px}
+  .b:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *),.sh:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .b:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){transition:transform 90ms var(--pds-ease), opacity 90ms var(--pds-ease), background-color 120ms var(--pds-ease), color 120ms var(--pds-ease)}
+  .b:active:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){transform:scale(.96);opacity:.82}
+}
+.b:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *),.b *:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *),main :is(b,strong,h2,h3,th,button):where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){font-weight:var(--pds-fw-medium) !important}
+main :is(h1,.h1):where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){font-weight:var(--pds-fw-light) !important;letter-spacing:-0.02em}
+.b.b-g:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){background-color:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;border-color:transparent !important}
+.b.b-g:hover:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
 
 /* ═════ THE AD SET PAGE ═════
    share-link.js draws this page and both studios share it, so its markup is not ours to change:
