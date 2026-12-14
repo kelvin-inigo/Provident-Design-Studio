@@ -211,7 +211,9 @@ document.addEventListener('scroll', function (e) {
         }
         var sel = w.firstChild, i = bs.findIndex(S.on), v = i < 0 ? '' : String(i);
         if (sel.value !== v) sel.value = v;
-        sel.disabled = bs.every(function (b) { return b.disabled; });
+        // only when it changes: writing disabled=true again is still an attribute mutation, which this
+        // observer watches, so it ran itself forever and froze CASV on the price step (2026-12-14)
+        var off = bs.every(function (b) { return b.disabled; }); if (sel.disabled !== off) sel.disabled = off;
       });
     });
   }
