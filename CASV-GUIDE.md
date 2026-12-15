@@ -117,16 +117,16 @@ press for anything it cannot do itself.
   to a length**, **Back to natural speed**; or Option-drag an end), **Sound** (volume, mute,
   **Detach audio** puts the clip's sound on the Music track, **Scene cuts · N**),
   **Captions** (**Show On / Off**, from a voiceover's script).
-- **Transitions are on the timeline.** Every cut between two clips has a round **+** at its foot.
+- **Transitions are on the timeline.** Every cut between two clips has a **+** button at its foot.
   Click it and pick from the gallery: **Fade**, **Blur**, **Zoom**, **Push**, **Whip pan**, **Cover**,
   **Wipe**, **Soft wipe**, **Doors**, **Circle**, **Slats**, **Dip to navy**, **Flash**, or **None**. Each
   tile shows the transition between your own two clips and plays under the pointer; a click puts it on the
-  cut and plays it on the big picture. **Moves** (Left, Right, Up, Down) is there for the ones that
+  cut and plays it on the big picture. **Moves** (arrows: left, right, up, down) is there for the ones that
   travel, **Lasts** sets 0.2 to 2 s, **Play it** shows it again, **Use on every cut** copies it to all.
-  On the timeline a transition is a white bar as long as it lasts: click it to change it, drag either end
+  On the timeline a transition is a white bar as long as it lasts, with a pale band over the part of each clip it uses: click it to change it, drag either end
   to make it longer or shorter. The video's length does not change.
 - **Speed ramp** (a video clip, in **Selected › Speed**): **Speed up**, **Slow down**, **Slow middle**,
-  **Fast middle**, or **Even** for none. **Slow part** and **Fast part** set the two speeds, **Changes at**
+  **Fast middle**; **Remove** goes back to one even speed. **Slow part** and **Fast part** set the two speeds, **Changes at**
   / **Centred at** where it happens, **Overall speed** scales the whole. The curve is drawn on the clip
   (high is fast). The clip's length follows the ramp; **Fit to a length** gives it an exact one. With
   **Ripple** on, what comes after moves with it. The clip's own sound follows the ramp with its pitch

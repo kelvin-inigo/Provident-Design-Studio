@@ -2450,7 +2450,7 @@
   let trId = '';                           // the clip whose transition the gallery is open on
   function trBox(c, i, st) {               // where its control sits, or null when there is no room for an empty one
     const x = LBL + st[i] * pps - .5, o = trOf(i);
-    if (!o) return Math.min(clipLen(c), clipLen(P.clips[i - 1])) * pps < 30 ? null : { x, w: 18 };
+    if (!o) return Math.min(clipLen(c), clipLen(P.clips[i - 1])) * pps < 30 ? null : { x, w: 20 };
     return { x, w: Math.max(20, 2 * o.h * pps), sec: 2 * o.h };
   }
   const trTip = (c, b) => b.sec ? trName(c) + ', ' + b.sec.toFixed(1) + ' s. Click to change it, drag an end to change its length.' : 'Add a transition here';
@@ -2829,7 +2829,7 @@
   // ── the transition gallery ───────────────────────────────────────────────────────────
   // Every transition as a small picture of it between these two clips, half-way through; it plays under the
   // pointer. A press puts it on the cut and plays the cut on the big picture.
-  const TRH = { W: 54, H: 78 }; let trAnim = 0, trStop = null;
+  const TRH = { W: 60, H: 84 }; let trAnim = 0, trStop = null;
   const trCut = () => P.clips.findIndex(c => c.id === trId);
   function trThumb(k, tr, dir, p) {
     const i = trCut(); if (i < 1) return; const W = k.width, H = k.height;
@@ -2856,11 +2856,12 @@
   function trPaint() {
     const pop = $('#trPop'), i = trCut(), c = P.clips[i]; if (!pop.matches(':popover-open')) return; if (i < 1) { pop.hidePopover(); return; }
     const o = trOf(i), cur = c.tr || 'cut', short = o && (c.trD || .5) - 2 * o.h > .04, hot = document.activeElement && pop.contains(document.activeElement) ? document.activeElement.dataset : null;
-    pop.innerHTML = '<b>Transition</b><div class="vs-trg" role="group" aria-label="Transition">' + TRANS.map(t => '<button data-trk="' + t[0] + '" aria-pressed="' + (cur === t[0]) + '"' + (cur === t[0] ? ' data-on="1"' : '') + '><canvas data-trt="' + t[0] + '" width="' + TRH.W * 2 + '" height="' + TRH.H * 2 + '"></canvas><span>' + (t[0] === 'cut' ? 'None' : t[1]) + '</span></button>').join('') + '</div>' +
-      (o ? (TRDIR[cur] ? '<div class="vs-row"><span>Moves</span><div class="vs-seg">' + TRDIRS.map(d => '<button data-trd="' + d[0] + '"' + (trDirOf(c) === d[0] ? ' data-on="1"' : '') + '>' + d[1] + '</button>').join('') + '</div></div>' : '') +
-        '<div class="vs-trl"><label for="trLen">Lasts</label><input type="range" class="p-range" id="trLen" min="0.2" max="2" step="0.1" value="' + (c.trD || .5) + '"><output id="trLenO">' + (c.trD || .5).toFixed(1) + ' s</output></div>' +
+    pop.innerHTML = '<div class="vs-trh">Transition<s>' + esc((media[P.clips[i - 1].mid] || {}).name || 'Clip ' + i) + ' to ' + esc((media[c.mid] || {}).name || 'Clip ' + (i + 1)) + '</s></div>' +
+      '<div class="vs-trg" role="group" aria-label="Transition">' + TRANS.map(t => '<button data-trk="' + t[0] + '" aria-pressed="' + (cur === t[0]) + '"' + (cur === t[0] ? ' data-on="1"' : '') + '><canvas data-trt="' + t[0] + '" width="' + TRH.W * 2 + '" height="' + TRH.H * 2 + '"></canvas><span>' + (t[0] === 'cut' ? 'None' : t[1]) + '</span></button>').join('') + '</div>' +
+      (o ? '<div class="vs-trc">' + (TRDIR[cur] ? '<span>Moves</span><div class="vs-seg" role="group" aria-label="Moves">' + TRDIRS.map(d => '<button data-trd="' + d[0] + '" aria-label="' + d[1] + '" title="' + d[1] + '" aria-pressed="' + (trDirOf(c) === d[0]) + '"' + (trDirOf(c) === d[0] ? ' data-on="1"' : '') + '><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + { l: 'M19 12H5m6-6-6 6 6 6', r: 'M5 12h14m-6-6 6 6-6 6', u: 'M12 19V5m-6 6 6-6 6 6', d: 'M12 5v14m-6-6 6 6 6-6' }[d[0]] + '"/></svg></button>').join('') + '</div>' : '') +
+        '<label for="trLen">Lasts</label><input type="range" class="p-range" id="trLen" min="0.2" max="2" step="0.1" value="' + (c.trD || .5) + '"><output id="trLenO">' + (c.trD || .5).toFixed(1) + ' s</output></div>' +
         '<p class="vs-trn" id="trNote"' + (short ? '' : ' hidden') + '>Plays for ' + (2 * o.h).toFixed(1) + ' s: the shorter clip has no room for more.</p>' : '') +
-      '<div class="vs-acts"><button class="p-ghost p-sm" data-tra="play">' + ico('play_arrow') + 'Play it</button>' + (P.clips.length > 2 ? '<button class="p-ghost p-sm" data-tra="all">Use on every cut</button>' : '') + '</div>';
+      (o || P.clips.some((q, n) => n && trSet(q)) ? '<div class="vs-trf">' + (o ? '<button class="go" data-tra="play">' + ico('play_arrow') + 'Play it</button>' : '<span></span>') + (P.clips.length > 2 ? '<button data-tra="all">' + (o ? 'Use on every cut' : 'Clear every cut') + '</button>' : '') + '</div>' : '');
     { const k = trThumbs.hot && pop.querySelector('canvas[data-trt="' + trThumbs.hot + '"]'); trHot(k || null); }   // the tile under the pointer is a new one: play it on
     if (hot) { const f = hot.trk ? '[data-trk="' + hot.trk + '"]' : hot.trd ? '[data-trd="' + hot.trd + '"]' : hot.tra ? '[data-tra="' + hot.tra + '"]' : ''; const b = f && pop.querySelector(f); if (b) b.focus({ preventScroll: true }); }
   }
@@ -3007,10 +3008,12 @@
     return d;
   }
   const rampDemo = k => ({ in: 0, out: 4, ramp: { k, lo: 50, hi: 250, at: .5 } });
-  const rampGlyph = k => '<svg viewBox="0 0 40 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (k ? rampPath(rampDemo(k), 34, 12).replace(/([ML])([\d.]+) ([\d.]+)/g, (m, a, x, y) => a + (+x + 3) + ' ' + (+y + 4)) : 'M3 10H37') + '"/></svg>';
+  const rampGlyph = k => { const d = rampPath(rampDemo(k), 34, 14).replace(/([ML])([\d.]+) ([\d.]+)/g, (m, a, x, y) => a + (+x + 1) + ' ' + (+y + 4));
+    return '<svg viewBox="0 0 36 22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="a" d="' + d + 'L35 22L1 22Z"/><path d="' + d + '"/></svg>'; };
   function rampSec(it) {
     const R = it.ramp;
-    return '<div class="vs-f"><label>Speed ramp</label><div class="vs-rmp" role="group" aria-label="Speed ramp">' + RAMPS.map(r => '<button data-ramp="' + r[0] + '" aria-pressed="' + ((R ? R.k : '') === r[0]) + '"' + ((R ? R.k : '') === r[0] ? ' data-on="1"' : '') + '>' + rampGlyph(r[0]) + '<span>' + r[1] + '</span></button>').join('') + '</div></div>' +
+    return '<div class="vs-rmph"><span>Speed ramp</span>' + (R ? '<button data-ramp="" title="Back to one even speed">Remove</button>' : '') + '</div><div class="vs-rmp" role="group" aria-label="Speed ramp">' +
+      RAMPS.slice(1).map(r => { const on = !!R && R.k === r[0]; return '<button data-ramp="' + r[0] + '" aria-pressed="' + on + '"' + (on ? ' data-on="1"' : '') + '>' + rampGlyph(r[0]) + '<span>' + r[1] + '</span></button>'; }).join('') + '</div>' +
       (R ? rng('i', 'rlo', 'Slow part', R.lo, 25, 100, '%') + rng('i', 'rhi', 'Fast part', R.hi, 100, 400, '%') + rng('i', 'rat', R.k === 'up' || R.k === 'down' ? 'Changes at' : 'Centred at', Math.round((R.at == null ? .5 : R.at) * 100), 10, 90, '%') : '');
   }
   // RETIMING A VIDEO CLIP WITH RIPPLE ON moves what follows it, as a dragged end does. One plan per gesture, so
@@ -3655,7 +3658,7 @@
         '<div class="vs-acts"><button class="p-ghost p-sm" id="detachBtn" title="Detach audio: put this clip\'s sound on the Music track as its own piece, and mute the clip">' + ico('music_note') + 'Detach audio</button>' + cutBtn('clip', sceneCuts(it).length, 'Scene cuts', 1) + '</div></div>' + sec('Speed', '', speedSec(it, clipLen(it), VRATE));
       else h += '<div class="vs-sec">' + row('Lasts', '<span class="vs-numw"><input class="p-in vs-num" type="number" data-n="out" min="0.2" step="0.1" value="' + it.out.toFixed(2) + '" aria-label="Lasts, seconds"><i>s</i></span>') +
         (window.ProvidentGenfill ? '<div class="vs-acts"><button class="p-ghost p-sm" id="extBtn" title="Fill the frame around this photo with Firefly or Nano Banana. The photo itself is kept.">Extend photo</button></div>' : '') + '</div>';
-      if (P.clips.indexOf(it) > 0) h += sec('Transition in', '', '<div class="vs-acts"><button class="p-ghost p-sm" data-tropen="1" aria-haspopup="dialog" title="Choose how the clip before turns into this one">' + TRGL + esc(trName(it)) + '</button></div>' +
+      if (P.clips.indexOf(it) > 0) h += sec('Transition in', '', '<button class="vs-trb" data-tropen="1" aria-haspopup="dialog" title="Choose how the clip before turns into this one">' + (trSet(it) ? TRGL : '') + '<span>' + (trSet(it) ? esc(trName(it)) : 'Add a transition') + '</span>' + CHEV + '</button>' +
         (trSet(it) ? rng('i', 'trD', 'Lasts', it.trD || .5, .2, 2, 's', .1) : ''));
       h += sec('Framing', '', seg('fit', [['fill', 'Fill the frame'], ['fit', 'Fit inside']]) +
         rng('i', 'z', 'Zoom', it.z, 100, 300, '%') + rng('i', 'fx', 'Left to right', it.fx, 0, 100, '') + rng('i', 'fy', 'Top to bottom', it.fy, 0, 100, ''));
