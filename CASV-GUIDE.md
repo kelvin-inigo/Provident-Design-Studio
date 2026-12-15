@@ -112,11 +112,26 @@ press for anything it cannot do itself.
   them all; dragging any highlighted text, sound or mograph moves those together (Video clips move as
   their own block). A click on empty space still moves the playhead; the ruler still scrubs.
 - **Selected** for a clip: **Timing** (how long; a photo's **Lasts**), **Framing** (**Fill the
-  frame** or **Fit inside**, zoom, across and down), **Transition in** from the clip before (**Cut**,
-  **Fade**, **Wipe**, **Slats**, **Dip to navy**), **Speed** for video (**Plays at** 25–400%, **Fit
+  frame** or **Fit inside**, zoom, across and down), **Transition in** from the clip before (opens the same
+  gallery as the timeline, below), **Speed** for video (**Speed ramp**, **Plays at** 25–400%, **Fit
   to a length**, **Back to natural speed**; or Option-drag an end), **Sound** (volume, mute,
   **Detach audio** puts the clip's sound on the Music track, **Scene cuts · N**),
   **Captions** (**Show On / Off**, from a voiceover's script).
+- **Transitions are on the timeline.** Every cut between two clips has a round **+** at its foot.
+  Click it and pick from the gallery: **Fade**, **Blur**, **Zoom**, **Push**, **Whip pan**, **Cover**,
+  **Wipe**, **Soft wipe**, **Doors**, **Circle**, **Slats**, **Dip to navy**, **Flash**, or **None**. Each
+  tile shows the transition between your own two clips and plays under the pointer; a click puts it on the
+  cut and plays it on the big picture. **Moves** (Left, Right, Up, Down) is there for the ones that
+  travel, **Lasts** sets 0.2 to 2 s, **Play it** shows it again, **Use on every cut** copies it to all.
+  On the timeline a transition is a white bar as long as it lasts: click it to change it, drag either end
+  to make it longer or shorter. The video's length does not change.
+- **Speed ramp** (a video clip, in **Selected › Speed**): **Speed up**, **Slow down**, **Slow middle**,
+  **Fast middle**, or **Even** for none. **Slow part** and **Fast part** set the two speeds, **Changes at**
+  / **Centred at** where it happens, **Overall speed** scales the whole. The curve is drawn on the clip
+  (high is fast). The clip's length follows the ramp; **Fit to a length** gives it an exact one. With
+  **Ripple** on, what comes after moves with it. The clip's own sound follows the ramp with its pitch
+  kept; a tracked text stays on its place. Below 50% the picture can look stepped. Cutting a ramped clip
+  keeps the motion. **Detach audio** takes the sound off at one even speed, so it stops following.
 - **Extend photo** (a photo): CAS's Generative fill (Firefly or Nano Banana) widens the photo to
   9:16 or 1:1; the result is a new photo in Your media and the clip uses it.
   It runs in the background: press **Keep working in the background** (or close it) and carry on;

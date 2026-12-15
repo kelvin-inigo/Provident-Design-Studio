@@ -343,7 +343,58 @@
   }
 
   // ── model helpers ────────────────────────────────────────────────────────────────────
-  const clipLen = c => (c.out - c.in) / (c.rate || 1);        // rate: time stretch. The clip covers out - in seconds of the file, played rate times as fast
+  // SPEED RAMP (2026-12-15, by request: "add a speed ramp effect for video clips"). `c.ramp` = { k, lo, hi, at }
+  // and, once the clip has been cut, { a, b }: the stretch of the FILE the curve spans (unset: the clip's own
+  // in to out, so it follows a trim). k is the shape (RAMPS), lo and hi the slow and fast speed in percent of
+  // natural, `at` where it changes (0–1 of the stretch). `rate` still multiplies the whole, so Fit to a length
+  // and Option-drag work on a ramped clip. EVERYTHING that turns clip time into file time or back goes through
+  // fileAt / timeAt / spdAt; never write `in + t * rate` for a Video clip. A ramp object is never changed in
+  // place: the copies a drag or a cut makes share it.
+  const RAMPS = [['', 'Even'], ['up', 'Speed up'], ['down', 'Slow down'], ['hero', 'Slow middle'], ['rush', 'Fast middle']];
+  const sstep = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  function rampW(k, u, at) {                                  // 0 = the slow speed, 1 = the fast one
+    if (k === 'up' || k === 'down') { const w = sstep((u - at + .2) / .4); return k === 'up' ? w : 1 - w; }
+    const w = sstep((u - at + .3) / .2) * (1 - sstep((u - at - .1) / .2)); return k === 'rush' ? w : 1 - w;
+  }
+  function spdAt(c, ft) {                                     // how fast the file runs at file time ft
+    const r = c.rate || 1, R = c.ramp; if (!R) return r;
+    const a = R.a == null ? c.in : R.a, b = R.b == null ? c.out : R.b, w = rampW(R.k, (ft - a) / Math.max(1e-6, b - a), R.at == null ? .5 : R.at);
+    return r * Math.pow(R.lo / 100, 1 - w) * Math.pow(R.hi / 100, w);
+  }
+  const RN = 240, rampTabs = new WeakMap();
+  function rampTab(c) {                                       // seconds on the timeline at each of RN + 1 even steps of the file
+    let t = rampTabs.get(c);
+    if (t && t.R === c.ramp && t.i === c.in && t.o === c.out && t.r === c.rate) return t.v;
+    const v = new Float64Array(RN + 1), d = (c.out - c.in) / RN;
+    for (let i = 0; i < RN; i++) v[i + 1] = v[i] + d / spdAt(c, c.in + (i + .5) * d);
+    rampTabs.set(c, { R: c.ramp, i: c.in, o: c.out, r: c.rate, v }); return v;
+  }
+  const clipLen = c => c.ramp ? rampTab(c)[RN] : (c.out - c.in) / (c.rate || 1);   // rate: time stretch. The clip covers out - in seconds of the file, played rate times as fast
+  function fileAt(c, t) {                                     // file time at t seconds into the clip; past either end it runs on at that end's speed
+    if (!c.ramp) return c.in + t * (c.rate || 1);
+    const v = rampTab(c), d = (c.out - c.in) / RN;
+    if (t <= 0) return c.in + t * spdAt(c, c.in);
+    if (t >= v[RN]) return c.out + (t - v[RN]) * spdAt(c, c.out);
+    let lo = 0, hi = RN; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (v[m] <= t) lo = m; else hi = m; }
+    return c.in + d * (lo + (t - v[lo]) / (v[hi] - v[lo]));
+  }
+  function timeAt(c, ft) {                                    // and back
+    if (!c.ramp) return (ft - c.in) / (c.rate || 1);
+    const v = rampTab(c), x = (ft - c.in) / (c.out - c.in) * RN;
+    if (x <= 0) return (ft - c.in) / spdAt(c, c.in);
+    if (x >= RN) return v[RN] + (ft - c.out) / spdAt(c, c.out);
+    const i = Math.floor(x); return v[i] + (v[i + 1] - v[i]) * (x - i);
+  }
+  const avgR = c => (c.out - c.in) / clipLen(c);              // the even speed that would take as long
+  // the out (or in) that makes clip o exactly len seconds on the timeline, the other end kept
+  function fitEnd(o, len, head) {
+    if (!o.ramp) return head ? o.out - len * (o.rate || 1) : o.in + len * (o.rate || 1);
+    let lo = 1e-3, hi = Math.max(1, len * 20);                // seconds of file
+    for (let i = 0; i < 34; i++) { const m = (lo + hi) / 2; if (clipLen(Object.assign({}, o, head ? { in: o.out - m } : { out: o.in + m })) < len) lo = m; else hi = m; }
+    return head ? o.out - hi : o.in + hi;
+  }
+  // a cut keeps the motion: both pieces stay on the curve the whole clip had
+  const rampPin = c => { if (c.ramp && c.ramp.a == null) c.ramp = Object.assign({}, c.ramp, { a: c.in, b: c.out }); };
   const VRATE = [.25, 4], ARATE = [.5, 2];                    // how far a video clip, and a sound, can be stretched
   // ── shot markers: where the picture cuts INSIDE one continuous video ─────────────────────
   // The file is played once, muted and fast, into a 36x64 canvas; a frame that differs from the
@@ -431,7 +482,7 @@
       k.width = Math.max(2, Math.round(wpx * sc)); k.height = Math.round(46 * sc);
       const x = k.getContext('2d');
       for (let px = 0; px < wpx; px += tw) {
-        const i = Math.max(0, Math.min(st.n - 1, Math.floor((c.in + (px + tw / 2) / pps * (c.rate || 1)) / st.step)));
+        const i = Math.max(0, Math.min(st.n - 1, Math.floor(fileAt(c, (px + tw / 2) / pps) / st.step)));
         if (st.got[i]) x.drawImage(st.c, i * st.fw, 0, st.fw, st.fh, px * sc, 0, tw * sc, k.height);
       }
     });
@@ -499,7 +550,7 @@
   }
   function markersAll() {
     const out = [], st = clipStarts();
-    if (MK.scene) P.clips.forEach((c, i) => { const m = media[c.mid]; if (m && m.cuts) m.cuts.forEach(t => { if (t > c.in + .05 && t < c.out - .05) out.push({ t: st[i] + (t - c.in) / (c.rate || 1), k: 'scene' }); }); });
+    if (MK.scene) P.clips.forEach((c, i) => { const m = media[c.mid]; if (m && m.cuts) m.cuts.forEach(t => { if (t > c.in + .05 && t < c.out - .05) out.push({ t: st[i] + timeAt(c, t), k: 'scene' }); }); });
     if (MK.cut) st.forEach((t, i) => { if (i) out.push({ t, k: 'cut' }); });
     P.audio.forEach(a => {
       const m = media[a.mid]; if (!m) return;
@@ -510,7 +561,7 @@
     return out;
   }
   function markers() { return markersAll().map(x => x.t); }
-  const spdTag = x => (x.rate || 1) !== 1 ? ' · ' + Math.round(x.rate * 100) + '%' : '';
+  const spdTag = x => (x.ramp ? ' · ' + (RAMPS.find(r => r[0] === x.ramp.k) || RAMPS[1])[1] : '') + ((x.rate || 1) !== 1 ? ' · ' + Math.round(x.rate * 100) + '%' : '');
   // CLIP LENGTHS (2026-11-25, by request): each piece on the timeline can carry its length. Always on
   // the piece being resized or stretched, so the figure is read as it changes; on every piece when the
   // toggle in the timeline bar is on (remembered per browser).
@@ -557,11 +608,11 @@
   // A grows at its end by x timeline seconds, B gives up the same at its head; x is held so both stay
   // at least 0.2 s and inside their files. Returns the x used.
   function rollPair(A, B, oa, ob, x) {
-    const ra = oa.rate || 1, rb = ob.rate || 1, la = (oa.out - oa.in) / ra, lb = (ob.out - ob.in) / rb, bV = (media[B.mid] || {}).kind === 'video';
+    const ra = avgR(oa), rb = avgR(ob), la = clipLen(oa), lb = clipLen(ob), bV = (media[B.mid] || {}).kind === 'video';
     const lo = Math.max(-(la - .2), bV ? -ob.in / rb : -(clipLim(B) - lb)), hi = Math.min((clipLim(A) - oa.out) / ra, lb - .2);
     x = clamp(x, lo, Math.max(lo, hi));
-    A.out = oa.out + x * ra;
-    if (bV) B.in = ob.in + x * rb; else B.out = ob.out - x;
+    A.out = Math.min(clipLim(A), fitEnd(oa, la + x));
+    if (bV) B.in = Math.max(0, fitEnd(ob, lb - x, 1)); else B.out = ob.out - x;
     return x;
   }
   function tmSnap(dg, t) {             // the playhead first, then the edges as they were when the drag began
@@ -574,8 +625,9 @@
   function trimMove(dg, d) {
     const C = id => P.clips.find(c => c.id === id);
     if (dg.tm === 'slip') {
-      const c = C(dg.id), o = dg.o, r = o.rate || 1; if (!c) return;
+      const c = C(dg.id), o = dg.o, r = avgR(o); if (!c) return;
       const want = -d * r, sl = clamp(want, -o.in, clipLim(c) - o.out); c.in = o.in + sl; c.out = o.out + sl;
+      if (o.ramp && o.ramp.a != null) c.ramp = Object.assign({}, o.ramp, { a: o.ramp.a + sl, b: o.ramp.b + sl });   // the curve stays with the slot
       dg.tag = 'Slip ' + sgn(sl / r) + (Math.abs(want - sl) > .02 ? ' · no more footage' : ''); return;
     }
     const A = C(dg.ia), B = C(dg.ib); if (!A || !B) return;
@@ -672,7 +724,7 @@
   }
   function trAt(t) {
     const st = clipStarts();
-    for (let i = 1; i < P.clips.length; i++) { const x = trOf(i); if (x && t >= st[i] - x.h && t < st[i] + x.h) return { tr: x.tr, p: (t - (st[i] - x.h)) / (2 * x.h), from: P.clips[i - 1], to: P.clips[i] }; }
+    for (let i = 1; i < P.clips.length; i++) { const x = trOf(i); if (x && t >= st[i] - x.h && t < st[i] + x.h) return { tr: x.tr, dir: trDirOf(P.clips[i]), p: (t - (st[i] - x.h)) / (2 * x.h), from: P.clips[i - 1], to: P.clips[i] }; }
     return null;
   }
   function clipAt(t) {
@@ -856,9 +908,9 @@
     if (!m.peaks || !m.peaks.some(v => v > .01)) { toast('This clip has no sound to detach.'); return; }
     mark();
     const a = { id: uid(), mid: c.mid, at: clipStarts()[i], dur: clipLen(c), in: c.in, vol: c.mute ? 1 : c.vol, fi: 0, fo: 0, track: 'music' };
-    if (c.rate && c.rate !== 1) a.rate = c.rate;
+    const ar = avgR(c); if (Math.abs(ar - 1) > .002) a.rate = ar;      // a ramped clip's sound comes off at one even speed, as long as the clip
     c.mute = true; P.audio.push(a); sel = { kind: 'audio', id: a.id };
-    save(); renderAll(); toast('Sound moved to the Music track. The clip itself is now muted.');
+    save(); renderAll(); toast('Sound moved to the Music track. The clip itself is now muted.' + (c.ramp ? ' A sound piece plays at one even speed, so it no longer follows the ramp.' : ''));
     return a;
   }
   // EXTEND PHOTO (2026-11-25): CAS's Generative fill editor (genfill.js, the helper on :7315), opened on
@@ -949,9 +1001,11 @@
     if (!tg) { const a = clipAt(T); if (a && T > a.start + .05 && T < a.start + clipLen(a.c) - .05) tg = { kind: 'clip', it: a.c }; }
     if (!tg) { toast('Move the playhead inside a clip to cut it.'); return; }
     mark();
-    const it = tg.it, L = listOf(tg.kind), nb = Object.assign({}, it, { id: uid() });
+    const it = tg.it, L = listOf(tg.kind); if (tg.kind === 'clip') rampPin(it);
+    const nb = Object.assign({}, it, { id: uid() });
     if (tg.kind === 'clip') {
-      const st = span('clip', it)[0]; nb.in = it.in + (T - st) * (it.rate || 1); it.out = nb.in;
+      const st = span('clip', it)[0]; nb.in = fileAt(it, T - st); it.out = nb.in;
+      delete nb.tr; delete nb.trD; delete nb.trDir;       // the transition belongs to the cut it was put on, not to this new one
     } else {
       const d = T - it.at; nb.at = T; nb.dur = it.dur - d; it.dur = d;
       if (tg.kind === 'audio') { nb.in = it.in + d * (it.rate || 1); it.fo = 0; nb.fi = 0; }
@@ -978,8 +1032,9 @@
     }
     mark(); let made = 0;
     jobs.forEach(([it, cuts]) => {
+      if (kind === 'clip') rampPin(it);
       const r = it.rate || 1, parts = [it], end = kind === 'clip' ? it.out : it.in + it.dur * r, fo = it.fo;
-      cuts.forEach(t => { const nb = Object.assign({}, parts[parts.length - 1], { id: uid(), in: t }); if (kind === 'clip') delete nb.tr; else nb.fi = 0; parts.push(nb); });
+      cuts.forEach(t => { const nb = Object.assign({}, parts[parts.length - 1], { id: uid(), in: t }); if (kind === 'clip') { delete nb.tr; delete nb.trD; delete nb.trDir; } else nb.fi = 0; parts.push(nb); });
       parts.forEach((p, i) => { const to = i + 1 < parts.length ? parts[i + 1].in : end;
         if (kind === 'clip') p.out = to; else { if (i) p.at = it.at + (p.in - it.in) / r; p.dur = (to - p.in) / r; p.fo = i + 1 < parts.length ? 0 : fo; } });
       L.splice.apply(L, [L.indexOf(it) + 1, 0].concat(parts.slice(1))); made += cuts.length;
@@ -1087,17 +1142,23 @@
       live[c.id] = 1;
       const el = elFor(vel, c.id, 'video', m.url), len = clipLen(c);
       const on = T >= st[i] && T < st[i] + len;
-      const vr = (c.rate || 1) * SPD;
-      if (el.playbackRate !== vr) { el.playbackRate = vr; try { el.preservesPitch = true; } catch (e) {} }
+      // the clock already runs SPD times as fast (tick), so the file position never counts SPD again: at 2x a
+      // clip used to be asked for twice as far in as it should be, and sought to catch up (fixed 2026-12-15)
+      const want = fileAt(c, T - st[i]); let pr = spdAt(c, want) * SPD;
+      // on a ramp the speed changes every frame, so the video is steered onto the curve (up to 20% faster or
+      // slower) instead of drifting until it has to be sought, which would hold the clock
+      if (c.ramp && playing && !el.paused && !el.seeking) pr *= 1 + clamp((want - el.currentTime) * 2, -.2, .2);
+      pr = clamp(pr, .0625, 16);
+      if (Math.abs(el.playbackRate - pr) > (c.ramp ? pr * .01 : 0)) { el.playbackRate = pr; try { el.preservesPitch = true; } catch (e) {} }
       // Its picture runs on, silent, through the half of a transition that lies outside it: after its
       // end always (drive() rests it on the file's last frame when nothing is left), before its start
       // only when the file has that much footage ahead of the trim; otherwise it waits on its first frame.
-      const xi = trOf(i), xo = trOf(i + 1), hIn = xi && c.in >= xi.h * vr - .001 ? xi.h : 0, hOut = xo ? xo.h : 0;
+      const xi = trOf(i), xo = trOf(i + 1), hIn = xi && fileAt(c, -xi.h) >= -.001 ? xi.h : 0, hOut = xo ? xo.h : 0;
       const vis = on || (T >= st[i] - hIn && T < st[i]) || (T >= st[i] + len && T < st[i] + len + hOut);
-      drive(el, c.in + (T - st[i]) * vr, vis, on && !c.mute ? c.vol : 0);
+      drive(el, want, vis, on && !c.mute ? c.vol : 0);
       if (vis && playing && (el.seeking || el.readyState < 2)) hold = true;
       // pre-roll the next clip so the cut (and a transition into it) lands on a decoded frame
-      const pre = c.in - hIn * vr;         // where its picture starts: ahead of the trim when the transition plays that footage
+      const pre = fileAt(c, -hIn);         // where its picture starts: ahead of the trim when the transition plays that footage
       if (!vis && st[i] > T && st[i] - T < 1.2 && !el.seeking && Math.abs(el.currentTime - pre) > .02) el.currentTime = pre;
     });
     Object.keys(vel).forEach(id => { if (!live[id]) { vel[id].pause(); vel[id].removeAttribute('src'); delete vel[id]; } });
@@ -1106,8 +1167,8 @@
       const m = media[l.mid]; if (!m || m.kind !== 'video') return;
       liveG[l.id] = 1;
       const el = elFor(gvel, l.id, 'video', m.url); el.muted = true;
-      const rel = T - l.at, on = rel >= 0 && rel < l.dur, lr = (l.rate || 1) * SPD;
-      if (el.playbackRate !== lr) el.playbackRate = lr;     // TIME STRETCH on a video mograph (2026-11-27)
+      const rel = T - l.at, on = rel >= 0 && rel < l.dur, lr = l.rate || 1;
+      if (el.playbackRate !== lr * SPD) el.playbackRate = lr * SPD;     // TIME STRETCH on a video mograph (2026-11-27)
       drive(el, (l.in || 0) + rel * lr, on, 0);
       if (on && playing && (el.seeking || el.readyState < 2)) hold = true;
       if (!on && l.at > T && l.at - T < 1.2 && !el.seeking && Math.abs(el.currentTime - (l.in || 0)) > .02) el.currentTime = l.in || 0;   // pre-roll
@@ -1142,9 +1203,9 @@
     if (!total()) return;
     ensureCtx(); if (hearStop()) renderLib(); SPD = 1; REV = 0;
     if (T >= total() - .02) T = 0;
-    playing = true; lastNow = performance.now(); paintTransport();
+    trStop = null; playing = true; lastNow = performance.now(); paintTransport();
   }
-  function pause() { playing = false; SPD = 1; REV = 0; sync(); paintTransport(); shPaint(); }
+  function pause() { trStop = null; playing = false; SPD = 1; REV = 0; sync(); paintTransport(); shPaint(); }
   // J K L (2026-12-08, pro edit tools): L plays, again 2x, 4x, 8x; J the same backwards (silent, the
   // picture seeks frame by frame); K stops. Holding K, J or L steps one frame. Space still plays at 1x.
   let SPD = 1, REV = 0, kHeld = false;
@@ -1172,7 +1233,7 @@
     mark(); const [a, b] = sp, r = it.rate || 1;
     if (kind === 'clip') {
       const plan = RIPPLE ? ripPlan(b, null) : null;
-      if (side === 'in') { const m = media[it.mid] || {}; if (m.kind === 'video') it.in += (T - a) * r; else it.out -= (T - a); } else it.out = it.in + (T - a) * r;
+      if (side === 'in') { const m = media[it.mid] || {}; if (m.kind === 'video') { const f = fileAt(it, T - a); rampPin(it); it.in = f; } else it.out -= (T - a); } else { const f = fileAt(it, T - a); rampPin(it); it.out = f; }
       if (plan) ripApply(plan, -(side === 'in' ? T - a : b - T));
       if (side === 'in') T = a;                // the frame that was under the playhead is now the clip's first
     } else if (side === 'in') {
@@ -1202,9 +1263,10 @@
       const hold = sync();
       if (!hold) T += (now - lastNow) / 1000 * SPD;
       lastNow = now;
+      const back = trStop && T >= trStop.at ? trStop.back : null; if (back != null) { pause(); seek(back); }
       const end = total();
-      if (T >= end) { T = end; playing = false; sync(); paintTransport(); if (exporting) finishExport(); }
-      draw(); paintPlayhead();
+      if (playing && T >= end) { T = end; playing = false; sync(); paintTransport(); if (exporting) finishExport(); }
+      draw(); paintPlayhead(); if (back != null) dirty = true;      // the cut's own frames are still to be fetched
     } else if (REV) {                        // J: backwards, a frame at a time, silent (no element plays in reverse)
       T = Math.max(0, T - (now - lastNow) / 1000 * REV); lastNow = now;
       if (T <= 0) { REV = 0; shPaint(); }
@@ -1398,7 +1460,7 @@
     });
     return out;
   }
-  const trkGet = (t, a) => (t.trks && t.trks[a.c.id]) || (t.trk && t.trk.mid === a.c.mid && Math.abs((t.trk.t0 || 0) - ((a.c.in || 0) + (Math.max(t.at, a.start) - a.start) * (a.c.rate || 1))) < .02 ? t.trk : null);
+  const trkGet = (t, a) => (t.trks && t.trks[a.c.id]) || (t.trk && t.trk.mid === a.c.mid && Math.abs((t.trk.t0 || 0) - fileAt(a.c, Math.max(t.at, a.start) - a.start)) < .02 ? t.trk : null);
   const trkSt = t => Object.keys(TRK).filter(k => k.split('|')[0] === t.id).map(k => TRK[k]);
   function clipFrame(c) {              // drawCover's mapping for a clip: canvas = source × s + (ox, oy)
     const g = G(), m = media[c.mid] || {}, el = vel[c.id], sw = (el && el.videoWidth) || m.w, sh = (el && el.videoHeight) || m.h; if (!sw || !sh) return null;
@@ -1449,7 +1511,7 @@
     let cur = null;
     sg.forEach(a => {                    // every clip under the text is asked for, so a cut finds its track ready
       const f = clipFrame(a.c); if (!f) return;
-      const r = a.c.rate || 1, cin = a.c.in || 0, t0 = cin + (a.from - a.start) * r, t1 = cin + (a.to - a.start) * r;
+      const t0 = fileAt(a.c, a.from - a.start), t1 = fileAt(a.c, a.to - a.start);
       const box = [(b[0] - f.ox) / f.s, (b[1] - f.oy) / f.s, b[2] / f.s, b[3] / f.s].map(Math.round);
       const key = [a.c.mid, t0.toFixed(2), t1.toFixed(2), box.join(','), P.size].join('|') + (tx.anim === 'stand' ? '|stand' : '') + '|v2';   // v2 (2026-12-09): new shots, the card through the laid-out text
       let k = trkGet(tx, a);
@@ -1457,13 +1519,13 @@
         const s = TRK[tx.id + '|' + a.c.id]; if (!(s && s.key === key)) trkAsk(tx, a, key, box, t0, t1);
         if (k && /\|stand(\||$)/.test(k.key) !== (tx.anim === 'stand')) k = null;   // meanwhile the last track of the same clip and kind carries it
       }
-      if (a === on0) cur = { a, f, k, r, cin, t0, t1 };
+      if (a === on0) cur = { a, f, k, t0, t1 };
     });
     if (!cur || !cur.k) return null;
-    const { a, f, k, r, cin, t0, t1 } = cur;
+    const { a, f, k, t0, t1 } = cur;
     // the clip's file time now: the frame on screen when its video is up, else the clock's
     const on = clipAt(T), el = vel[a.c.id];
-    const ft = on && on.c === a.c ? (el && el.readyState >= 2 ? el.currentTime : cin + (T - a.start) * r) : T < a.from ? t0 : t1;
+    const ft = on && on.c === a.c ? (el && el.readyState >= 2 ? el.currentTime : fileAt(a.c, T - a.start)) : T < a.from ? t0 : t1;
     const F = k.frames; let lo = 0, hi = F.length - 1;
     if (ft >= F[hi][0]) lo = hi; else while (hi - lo > 1) { const m = (lo + hi) >> 1; if (F[m][0] <= ft + 1e-3) lo = m; else hi = m; }
     const C = [f.s, 0, f.ox, 0, f.s, f.oy, 0, 0, 1];
@@ -1944,7 +2006,68 @@
     }
     const im = imgFor(m); return im.complete && im.naturalWidth ? { src: im, w: im.naturalWidth, h: im.naturalHeight, c } : null;
   }
-  const TRANS = [['cut', 'Cut'], ['fade', 'Fade'], ['wipe', 'Wipe'], ['slats', 'Slats'], ['dip', 'Dip to navy']];
+  // TRANSITIONS (a new set 2026-12-15, by request): fade to dip are the first five; the rest are new. One
+  // geometry: trFx() says how each side looks at p (0 to 1 through the transition), and the picture, a
+  // parallax photo's cut-out foreground and the gallery's thumbnails are all painted from it.
+  const TRANS = [['cut', 'Cut'], ['fade', 'Fade'], ['blur', 'Blur'], ['zoom', 'Zoom'], ['push', 'Push'], ['whip', 'Whip pan'], ['cover', 'Cover'], ['wipe', 'Wipe'], ['soft', 'Soft wipe'], ['doors', 'Doors'], ['iris', 'Circle'], ['slats', 'Slats'], ['dip', 'Dip to navy'], ['flash', 'Flash']];
+  const TRDIR = { push: 1, whip: 1, cover: 1, wipe: 1, soft: 1 };            // these travel: trDir is where to
+  const TRDIRS = [['l', 'Left'], ['r', 'Right'], ['u', 'Up'], ['d', 'Down']];
+  const trDirOf = c => c.trDir || (c.tr === 'wipe' || c.tr === 'soft' ? 'r' : 'l');
+  // side 'a' is the clip going out, 'b' the one coming in. null: not drawn. al alpha · s scale · dx, dy shift ·
+  // blur px · clip(path) · smear: how far it moves in one exposure (drawn over itself) · soft: a feathered edge · bg:
+  // its own ground behind it, so a clip shown Fit inside does not let the other one through its bars
+  function trFx(tr, p, side, dir, W, H) {
+    const e = p * p * (3 - 2 * p), B = side === 'b', k = W / 1080, vx = dir === 'l' ? -1 : dir === 'r' ? 1 : 0, vy = dir === 'u' ? -1 : dir === 'd' ? 1 : 0;
+    const part = f => dir === 'l' ? [W * (1 - f), 0, W * f, H] : dir === 'u' ? [0, H * (1 - f), W, H * f] : dir === 'd' ? [0, 0, W, H * f] : [0, 0, W * f, H];
+    switch (tr) {
+      case 'dip': case 'flash': return (p < .5) === !B ? {} : null;
+      case 'wipe': return B ? { clip: c => c.rect(...part(e)) } : {};
+      case 'slats': return B ? { clip: c => { const n = 12, sw = W / n; for (let i = 0; i < n; i++) c.rect(i * sw, 0, sw * e, H); } } : {};
+      case 'blur': { const b = 34 * k * Math.sin(Math.PI * p); return { al: B ? sstep((p - .25) / .5) : 1, blur: b, s: 1 + b * 5 / W, bg: 1 }; }
+      case 'zoom': { const q = B ? 1 - p : p, z = q * q; return { al: B ? sstep((p - .35) / .3) : 1, s: 1 + (B ? .5 : .9) * z, blur: 12 * k * Math.sin(Math.PI * p), bg: 1 }; }
+      case 'push': return { dx: W * vx * (B ? e - 1 : e), dy: H * vy * (B ? e - 1 : e), bg: 1 };
+      case 'cover': return B ? { dx: W * vx * (e - 1), dy: H * vy * (e - 1), bg: 1 } : { dx: W * vx * e * .22, dy: H * vy * e * .22, dim: .45 * e, bg: 1 };
+      case 'whip': { const f = x => x < .5 ? 8 * x * x * x * x : 1 - 8 * Math.pow(1 - x, 4), q = f(p), v = (f(Math.min(1, p + .02)) - f(Math.max(0, p - .02))) / .04;
+        return { dx: W * vx * (B ? q - 1 : q), dy: H * vy * (B ? q - 1 : q), smear: [W * vx * v * .035, H * vy * v * .035], bg: 1 }; }
+      case 'soft': return B ? { soft: [e, dir], bg: 1 } : {};
+      case 'doors': return B ? { clip: c => c.rect(W / 2 * (1 - e), 0, W * e, H), bg: 1 } : {};
+      case 'iris': return B ? { clip: c => c.arc(W / 2, H / 2, Math.max(.01, Math.hypot(W, H) / 2 * e), 0, Math.PI * 2), bg: 1 } : {};
+      default: return B ? { al: e } : {};
+    }
+  }
+  const trMoves = tr => tr === 'push' || tr === 'whip' || tr === 'cover' || tr === 'zoom';
+  let trSoft = null;                       // the soft wipe's own layer
+  // paint one side: `pic` draws the picture whole, at W x H, on the context it is given
+  function trSide(tr, p, side, dir, W, H, pic, fg) {
+    const f = trFx(tr, p, side, dir, W, H); if (!f) return;
+    const solid = f.bg && !fg && (f.al == null || f.al >= 1);      // a ground under a see-through side would darken the mix
+    const body = (x, over) => { if (solid && !over) { x.fillStyle = ART.ground; x.fillRect(0, 0, W, H); } pic(); if (f.dim && !fg) { x.fillStyle = 'rgba(10,11,13,' + f.dim + ')'; x.fillRect(0, 0, W, H); } };
+    cx.save();
+    if (f.al != null) cx.globalAlpha = f.al;
+    if (f.clip) { cx.beginPath(); f.clip(cx); cx.clip(); }
+    if (f.dx || f.dy) cx.translate(f.dx || 0, f.dy || 0);
+    if (f.s && f.s !== 1) { cx.translate(W / 2, H / 2); cx.scale(f.s, f.s); cx.translate(-W / 2, -H / 2); }
+    if (f.blur > .3 && 'filter' in cx) { if (solid) { cx.fillStyle = ART.ground; cx.fillRect(0, 0, W, H); } cx.filter = blurPx(f.blur); pic(); }
+    else if (f.smear && Math.hypot(f.smear[0], f.smear[1]) > 2) {       // one exposure: the picture averaged along its path
+      const n = 9, a0 = cx.globalAlpha;
+      for (let i = 0; i < n; i++) { const q = i / (n - 1) - .5; cx.save(); cx.globalAlpha = a0 / (i + 1); cx.translate(f.smear[0] * q, f.smear[1] * q); body(cx, i); cx.restore(); }
+    } else if (f.soft) {
+      const L = trSoft = trSoft || document.createElement('canvas'); if (L.width !== W || L.height !== H) { L.width = W; L.height = H; }
+      const l = L.getContext('2d'), main = cx, [e, d] = f.soft, w = .28, q = e * (1 + w), hz = d === 'l' || d === 'r', back = d === 'l' || d === 'u', len = hz ? W : H;
+      l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = 'source-over'; l.clearRect(0, 0, W, H); l.save(); cx = l; try { body(l); } finally { cx = main; } l.restore();
+      const at = v => back ? len * (1 - v) : len * v, g = hz ? l.createLinearGradient(at(q - w), 0, at(q), 0) : l.createLinearGradient(0, at(q - w), 0, at(q));
+      for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, 'rgba(0,0,0,' + (1 - sstep(i / 6)) + ')');
+      l.globalCompositeOperation = 'destination-in'; l.fillStyle = g; l.fillRect(0, 0, W, H); l.globalCompositeOperation = 'source-over';
+      cx.drawImage(L, 0, 0);
+    } else body(cx);
+    cx.restore();
+  }
+  // what lies over both: the dip's navy and the flash's white, full exactly on the cut
+  function trVeil(tr, p, W, H) {
+    if (tr !== 'dip' && tr !== 'flash') return;
+    const q = Math.min(1, (p < .5 ? p : 1 - p) * 2);
+    cx.fillStyle = tr === 'dip' ? 'rgba(' + ART.wash + ',' + q + ')' : 'rgba(255,255,255,' + q * q + ')'; cx.fillRect(0, 0, W, H);
+  }
 
   // ── callouts: small explainer graphics that draw themselves on. They live on the Text track
   // (a text item with `call`), white only: gold is not on the list of recorded exemptions. ──
@@ -2247,18 +2370,9 @@
       const put = q => { const z = pzOf(q.c); if (z) { cx.save(); parCam(z, PAR.bg); drawCover(q.src, q.w, q.h, q.c); cx.restore(); } else drawCover(q.src, q.w, q.h, q.c); };
       if (!X || !to) put(pic);                                                  // no transition here, or the incoming clip has no frame yet
       else {
-        const tr = X.tr, p = X.p, e = p * p * (3 - 2 * p);                      // smoothstep
-        if (tr === 'dip') {                                                     // out to navy up to the cut, in from navy after it
-          if (p < .5) { if (was) put(was); cx.fillStyle = 'rgba(' + ART.wash + ',' + Math.min(1, p * 2) + ')'; }
-          else { put(to); cx.fillStyle = 'rgba(' + ART.wash + ',' + Math.min(1, (1 - p) * 2) + ')'; }
-          cx.fillRect(0, 0, g.w, g.h);
-        } else {
-          if (was) put(was);
-          cx.save();
-          if (tr === 'fade') cx.globalAlpha = e;
-          else { cx.beginPath(); if (tr === 'wipe') cx.rect(0, 0, g.w * e, g.h); else { const n = 12, sw = g.w / n; for (let k = 0; k < n; k++) cx.rect(k * sw, 0, sw * e, g.h); } cx.clip(); }
-          put(to); cx.restore();
-        }
+        if (was) trSide(X.tr, X.p, 'a', X.dir, g.w, g.h, () => put(was));
+        trSide(X.tr, X.p, 'b', X.dir, g.w, g.h, () => put(to));
+        trVeil(X.tr, X.p, g.w, g.h);
       }
     }
     // a focus pull on a text softens the picture behind it: the picture drawn over itself through a blur
@@ -2274,8 +2388,12 @@
     drawText.pz = null;
     pzs.forEach(z => {
       if (!z.fg) return;
+      const fgd = () => { parCam(z, PAR.fg); drawCover(z.fg, z.fg.naturalWidth, z.fg.naturalHeight, z.c); };
+      // through a transition that only mixes the two, the foreground fades with its clip; in one that moves the
+      // picture it moves with it
+      if (X0 && trMoves(X0.tr)) { trSide(X0.tr, X0.p, X0.to === z.c ? 'b' : 'a', X0.dir, g.w, g.h, () => { cx.save(); fgd(); cx.restore(); }, 1); return; }
       const e = X0 ? X0.p * X0.p * (3 - 2 * X0.p) : 1, fa = !X0 ? 1 : X0.to === z.c ? e : 1 - e;
-      if (fa > 0) { cx.save(); cx.globalAlpha = fa; parCam(z, PAR.fg); drawCover(z.fg, z.fg.naturalWidth, z.fg.naturalHeight, z.c); cx.restore(); }
+      if (fa > 0) { cx.save(); cx.globalAlpha = fa; fgd(); cx.restore(); }
     });
     P.texts.forEach(t => { if (T >= t.at && T < t.at + t.dur && t.call !== 'cta' && !t.comp && pzT.indexOf(t) < 0) (t.call ? drawCallout : drawText)(t); });
     drawComps();
@@ -2320,6 +2438,35 @@
     const lv = lvPct(a.vol) + '%', fi = Math.min(a.fi || 0, a.dur) * pps + 'px', fo = Math.min(a.fo || 0, a.dur) * pps + 'px';
     el.querySelectorAll('.vs-fade,.vs-lvl,.vs-fk').forEach(k => { if (k.classList.contains('vs-fade')) { k.style.setProperty('--lv', lv); k.style.width = k.classList.contains('l') ? fi : fo; } else { k.style.top = lv; if (k.dataset.fk === 'i') k.style.left = fi; if (k.dataset.fk === 'o') k.style.right = fo; } });
   }
+  // ── TRANSITIONS ON THE TIMELINE (2026-12-15, by request: "make the transition on the timeline clip visible and
+  // intuitive to use"). Every cut carries a control at its foot: a round + where there is none, and where there is
+  // one a bar as long as the transition itself, straddling the cut, with its name when it fits. A click opens the
+  // gallery (#trPop); dragging an end of the bar makes it longer or shorter. The clips' own trim handles stay free
+  // above it.
+  const TRGL = '<i class="vs-i vs-is"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5 12 12l-8 5.5zM20 6.5 12 12l8 5.5z"/></svg></i>';
+  const TRPLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>';
+  const trSet = c => !!(c.tr && c.tr !== 'cut');
+  const trName = c => (TRANS.find(t => t[0] === (c.tr || 'cut')) || TRANS[0])[1];
+  let trId = '';                           // the clip whose transition the gallery is open on
+  function trBox(c, i, st) {               // where its control sits, or null when there is no room for an empty one
+    const x = LBL + st[i] * pps - .5, o = trOf(i);
+    if (!o) return Math.min(clipLen(c), clipLen(P.clips[i - 1])) * pps < 30 ? null : { x, w: 18 };
+    return { x, w: Math.max(20, 2 * o.h * pps), sec: 2 * o.h };
+  }
+  const trTip = (c, b) => b.sec ? trName(c) + ', ' + b.sec.toFixed(1) + ' s. Click to change it, drag an end to change its length.' : 'Add a transition here';
+  function trNode(c, i, st) {
+    const b = trBox(c, i, st); if (!b) return '';
+    return '<button class="vs-tr" data-tr="' + c.id + '"' + (b.sec ? ' data-set="1"' : '') + (trId === c.id ? ' data-open="1"' : '') + ' aria-haspopup="dialog" aria-label="' + esc(b.sec ? 'Transition: ' + trName(c) + ', ' + b.sec.toFixed(1) + ' seconds' : 'Add a transition between clips ' + i + ' and ' + (i + 1)) + '" title="' + esc(trTip(c, b)) +
+      '" style="left:' + b.x + 'px;width:' + b.w + 'px">' + (b.sec ? '<i class="vs-tr-g l" data-trg="l"></i>' + TRGL + (b.w > 44 + trName(c).length * 6 ? '<span>' + esc(trName(c)) + '</span>' : '') + '<i class="vs-tr-g r" data-trg="r"></i>' : TRPLUS) + '</button>';
+  }
+  function trGeom(st) {
+    tlin.querySelectorAll('.vs-tr').forEach(el => {
+      const i = P.clips.findIndex(c => c.id === el.dataset.tr), b = i > 0 && trBox(P.clips[i], i, st); el.hidden = !b;
+      if (b) { el.style.left = b.x + 'px'; el.style.width = b.w + 'px'; }
+    });
+  }
+  // the ramp drawn on its clip: the line is the speed, high is fast
+  const rampSvg = c => c.ramp ? '<svg class="vs-rc" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="' + rampPath(c, 100, 20) + '" vector-effect="non-scaling-stroke"/></svg>' : '';
   function renderTimeline() {
     const end = total(), W = LBL + Math.max(tl.clientWidth - LBL, (end + 4) * pps + 80);
     const step = [.5, 1, 2, 5, 10, 15, 30, 60].find(s => s * pps >= 64) || 60;
@@ -2335,8 +2482,9 @@
         P.clips.forEach((c, i) => {
           const m = media[c.mid] || {};
           body += '<div class="vs-it" data-kind="clip" data-id="' + c.id + '" tabindex="0" role="button" aria-label="' + esc((m.name || 'Clip') + ', ' + (m.kind === 'video' ? 'video' : 'photo') + ' clip') + '"' + on('clip', c.id) + ' style="left:' + (LBL + st[i] * pps) + 'px;width:' + Math.max(6, clipLen(c) * pps - 1) + 'px;top:4px;' +
-            (m.poster || m.kind === 'image' ? "background-image:url('" + (m.poster || m.url) + "')" : '') + '">' + (m.kind === 'video' ? '<canvas data-strip="' + c.id + '"></canvas>' : '') + hd + '<span class="n">' + esc(m.name || 'Clip') + spdTag(c) + (c.mute ? ' · muted' : '') + (c.job && c.job.status === 'working' ? ' · generating…' : c.job && c.job.status === 'queued' ? ' · queued' : '') + '</span>' + lenTag(c.id, clipLen(c)) + '</div>';
+            (m.poster || m.kind === 'image' ? "background-image:url('" + (m.poster || m.url) + "')" : '') + '">' + (m.kind === 'video' ? '<canvas data-strip="' + c.id + '"></canvas>' : '') + rampSvg(c) + hd + '<span class="n">' + esc(m.name || 'Clip') + spdTag(c) + (c.mute ? ' · muted' : '') + (c.job && c.job.status === 'working' ? ' · generating…' : c.job && c.job.status === 'queued' ? ' · queued' : '') + '</span>' + lenTag(c.id, clipLen(c)) + '</div>';
         });
+        P.clips.forEach((c, i) => { if (i) body += trNode(c, i, st); });
       } else {
         const kind = tr.id === 'text' ? 'text' : tr.id === 'logo' ? 'logo' : 'audio';
         const items = kind === 'audio' ? P.audio.filter(a => a.track === tr.id) : listOf(kind);
@@ -2404,6 +2552,14 @@
     if (e.button) return;
     const itEl = e.target.closest('.vs-it');
     if (e.target.closest('.vs-trk-l')) return;
+    const trEl = e.target.closest('.vs-tr');
+    if (trEl) {                                // a transition: its ends drag, the rest is a click (below)
+      const g = e.target.closest('[data-trg]'); if (!g) return;
+      const i = P.clips.findIndex(c => c.id === trEl.dataset.tr), o = trOf(i); if (!o) return;
+      if (playing) pause();
+      drag = { mode: 'trd', id: trEl.dataset.tr, side: g.dataset.trg, x0: e.clientX, h0: o.h, moved: false, snap: JSON.stringify(P) };
+      tl.setPointerCapture(e.pointerId); e.preventDefault(); return;
+    }
     if (e.target.closest('.vs-ph')) { drag = { mode: 'seek' }; if (playing) pause(); }
     else if (itEl) {
       const kind = itEl.dataset.kind, id = itEl.dataset.id, h = e.target.closest('.vs-hd');
@@ -2488,6 +2644,13 @@
       if (tz) tl.dataset.tz = tz; else delete tl.dataset.tz;
       tmPaint(e, tz && TM_WORD[tz]); return;
     }
+    if (drag.mode === 'trd') {
+      const dx = e.clientX - drag.x0; if (!drag.moved) { if (Math.abs(dx) < 3) return; drag.moved = true; undo.push(drag.snap); redo.length = 0; }
+      const i = P.clips.findIndex(c => c.id === drag.id), c = P.clips[i]; if (!c) return;
+      c.trD = Math.round(clamp(2 * (drag.h0 + (drag.side === 'r' ? dx : -dx) / pps), .2, 2) * 20) / 20;
+      const o = trOf(i); if (!o) return; if (c.trD > 2 * o.h) c.trD = Math.max(.2, Math.round(2 * o.h * 100) / 100);
+      tmPaint(e, trName(c) + ' ' + c.trD.toFixed(2) + ' s'); dirty = true; tlGeomSoon(); return;
+    }
     if (drag.mode === 'box') {
       const r = tlin.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       if (!drag.moved) { if (Math.hypot(x - drag.x0, y - drag.y0) < 4) return; drag.moved = true; drag.el = document.createElement('div'); drag.el.className = 'vs-box'; tlin.appendChild(drag.el); }
@@ -2526,7 +2689,7 @@
     if (drag.tm) { (drag.free ? freeMove : trimMove)(drag, dx / pps); tmPaint(e, drag.tag); dirty = true; tlGeomSoon(); return; }
     const it = find(drag), o = drag.o, d = dx / pps, m = media[it.mid];
     if (drag.st && !(drag.kind === 'clip' && drag.g)) {   // Option-drag an end: TIME STRETCH. The same stretch of the file, faster or slower
-      const lim = drag.kind === 'audio' ? ARATE : VRATE, r0 = o.rate || 1, len0 = drag.kind === 'clip' ? (o.out - o.in) / r0 : o.dur, span = len0 * r0;
+      const lim = drag.kind === 'audio' ? ARATE : VRATE, r0 = o.rate || 1, len0 = drag.kind === 'clip' ? clipLen(o) : o.dur, span = len0 * r0;
       // the end being dragged snaps to the playhead and the other edges, like every other resize
       let want = len0 + (drag.mode === 'trimr' ? d : -d);
       if (drag.kind === 'clip') { const s0 = clipStarts()[P.clips.indexOf(it)] || 0; want = snapT(s0 + want, it.id) - s0; }
@@ -2550,12 +2713,11 @@
       }
     } else if (drag.kind === 'clip') {
       const lim = m && m.kind === 'video' ? m.dur : 120;
-      const r = o.rate || 1;                 // the pointer moves timeline seconds; the file moves r times as far
       // clips sit end to end, so either handle moves this clip's END on the timeline: that end snaps
       // to the playhead and to the other edges (2026-11-25, by request)
-      const s0 = drag.mode === 'move' ? 0 : clipStarts()[P.clips.indexOf(it)] || 0, len0 = (o.out - o.in) / r;
-      if (drag.mode === 'triml') it.in = clamp(o.out - (snapT(s0 + len0 - d, it.id) - s0) * r, 0, o.out - .2 * r);
-      else if (drag.mode === 'trimr') it.out = clamp(o.in + (snapT(s0 + len0 + d, it.id) - s0) * r, o.in + .2 * r, lim);
+      const s0 = drag.mode === 'move' ? 0 : clipStarts()[P.clips.indexOf(it)] || 0, len0 = clipLen(o);
+      if (drag.mode === 'triml') it.in = clamp(fitEnd(o, Math.max(.2, snapT(s0 + len0 - d, it.id) - s0), 1), 0, o.out - .05);
+      else if (drag.mode === 'trimr') it.out = clamp(fitEnd(o, Math.max(.2, snapT(s0 + len0 + d, it.id) - s0)), o.in + .05, lim);
       else {                                  // reorder: the clip lands before every clip whose middle is past the pointer
         const t = xToT(e), rest = P.clips.filter(c => c !== it); let acc = 0, idx = rest.length;
         for (let i = 0; i < rest.length; i++) { const L = clipLen(rest[i]); if (t < acc + L / 2) { idx = i; break; } acc += L; }
@@ -2618,11 +2780,13 @@
       if (tag && !em) { el.insertAdjacentHTML('beforeend', tag); em = el.querySelector('.vs-len'); }
       if (em) { if (tag) em.textContent = lenFmt(len); else em.remove(); }
     });
+    trGeom(st);
     paintPlayhead();
   }
   const endDrag = () => {
     snapFree = false; ripSkip = null; tl.removeAttribute('data-snapped');
-    if (drag && (drag.tm || drag.au)) tmPaint(null);
+    if (drag && (drag.tm || drag.au || drag.mode === 'trd')) tmPaint(null);
+    if (drag && drag.mode === 'trd') { const d = drag; drag = null; if (d.moved) { save(); renderAll(); trPaint(); } else trOpen(d.id); return; }
     if (drag && drag.au && drag.moved) { drag = null; save(); renderAll(); return; }
     if (drag && drag.mode === 'box') {
       const d = drag; drag = null; if (d.el) d.el.remove();
@@ -2660,6 +2824,88 @@
     }
     drag = null;
   };
+  tl.addEventListener('click', e => { const b = e.target.closest('.vs-tr'); if (b && !e.target.closest('[data-trg]')) trOpen(b.dataset.tr); });
+
+  // ── the transition gallery ───────────────────────────────────────────────────────────
+  // Every transition as a small picture of it between these two clips, half-way through; it plays under the
+  // pointer. A press puts it on the cut and plays the cut on the big picture.
+  const TRH = { W: 54, H: 78 }; let trAnim = 0, trStop = null;
+  const trCut = () => P.clips.findIndex(c => c.id === trId);
+  function trThumb(k, tr, dir, p) {
+    const i = trCut(); if (i < 1) return; const W = k.width, H = k.height;
+    const pic = c => { const m = media[c.mid] || {}; let im = null;
+      if (m.kind === 'image') { im = imgFor(m); if (!im.complete && !im._trw) { im._trw = 1; im.addEventListener('load', () => trThumbs(), { once: true }); } } else if (m.poster) { im = trThumb.im[m.id]; if (!im) { im = trThumb.im[m.id] = new Image(); im.onload = () => trThumbs(); im.src = m.poster; } }
+      return () => { if (!im || !im.complete || !im.naturalWidth) { cx.fillStyle = c === P.clips[i] ? '#5B6B85' : '#2B3648'; cx.fillRect(0, 0, W, H); return; }
+        const s = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s; cx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); }; };
+    const main = cx; cx = k.getContext('2d'); try {
+      cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = ART.ground; cx.fillRect(0, 0, W, H);
+      if (tr === 'cut') { (p < .5 ? pic(P.clips[i - 1]) : pic(P.clips[i]))(); if (p === .5) { cx.save(); cx.beginPath(); cx.rect(0, 0, W / 2, H); cx.clip(); pic(P.clips[i - 1])(); cx.restore(); cx.fillStyle = '#fff'; cx.fillRect(W / 2 - 1, 0, 2, H); } }
+      else { trSide(tr, p, 'a', dir, W, H, pic(P.clips[i - 1])); trSide(tr, p, 'b', dir, W, H, pic(P.clips[i])); trVeil(tr, p, W, H); }
+    } finally { cx = main; }
+  }
+  trThumb.im = {};
+  const trStill = { dip: .3, flash: .66, zoom: .42, whip: .4 };      // where each reads best standing still
+  const trDirFor = (c, tr) => c.tr === tr ? trDirOf(c) : trDirOf({ tr });
+  function trThumbs() { const c = P.clips[trCut()]; if (c) $('#trPop').querySelectorAll('canvas[data-trt]').forEach(k => { if (k.dataset.trt !== trThumbs.hot) trThumb(k, k.dataset.trt, trDirFor(c, k.dataset.trt), trStill[k.dataset.trt] || .5); }); }
+  function trHot(k) {
+    cancelAnimationFrame(trAnim); trThumbs.hot = k ? k.dataset.trt : ''; trThumbs(); if (!k || matchMedia('(prefers-reduced-motion: reduce)').matches) { trThumbs.hot = ''; trThumbs(); return; }
+    const t0 = performance.now(), c = P.clips[trCut()]; if (!c) return;
+    const run = now => { if (!k.isConnected || trThumbs.hot !== k.dataset.trt) return; const q = ((now - t0) / 1000) % 1.5; trThumb(k, k.dataset.trt, trDirFor(c, k.dataset.trt), clamp((q - .2) / .9, 0, 1)); trAnim = requestAnimationFrame(run); };
+    trAnim = requestAnimationFrame(run);
+  }
+  function trPaint() {
+    const pop = $('#trPop'), i = trCut(), c = P.clips[i]; if (!pop.matches(':popover-open')) return; if (i < 1) { pop.hidePopover(); return; }
+    const o = trOf(i), cur = c.tr || 'cut', short = o && (c.trD || .5) - 2 * o.h > .04, hot = document.activeElement && pop.contains(document.activeElement) ? document.activeElement.dataset : null;
+    pop.innerHTML = '<b>Transition</b><div class="vs-trg" role="group" aria-label="Transition">' + TRANS.map(t => '<button data-trk="' + t[0] + '" aria-pressed="' + (cur === t[0]) + '"' + (cur === t[0] ? ' data-on="1"' : '') + '><canvas data-trt="' + t[0] + '" width="' + TRH.W * 2 + '" height="' + TRH.H * 2 + '"></canvas><span>' + (t[0] === 'cut' ? 'None' : t[1]) + '</span></button>').join('') + '</div>' +
+      (o ? (TRDIR[cur] ? '<div class="vs-row"><span>Moves</span><div class="vs-seg">' + TRDIRS.map(d => '<button data-trd="' + d[0] + '"' + (trDirOf(c) === d[0] ? ' data-on="1"' : '') + '>' + d[1] + '</button>').join('') + '</div></div>' : '') +
+        '<div class="vs-trl"><label for="trLen">Lasts</label><input type="range" class="p-range" id="trLen" min="0.2" max="2" step="0.1" value="' + (c.trD || .5) + '"><output id="trLenO">' + (c.trD || .5).toFixed(1) + ' s</output></div>' +
+        '<p class="vs-trn" id="trNote"' + (short ? '' : ' hidden') + '>Plays for ' + (2 * o.h).toFixed(1) + ' s: the shorter clip has no room for more.</p>' : '') +
+      '<div class="vs-acts"><button class="p-ghost p-sm" data-tra="play">' + ico('play_arrow') + 'Play it</button>' + (P.clips.length > 2 ? '<button class="p-ghost p-sm" data-tra="all">Use on every cut</button>' : '') + '</div>';
+    { const k = trThumbs.hot && pop.querySelector('canvas[data-trt="' + trThumbs.hot + '"]'); trHot(k || null); }   // the tile under the pointer is a new one: play it on
+    if (hot) { const f = hot.trk ? '[data-trk="' + hot.trk + '"]' : hot.trd ? '[data-trd="' + hot.trd + '"]' : hot.tra ? '[data-tra="' + hot.tra + '"]' : ''; const b = f && pop.querySelector(f); if (b) b.focus({ preventScroll: true }); }
+  }
+  function trPlace(near) {
+    const pop = $('#trPop'), b = near || tlin.querySelector('.vs-tr[data-tr="' + trId + '"]'); if (!b) return; const r = b.getBoundingClientRect();
+    const w = pop.offsetWidth, mid = r.left + r.width / 2, max = Math.max(12, innerWidth - w - 12); let x = clamp(mid - w / 2, 12, max);
+    // the transition plays on the big picture, so the gallery steps beside it when that keeps it near its cut
+    const c = cv.getBoundingClientRect();
+    if (x < c.right + 8 && x + w > c.left - 8) { const o = [c.left - w - 12, c.right + 12].filter(v => v >= 12 && v <= max && mid > v - 130 && mid < v + w + 130).sort((a, b) => Math.abs(a - x) - Math.abs(b - x)); if (o.length) x = o[0]; }
+    pop.style.left = x + 'px';
+    pop.style.top = clamp(r.top - pop.offsetHeight - 10, 12, Math.max(12, innerHeight - pop.offsetHeight - 12)) + 'px';
+  }
+  function trOpen(id, near) {
+    const i = P.clips.findIndex(c => c.id === id); if (i < 1) return; if (playing) pause();
+    const pop = $('#trPop'); trId = id; if (!pop.matches(':popover-open')) pop.showPopover(); trPaint(); trPlace(near);
+    const was = clipStarts()[i]; if (Math.abs(T - was) > .001) seek(was);       // the cut itself is on the big picture
+    tlin.querySelectorAll('.vs-tr').forEach(x => x.toggleAttribute('data-open', x.dataset.tr === id));
+    const on = pop.querySelector('[data-trk][data-on]'); if (on) on.focus({ preventScroll: true });
+  }
+  function trPlay() {                      // half a second before it, through it, half a second after, then back to the cut
+    const i = trCut(); if (i < 1) return; const t = clipStarts()[i], h = (trOf(i) || { h: 0 }).h;
+    if (playing) pause(); seek(Math.max(0, t - h - .5)); play(); trStop = { at: Math.min(total() - .05, t + h + .5), back: t };
+  }
+  $('#trPop').addEventListener('toggle', e => { if (e.newState === 'open') return; trId = ''; trThumbs.hot = ''; tlin.querySelectorAll('.vs-tr[data-open]').forEach(x => x.removeAttribute('data-open')); if (rtab === 'sel' && sel && sel.kind === 'clip') renderInspector(); });
+  $('#trPop').addEventListener('pointerover', e => { const b = e.target.closest('[data-trk]'), k = b && b.querySelector('canvas'); if (k && trThumbs.hot !== k.dataset.trt) trHot(k); });
+  $('#trPop').addEventListener('pointerleave', () => trHot(null));
+  $('#trPop').addEventListener('click', e => {
+    const b = e.target.closest('button'), i = trCut(), c = P.clips[i]; if (!b || i < 1) return;
+    if (b.dataset.trk) {
+      mark(); if (b.dataset.trk === 'cut') { delete c.tr; delete c.trD; delete c.trDir; } else { if (c.tr !== b.dataset.trk) delete c.trDir; c.tr = b.dataset.trk; if (!c.trD) c.trD = .6; }
+      save(); renderAll(); trPaint(); trPlace(); if (trSet(c)) trPlay();
+    } else if (b.dataset.trd) { mark(); c.trDir = b.dataset.trd; save(); renderAll(); trPaint(); trPlay(); }
+    else if (b.dataset.tra === 'play') trPlay();
+    else if (b.dataset.tra === 'all') {
+      mark(); P.clips.forEach((q, n) => { if (!n || q === c) return; ['tr', 'trD', 'trDir'].forEach(k => { if (c[k] === undefined) delete q[k]; else q[k] = c[k]; }); });
+      save(); renderAll(); trPaint(); toast((trSet(c) ? trName(c) + ' is on' : 'No transition on') + ' all ' + (P.clips.length - 1) + ' cuts. ⌘Z undoes it.');
+    }
+  });
+  $('#trPop').addEventListener('input', e => {
+    const c = P.clips[trCut()]; if (e.target.id !== 'trLen' || !c) return;
+    if (!e.target.dataset.marked) { mark(); e.target.dataset.marked = '1'; }
+    c.trD = +e.target.value; $('#trLenO').textContent = c.trD.toFixed(1) + ' s'; dirty = true; save(); renderTimeline();
+    const o = trOf(trCut()), n = $('#trNote'), short = o && c.trD - 2 * o.h > .04; n.hidden = !short; if (short) n.textContent = 'Plays for ' + (2 * o.h).toFixed(1) + ' s: the shorter clip has no room for more.';
+  });
+  $('#trPop').addEventListener('change', e => { if (e.target.id === 'trLen') { delete e.target.dataset.marked; trPlay(); } });
   tl.addEventListener('pointerleave', () => { if (!drag) { tmPaint(null); delete tl.dataset.tz; } });
   tl.addEventListener('pointerup', endDrag); tl.addEventListener('pointercancel', endDrag);
   tl.addEventListener('wheel', e => {
@@ -2754,8 +3000,33 @@
   // an audio item can play 25% slower to 35% faster with its pitch kept; beyond that it sounds wrong
   const RATE = [.75, 1.35], PACE = 2.5;                    // PACE: natural speech, words a second
   // Speed, for a video clip, a video mograph and a sound: a slider, an exact length, and the way back. Option-drag an end on the timeline does the same.
+  // the curve as a path in a w x h box: time across, speed up (a log scale, so half and double are the same step)
+  function rampPath(c, w, h) {
+    const L = clipLen(c), top = Math.log(Math.max(c.ramp.hi, 100) / 100), bot = Math.log(Math.min(c.ramp.lo, 100) / 100), r = c.rate || 1, n = 40; let d = '';
+    for (let i = 0; i <= n; i++) { const v = Math.log(spdAt(c, fileAt(c, L * i / n)) / r); d += (i ? 'L' : 'M') + (w * i / n).toFixed(1) + ' ' + (h - h * (v - bot) / Math.max(.01, top - bot)).toFixed(1); }
+    return d;
+  }
+  const rampDemo = k => ({ in: 0, out: 4, ramp: { k, lo: 50, hi: 250, at: .5 } });
+  const rampGlyph = k => '<svg viewBox="0 0 40 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (k ? rampPath(rampDemo(k), 34, 12).replace(/([ML])([\d.]+) ([\d.]+)/g, (m, a, x, y) => a + (+x + 3) + ' ' + (+y + 4)) : 'M3 10H37') + '"/></svg>';
+  function rampSec(it) {
+    const R = it.ramp;
+    return '<div class="vs-f"><label>Speed ramp</label><div class="vs-rmp" role="group" aria-label="Speed ramp">' + RAMPS.map(r => '<button data-ramp="' + r[0] + '" aria-pressed="' + ((R ? R.k : '') === r[0]) + '"' + ((R ? R.k : '') === r[0] ? ' data-on="1"' : '') + '>' + rampGlyph(r[0]) + '<span>' + r[1] + '</span></button>').join('') + '</div></div>' +
+      (R ? rng('i', 'rlo', 'Slow part', R.lo, 25, 100, '%') + rng('i', 'rhi', 'Fast part', R.hi, 100, 400, '%') + rng('i', 'rat', R.k === 'up' || R.k === 'down' ? 'Changes at' : 'Centred at', Math.round((R.at == null ? .5 : R.at) * 100), 10, 90, '%') : '');
+  }
+  // RETIMING A VIDEO CLIP WITH RIPPLE ON moves what follows it, as a dragged end does. One plan per gesture, so
+  // a slider run down and back leaves every text, sound and mograph where it was.
+  let rtPlan = null;
+  function retime(it, kind, fn) {
+    if (kind !== 'clip' || !RIPPLE) return fn();
+    if (!rtPlan || rtPlan.id !== it.id) { const e0 = clipEndOf(it.id); rtPlan = { id: it.id, e0, plan: ripPlan(e0, null) }; }
+    fn(); ripApply(rtPlan.plan, clipEndOf(it.id) - rtPlan.e0);
+  }
+  function setRamp(it, o) {
+    retime(it, 'clip', () => { if (!o) delete it.ramp; else it.ramp = Object.assign({ lo: 50, hi: 250, at: .5 }, it.ramp, o); });
+  }
   function speedSec(it, len, lim) {
-    return rng('i', 'spd', 'Plays at', Math.round((it.rate || 1) * 100), lim[0] * 100, lim[1] * 100, '%') +
+    const vid = sel && sel.kind === 'clip';
+    return (vid ? rampSec(it) : '') + rng('i', 'spd', it.ramp ? 'Overall speed' : 'Plays at', Math.round((it.rate || 1) * 100), lim[0] * 100, lim[1] * 100, '%') +
       '<span class="vs-note" id="rateNote">' + rateNote(it) + '</span>' +
       acc('fit', 'Fit to a length', 'seconds', '<div class="vs-f"><label>Fit to exactly <s>seconds</s></label><input class="p-in" type="number" data-n="fit" min="0.2" step="0.1" value="' + len.toFixed(2) + '"></div>') +
       ((it.rate || 1) !== 1 ? '<div class="vs-acts"><button class="p-ghost p-sm" id="rateReset">Back to natural speed</button></div>' : '');
@@ -2770,7 +3041,7 @@
     const r = a.rate || 1, pct = Math.round(r * 100);
     const lim = asked != null && Math.abs(a.dur - asked) > .05 ? ' <b>That is as far as it goes:</b> ' + a.dur.toFixed(1) + ' s. To reach ' + (+asked).toFixed(1) + ' s, ' + (asked < a.dur ? 'shorten' : 'lengthen') + ' the script or trim the audio.' : '';
     const far = a.track && (r < RATE[0] - .005 || r > RATE[1] + .005) ? ' A voice sounds natural between 75% and 135%.' : '';
-    return (pct === 100 || !(a.track || a.out) ? '' : 'Pitch is kept.') + far + lim;   // a mograph has no sound to keep
+    return ((pct === 100 && !a.ramp) || !(a.track || a.out) ? '' : 'Pitch is kept.') + (a.ramp && a.ramp.lo * r < 50 ? ' Below 50% the picture can look stepped: the video has no more frames to show.' : '') + far + lim;   // a mograph has no sound to keep
   }
   function voHint() {
     const w = voCap(VO.text).split(/\s+/).filter(Boolean).length, nat = w / PACE, tg = parseFloat(VO.target);
@@ -3294,7 +3565,7 @@
   // APPLY TO ALL (2026-11-13, by request): what was set on one item, copied to every other item on
   // the same track, a group of settings at a time. Never the words, the file or the timing.
   const ALLG = {
-    clip: [['Sound', ['vol', 'mute']], ['Transition', ['tr', 'trD']], ['Fit and zoom', ['fit', 'z', 'fx', 'fy']]],
+    clip: [['Sound', ['vol', 'mute']], ['Transition', ['tr', 'trD', 'trDir']], ['Speed ramp', ['ramp']], ['Fit and zoom', ['fit', 'z', 'fx', 'fy']]],
     audio: [['Volume and fades', ['vol', 'fi', 'fo', 'duck']], ['Caption style', ['capOn', 'capN', 'capStyle', 'capSize', 'capCase', 'capHi', 'capY']]],
     text: [['Size, place and effect', ['size', 'pos', 'align', 'anim', 'lead']], ['Wash behind it', ['washOn', 'washHex', 'wash']]],
     call: [['Size', ['scale']]],
@@ -3320,6 +3591,10 @@
     a.peers.forEach(p2 => {
       g[1].forEach(k => {
         if (sel.kind === 'logo' && k === 'w') { lgeoW(p2).w = lgeo(it).w; return; }   // the size of the size being looked at
+        if (k === 'ramp') {                    // the shape and speeds, over each clip's own length; photos have none
+          if ((media[p2.mid] || {}).kind !== 'video') return;
+          rtPlan = null; setRamp(p2, it.ramp ? { k: it.ramp.k, lo: it.ramp.lo, hi: it.ramp.hi, at: it.ramp.at, a: undefined, b: undefined } : null); rtPlan = null; return;
+        }
         if (it[k] === undefined) delete p2[k]; else p2[k] = it[k];
       });
     });
@@ -3375,12 +3650,13 @@
     } else if (sel.kind === 'clip') {
       const m = media[it.mid] || {}, vid = m.kind === 'video';
       h = cap(vid ? 'Video clip' : 'Photo clip', esc(m.name));
-      if (vid) h += '<div class="vs-sec">' + row('Length', '<s>' + fmt(clipLen(it)) + ' of ' + fmt(m.dur) + '</s>') +
+      if (vid) h += '<div class="vs-sec">' + row('Length', '<s>' + fmt(clipLen(it)) + (Math.abs(avgR(it) - 1) > .002 ? ' from ' + fmt(it.out - it.in) : ' of ' + fmt(m.dur)) + '</s>') +
         row('Sound', seg('mute', [[false, 'On'], [true, 'Muted']], 's')) + (it.mute ? '' : rng('i', 'vol', 'Volume', Math.round(it.vol * 100), 0, 150, '%')) +
         '<div class="vs-acts"><button class="p-ghost p-sm" id="detachBtn" title="Detach audio: put this clip\'s sound on the Music track as its own piece, and mute the clip">' + ico('music_note') + 'Detach audio</button>' + cutBtn('clip', sceneCuts(it).length, 'Scene cuts', 1) + '</div></div>' + sec('Speed', '', speedSec(it, clipLen(it), VRATE));
       else h += '<div class="vs-sec">' + row('Lasts', '<span class="vs-numw"><input class="p-in vs-num" type="number" data-n="out" min="0.2" step="0.1" value="' + it.out.toFixed(2) + '" aria-label="Lasts, seconds"><i>s</i></span>') +
         (window.ProvidentGenfill ? '<div class="vs-acts"><button class="p-ghost p-sm" id="extBtn" title="Fill the frame around this photo with Firefly or Nano Banana. The photo itself is kept.">Extend photo</button></div>' : '') + '</div>';
-      if (P.clips.indexOf(it) > 0) h += sec('Transition in', '', row('Style', '<select class="p-in" data-s="tr">' + TRANS.map(o => '<option value="' + o[0] + '"' + ((it.tr || 'cut') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>') + (it.tr && it.tr !== 'cut' ? rng('i', 'trD', 'Lasts', it.trD || .5, .2, 1.5, 's', .1) : ''));
+      if (P.clips.indexOf(it) > 0) h += sec('Transition in', '', '<div class="vs-acts"><button class="p-ghost p-sm" data-tropen="1" aria-haspopup="dialog" title="Choose how the clip before turns into this one">' + TRGL + esc(trName(it)) + '</button></div>' +
+        (trSet(it) ? rng('i', 'trD', 'Lasts', it.trD || .5, .2, 2, 's', .1) : ''));
       h += sec('Framing', '', seg('fit', [['fill', 'Fill the frame'], ['fit', 'Fit inside']]) +
         rng('i', 'z', 'Zoom', it.z, 100, 300, '%') + rng('i', 'fx', 'Left to right', it.fx, 0, 100, '') + rng('i', 'fy', 'Top to bottom', it.fy, 0, 100, ''));
       if (!vid) {                          // the take lives on the Generate page (2026-12-01); here, where it stands
@@ -3803,9 +4079,14 @@
       let v = +e.target.value; const k = d.ir;
       const o = insp.querySelector('[data-out="' + k + '"]'); if (o) o.textContent = e.target.value + (d.unit || '');
       if (k === 'spd') {
-        setRate(it, sel.kind, v / 100);
+        retime(it, sel.kind, () => setRate(it, sel.kind, v / 100));
         { const du = insp.querySelector('[data-n="dur"]'); if (du && sel.kind !== 'clip') du.value = it.dur.toFixed(2); }   // Lasts follows the speed
         const fi = insp.querySelector('[data-n="fit"]'), nt = insp.querySelector('#rateNote'); if (fi) fi.value = (sel.kind === 'clip' ? clipLen(it) : it.dur).toFixed(2); if (nt) nt.innerHTML = rateNote(it);
+      }
+      else if (k === 'rlo' || k === 'rhi' || k === 'rat') {
+        if (!it.ramp) return;
+        setRamp(it, k === 'rat' ? { at: v / 100 } : { [k === 'rlo' ? 'lo' : 'hi']: v });
+        const fi = insp.querySelector('[data-n="fit"]'), nt = insp.querySelector('#rateNote'); if (fi) fi.value = clipLen(it).toFixed(2); if (nt) nt.innerHTML = rateNote(it);
       }
       else if (sel.kind === 'logo' && (k === 'w' || k === 'x' || k === 'y')) lgeoW(it)[k] = v;
       else if (k === 'sph' && it.m) it.m.h = v;
@@ -3821,14 +4102,14 @@
       else it.m[d.cf] = v;
       dirty = true; save(); renderTimeline(); return;
     } else if (d.ic != null && it.m) { it.icons = Object.assign({}, it.icons, { [d.ic]: e.target.value.trim() }); dirty = true; save(); return; }
-    else if (d.s) { it[d.s] = e.target.value; if (d.s === 'tr') { dirty = true; save(); renderAll(); return; } }
+    else if (d.s) it[d.s] = e.target.value;
     else if (d.n) {
       const v = parseFloat(e.target.value); if (!isFinite(v)) return;
       const m = media[it.mid];
       if (d.n === 'at') it.at = Math.max(0, v);
       else if (d.n === 'dur') it.dur = clamp(v, .2, (sel.kind === 'audio' || (sel.kind === 'logo' && m && m.kind === 'video')) && m ? (m.dur - (it.in || 0)) / (it.rate || 1) : 600);
       else if (d.n === 'fit') {                              // play the same stretch of the file in exactly v seconds
-        const clip = sel.kind === 'clip', span = clip ? it.out - it.in : it.dur * (it.rate || 1); setRate(it, sel.kind, span / Math.max(.2, v));
+        const clip = sel.kind === 'clip', span = (clip ? clipLen(it) : it.dur) * (it.rate || 1); retime(it, sel.kind, () => setRate(it, sel.kind, span / Math.max(.2, v)));
         const o = insp.querySelector('#rateNote'), len = clip ? clipLen(it) : it.dur; if (o) o.innerHTML = rateNote(clip ? { rate: it.rate, dur: len, out: 1 } : it, v);
         const sl = insp.querySelector('[data-ir="spd"]'), so = insp.querySelector('[data-out="spd"]'), pc = Math.round((it.rate || 1) * 100); if (sl) sl.value = pc; if (so) so.textContent = pc + '%';
       }
@@ -3837,7 +4118,8 @@
     dirty = true; save(); renderTimeline();
   });
   insp.addEventListener('change', e => {
-    const d = e.target.dataset || {};
+    const d = e.target.dataset || {}; rtPlan = null;
+    if (d.ir === 'spd' || /^r(lo|hi|at)$/.test(d.ir || '')) renderAll();
     if (d.ir === 'genDur') renderInspector();   // the prompt's beats follow the new length
     if (d.s === 'anim') renderInspector();      // an effect with its own controls (3D's Moves by, tracking's line)
     if (d.lkc != null) renderAll();             // the hex and the readability scores
@@ -3871,7 +4153,9 @@
     if (b.id === 'detachBtn') return detachAudio(it);
     if (b.id === 'extBtn') return extendPhoto(it);
     if (b.dataset.mkcut) { cutAtMarkers(b.dataset.mkcut, it); return; }
-    if (b.id === 'rateReset') { mark(); setRate(it, sel.kind, 1); save(); renderAll(); return; }
+    if (b.id === 'rateReset') { mark(); rtPlan = null; retime(it, sel.kind, () => setRate(it, sel.kind, 1)); rtPlan = null; save(); renderAll(); return; }
+    if (b.dataset.ramp != null) { mark(); rtPlan = null; setRamp(it, b.dataset.ramp ? Object.assign({ k: b.dataset.ramp }, { a: undefined, b: undefined }) : null); rtPlan = null; save(); renderAll(); return; }
+    if (b.dataset.tropen != null) { trOpen(it.id, b); return; }
     if (b.id === 'animBtn') return animSend(it);
     if (b.id === 'animNow') return animSend(it, true);
     if (b.id === 'animGo') return animRun(it);
@@ -5933,7 +6217,7 @@
           // the video takes the photo's place on the timeline, whole and unreframed (it was generated at this size);
           // a clip from a script keeps its scene's length, so the voiceover and texts stay on their cues
           const was = clipLen(c);
-          delete c.rate; c.genDone = c.move; Object.assign(c, { mid: rec.id, in: 0, out: c.sc ? Math.min(rec.dur, was) : rec.dur, fit: 'fill', z: 100, fx: 50, fy: 50, mute: false });   // generated with natural sound, so it plays
+          delete c.rate; delete c.ramp; c.genDone = c.move; Object.assign(c, { mid: rec.id, in: 0, out: c.sc ? Math.min(rec.dur, was) : rec.dur, fit: 'fill', z: 100, fx: 50, fy: 50, mute: false });   // generated with natural sound, so it plays
           delete c.job; changed = true;
           api('/api/animate/placed', { id: j.id }).catch(() => {});
           toast('The animated clip is on the timeline and in Your media.');
@@ -6710,9 +6994,9 @@
   function cutClipAt(t) {                  // the clip under t becomes two at t; returns the index that starts at t
     const st = clipStarts(), a = clipAt(t);
     if (!a || t - a.start < 1e-3 || a.start + clipLen(a.c) - t < 1e-3) { const k = st.findIndex(v => Math.abs(v - t) < 1e-3); return k < 0 ? P.clips.length : k; }
-    const c = a.c, nb = Object.assign({}, c, { id: uid() }), r = c.rate || 1, m = media[c.mid] || {};
-    if (m.kind === 'video') { nb.in = c.in + (t - a.start) * r; c.out = nb.in; } else { nb.in = 0; nb.out = (c.out - c.in) - (t - a.start); c.out = c.in + (t - a.start); }
-    delete nb.tr; delete nb.trD;
+    const c = a.c, m = media[c.mid] || {}; rampPin(c); const nb = Object.assign({}, c, { id: uid() });
+    if (m.kind === 'video') { nb.in = fileAt(c, t - a.start); c.out = nb.in; } else { nb.in = 0; nb.out = (c.out - c.in) - (t - a.start); c.out = c.in + (t - a.start); }
+    delete nb.tr; delete nb.trD; delete nb.trDir;
     P.clips.splice(a.i + 1, 0, nb); return a.i + 1;
   }
   function placeClip(mid, pl) {
@@ -6720,7 +7004,7 @@
     if (pl.mode === 'rep') {
       const old = P.clips[pl.i], slot = clipLen(old), oldEnd = clipEndOf(old.id), m = media[mid];
       c.out = m.kind === 'image' ? slot : Math.min(m.dur, slot);
-      if (old.tr) { c.tr = old.tr; c.trD = old.trD; }
+      if (old.tr) { c.tr = old.tr; c.trD = old.trD; if (old.trDir) c.trDir = old.trDir; }
       const plan = RIPPLE && clipLen(c) < slot - 1e-3 ? ripPlan(oldEnd, null) : null;
       P.clips[pl.i] = c; if (plan) ripApply(plan, clipLen(c) - slot);
     } else if (pl.mode === 'over') {
@@ -6881,7 +7165,7 @@
     summary() {
       const used = JSON.stringify(P);
       return { name: P.name || '', size: P.size === '1x1' ? '1:1' : '9:16', seconds: +total().toFixed(2),
-        clips: P.clips.map(c => { const m = media[c.mid] || {}; return { id: c.id, media: c.mid, name: m.name, kind: m.kind, from: +c.in.toFixed(2), to: +c.out.toFixed(2), speed: Math.round((c.rate || 1) * 100), seconds: +clipLen(c).toFixed(2), fit: c.fit, mute: !!c.mute }; }),
+        clips: P.clips.map(c => { const m = media[c.mid] || {}; return { id: c.id, media: c.mid, name: m.name, kind: m.kind, from: +c.in.toFixed(2), to: +c.out.toFixed(2), speed: Math.round((c.rate || 1) * 100), ramp: c.ramp ? (RAMPS.find(r => r[0] === c.ramp.k) || RAMPS[1])[1] + ' ' + c.ramp.lo + '–' + c.ramp.hi + '%' : undefined, transitionIn: c.tr && c.tr !== 'cut' ? (TRANS.find(t => t[0] === c.tr) || [0, c.tr])[1] : undefined, seconds: +clipLen(c).toFixed(2), fit: c.fit, mute: !!c.mute }; }),
         texts: P.texts.map(t => ({ id: t.id, at: t.at, seconds: t.dur, eyebrow: t.eyebrow, text: plain(t.text), sub: t.sub, size: t.size, pos: t.pos, align: t.align, anim: t.anim })),
         audio: P.audio.map(a => ({ id: a.id, media: a.mid, name: (media[a.mid] || {}).name, track: a.track === 'sfx' ? 'sound' : 'music', at: a.at, seconds: a.dur, speed: Math.round((a.rate || 1) * 100), volume: a.vol, voice: voiceOf(a) })),
         wordmark: { on: P.brand.on, align: P.brand.align, vpos: P.brand.vpos, ink: P.brand.ink },

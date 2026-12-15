@@ -1750,7 +1750,7 @@ A full redesign was asked for through the Inbox and its direction round opened t
 
 ## Pro edit tools: Ripple (2026-12-08, by request via the Inbox: "https://www.blackmagicdesign.com/products/davinciresolve/edit — add these editing feature in CASV"; the user ticked six: ripple trim + delete; roll, slip, slide; J K L and I O; insert / overwrite / replace; ducking + fades + level line; captions as .srt)
 
-The user's choices (2026-12-08): a Ripple switch on by default; Trim mode like Resolve for roll/slip/slide; ducking −12 dB on by default; an .srt with every export that has captions. Left out on purpose: keyframes, speed ramps, multicam, Fairlight, OpenFX, colour, collaboration. Sub-chat "Features › CASV › Pro edit tools"; UI polish set its restyle aside as `casv-finish-restyle.patch` (side-session notes) so this work goes on today's `.vs-bar`.
+The user's choices (2026-12-08): a Ripple switch on by default; Trim mode like Resolve for roll/slip/slide; ducking −12 dB on by default; an .srt with every export that has captions. Left out on purpose: keyframes, speed ramps (added 2026-12-15, below), multicam, Fairlight, OpenFX, colour, collaboration. Sub-chat "Features › CASV › Pro edit tools"; UI polish set its restyle aside as `casv-finish-restyle.patch` (side-session notes) so this work goes on today's `.vs-bar`.
 
 - **The Video track was already magnetic** (`clipStarts` sums `clipLen`); what Ripple adds is the other tracks. `RIPPLE` (localStorage `provident-video-ripple`, on unless `'0'`), chip `#ripBtn` beside Lengths (icon `ripple` in `ICS`).
 - `ripPlan(t0, lane, skip)` lists every audio/text/logo starting at or after `t0` (optionally one lane: `laneOf` = `a:music`, `a:sfx`, `text`, `logo`) with its start; `ripApply(plan, d)` sets each `at = a0 + d`.
@@ -1953,3 +1953,19 @@ button group, mirrors the chosen button and clicks the one picked; the buttons s
 (`.casv-dd-src`), so `video-studio.js` is unchanged. This replaces the 2×2 model grid from earlier the
 same day. The Take's rows share one control column (label 96px): Length's bar is longer and Quality's
 four answers are equal cells. Census clean in both themes.
+
+## Speed ramps, nine new transitions, transitions on the timeline (2026-12-15, by request)
+
+Asked for: "add a speed ramp effect for video clips on CASV and a new set of transitions, make the transition on the timeline clip visible and intuitive to use". Branch `casv-ramp`.
+
+- **Ramp model:** `c.ramp = { k, lo, hi, at, a?, b? }`. `k` up | down | hero (slow middle) | rush (fast middle); `lo`/`hi` percent of natural; `at` 0–1. The curve is over the FILE (u = (ft − a) / (b − a), eased in log speed); `a`/`b` unset = the clip's in/out, so it follows a trim. `rate` multiplies it. `clipLen` integrates it (240 steps, cached per clip in `rampTabs`).
+- **One time map:** `fileAt(c, t)`, `timeAt(c, ft)`, `spdAt(c, ft)`, `fitEnd(o, len, head)` (the out/in that makes an exact length). Never write `in + t * rate` for a Video clip again. Strip, scene markers, cuts, I/O, trims, roll, slip, insert, tracking and sync all use them. **Ramp objects are replaced, never changed in place** (drag and cut copies share them).
+- **A cut pins the curve** (`rampPin` sets a, b), so both halves keep the motion. Choosing a shape again unpins it.
+- **Playback:** the speed changes every frame, so `sync()` steers `playbackRate` onto the curve (±20%) instead of letting it drift to the 0.3 s seek. Export records the same elements, so it is the same.
+- **Sound:** follows the ramp, pitch kept. A detached sound has only one speed: it takes the clip's average (same length) and the toast says so.
+- **Ripple:** `retime()` moves what follows when a ramp, Plays at or Fit to a length changes a clip (one plan per gesture). Plays at and Fit did not ripple before.
+- **Fixed on the way:** `sync()` counted `SPD` twice for video clips and mographs, so at 2× (L, L) the picture was sought to twice its place; `split()` copied the transition onto the new cut.
+- **Transitions:** `trFx(tr, p, side, dir, W, H)` is the one geometry, painted by `trSide` / `trVeil` for the picture, a parallax foreground (push, whip, cover and zoom carry it along; others fade it as before) and the gallery's tiles. New: blur, zoom, push, whip, cover, soft, doors, iris, flash. `trDir` (l r u d) for the ones in `TRDIR`. A ground is painted behind a side only when it is opaque: behind a see-through one it darkens the mix.
+- **On the timeline:** `trNode` at every cut, 18 px at the clip's foot so the trim handles stay free above; empty ones hide when a neighbour is under 30 px. `#trPop` is the gallery; it steps beside the big picture when it can.
+- **Proved on 8796** with clips that carry their own clock: live playback of a ramp 0 seeks, 60 fps, worst 0.08 s from an independent integration; the exported mp4 within 0.01 s on average once the recorder's own 0.22 s lead-in is taken off (recorder code unchanged; same for both clips); exported push/whip frames match the preview; a 440 Hz tone stays 440 Hz with no gap through 50–250%; a cut at 2.0 s lands on the same frame; the tracker is asked for the ramped file times; L L plays exactly 2×. Cut, fade, wipe, slats and dip: 35 of 35 frames pixel-identical to the code before (both pages freshly loaded: reading a canvas back moves it to software drawing and changes every hash).
+- **Not tried:** real footage and voices, a parallax photo inside a moving transition, the phone layout, roll / slip / slide on a ramped clip by hand.
