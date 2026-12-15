@@ -2050,6 +2050,27 @@ This is the full editor.
     picture. A **9:16 story** result also covers the feed (the feed shows its middle).
   - It is on the background picture only: never the agent photo, a cut-out, a logo or the QR.
   - Undo does not bring the old picture back; keep the original file if you may want it.
+  - **Regenerate:** once a page shows a generated picture the button reads **Regenerate**. It
+    starts again from the original photo, not the extended one, so you can try another size,
+    framing or engine. Replacing or removing the picture starts fresh.
+- **Video background (OPS):** the same as CAS. On a page's **Background picture** choose **Video**
+  (Guided or All controls), then one of three:
+  - **Generate from the photo:** a camera move made by Higgsfield. **See the price** spends
+    nothing; **Generate · N credits** does. It lands by itself in a few minutes; keep working.
+  - **Upload a clip:** an MP4 from this computer.
+  - **Edit in CASV:** opens the page's photo in CASV. **Send back to OPS** there places it here.
+  - Generate and Edit in CASV need CASV running on this computer. Each page has its own clip.
+    It is offered where a photo fills the page: Carousel, Just listed / sold, Reel thumbnail and
+    Weekly listings. Weekly's closing page shares the cover's photo, so it plays the cover's clip.
+  - The clip plays on the canvas and in the guided preview. Double-click it on the canvas to
+    reframe: drag to move, scroll to zoom, Esc to finish. Feed and story keep their own framing.
+  - **Share** › **Animated** › **Export animated** (also on the Finish step) records each page that
+    has a video as `…_3x4_animated.mp4`, and `…_9x16_animated.mp4` while the story is on. No
+    sound. It takes as long as the clip plays; keep the tab in front.
+  - On a post saved to Drive the clips are kept in its **Assets** folder, and the animated files
+    go into the post's folder beside the images, where the social media manager downloads them.
+  - Still exports are unchanged: they use the photo. **Send** to the Content Hub sends the still
+    images only; take the MP4s from the post's folder.
 - **Quality and privacy:** uploads are kept at up to 3840 px, so exports never upscale, and the
   photo's location data is removed.
 

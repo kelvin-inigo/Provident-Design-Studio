@@ -493,7 +493,9 @@
     if (!dn || norm(dn) !== norm(f.name)) return new Set();
     const want = new Set(pics.map(p => String(p.name).split('/').pop())), got = new Set();
     say('waiting for Google Drive for desktop to sync "' + f.name + '"');
-    for (let i = 0; i < 12 && got.size < want.size; i++) {
+    // a recorded video takes the sync longer than a picture: up to two minutes before it is uploaded here
+    const tries = pics.some(p => /\.(mp4|webm)$/i.test(p.name)) ? 48 : 12;
+    for (let i = 0; i < tries && got.size < want.size; i++) {
       if (i) await new Promise(r => setTimeout(r, 2500));
       try { (await dsList(dir)).forEach(x => { if (want.has(x.name) && Date.parse(x.modifiedTime || '') >= t0 - 5000) got.add(x.name); }); } catch (e) { break; }
     }
@@ -501,7 +503,7 @@
   }
   async function exportsUp(eng, files, t0) {
     if (!dsOn() || !files || !files.length) return;
-    let pics = files.filter(f => /\.(jpe?g|png|svg|pdf|webp)$/i.test(String(f.name || '')) && !/(^|\/)Assets\//.test(String(f.name || '')));
+    let pics = files.filter(f => /\.(jpe?g|png|svg|pdf|webp|mp4|webm)$/i.test(String(f.name || '')) && !/(^|\/)Assets\//.test(String(f.name || '')));
     if (!pics.length) return;
     const say = t => { const s0 = eng.state.exportStatus || ''; eng.setState({ exportStatus: s0 + (s0 ? ' · ' : '') + t }); };
     const D0 = D();
@@ -522,14 +524,16 @@
       const taken = new Set(have.map(x => x.name));
       await pool(pics, 3, async f => {
         let name = String(f.name).split('/').pop();
-        const ext = name.split('.').pop().toLowerCase(), type = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', pdf: 'application/pdf', webp: 'image/webp' }[ext] || '',
+        const ext = name.split('.').pop().toLowerCase(), type = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', pdf: 'application/pdf', webp: 'image/webp', mp4: 'video/mp4', webm: 'video/webm' }[ext] || '',
           blob = f.data instanceof Blob ? f.data : new Blob([f.data || ''], { type });
         const was = mine[name], old = was && have.find(x => x.id === was);
         if (old) { await K.dsFetch('/upload/drive/v3/files/' + old.id + '?uploadType=media&supportsAllDrives=true', { method: 'PATCH', headers: { 'Content-Type': blob.type || 'application/octet-stream' }, body: blob }); return; }
         const want = name, stem = name.replace(/\.[^.]+$/, ''), dot = name.slice(stem.length);
         for (let n = 2; taken.has(name); n++) name = stem + ' (' + n + ')' + dot;
         taken.add(name);
-        const x = await dsCreate(dir, name, blob);
+        // an animated page is created empty and then sent as media: too big for a multipart body
+        const vid = /^video\//.test(type), x = await dsCreate(dir, name, vid ? new Blob([], { type }) : blob);
+        if (vid) await K.dsFetch('/upload/drive/v3/files/' + x.id + '?uploadType=media&supportsAllDrives=true', { method: 'PATCH', headers: { 'Content-Type': type }, body: blob });
         mine[want] = x.id;
       });
       lsSet(key, JSON.stringify(mine));
@@ -666,7 +670,7 @@
     async files(id) {
       const x = (this.cached() || []).find(y => y.id === id), rs = x && x.rs;
       if (!rs || !rs.folder) throw new Error('This post has no folder on Google Drive.');
-      return { rs, files: (await K.dsList(rs.folder)).filter(f => /\.(jpe?g|png|pdf|webp|svg)$/i.test(f.name || '')).sort((a, b) => a.name.localeCompare(b.name)) };
+      return { rs, files: (await K.dsList(rs.folder)).filter(f => /\.(jpe?g|png|pdf|webp|svg|mp4|webm)$/i.test(f.name || '')).sort((a, b) => a.name.localeCompare(b.name)) };
     },
     async blob(fid) { return (await K.dsFetch('/drive/v3/files/' + fid + '?alt=media&supportsAllDrives=true')).blob(); },
     async download(id, fid) {

@@ -332,6 +332,7 @@
         { t: 'The form heads with the page’s name and where it sits ("Page 2 of 6"). Each section shows **Done** or how many items are missing.', f: 'ops-guided', s: 'form' },
         { t: '**Next** checks the page and lists anything missing; click an item to jump to it.', f: 'ops-guided', s: 'next' },
         { t: 'The thumbnails under the preview are every page: blue ring where you are, green when finished, amber with **!** when left with gaps.', f: 'ops-guided', s: 'pages' },
+        { t: 'A page with a full photo can play a video: **Background picture › Video**, then **Generate from the photo**, **Upload a clip** or **Edit in CASV**. **Export animated** is on **Finish**.' },
         { t: 'The last tile is **Finish**: the look (wash, photo strength, panel colour, the 9:16 story), then **Save all**.' }
       ] },
 

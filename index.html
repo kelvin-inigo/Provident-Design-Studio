@@ -85,9 +85,9 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
 <script src="help-content.js"></script>
 <script src="help.js"></script>
 
-<link rel="stylesheet" href="design-system/pds.css?v=2026121401">
-<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026121401">
-<link rel="stylesheet" href="design-system/skins/home.css?v=2026121401">
+<link rel="stylesheet" href="design-system/pds.css?v=2026121501">
+<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026121501">
+<link rel="stylesheet" href="design-system/skins/home.css?v=2026121501">
 <script src="design-system/pds.js"></script>
 <script>(function(){var r=document.documentElement;function f(){if(!r.hasAttribute("data-theme"))r.setAttribute("data-theme","dark")}f();new MutationObserver(f).observe(r,{attributes:true,attributeFilter:["data-theme"]})})()</script>
 </head>
@@ -581,7 +581,7 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
   // each and Download all. The list and the previews come from the post's Drive folder
   // (providentPostFeed.files / blob) and are kept here, so a redraw does not read them again.
   var FL = {}, FLB = {};
-  function fmtOf(n){ return /_9x16\b/i.test(n) ? 'Story 9:16' : /_3x4\b/i.test(n) ? 'Feed 3:4' : /_1x1\b/i.test(n) ? 'Square 1:1' : ''; }
+  function fmtOf(n){ var f = /_9x16(?![0-9a-z])/i.test(n) ? 'Story 9:16' : /_3x4(?![0-9a-z])/i.test(n) ? 'Feed 3:4' : /_1x1(?![0-9a-z])/i.test(n) ? 'Square 1:1' : ''; return f && vidOf({ name: n }) ? f + ' video' : f; }
   function kb(n){ n = +n || 0; return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
   function viewFiles(id){
     var x = get('ops', id), F = window.providentPostFeed;
@@ -592,7 +592,7 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
     if (!L && F && F.files) { L = FL[id] = { busy: true }; F.files(id).then(function(r){ FL[id] = { files: r.files, folder: r.rs.folder }; redraw(); }).catch(function(e){ FL[id] = { err: (e && e.message) || 'Google Drive refused.' }; redraw(); }); }
     L = L || {};
     var fs = L.files || [];
-    var h = open + '<section class="hm-hero is-two"><div class="hm-hero-main"><p class="pds-label">Organic posts · Ready to publish' + (x.from ? ' · from ' + esc(x.from) : '') + (x.at ? ', ' + esc(ago(x.at)) : '') + (fs.length ? ' · ' + fs.length + (fs.length === 1 ? ' image' : ' images') : '') + '</p>' +
+    var h = open + '<section class="hm-hero is-two"><div class="hm-hero-main"><p class="pds-label">Organic posts · Ready to publish' + (x.from ? ' · from ' + esc(x.from) : '') + (x.at ? ', ' + esc(ago(x.at)) : '') + (fs.length ? ' · ' + fs.length + (fs.some(vidOf) ? ' file' : ' image') + (fs.length === 1 ? '' : 's') : '') + '</p>' +
       '<h1 class="pds-display">' + esc(x.name) + '</h1>' +
       '<div class="pds-cluster hm-acts">' + (fs.length ? '<button class="pds-btn is-solid" type="button" data-dl="' + esc(id) + '">' + ico('down') + '<span>' + (fs.length > 1 ? 'Download all' : 'Download') + '</span></button>' : '') +
       (L.folder ? '<a class="pds-btn" href="https://drive.google.com/drive/folders/' + esc(L.folder) + '" target="_blank" rel="noopener">' + ico('folder') + 'Drive folder</a>' : '') +
@@ -602,9 +602,9 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
     if (!fs.length) return h + none('Nothing exported yet', 'The images appear here once the designer exports the post. They go into its Drive folder.') + '</div>';
     return h + '<ul class="pds-tiles">' + fs.map(function(f){
       var u = FLB[f.id];
-      if (u === undefined && F && F.blob && /\.(jpe?g|png|webp|svg)$/i.test(f.name)) { FLB[f.id] = null; F.blob(f.id).then(function(b){ FLB[f.id] = URL.createObjectURL(b); var im = document.querySelector('[data-fid="' + f.id + '"]'); if (im) im.src = FLB[f.id]; }).catch(function(){}); }
+      if (u === undefined && F && F.blob && /\.(jpe?g|png|webp|svg|mp4|webm)$/i.test(f.name)) { FLB[f.id] = null; F.blob(f.id).then(function(b){ FLB[f.id] = URL.createObjectURL(b); var im = document.querySelector('[data-fid="' + f.id + '"]'); if (im) im.src = FLB[f.id]; }).catch(function(){}); }
       var fm = fmtOf(f.name);
-      return '<li class="pds-tile"><span class="hm-art is-md"><img data-fid="' + esc(f.id) + '" alt=""' + (u ? ' src="' + u + '"' : '') + '></span>' +
+      return '<li class="pds-tile"><span class="hm-art is-md">' + (vidOf(f) ? '<video muted loop autoplay playsinline' : '<img alt=""') + ' data-fid="' + esc(f.id) + '"' + (u ? ' src="' + u + '"' : '') + '>' + (vidOf(f) ? '</video>' : '') + '</span>' +
         '<div class="pds-tile-name"><h2 class="pds-title">' + esc(fm || f.name) + '</h2><span class="pds-label">' + (fm ? esc(f.name) + ' · ' : '') + kb(f.size) + '</span></div>' +
         '<div class="pds-tile-end"><button class="pds-btn" type="button" data-dl="' + esc(id) + '" data-f="' + esc(f.id) + '">' + ico('down') + '<span>Download</span></button></div></li>';
     }).join('') + '</ul></div>';
@@ -628,6 +628,8 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
       .catch(function(er){ t.disabled = false; t.lastChild.textContent = 'Copy approved'; window.alert('Couldn\u2019t approve it: ' + ((er && er.message) || 'The studio refused.')); });
   }
   function postedBtn(x, cls){ return '<button class="' + cls + '" type="button" data-launch="' + esc(x.id) + '" data-op="rsposted" data-nm="' + esc(x.name) + '">' + ico('check') + '<span>Posted</span></button>'; }
+  // an animated page (OPS › Export animated) among a post's files: it plays in its tile
+  function vidOf(f){ return /\.(mp4|webm)$/i.test(f.name || ''); }
   // a ready post's images, for social media (post-flow.js providentPostFeed.download)
   function dlOf(x){ return data.r === 'smm' && x.studio === 'ops' && x.ready && x.dl; }
   // A HAND-OFF'S NOTE (2026-11-21, by request): what the sender wrote for this person, quoted under the line

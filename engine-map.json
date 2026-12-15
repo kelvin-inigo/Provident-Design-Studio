@@ -306,6 +306,12 @@
    "carries": "Edit in Photoshop"
   },
   {
+   "from": "ops",
+   "to": "casv",
+   "check": "casv",
+   "carries": "Video behind a page: the photo out, the clip back (Higgsfield or an edited video)"
+  },
+  {
    "from": "cas",
    "to": "casv",
    "check": "casv",

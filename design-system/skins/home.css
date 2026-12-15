@@ -82,7 +82,7 @@ body[data-gate] :is(.hm-top,.pds-tabbar,.pds-navbar,.hm-foot){display:none}
 .hm-bt-body > .hm-art{height:auto;align-self:stretch}
 /* the artwork is shown whole, never cropped, in a fixed slot so the names beside it line up */
 .hm-art{display:flex;flex:none;align-items:center;justify-content:center}
-.hm-art > img{display:block;max-width:100%;max-height:100%;border-radius:var(--pds-r-xs)}
+.hm-art > :is(img,video){display:block;max-width:100%;max-height:100%;border-radius:var(--pds-r-xs)}
 .hm-art > .pds-preview{height:100%;max-width:100%}
 .hm-art.is-sm{width:var(--pds-sp-64);height:var(--pds-sp-64)}
 .hm-art.is-lg{width:var(--pds-card-w);height:var(--pds-card-w)}

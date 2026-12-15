@@ -1284,7 +1284,7 @@
   // draw the design from the project on Drive — can play it, and another computer gets it back.
   // Created empty, then its bytes as a media upload (a clip is bigger than a multipart body).
   async function dsClipPut(sid, vi, blob) {
-    const parent = await dsAssets(sid), name = 'video-background-variant-' + String.fromCharCode(97 + (Number(vi) || 0)) + (/webm/.test(blob.type || '') ? '.webm' : '.mp4');
+    const parent = await dsAssets(sid), name = 'video-background-' + (/^\d+$/.test(String(vi)) ? 'variant-' + String.fromCharCode(97 + Number(vi)) : 'page-' + dsSafe(String(vi))) + (/webm/.test(blob.type || '') ? '.webm' : '.mp4');
     let f = (await dsList(parent, name)).find(x => x.mimeType !== DS_FOLDER);
     if (!f) f = await (await dsFetch('/drive/v3/files?supportsAllDrives=true&fields=' + DS_F, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, parents: [parent], mimeType: blob.type || 'video/mp4' }) })).json();
     return dsPut(f.id, blob);
@@ -1674,6 +1674,7 @@
     }
     const lab = this.shSlideLabels();
     if ((m = /^smp-bg-(.+)$/.exec(id))) return { page: lab[m[1]] || '', label: 'Photo' };
+    if ((m = /^smp-gx-(.+)$/.exec(id))) return { page: lab[m[1]] || '', label: 'Photo before Generate' };
     if ((m = /^smp-fg-(.+)$/.exec(id))) return { page: lab[m[1]] || '', label: 'Cut-out' };
     if ((m = /^smp-qr-?(.*)$/.exec(id))) return { page: lab[m[1]] || '', label: 'QR code' };
     if (/^smp-agent/.test(id)) return { page: '', label: 'Agent photo' };

@@ -264,3 +264,8 @@ a first cut landed in CASV by mistake and was reverted there, `4c63e5c` on `vide
   9:16 → ring on that plate only; wheel → s 1.57; drag → x −20.39, y −11.25; Esc → saved `st` with
   `sq` unchanged; buildOps at 'st' with the clip standing in matches the canvas box exactly
   (−48.89%, −39.75%, 157% × 157%); `anRecord` 'st' recorded 54 frames.
+
+## The engine is `video-bg.js` (2026-12-15)
+
+Shared with OPS; only CAS's hooks and the placement-preview tiles are still in the CAS document. See
+the end of `ops-templates.md`.

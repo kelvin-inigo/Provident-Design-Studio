@@ -4643,16 +4643,16 @@
     const keep = P.size; casBusy = true; casStop = false;
     try {
       P.size = '9x16'; pTint = null; fitCanvas(); renderAll();
-      $('#ovT').textContent = 'Recording the 9:16 for CAS';
+      $('#ovT').textContent = 'Recording the 9:16 for ' + (P.casBg.app || 'CAS');
       const blob = await recordOnce();
       if (!blob || casStop) throw new Error('stopped');
       if (blob.type.indexOf('mp4') < 0) throw new Error('mp4');
       const r = await fetch('/api/outbox/file?id=' + P.casBg.id + '&part=bg', { method: 'PUT', body: blob });
       if (!r.ok) throw new Error('outbox');
       P.casBg.sent = Date.now();
-      toast('Sent back to CAS. It plays behind the design there in a few seconds.');
+      toast('Sent back to ' + (P.casBg.app || 'CAS') + '. It plays behind the design there in a few seconds.');
     } catch (e) {
-      toast(e.message === 'mp4' ? 'This browser did not record an MP4. Use Chrome.' : e.message === 'outbox' ? 'Could not reach the local server, so nothing was sent. Is serve.py running?' : 'Nothing was sent back to CAS.');
+      toast(e.message === 'mp4' ? 'This browser did not record an MP4. Use Chrome.' : e.message === 'outbox' ? 'Could not reach the local server, so nothing was sent. Is serve.py running?' : 'Nothing was sent back to ' + (P.casBg.app || 'CAS') + '.');
     } finally {
       P.size = keep; pTint = null; fitCanvas(); $('#ovT').textContent = 'Exporting the video'; casBusy = false; save(); renderAll();
     }
@@ -6647,8 +6647,8 @@
     $('#exportBtn').disabled = $('#sendBtn').disabled = $('#frameBtn').disabled = $('#shotBtn').disabled = $('#previewBtn2').disabled = $('#outBtn').disabled = !has;
     { const fn = $('#fileName'), nmv = P.name || (P.cas && P.cas.title) || '', fb = $('#fileBtn'); if (fn.firstChild == null || fn.dataset.v !== nmv) { fn.dataset.v = nmv; fn.textContent = nmv || 'Untitled video'; } if (nmv) delete fb.dataset.none; else fb.dataset.none = '1'; }
     drivePaint(); renderBar(); gpRender(); mpRender(); spRender(); pgPaint();
-    { const l = $('#sendBtn').querySelector('.vs-l2'), want = P.casBg ? 'Send back to CAS' : 'Send to CAS'; if (l && l.textContent !== want) l.textContent = want;
-      $('#sendBtn').title = P.casBg ? 'Records this video at 9:16 and places it behind the design in CAS' + (P.casBg.name ? ' (' + P.casBg.name + ')' : '') : ''; }
+    { const l = $('#sendBtn').querySelector('.vs-l2'), want = P.casBg ? 'Send back to ' + (P.casBg.app || 'CAS') : 'Send to CAS'; if (l && l.textContent !== want) l.textContent = want;
+      $('#sendBtn').title = P.casBg ? 'Records this video at 9:16 and places it behind the design in ' + (P.casBg.app || 'CAS') + (P.casBg.name ? ' (' + P.casBg.name + ')' : '') : ''; }
     $('#undoBtn').disabled = !undo.length; $('#redoBtn').disabled = !redo.length;
     $('#delBtn').disabled = $('#dupBtn').disabled = !find(sel);
     T = clamp(T, 0, Math.max(0, total()));
@@ -6730,7 +6730,7 @@
           mark(); P.brand.qr = { name: (nm ? nm + ' ' : '') + 'QR code', u }; save(); renderAll();
         } catch (e) { toast('The ad set’s QR code from CAS could not be opened (' + e.message + ').'); }
         if (!m[2]) return;
-        if (back) { P.casBg = { id: m[2], name: nm, media: [] }; P.brand.on = false; save(); renderAll(); }
+        if (back) { P.casBg = { id: m[2], name: nm, media: [], app: new URLSearchParams(location.search).get('ops') ? 'OPS' : undefined }; P.brand.on = false; save(); renderAll(); }
         try {
           const r = await fetch('/api/inbox/photo?id=' + m[2]); if (!r.ok) throw new Error(r.status);
           await addFiles([new File([await r.blob()], (nm || 'CAS') + ' photo.jpg', { type: 'image/jpeg' })]);

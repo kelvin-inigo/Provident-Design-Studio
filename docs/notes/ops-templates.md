@@ -6599,3 +6599,39 @@ By request ("build this also for OPS … as background image, not intended for p
   only (agent photo and QR rows: Upload / Replace / Remove), in Guided and All controls; the editor
   opens on 9:16 story with the template's margins; a stand-in result stored 1080 × 1920 in the slot
   and the canvas repainted. NOT run from OPS: a real Nano Banana or Firefly generation.
+
+## Video backgrounds, and Regenerate (2026-12-15, by request)
+
+"on ops, have the feature also to upload a video or generate from CASV, exactly the same from CAS, as
+well as the regenerate firefly extend".
+
+**One engine.** CAS's `an*` code moved out of `Provident Campaign Studio.dc.html` into `video-bg.js`,
+mixed onto `StudioBase`. Each studio keeps its hooks beside `doExport` (the header of `video-bg.js`
+lists them). `vi` is the place (CAS variant, OPS page index); `k` is the clip's key (CAS the same
+number, OPS the page's **id**, so a reordered page keeps its clip). CAS's placement-preview tiles stay
+in CAS.
+
+- Pages: `photoUsed(kind)` and not paper: carousel, Just listed, reel thumbnail (9:16 only), weekly.
+  Weekly's closing page reads the cover's photo (`bgIndexFor`), so it plays the cover's clip.
+- `buildOps` never reads `bgVid` / `bgClip` / `bgVidV`. The export hands it the clip's frame in the
+  photo's place (`anAssets`), and the canvas places the clip with the op's own `photoPlace`: the two
+  measured equal to 4 decimals on every template.
+- **Just listed** paints its photo in a layer above a slot at opacity 0, so the clip goes into
+  `.canvasbg` after that layer, with no z-index of its own. `.canvasbg` is not a stacking context: a z
+  of 10 put the clip over the headline and the panel.
+- **The guided card** is a still render, so `anGuide` draws the page live over it (`anLive` with
+  `next()`, which redraws typed words without restarting the clip).
+- Every page's clip goes to Drive once the post is there (`anUpAll`); CAS used to send only the open
+  variant's, so this fixes CAS too.
+- Send to the Content Hub still sends stills only. `exportsUp` takes mp4 / webm; the ready post's
+  file list on Home plays them.
+- **Regenerate:** Use wrote the result over the page's only photo, so a second run extended the
+  extended picture. The original is kept as `smp-gx-<page>` with a mark of the result it became, and
+  is used only while the page still shows that result. It rides in the session file and on Drive.
+
+Fixed on the way, both already on main: Generative fill's Generate / Use buttons and ready pill were
+white on near-white in the dark theme (`#fff` -> `--ps-primary-i`); CAS's video panel was squeezed
+into the first column of its row since the new design system (`grid-column:1/-1`).
+
+Checked on the local Drive stand-in with a fake Higgsfield and a fake fill helper: nothing was spent
+and no real Firefly, Higgsfield or Drive call was made.

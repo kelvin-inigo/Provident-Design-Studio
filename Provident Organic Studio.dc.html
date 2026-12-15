@@ -42,6 +42,8 @@
      touches a window.provident* helper at class-definition time. -->
 <script src="./studio-base.js"></script>
 <script src="./share-link.js"></script>
+<!-- video backgrounds: the engine both studios share (video-bg.js) -->
+<script src="./video-bg.js"></script>
 <script src="./vendor/hairline/hairline.js"></script>
 <!-- who may use the studio and what each role sees (both studios since 2026-10-30), and OPS's
      posts on Google Drive: Draft › Design › Copy check › Ready, and the Status board. -->
@@ -4609,10 +4611,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .p-shell:has(> .p-over-split) .p-top > .p-flow{display:none !important}
 }
 </style>
-<link rel="stylesheet" href="design-system/pds.css?v=2026121401">
-<link rel="stylesheet" href="design-system/skins/ps-bridge.css?v=2026121401">
-<link rel="stylesheet" href="design-system/skins/cas-skin.css?v=2026121401">
-<link rel="stylesheet" href="design-system/skins/ops-skin.css?v=2026121401">
+<link rel="stylesheet" href="design-system/pds.css?v=2026121501">
+<link rel="stylesheet" href="design-system/skins/ps-bridge.css?v=2026121501">
+<link rel="stylesheet" href="design-system/skins/cas-skin.css?v=2026121501">
+<link rel="stylesheet" href="design-system/skins/ops-skin.css?v=2026121501">
 </helmet>
 
 <div class="p-shell" data-panel="{{ shPanel }}">
@@ -4951,6 +4953,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <sc-if value="{{ exportPdfOn }}" hint-placeholder-val="{{ false }}"><button onClick="{{ pickPdf }}" data-on="{{ exportPdfSelOn }}" class="p-rc" role="radio" aria-checked="{{ shFmtPdfAria }}" title="{{ exportPdfDesc }}"><svg class="p-rc-k" viewBox="0 -960 960 960" aria-hidden="true"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></svg><span class="p-rc-i"><svg class="p-rc-g sx-g" viewBox="0 -960 960 960" aria-hidden="true"><path d="M388.46-542.31h44.62q15.07 0 25.23-10.15 10.15-10.16 10.15-25.23v-44.62q0-15.07-10.15-25.23-10.16-10.15-25.23-10.15h-62.31q-7.23 0-12.46 5.23T353.08-640v160q0 7.23 5.23 12.46t12.46 5.23q7.23 0 12.46-5.23t5.23-12.46v-62.31Zm0-35.38v-44.62h44.62v44.62h-44.62Zm199.23 115.38q15.08 0 25.23-10.15 10.16-10.16 10.16-25.23v-124.62q0-15.07-10.16-25.23-10.15-10.15-25.23-10.15h-60.77q-7.23 0-12.46 5.23T509.23-640v160q0 7.23 5.23 12.46t12.46 5.23h60.77Zm-43.08-35.38v-124.62h43.08v124.62h-43.08Zm158.47-44.62h30q7.23 0 12.46-5.23t5.23-12.46q0-7.23-5.23-12.46t-12.46-5.23h-30v-44.62h30q7.23 0 12.46-5.23t5.23-12.46q0-7.23-5.23-12.46t-12.46-5.23h-47.7q-7.23 0-12.46 5.23T667.69-640v160q0 7.23 5.23 12.46t12.46 5.23q7.23 0 12.46-5.23 5.24-5.23 5.24-12.46v-62.31ZM322.31-260Q292-260 271-281q-21-21-21-51.31v-455.38Q250-818 271-839q21-21 51.31-21h455.38Q808-860 829-839q21 21 21 51.31v455.38Q850-302 829-281q-21 21-51.31 21H322.31Zm0-60h455.38q4.62 0 8.46-3.85 3.85-3.84 3.85-8.46v-455.38q0-4.62-3.85-8.46-3.84-3.85-8.46-3.85H322.31q-4.62 0-8.46 3.85-3.85 3.84-3.85 8.46v455.38q0 4.62 3.85 8.46 3.84 3.85 8.46 3.85Zm-140 200Q152-120 131-141q-21-21-21-51.31v-485.38q0-12.77 8.62-21.39 8.61-8.61 21.38-8.61t21.39 8.61q8.61 8.62 8.61 21.39v485.38q0 4.62 3.85 8.46 3.84 3.85 8.46 3.85h485.38q12.77 0 21.39 8.61 8.61 8.62 8.61 21.39 0 12.77-8.61 21.38-8.62 8.62-21.39 8.62H182.31ZM310-800v480-480Z"/></svg></span><b>PDF</b><s>{{ shFmtPdfFact }}</s></button></sc-if>
     </div>
   </div>
+  <!-- ANIMATED (2026-12-15), CAS's own section: shown when a page has a video background -->
+  <sc-if value="{{ anExpOn }}" hint-placeholder-val="{{ false }}">
+  <div class="sx-sec sx-an">
+    <span class="sx-cap">Animated</span>
+    <p class="sx-an-n">{{ anExpNote }}</p>
+    <div class="sx-an-r"><button onClick="{{ anExport }}" class="p-ghost">Export animated</button></div>
+  </div>
+  </sc-if>
   <!-- The Saves-to row was removed by request (2026-10-19): the top bar's Source folder button
        already shows and changes the folder. The shDest* keys are still computed and unread. -->
   <button onClick="{{ runExport }}" class="sx-go"><svg class="sx-gi" viewBox="0 -960 960 960" aria-hidden="true"><path d="M466.54-345.85q-6.23-2.3-11.85-7.92L330.31-478.15q-8.92-8.93-8.81-20.89.12-11.96 8.81-21.27 9.31-9.3 21.38-9.61 12.08-.31 21.39 9L450-444v-306q0-12.77 8.62-21.38Q467.23-780 480-780t21.38 8.62Q510-762.77 510-750v306l76.92-76.92q8.93-8.92 21.19-8.81 12.27.12 21.58 9.42 8.69 9.31 9 21.08.31 11.77-9 21.08L505.31-353.77q-5.62 5.62-11.85 7.92-6.23 2.31-13.46 2.31t-13.46-2.31ZM252.31-180Q222-180 201-201q-21-21-21-51.31v-78.46q0-12.77 8.62-21.38 8.61-8.62 21.38-8.62t21.38 8.62q8.62 8.61 8.62 21.38v78.46q0 4.62 3.85 8.46 3.84 3.85 8.46 3.85h455.38q4.62 0 8.46-3.85 3.85-3.84 3.85-8.46v-78.46q0-12.77 8.62-21.38 8.61-8.62 21.38-8.62t21.38 8.62q8.62 8.61 8.62 21.38v78.46Q780-222 759-201q-21 21-51.31 21H252.31Z"/></svg>{{ shExportLabel }}</button>
@@ -5106,7 +5116,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       </div>
       <div class="p-szh"><b>{{ sl.ftHead }}</b><i>{{ sl.ftRatio }}</i></div>
 
-      <div onClick="{{ sl.activate }}" style="{{ sl.ft.canvasStyle }}">
+      <div onClick="{{ sl.activate }}" data-anp="{{ sl.ft.anp }}" style="{{ sl.ft.canvasStyle }}">
         <!-- The photo's WINDOW. The image-slot stays the drop target and the
              double-click reframe host; when a photo exists the PAINT layer above it is
              what you see, placed at exactly the rect the op draws, and the pan layer
@@ -5288,7 +5298,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <span class="p-meta">{{ sl.ftMeta }}</span>
       <sc-if value="{{ storyVisible }}" hint-placeholder-val="{{ false }}">
       <div class="p-szh"><b>Story</b><i>9:16</i><span class="p-szx"><button class="p-szb p-szb-eye" data-on="1" onClick="{{ toggleStory }}" title="Hide the 9:16 story on every page — hidden, only the 3:4 feed exports" aria-label="Hide the 9:16 story"><svg class="i-off" viewBox="0 -960 960 960" aria-hidden="true"><path d="M595.08-615.08q24.38 24.39 37.69 59.27 13.31 34.89 10.07 70.04 0 11.54-8.3 19.54-8.31 8-19.85 8-11.54 0-19.54-8t-8-19.54q3.85-26.38-4.34-50-8.19-23.61-25.19-40.61t-41-25.81q-24-8.81-50.62-4.58-11.54.39-19.92-7.73-8.39-8.11-8.77-19.65-.39-11.54 7.42-19.93 7.81-8.38 19.35-8.76 34.92-4 70.19 9.11 35.27 13.12 60.81 38.65ZM480-720q-21.31 0-41.81 2.08-20.5 2.07-40.81 6.84-12.77 2.62-23-3.65t-14.07-18.04q-3.85-12.15 2.54-23.11 6.38-10.96 18.53-13.58 24.16-5.77 48.81-8.15Q454.85-780 480-780q128.92 0 236.85 67 107.92 67 165.99 181.31 4 7.61 5.81 15.34 1.81 7.73 1.81 16.35 0 8.62-1.5 16.35-1.5 7.73-5.5 15.34-18.38 38.46-44.69 71.73t-57.93 61.12q-9.3 8.31-21.26 6.88-11.97-1.42-19.66-11.96-7.69-10.54-6.38-22.61 1.31-12.08 10.61-20.39 27.08-24.54 49.39-53.65Q815.85-466.31 832-500q-50-101-144.5-160.5T480-720Zm0 500q-126.31 0-231.54-67.5Q143.23-355 81.16-465.31q-5-7.61-7.31-16.54-2.31-8.92-2.31-18.15 0-9.23 2-17.85 2-8.61 7-16.84 22.31-40.77 50.54-77.66 28.23-36.88 64.92-66.11l-90.31-90.93q-8.3-8.92-8.19-21.19.12-12.27 8.81-20.96 8.69-8.69 21.08-8.69 12.38 0 21.07 8.69l663.08 663.08q8.31 8.31 8.81 20.57.5 12.27-8.81 21.58-8.69 8.69-21.08 8.69-12.38 0-21.07-8.69L628.62-245.85q-35.39 13.69-72.74 19.77Q518.54-220 480-220ZM238.16-636.31q-35.16 27.16-63.2 61.42Q146.92-540.62 128-500q50 101 144.5 160.5T480-280q25.77 0 50.73-3.46 24.96-3.46 49.58-10.69L529.69-346q-12.15 5.31-24.27 7.19-12.11 1.89-25.42 1.89-68.08 0-115.58-47.5T316.92-500q0-13.31 2.08-25.42 2.08-12.12 7-24.27l-87.84-86.62ZM541-531Zm-131.77 65.77Z"/></svg><svg class="i-on" viewBox="0 -960 960 960" aria-hidden="true"><path d="M595.58-384.42q47.5-47.5 47.5-115.58t-47.5-115.58q-47.5-47.5-115.58-47.5t-115.58 47.5q-47.5 47.5-47.5 115.58t47.5 115.58q47.5 47.5 115.58 47.5t115.58-47.5ZM403.5-423.5Q372-455 372-500t31.5-76.5Q435-608 480-608t76.5 31.5Q588-545 588-500t-31.5 76.5Q525-392 480-392t-76.5-31.5ZM248.96-287.39q-104.73-67.38-167.19-177.3-5-8.62-7.31-17.35-2.3-8.73-2.3-17.96t2.3-17.96q2.31-8.73 7.31-17.35 62.46-109.92 167.19-177.3Q353.69-780 480-780q126.31 0 231.04 67.39 104.73 67.38 167.19 177.3 5 8.62 7.31 17.35 2.3 8.73 2.3 17.96t-2.3 17.96q-2.31 8.73-7.31 17.35-62.46 109.92-167.19 177.3Q606.31-220 480-220q-126.31 0-231.04-67.39ZM480-500Zm207.5 160.5Q782-399 832-500q-50-101-144.5-160.5T480-720q-113 0-207.5 59.5T128-500q50 101 144.5 160.5T480-280q113 0 207.5-59.5Z"/></svg></button></span></div>
-      <div onClick="{{ sl.activate }}" style="{{ sl.st.canvasStyle }}">
+      <div onClick="{{ sl.activate }}" data-anp="{{ sl.st.anp }}" style="{{ sl.st.canvasStyle }}">
         <!-- The photo's WINDOW. The image-slot stays the drop target and the
              double-click reframe host; when a photo exists the PAINT layer above it is
              what you see, placed at exactly the rect the op draws, and the pan layer
@@ -5679,13 +5689,47 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
               </sc-if>
 
               <sc-if value="{{ a.isPhoto }}" hint-placeholder-val="{{ false }}">
+                <!-- VIDEO BACKGROUND (2026-12-15), CAS's own panel (video-bg.js): the page plays a clip
+                     where its picture is; the picture below frames it and makes the still images. -->
+                <sc-if value="{{ a.anOn }}" hint-placeholder-val="{{ false }}">
+                <div class="p-tabs"><button onClick="{{ a.anSetPhoto }}" data-on="{{ a.anPhotoOn }}">Photo</button><button onClick="{{ a.anSetVideo }}" data-on="{{ a.anVideoOn }}">Video</button></div>
+                      <sc-if value="{{ a.anVideoOn }}" hint-placeholder-val="{{ false }}">
+                  <div class="an-box">
+                    <sc-if value="{{ a.anHas }}" hint-placeholder-val="{{ false }}"><div class="an-cur"><svg class="an-cur-i" viewBox="0 -960 960 960" aria-hidden="true"><path d="m426-330 195-125q14-9 14-25t-14-25L426-630q-15-10-30.5-1.5T380-605v250q0 18 15.5 26.5T426-330Zm54 250q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z"/></svg><p class="an-clip-n"><b>{{ a.anClipName }}</b><s>{{ a.anClipSub }}</s></p><button onClick="{{ a.anRemove }}" class="an-x" title="Remove the video: the page shows its picture again" aria-label="Remove the video"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-424 284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536-480l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-424Z"/></svg></button></div></sc-if>
+                    <sc-if value="{{ a.anNone }}" hint-placeholder-val="{{ true }}"><p class="an-gen-n">Plays behind this page. The picture below frames it and still makes the still images.</p></sc-if>
+                    <sc-if value="{{ a.anBusyOn }}" hint-placeholder-val="{{ false }}"><div class="an-job" role="status"><i class="an-spin" aria-hidden="true"></i><p class="an-clip-n"><b>{{ a.anJobHead }}</b><s>{{ a.anJobSub }}</s></p><button onClick="{{ a.anGenNo }}" class="p-ghost">{{ a.anBusyX }}</button></div></sc-if>
+                    <sc-if value="{{ a.anConfirmOn }}" hint-placeholder-val="{{ false }}"><div class="an-job an-job-q"><p class="an-clip-n"><b>Generate this clip?</b><s>{{ a.anJobSub }}</s></p><div class="an-clip-r"><button onClick="{{ a.anGenYes }}" class="p-ghost an-go">{{ a.anYesLabel }}</button><button onClick="{{ a.anGenNo }}" class="p-ghost">Cancel</button></div></div></sc-if>
+                    <sc-if value="{{ a.anErrOn }}" hint-placeholder-val="{{ false }}"><p class="an-gen-n" data-warn="1" role="alert">{{ a.anErr }}</p></sc-if>
+                    <sc-if value="{{ a.anIdleOn }}" hint-placeholder-val="{{ true }}">
+                      <span class="an-gen-l">{{ a.anWaysHead }}</span>
+                      <div class="an-ways">
+                        <button onClick="{{ a.anOpenGen }}" class="an-way" data-on="{{ a.anGenOpenOn }}" aria-expanded="{{ a.anGenAria }}"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="m706-706-70-32q-6-3-8.5-8t-2.5-10q0-5 2.5-10t8.5-8l70-32 32-70q3-6 8-9t10-3q5 0 10 3t8 9l32 70 70 32q6 3 9 8t3 10q0 5-3 10t-9 8l-70 32-32 70q-3 6-8 8.5t-10 2.5q-5 0-10-2.5t-8-8.5l-32-70ZM260-380l-160-73q-9-4-13-11.5T83-480q0-8 4-15.5t13-11.5l160-73 73-160q4-9 11.5-13t15.5-4q8 0 15.5 4t11.5 13l73 160 160 73q9 4 13 11.5t4 15.5q0 8-4 15.5T620-453l-160 73-73 160q-4 9-11.5 13t-15.5 4q-8 0-15.5-4T333-220l-73-160Zm100 26 40-86 86-40-86-40-40-86-40 86-86 40 86 40 40 86Zm350 204-70-32q-6-3-9-8t-3-10q0-5 3-10t9-8l70-32 32-70q3-6 8-9t10-3q5 0 10 3t8 9l32 70 70 32q6 3 9 8t3 10q0 5-3 10t-9 8l-70 32-32 70q-3 6-8 9t-10 3q-5 0-10-3t-8-9l-32-70ZM360-480Z"/></svg><span><b>Generate from the photo</b><s>Higgsfield · a camera move, 5 or 10 s · priced first</s></span></button>
+                        <sc-if value="{{ a.anGenOpenOn }}" hint-placeholder-val="{{ false }}">
+                          <div class="an-gen">
+                            <span class="an-gen-l">Camera move</span>
+                            <div class="an-mvs" role="radiogroup" aria-label="Camera move"><sc-for list="{{ a.anMoves }}" as="mv" hint-placeholder-count="8"><button onClick="{{ mv.pick }}" data-on="{{ mv.on }}" class="an-mv" role="radio" aria-checked="{{ mv.aria }}">{{ mv.label }}</button></sc-for></div>
+                            <div class="an-gen-2"><div><span class="an-gen-l">Length</span><div class="p-tabs"><button onClick="{{ a.anSetD5 }}" data-on="{{ a.anD5 }}">5 s</button><button onClick="{{ a.anSetD10 }}" data-on="{{ a.anD10 }}">10 s</button></div></div>
+                            <div><span class="an-gen-l">Quality</span><div class="p-tabs"><button onClick="{{ a.anSetDraft }}" data-on="{{ a.anDraft }}" title="720p, fewer credits">Draft</button><button onClick="{{ a.anSetFull }}" data-on="{{ a.anFull }}" title="1080p">Full</button></div></div></div>
+                            <sc-if value="{{ a.anWideOn }}" hint-placeholder-val="{{ false }}"><span class="an-gen-l">Extend to 9:16</span><div class="p-tabs"><button onClick="{{ a.anSetExtY }}" data-on="{{ a.anExtY }}">Yes</button><button onClick="{{ a.anSetExtN }}" data-on="{{ a.anExtN }}">No</button></div><p class="an-gen-n">{{ a.anExtNote }}</p></sc-if>
+                            <span class="an-gen-l">Model</span>
+                            <div class="p-tabs"><sc-for list="{{ a.anModels }}" as="md" hint-placeholder-count="3"><button onClick="{{ md.pick }}" data-on="{{ md.on }}" title="{{ md.tip }}">{{ md.label }}</button></sc-for></div>
+                            <button onClick="{{ a.anGenGo }}" class="p-ghost an-go an-wide">{{ a.anPriceLabel }}</button>
+                          </div>
+                        </sc-if>
+                        <button onClick="{{ a.anAdd }}" class="an-way"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M252.31-180Q222-180 201-201q-21-21-21-51.31v-78.46q0-12.77 8.62-21.38 8.61-8.62 21.38-8.62t21.38 8.62q8.62 8.61 8.62 21.38v78.46q0 4.62 3.85 8.46 3.84 3.85 8.46 3.85h455.38q4.62 0 8.46-3.85 3.85-3.84 3.85-8.46v-78.46q0-12.77 8.62-21.38 8.61-8.62 21.38-8.62t21.38 8.62q8.62 8.61 8.62 21.38v78.46Q780-222 759-201q-21 21-51.31 21H252.31ZM450-664.46l-76.92 76.92q-8.93 8.92-21.19 8.81-12.27-.12-21.58-9.43-8.69-9.3-9-21.07-.31-11.77 9-21.08l124.38-124.38q5.62-5.62 11.85-7.92 6.23-2.31 13.46-2.31t13.46 2.31q6.23 2.3 11.85 7.92l124.38 124.38q8.92 8.92 8.81 20.89-.12 11.96-8.81 21.26-9.31 9.31-21.38 9.62-12.08.31-21.39-9L510-664.46v306q0 12.77-8.62 21.38-8.61 8.62-21.38 8.62t-21.38-8.62q-8.62-8.61-8.62-21.38v-306Z"/></svg><span><b>Upload a clip</b><s>An MP4 from this computer</s></span></button>
+                        <button onClick="{{ a.anToCasv }}" class="an-way"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M160-240v-320 320Zm0 80q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800l65 130q7 14 20 22t28 8q30 0 46-25.5t2-52.5l-41-82h80l65 130q7 14 20 22t28 8q30 0 46-25.5t2-52.5l-41-82h80l65 130q7 14 20 22t28 8q30 0 46-25.5t2-52.5l-41-82h120q33 0 56.5 23.5T880-720v120q0 17-11.5 28.5T840-560H160v320h280q17 0 28.5 11.5T480-200q0 17-11.5 28.5T440-160H160Zm400 0v-66q0-8 3-15.5t9-13.5l209-208q9-9 20-13t22-4q12 0 23 4.5t20 13.5l37 37q8 9 12.5 20t4.5 22q0 11-4 22.5T903-340L695-132q-6 6-13.5 9t-15.5 3h-66q-17 0-28.5-11.5T560-160Zm300-223-37-37 37 37ZM620-180h38l121-122-18-19-19-18-122 121v38Zm141-141-19-18 37 37-18-19Z"/></svg><span><b>Edit in CASV</b><s>A longer, edited video. Send back to OPS there places it here</s></span></button>
+                      </div>
+                    </sc-if>
+                  </div>
+                </sc-if>
+                </sc-if>
                 <!-- a THUMB with its label beside it, the shape the QR and portrait rows already
                      have. Full-width at 3:4 it was 600px tall and made every page scroll. -->
                 <div class="gd-qrow">
                   <div class="gd-drop gd-drop-ph" data-done="{{ a.photoDone }}">
                     <image-slot id="{{ a.photoSlot }}" data-cutout="{{ a.photoCut }}" shape="rounded" radius="10" placeholder="Drop a picture" style="width:100%;aspect-ratio:4/3"></image-slot>
                   </div>
-                  <div class="up-acts"><button onClick="{{ a.slotReplace }}" class="up-a" title="Choose a file from this computer"><svg class="up-i" viewBox="0 -960 960 960" aria-hidden="true"><path d="M252.31-180Q222-180 201-201q-21-21-21-51.31v-78.46q0-12.77 8.62-21.38 8.61-8.62 21.38-8.62t21.38 8.62q8.62 8.61 8.62 21.38v78.46q0 4.62 3.85 8.46 3.84 3.85 8.46 3.85h455.38q4.62 0 8.46-3.85 3.85-3.84 3.85-8.46v-78.46q0-12.77 8.62-21.38 8.61-8.62 21.38-8.62t21.38 8.62q8.62 8.61 8.62 21.38v78.46Q780-222 759-201q-21 21-51.31 21H252.31ZM450-664.46l-76.92 76.92q-8.93 8.92-21.19 8.81-12.27-.12-21.58-9.43-8.69-9.3-9-21.07-.31-11.77 9-21.08l124.38-124.38q5.62-5.62 11.85-7.92 6.23-2.31 13.46-2.31t13.46 2.31q6.23 2.3 11.85 7.92l124.38 124.38q8.92 8.92 8.81 20.89-.12 11.96-8.81 21.26-9.31 9.31-21.38 9.62-12.08.31-21.39-9L510-664.46v306q0 12.77-8.62 21.38-8.61 8.62-21.38 8.62t-21.38-8.62q-8.62-8.61-8.62-21.38v-306Z"/></svg><span class="up-new">Upload</span><span class="up-rep">Replace</span></button><sc-if value="{{ a.slotReframeOn }}" hint-placeholder-val="{{ false }}"><button onClick="{{ a.slotEdit }}" class="up-a up-done" title="Crop and zoom the picture"><svg class="up-i" viewBox="0 -960 960 960" aria-hidden="true"><path d="M690-80v-130H282.31Q252-210 231-231q-21-21-21-51.31V-690H80q-12.75 0-21.37-8.63Q50-707.26 50-720.01q0-12.76 8.63-21.37Q67.25-750 80-750h130v-130q0-12.75 8.63-21.37 8.63-8.63 21.38-8.63 12.76 0 21.37 8.63Q270-892.75 270-880v597.69q0 4.62 3.85 8.46 3.84 3.85 8.46 3.85H880q12.75 0 21.37 8.63 8.63 8.63 8.63 21.38 0 12.76-8.63 21.37Q892.75-210 880-210H750v130q0 12.75-8.63 21.37Q732.74-50 719.99-50q-12.76 0-21.37-8.63Q690-67.25 690-80Zm0-250v-347.69q0-4.62-3.85-8.46-3.84-3.85-8.46-3.85H330v-60h347.69Q708-750 729-729q21 21 21 51.31V-330h-60Z"/></svg>Reframe</button></sc-if><sc-if value="{{ a.slotGenOn }}" hint-placeholder-val="{{ false }}"><button onClick="{{ a.slotGen }}" class="up-a up-done" title="Generative fill: Nano Banana or Firefly fills the feed or story frame around this background photo"><svg class="up-i" viewBox="0 -960 960 960" aria-hidden="true"><path d="M767.69-645.38q-4.61 0-8.07-2.85-3.47-2.85-4.85-7.46l-15.31-57.08-57.07-15.31q-4.62-1.38-7.47-4.84-2.84-3.47-2.84-8.08t2.84-8.08q2.85-3.46 7.47-4.84l57.07-15.31 15.31-57.08q1.38-4.61 4.85-7.46 3.46-2.84 8.07-2.84 4.62 0 8.08 2.84 3.46 2.85 4.85 7.46l15.3 57.08 57.08 15.31q4.62 1.38 7.46 4.84 2.85 3.47 2.85 8.08t-2.85 8.08q-2.84 3.46-7.46 4.84l-57.08 15.31-15.3 57.08q-1.39 4.61-4.85 7.46-3.46 2.85-8.08 2.85ZM767.69-120q-4.61 0-8.07-2.85-3.47-2.84-4.85-7.46l-15.31-57.07-57.07-15.31q-4.62-1.39-7.47-4.85-2.84-3.46-2.84-8.08 0-4.61 2.84-8.07 2.85-3.46 7.47-4.85l57.07-15.31 15.31-57.07q1.38-4.62 4.85-7.46 3.46-2.85 8.07-2.85 4.62 0 8.08 2.85 3.46 2.84 4.85 7.46l15.3 57.07 57.08 15.31q4.62 1.39 7.46 4.85 2.85 3.46 2.85 8.07 0 4.62-2.85 8.08-2.84 3.46-7.46 4.85l-57.08 15.31-15.3 57.07q-1.39 4.62-4.85 7.46-3.46 2.85-8.08 2.85ZM360-235.39q-7.92 0-14.35-4.65-6.42-4.65-9.27-12.19l-37.15-97.08-97.08-37.15q-7.54-2.85-12.19-9.27-4.65-6.43-4.65-14.35 0-7.92 4.65-14.35 4.65-6.42 12.19-9.27l97.08-37.15 37.15-97.08q2.85-7.54 9.27-12.19 6.43-4.65 14.35-4.65 7.92 0 14.35 4.65 6.42 4.65 9.27 12.19l37.15 97.08 97.08 37.15q7.54 2.85 12.19 9.27 4.65 6.43 4.65 14.35 0 7.92-4.65 14.35-4.65 6.42-12.19 9.27l-97.08 37.15-37.15 97.08q-2.85 7.54-9.27 12.19-6.43 4.65-14.35 4.65Z"/></svg>Generate</button></sc-if><sc-if value="{{ a.slotPsOn }}" hint-placeholder-val="{{ false }}"><button onClick="{{ a.slotPs }}" class="up-a up-done" title="{{ a.slotPsTip }}"><svg class="up-i" viewBox="0 -960 960 960" aria-hidden="true"><path d="M212.31-140Q182-140 161-161q-21-21-21-51.31v-535.38Q140-778 161-799q21-21 51.31-21h222.3q12.77 0 21.39 8.62 8.61 8.61 8.61 21.38T456-768.62q-8.62 8.62-21.39 8.62h-222.3q-4.62 0-8.46 3.85-3.85 3.84-3.85 8.46v535.38q0 4.62 3.85 8.46 3.84 3.85 8.46 3.85h535.38q4.62 0 8.46-3.85 3.85-3.84 3.85-8.46v-222.3q0-12.77 8.62-21.39 8.61-8.61 21.38-8.61t21.38 8.61q8.62 8.62 8.62 21.39v222.3Q820-182 799-161q-21 21-51.31 21H212.31ZM760-717.85 409.85-367.69q-8.31 8.3-20.89 8.5-12.57.19-21.27-8.5-8.69-8.7-8.69-21.08 0-12.38 8.69-21.08L717.85-760H590q-12.77 0-21.38-8.62Q560-777.23 560-790t8.62-21.38Q577.23-820 590-820h193.84q15.47 0 25.81 10.35Q820-799.31 820-783.84V-590q0 12.77-8.62 21.38Q802.77-560 790-560t-21.38-8.62Q760-577.23 760-590v-127.85Z"/></svg>{{ a.slotPsLabel }}</button></sc-if><button onClick="{{ a.slotRemove }}" class="up-a up-done up-rm" title="Remove this picture"><svg class="up-i" viewBox="0 -960 960 960" aria-hidden="true"><path d="M292.31-140q-29.83 0-51.07-21.24Q220-182.48 220-212.31V-720h-10q-12.75 0-21.37-8.63-8.63-8.63-8.63-21.38 0-12.76 8.63-21.37Q197.25-780 210-780h150q0-14.69 10.35-25.04 10.34-10.34 25.03-10.34h169.24q14.69 0 25.03 10.34Q600-794.69 600-780h150q12.75 0 21.37 8.63 8.63 8.63 8.63 21.38 0 12.76-8.63 21.37Q762.75-720 750-720h-10v507.69q0 29.83-21.24 51.07Q697.52-140 667.69-140H292.31ZM680-720H280v507.69q0 5.39 3.46 8.85t8.85 3.46h375.38q5.39 0 8.85-3.46t3.46-8.85V-720ZM427.54-288.62q8.61-8.63 8.61-21.38v-300q0-12.75-8.63-21.38-8.62-8.62-21.38-8.62-12.75 0-21.37 8.62-8.61 8.63-8.61 21.38v300q0 12.75 8.62 21.38 8.63 8.62 21.39 8.62 12.75 0 21.37-8.62Zm147.69 0q8.61-8.63 8.61-21.38v-300q0-12.75-8.62-21.38-8.63-8.62-21.39-8.62-12.75 0-21.37 8.62-8.61 8.63-8.61 21.38v300q0 12.75 8.63 21.38 8.62 8.62 21.38 8.62 12.75 0 21.37-8.62ZM280-720v520-520Z"/></svg>Remove</button></div>
+                  <div class="up-acts"><button onClick="{{ a.slotReplace }}" class="up-a" title="Choose a file from this computer"><svg class="up-i" viewBox="0 -960 960 960" aria-hidden="true"><path d="M252.31-180Q222-180 201-201q-21-21-21-51.31v-78.46q0-12.77 8.62-21.38 8.61-8.62 21.38-8.62t21.38 8.62q8.62 8.61 8.62 21.38v78.46q0 4.62 3.85 8.46 3.84 3.85 8.46 3.85h455.38q4.62 0 8.46-3.85 3.85-3.84 3.85-8.46v-78.46q0-12.77 8.62-21.38 8.61-8.62 21.38-8.62t21.38 8.62q8.62 8.61 8.62 21.38v78.46Q780-222 759-201q-21 21-51.31 21H252.31ZM450-664.46l-76.92 76.92q-8.93 8.92-21.19 8.81-12.27-.12-21.58-9.43-8.69-9.3-9-21.07-.31-11.77 9-21.08l124.38-124.38q5.62-5.62 11.85-7.92 6.23-2.31 13.46-2.31t13.46 2.31q6.23 2.3 11.85 7.92l124.38 124.38q8.92 8.92 8.81 20.89-.12 11.96-8.81 21.26-9.31 9.31-21.38 9.62-12.08.31-21.39-9L510-664.46v306q0 12.77-8.62 21.38-8.61 8.62-21.38 8.62t-21.38-8.62q-8.62-8.61-8.62-21.38v-306Z"/></svg><span class="up-new">Upload</span><span class="up-rep">Replace</span></button><sc-if value="{{ a.slotReframeOn }}" hint-placeholder-val="{{ false }}"><button onClick="{{ a.slotEdit }}" class="up-a up-done" title="Crop and zoom the picture"><svg class="up-i" viewBox="0 -960 960 960" aria-hidden="true"><path d="M690-80v-130H282.31Q252-210 231-231q-21-21-21-51.31V-690H80q-12.75 0-21.37-8.63Q50-707.26 50-720.01q0-12.76 8.63-21.37Q67.25-750 80-750h130v-130q0-12.75 8.63-21.37 8.63-8.63 21.38-8.63 12.76 0 21.37 8.63Q270-892.75 270-880v597.69q0 4.62 3.85 8.46 3.84 3.85 8.46 3.85H880q12.75 0 21.37 8.63 8.63 8.63 8.63 21.38 0 12.76-8.63 21.37Q892.75-210 880-210H750v130q0 12.75-8.63 21.37Q732.74-50 719.99-50q-12.76 0-21.37-8.63Q690-67.25 690-80Zm0-250v-347.69q0-4.62-3.85-8.46-3.84-3.85-8.46-3.85H330v-60h347.69Q708-750 729-729q21 21 21 51.31V-330h-60Z"/></svg>Reframe</button></sc-if><sc-if value="{{ a.slotGenOn }}" hint-placeholder-val="{{ false }}"><button onClick="{{ a.slotGen }}" class="up-a up-done" title="Generative fill: Nano Banana or Firefly fills the feed or story frame around this background photo"><svg class="up-i" viewBox="0 -960 960 960" aria-hidden="true"><path d="M767.69-645.38q-4.61 0-8.07-2.85-3.47-2.85-4.85-7.46l-15.31-57.08-57.07-15.31q-4.62-1.38-7.47-4.84-2.84-3.47-2.84-8.08t2.84-8.08q2.85-3.46 7.47-4.84l57.07-15.31 15.31-57.08q1.38-4.61 4.85-7.46 3.46-2.84 8.07-2.84 4.62 0 8.08 2.84 3.46 2.85 4.85 7.46l15.3 57.08 57.08 15.31q4.62 1.38 7.46 4.84 2.85 3.47 2.85 8.08t-2.85 8.08q-2.84 3.46-7.46 4.84l-57.08 15.31-15.3 57.08q-1.39 4.61-4.85 7.46-3.46 2.85-8.08 2.85ZM767.69-120q-4.61 0-8.07-2.85-3.47-2.84-4.85-7.46l-15.31-57.07-57.07-15.31q-4.62-1.39-7.47-4.85-2.84-3.46-2.84-8.08 0-4.61 2.84-8.07 2.85-3.46 7.47-4.85l57.07-15.31 15.31-57.07q1.38-4.62 4.85-7.46 3.46-2.85 8.07-2.85 4.62 0 8.08 2.85 3.46 2.84 4.85 7.46l15.3 57.07 57.08 15.31q4.62 1.39 7.46 4.85 2.85 3.46 2.85 8.07 0 4.62-2.85 8.08-2.84 3.46-7.46 4.85l-57.08 15.31-15.3 57.07q-1.39 4.62-4.85 7.46-3.46 2.85-8.08 2.85ZM360-235.39q-7.92 0-14.35-4.65-6.42-4.65-9.27-12.19l-37.15-97.08-97.08-37.15q-7.54-2.85-12.19-9.27-4.65-6.43-4.65-14.35 0-7.92 4.65-14.35 4.65-6.42 12.19-9.27l97.08-37.15 37.15-97.08q2.85-7.54 9.27-12.19 6.43-4.65 14.35-4.65 7.92 0 14.35 4.65 6.42 4.65 9.27 12.19l37.15 97.08 97.08 37.15q7.54 2.85 12.19 9.27 4.65 6.43 4.65 14.35 0 7.92-4.65 14.35-4.65 6.42-12.19 9.27l-97.08 37.15-37.15 97.08q-2.85 7.54-9.27 12.19-6.43 4.65-14.35 4.65Z"/></svg>{{ a.slotGenLabel }}</button></sc-if><sc-if value="{{ a.slotPsOn }}" hint-placeholder-val="{{ false }}"><button onClick="{{ a.slotPs }}" class="up-a up-done" title="{{ a.slotPsTip }}"><svg class="up-i" viewBox="0 -960 960 960" aria-hidden="true"><path d="M212.31-140Q182-140 161-161q-21-21-21-51.31v-535.38Q140-778 161-799q21-21 51.31-21h222.3q12.77 0 21.39 8.62 8.61 8.61 8.61 21.38T456-768.62q-8.62 8.62-21.39 8.62h-222.3q-4.62 0-8.46 3.85-3.85 3.84-3.85 8.46v535.38q0 4.62 3.85 8.46 3.84 3.85 8.46 3.85h535.38q4.62 0 8.46-3.85 3.85-3.84 3.85-8.46v-222.3q0-12.77 8.62-21.39 8.61-8.61 21.38-8.61t21.38 8.61q8.62 8.62 8.62 21.39v222.3Q820-182 799-161q-21 21-51.31 21H212.31ZM760-717.85 409.85-367.69q-8.31 8.3-20.89 8.5-12.57.19-21.27-8.5-8.69-8.7-8.69-21.08 0-12.38 8.69-21.08L717.85-760H590q-12.77 0-21.38-8.62Q560-777.23 560-790t8.62-21.38Q577.23-820 590-820h193.84q15.47 0 25.81 10.35Q820-799.31 820-783.84V-590q0 12.77-8.62 21.38Q802.77-560 790-560t-21.38-8.62Q760-577.23 760-590v-127.85Z"/></svg>{{ a.slotPsLabel }}</button></sc-if><button onClick="{{ a.slotRemove }}" class="up-a up-done up-rm" title="Remove this picture"><svg class="up-i" viewBox="0 -960 960 960" aria-hidden="true"><path d="M292.31-140q-29.83 0-51.07-21.24Q220-182.48 220-212.31V-720h-10q-12.75 0-21.37-8.63-8.63-8.63-8.63-21.38 0-12.76 8.63-21.37Q197.25-780 210-780h150q0-14.69 10.35-25.04 10.34-10.34 25.03-10.34h169.24q14.69 0 25.03 10.34Q600-794.69 600-780h150q12.75 0 21.37 8.63 8.63 8.63 8.63 21.38 0 12.76-8.63 21.37Q762.75-720 750-720h-10v507.69q0 29.83-21.24 51.07Q697.52-140 667.69-140H292.31ZM680-720H280v507.69q0 5.39 3.46 8.85t8.85 3.46h375.38q5.39 0 8.85-3.46t3.46-8.85V-720ZM427.54-288.62q8.61-8.63 8.61-21.38v-300q0-12.75-8.63-21.38-8.62-8.62-21.38-8.62-12.75 0-21.37 8.62-8.61 8.63-8.61 21.38v300q0 12.75 8.62 21.38 8.63 8.62 21.39 8.62 12.75 0 21.37-8.62Zm147.69 0q8.61-8.63 8.61-21.38v-300q0-12.75-8.62-21.38-8.63-8.62-21.39-8.62-12.75 0-21.37 8.62-8.61 8.63-8.61 21.38v300q0 12.75 8.63 21.38 8.62 8.62 21.38 8.62 12.75 0 21.37-8.62ZM280-720v520-520Z"/></svg>Remove</button></div>
                 </div>
                 <div class="gd-qrow-t gd-qcap">
                     <s>{{ a.photoLabel }}</s>
@@ -6040,6 +6084,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
                     <button onClick="{{ a.expZip }}" class="p-btn">Save all</button>
                     <sc-if value="{{ a.expPdfOn }}" hint-placeholder-val="{{ false }}">
                       <button onClick="{{ a.expPdf }}" class="p-ghost">Download as PDF</button>
+                    </sc-if>
+                    <sc-if value="{{ a.anExpOn }}" hint-placeholder-val="{{ false }}">
+                      <button onClick="{{ a.anExport }}" class="p-ghost" title="{{ a.anExpNote }}">Export animated</button>
                     </sc-if>
                   </div>
                 </sc-if>
@@ -7679,14 +7726,29 @@ class OrganicStudio extends StudioBase {
     if (!IS || !IS.getRec || !id || (IS.ready && !IS.ready())) return null;
     const rec = IS.getRec(id);
     if (!rec || !rec.u) return null;
-    const P = OrganicStudio.PXT;
+    // REGENERATE (2026-12-15, by request: "as well as the regenerate firefly extend"). Use writes the
+    // result over the page's only photo, so running it again extended the already-extended picture and
+    // had nothing left to fill. CAS keeps its main photo, so there it starts over from the original.
+    // The original is kept here too, beside the photo (`smp-gx-<page>`, with a mark of the result it
+    // became): while the page still shows that result, Generate starts from the original. Another
+    // picture on the page no longer matches the mark, and the kept one is ignored.
+    const kept = this.genKept(id), P = OrganicStudio.PXT;
     const sizes = [['st', '9:16 story'], ['ft', '3:4 feed']].map(([k, label]) => ({ key: k, label, W: P[k].W, H: P[k].H, pad: P[k].pad }));
-    return { kind: 'ops', owner: id, title: 'Background photo', src: rec.u, sizes,
-      current: () => { const r = IS.getRec(id); return r && r.u; },
+    return { kind: 'ops', owner: id, title: 'Background photo', src: kept || rec.u, sizes,
+      current: () => { const r = IS.getRec(id); return this.genKept(id) || (r && r.u); },
       onApply: (k, url) => {
+        const r = IS.getRec(id), from = this.genKept(id) || (r && r.u);
         IS.putUrl(id, url);
+        if (from) IS.putRec(OrganicStudio.genKeepId(id), { u: from, of: StudioBase.mark(url) });
         if (this._refreshAV) setTimeout(this._refreshAV, 50);
       } };
+  }
+  static genKeepId(id) { return String(id).replace(/^smp-bg-/, 'smp-gx-'); }
+  // the original of the generated picture this slot holds, or '' when it holds anything else
+  genKept(id) {
+    const IS = customElements.get('image-slot'); if (!IS || !IS.getRec || !/^smp-bg-/.test(id)) return '';
+    const r = IS.getRec(id), o = IS.getRec(OrganicStudio.genKeepId(id));
+    return r && r.u && o && o.u && o.of === StudioBase.mark(r.u) ? o.u : '';
   }
   genOpen(id) {
     const G = window.ProvidentGenfill, c = G && this.genCtx(id);
@@ -7711,8 +7773,9 @@ class OrganicStudio extends StudioBase {
         if (onCanvas() && s.closest('.p-plate') && window.innerWidth <= 1200 && H && H.state && H.state.shPanel) H.setState({ shPanel: null });
         s._enterReframe();
       },
-      slotRemove: () => { const s = el(); if (s && s.clearSlot) s.clearSlot(); },
-      slotGen: () => this.genOpen(id),
+      slotRemove: () => { const s = el(); if (s && s.clearSlot) s.clearSlot();
+        const IS = customElements.get('image-slot'); if (IS && IS.putRec && /^smp-bg-/.test(id) && IS.getRec(OrganicStudio.genKeepId(id))) IS.putRec(OrganicStudio.genKeepId(id), null); },
+      slotGen: () => this.genOpen(id), slotGenLabel: this.genKept(id) ? 'Regenerate' : 'Generate',
       // EDIT IN PHOTOSHOP: image-slot owns the round trip (tools/photoshop/ or the source
       // folder); a save there comes back into this slot by itself.
       slotPs: () => { const s = el(); if (s && s.editInPhotoshop) s.editInPhotoshop(); }
@@ -9142,6 +9205,10 @@ class OrganicStudio extends StudioBase {
     this._rafId = requestAnimationFrame(tick);
   }
   componentWillUnmount() {
+    if (this._anFrEnd) this._anFrEnd();
+    if (this._anGd && this._anGd.stop) this._anGd.stop();
+    if (this._anDbl) document.removeEventListener('dblclick', this._anDbl, true);
+    if (this._anTick) clearInterval(this._anTick);
     if (this._reframeEnd) document.removeEventListener('image-slot:reframe', this._reframeEnd, true);
     if (this._dropRefresh) document.removeEventListener('drop', this._dropRefresh, true);
     if (this._cutTick) document.removeEventListener('provident-cutout', this._cutTick);
@@ -13771,6 +13838,12 @@ class OrganicStudio extends StudioBase {
       // a gesture that never existed. The Replace button beside every filled drop is the control.
       v.photoLabel = filled[id] ? 'Picture added' : OrganicStudio.tapCap('Drop a picture, or click to choose');
       v.photoHint = this.bgStatusFor(ask.si);
+      // VIDEO BACKGROUND (video-bg.js): Photo | Video, on every page whose picture is the background
+      if (this.anCfg && this.anExport && this.anPages(s).indexOf(ask.si) >= 0) {
+        const vid = !!sl.bgVid, set = on => this.upd(x => { const t = this.anRec(x, sl.id); if (t) { if (on) t.bgVid = '1'; else delete t.bgVid; } return x; });
+        this.anClip(ask.si);
+        Object.assign(v, { anOn: '1', anVideoOn: vid ? '1' : undefined, anPhotoOn: vid ? undefined : '1', anSetPhoto: () => set(0), anSetVideo: () => set(1) }, this.anGenVals(ask.si));
+      }
       v.photoCut = sl.kind === 'tagent' ? '1' : undefined;
       v.cutNote = this.cutoutNote(!!v.photoCut);
       v.cutNoteOn = v.cutNote ? '1' : undefined;
@@ -13876,6 +13949,7 @@ class OrganicStudio extends StudioBase {
       v.expClear = b.length === 0;
       v.expBlocked = b.length > 0;
       v.expPdfOn = ((s.slides || []).length > 1) ? '1' : undefined;
+      Object.assign(v, this.anExpVals());
       v.expZip = () => { const bl = this.gdExportBlockers();
         if (bl.length) { this.setState({ exportStatus: 'Still needed — ' + bl.join(', ') }); return; }
         this.doExport('png'); };
@@ -14315,6 +14389,89 @@ class OrganicStudio extends StudioBase {
     // the reel thumbnail's DLD QR is asked for only once it is switched on
     if (s.tpl === 'rcover') s.slides.forEach(sl => { if (sl.kind === 'rcover' && sl.f && sl.f.dldOn && !filled['smp-qr-' + sl.id]) missing.push('DLD QR code'); });
     return missing;
+  }
+  // ---- VIDEO BACKGROUNDS (2026-12-15, by request: "upload a video or generate from CASV, exactly
+  // the same from CAS"). The engine is video-bg.js, shared with CAS; these are OPS's side of it: a
+  // clip per PAGE, kept under the page's id (pages are reordered), on its 3:4 and 9:16. A weekly
+  // closing page shares the cover's photo, so it plays the cover's clip. buildOps reads none of it,
+  // so every still export, the recents and Send are the photo's, as before.
+  anCfg() { return { app: 'OPS', db: 'provident-ops-clips', jobs: 'provident-ops-hfjobs', sizes: ['ft', 'st'], nm: { ft: '3:4', st: '9:16' },
+    proj: 'post', dlg: 'Exporting the animated post', none: 'Choose Video under Background picture and add a clip first.' }; }
+  // pages whose photo is the full background: not a ranking card's cut-out portrait
+  anPages(st) { return (st.slides || []).map((sl, i) => i).filter(i => OrganicStudio.photoUsed(st.slides[i].kind) && !OrganicStudio.isPaper(st.slides[i].kind)); }
+  anCur() { return Math.max(0, Math.min(this.state.activeSi || 0, (this.state.slides || []).length - 1)); }
+  anK(vi, st) { st = st || this.state; const sl = (st.slides || [])[this.bgIndexFor(st, vi)]; return sl ? sl.id : ''; }
+  anRec(st, k) { return (st.slides || []).find(z => z.id === k); }
+  anSlot(vi) { return 'smp-bg-' + this.anK(vi); }
+  async anPhoto(vi) { const v = (await StudioBase.sidecar())[this.anSlot(vi)], u = v && (typeof v === 'string' ? v : v.u); return u ? StudioBase.img(u) : null; }
+  // inside the photo slot's frame, as CAS; on Just listed the photo is a paint layer ABOVE its slot
+  // (opacity 0), so the clip goes after that layer, in .canvasbg. Never with a z-index of its own there:
+  // .canvasbg is no stacking context, so a z of 10 put the clip over the page's headline and panel.
+  anHosts(vi) {
+    return [...document.querySelectorAll('[data-anp^="' + vi + ':"]')].map(plate => {
+      const bg = plate.querySelector('.canvasbg'), slot = bg && bg.querySelector('image-slot'), over = slot && slot.style.opacity === '0';
+      return { sz: plate.dataset.anp.split(':')[1], plate, slot, vi, box: over ? (slot.hasAttribute('data-reframe') ? null : bg) : slot && slot.shadowRoot && slot.shadowRoot.querySelector('.frame') };
+    });
+  }
+  // the op's own placement (photoPlace), so the canvas shows the clip where the recording puts it
+  anPlaceOf(vi, sz, iw, ih, view) { return this.photoPlace(this.state.slides[vi], OrganicStudio.PXT[sz], { naturalWidth: iw, naturalHeight: ih }, view); }
+  anPlace(h, iw, ih, own) {
+    const w = own || h.slot._view || {}, p = this.anPlaceOf(h.vi, h.sz, iw, ih, { s: w.s || 1, x: w.x || 0, y: w.y || 0 });
+    return { w: p.w / p.win.w * 100, h: p.h / p.win.h * 100, l: (p.cx - p.win.x) / p.win.w * 100, t: (p.cy - p.win.y) / p.win.h * 100 };
+  }
+  // THE GUIDED RUN'S PREVIEW PLAYS THE CLIP TOO (2026-12-15): its card is a still render of the page, so
+  // a clip added there showed nothing. The engine's live renderer draws the same page over the still.
+  anGuide() {
+    const st = this.state, card = st.screen === 'guide' && [...document.querySelectorAll('.gd-card-1')].find(n => n.offsetWidth);
+    const vi = this.anCur(), sk = OrganicStudio.mainSize(st), c = card && card.querySelector('.gd-shot') && this.anVis().indexOf(vi) >= 0 && this._clips[this.anK(vi)];
+    const sc = c ? this.gdScale() : 0, key = c ? [this._anPid, vi, sk, c.url, sc.toFixed(3)].join('|') : '';
+    let L = this._anGd;
+    if (L && (L.key !== key || L.cv.parentNode !== card)) { if (L.stop) L.stop(); L.cv.remove(); L = this._anGd = null; }
+    if (!c) return;
+    const ver = this.gdSlideKey(vi) + '|' + (this._filledStamp || '');
+    if (L && L.ver === ver) return;
+    if (!L) {
+      const cv = document.createElement('canvas');
+      cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none';
+      card.appendChild(cv); L = this._anGd = { key, cv };
+    }
+    L.ver = ver;
+    this.loadAssets(st, sk).then(assets => {
+      if (this._anGd !== L || L.ver !== ver) return;
+      if (L.stop) { L.nx = { st, assets }; return; }
+      L.stop = this.anLive(() => [L.cv], { st, vi, sk, assets, url: c.url, next: () => { const n = L.nx; L.nx = null; return n; } }, sc);
+    }, () => {});
+  }
+  anPlateAt(path) {
+    const pl = path.find(n => n && n.dataset && /^\d+:(ft|st)$/.test(n.dataset.anp || ''));
+    if (!pl || path.some(n => n && n.dataset && n.dataset.gfx)) return null;   // not a carousel page's floating graphic
+    const q = pl.dataset.anp.split(':'); return { plate: pl, vi: +q[0], sz: q[1] };
+  }
+  // the reframe held where photoPlace would hold it: its overhang, less the window's anchor and the
+  // listed card's own canvas drag, which add to it
+  anHold(f, v, d) {
+    const s = Math.max(1, Math.min(4, v.s || 1)), p = this.anPlaceOf(f.vi, f.sz, d[0], d[1], { s, x: 0, y: 0 }), g = this.state.slides[f.vi].f || {};
+    const ox = (g.phx || 0) * 100, oy = (p.anch || 0) + (g.phy || 0) * 100, q = n => Math.round(n * 100) / 100;
+    return { s: q(s), x: q(Math.max(-p.mx - ox, Math.min(p.mx - ox, v.x || 0))), y: q(Math.max(-p.my - oy, Math.min(p.my - oy, v.y || 0))) };
+  }
+  anAssets(st, vi, sizeKey, assets, fc) {
+    const key = 'bg' + this.bgIndexFor(st, vi), was = assets[key] || {}, v = this.anRec(st, this.anK(vi, st)) || {}, w = (v.bgVidV && v.bgVidV[sizeKey]) || was;
+    return Object.assign({}, assets, { [key]: { s: w.s || 1, x: w.x || 0, y: w.y || 0, img: fc, u: 'clip' } });
+  }
+  anSizesOf(st) { return st.tpl === 'rcover' ? ['st'] : st.storyOn ? ['ft', 'st'] : ['ft']; }   // the still export's own sizes
+  anExpName() {
+    const b = this.exportBlockers();
+    if (b.length) { this.setState({ exportStatus: 'Cannot export — missing: ' + b.join(' · ') }); return ''; }
+    return this.baseName().replace(/[^\w\-. ·]/g, '').trim() || 'Post';
+  }
+  anFile(name, vi, sizeKey, ext) { return (this.fileNameFor(vi).replace(/[^\w\-. ·]/g, '').trim() || 'Slide ' + (vi + 1)) + (sizeKey === 'ft' ? '_3x4' : '_9x16') + '_animated.' + ext; }
+  anName(vi) { return (this.baseName() || 'OPS') + ' ' + this.sLabel(vi); }
+  anTitle() { return this.baseName() || ''; }
+  anExpVals() {
+    if (!this.anExport) return {};   // video-bg.js did not load
+    this.anClip(); const n = this.anVis().length, z = this.anSizesOf(this.state).map(k => this.anCfg().nm[k]).join(' and ');
+    return { anExpOn: n ? '1' : undefined, anExport: () => this.anExport(),
+      anExpNote: 'The ' + z + ' of ' + (n === 1 ? 'the page' : 'the ' + n + ' pages') + ' with a video background, recorded as video. It takes as long as each clip; keep this tab in front.' + (this.state.tpl === 'carousel' ? ' Send to the Content Hub still sends the still images.' : '') };
   }
   async doExport(kind) {
     const state = this.state;
@@ -14852,6 +15009,7 @@ class OrganicStudio extends StudioBase {
       const z = width / tk.W, uz = n => +(n / z).toFixed(2) + 'px';
       const zBox = StudioBase.scaleBox(z, tk.W, tk.H);
       const K = {
+        anp: si + ':' + sizeKey,   // which page and size this canvas is, for its video background
         canvasStyle: Object.assign({ width: tk.W + 'px', height: tk.H + 'px', containerType: 'inline-size', position: 'relative', overflow: 'hidden', flex: 'none', background: OrganicStudio.groundFor(kind), boxShadow: 'none', fontFamily: window.providentFont || "'Google Sans Flex',sans-serif", lineHeight: 1.3, cursor: 'pointer', outline: uz(2) + (s.activeSi === si ? ' solid var(--ps-focus)' : ' solid transparent'), outlineOffset: uz(4) }, zBox),
         // The ground texture is a layer of its own and it is OFF for every slide kind but the
         // ranking card — a render key that only some kinds set renders as the browser
@@ -17314,6 +17472,7 @@ class OrganicStudio extends StudioBase {
           shDestActOn: (fa && fa.supported) ? '1' : undefined, shDestAct: inFolder ? 'Change' : 'Choose folder',
           exportLayoutNote: 'One file per slide' + (reel ? '' : (s.storyOn ? ', feed and story told apart by _3x4 and _9x16' : ', feed only while the story is hidden')) + ', no folders inside. The PDF is one file.',
           shExportLabel: sel === 'pdf' ? 'Export PDF' : 'Export ' + nImg + ' ' + (nImg === 1 ? one[sel] : plural[sel]),
+          ...this.anExpVals(),
           shStatus: s.exportStatus || '', shStatusOn: (s.exportStatus && s.exportStatus !== 'Ready.') ? '1' : undefined,
           ...(() => {
             const c = this.epCfg(), ok = OrganicStudio.epUrlOk(c.url), k = OrganicStudio.epKind(sel);
@@ -17819,7 +17978,7 @@ class Component extends DCLogic {
 }
 
 </script>
-<script src="design-system/skins/cas.js?v=2026121401"></script>
-<script src="design-system/skins/ops.js?v=2026121401"></script>
+<script src="design-system/skins/cas.js?v=2026121501"></script>
+<script src="design-system/skins/ops.js?v=2026121501"></script>
 </body>
 </html>

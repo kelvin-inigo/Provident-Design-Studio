@@ -42,6 +42,8 @@
      touches a window.provident* helper at class-definition time. -->
 <script src="./studio-base.js"></script>
 <script src="./share-link.js"></script>
+<!-- video backgrounds: the engine both studios share (video-bg.js) -->
+<script src="./video-bg.js"></script>
 <script src="./vendor/hairline/hairline.js"></script>
 <!-- who may use the studio and what each role sees: the sign-in screen, the role gate and the
      Access view (admin only). Off unless the server has ACCESS_ADMIN set. See access.js. -->
@@ -202,9 +204,6 @@ input[type=range]::-moz-range-progress{height:4px;border-radius:var(--ps-pill);b
 /* canvas / slot behaviour — union of both studios' rules */
 .canvasbg>image-slot:not([data-filled]){pointer-events:none}
 /* the 1:1's video being reframed (anFrameInit): a focus ring and a grab hand, editor chrome only */
-[data-anfr]{cursor:grab;outline:2px solid var(--ps-focus);outline-offset:2px}
-[data-anfr] *{cursor:inherit}
-[data-anfr][data-anfr-drag]{cursor:grabbing}
 .qrbox image-slot{pointer-events:none}
 .qrbox image-slot::part(empty){display:none}
 .qrbox image-slot::part(ring){display:none}
@@ -4413,44 +4412,6 @@ button.p-tgl-s:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
 .sx-go:hover{background:var(--ps-primary-h)}
 .sx-go:active{transform:translateY(1px)}
 .sx-gi{width:18px;height:18px;fill:currentColor}
-.sx-an-n{margin:0;font:400 13px/1.4 var(--ps-font);color:var(--ps-ink-2)}
-.sx-an-r{display:flex;gap:8px;flex-wrap:wrap}
-.an-clip{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-.an-clip-n{margin:0;display:flex;flex-direction:column;gap:2px;min-width:0}
-.an-clip-n b{font:500 13px/1.3 var(--ps-font);color:var(--ps-ink);overflow-wrap:anywhere}
-.an-clip-n s{text-decoration:none;font:400 12px/1.4 var(--ps-font);color:var(--ps-ink-2)}
-.an-clip-r{display:flex;gap:8px;flex-wrap:wrap}
-.an-box{display:flex;flex-direction:column;gap:10px;margin-top:10px}
-.an-cur{display:flex;align-items:center;gap:10px;padding:10px 8px 10px 12px;border-radius:12px;background:var(--ps-fill)}
-.an-cur-i{flex:none;width:20px;height:20px;fill:currentColor;color:var(--ps-ink)}
-.an-cur .an-clip-n{flex:1}
-.an-x{flex:none;display:grid;place-items:center;width:32px;height:32px;border:none;border-radius:50%;background:transparent;color:var(--ps-ink-2);cursor:pointer}
-.an-x:hover{background:var(--ps-fill-h);color:var(--ps-ink)}
-.an-x svg{width:18px;height:18px;fill:currentColor}
-.an-x:focus-visible,.an-way:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
-.an-job{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--ps-fill)}
-.an-job{flex-wrap:wrap}
-.an-job .an-clip-n{flex:1 1 calc(100% - 30px);min-width:0}
-.an-job>.p-ghost{flex:none;width:auto;margin-left:26px}
-.an-job-q>.an-clip-r{margin:0}
-.an-job-q{flex-direction:column;align-items:stretch}
-.an-job-q .an-clip-n{flex:none}
-.an-spin{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid var(--ps-line);border-top-color:var(--ps-ink);animation:anSpin 1s linear infinite}
-@keyframes anSpin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.an-spin{animation-duration:3s}}
-.an-ways{display:flex;flex-direction:column;gap:6px}
-.an-way{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:none;border-radius:12px;background:var(--ps-fill);color:var(--ps-ink);text-align:left;cursor:pointer;font:inherit;transition:background-color var(--ps-motion) var(--ps-ease)}
-.an-way:hover{background:var(--ps-fill-h)}
-.an-way[data-on]{border-bottom-left-radius:4px;border-bottom-right-radius:4px}
-.an-way svg{flex:none;width:20px;height:20px;fill:currentColor;color:var(--ps-ink-2)}
-.an-way span{display:flex;flex-direction:column;gap:2px;min-width:0}
-.an-way b{font:500 13px/1.3 var(--ps-font)}
-.an-way s{text-decoration:none;font:400 12px/1.4 var(--ps-font);color:var(--ps-ink-2)}
-.an-gen{display:flex;flex-direction:column;gap:8px;margin:-4px 0 4px;padding:12px;border-radius:4px 4px 12px 12px;background:var(--ps-fill)}
-.an-gen-2{display:grid;grid-template-columns:1fr;gap:8px}
-.an-gen-2>div{display:flex;flex-direction:column;gap:8px;min-width:0}
-.an-wide{width:100%;height:auto;min-height:40px;margin-top:4px;padding:10px 13px;line-height:1.3;white-space:normal}
-.an-gen .an-mv,.an-gen .p-tabs{background:var(--ps-card)}
 canvas.an-mk{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none}
 canvas.an-mk[data-live]{opacity:1}
 /* every tile that can hold a live canvas is ALWAYS its containing block: when DC reused a tile
@@ -4461,23 +4422,6 @@ canvas.an-mk[data-live]{opacity:1}
 .as-big-img .as-an-cv{object-fit:contain}
 .as-anim{position:absolute;left:8px;bottom:8px;z-index:1;display:inline-flex;align-items:center;gap:4px;padding:3px 9px 3px 6px;border-radius:var(--ps-pill);background:var(--ps-card);color:var(--ps-ink);box-shadow:0 1px 4px color-mix(in srgb,var(--ps-ink) 25%,transparent);font:500 11px/1.3 var(--ps-font);pointer-events:none}
 .as-anim svg{width:13px;height:13px;fill:currentColor}
-.an-gen-h{font:500 13px/1.3 var(--ps-font);color:var(--ps-ink)}
-.an-gen-l{font:400 12px/1.3 var(--ps-font);color:var(--ps-ink-2)}
-.an-mvs{display:flex;flex-wrap:wrap;gap:6px}
-.an-mv{border:none;border-radius:var(--ps-pill);padding:7px 12px;background:var(--ps-fill);color:var(--ps-ink);font:400 12.5px/1 var(--ps-font);cursor:pointer;transition:background-color var(--ps-motion) var(--ps-ease)}
-.an-mv:hover{background:var(--ps-fill-h)}
-.an-mv[data-on],.an-mv[data-on]:hover{background:var(--ps-accent);color:var(--ps-accent-i);font-weight:500;box-shadow:inset 0 0 0 1px var(--ps-focus)}
-.an-mv:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
-.an-gen-n{margin:0;font:400 12px/1.4 var(--ps-font);color:var(--ps-ink-2)}
-.an-gen-n[data-warn]{color:var(--ps-bad)}
-.an-box .p-ghost.an-go,.an-box .p-ghost.an-go:hover{background:var(--ps-primary);color:var(--ps-primary-i);border-color:transparent}
-.an-dlg{position:fixed;inset:0;z-index:4000;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--ps-app) 55%,transparent)}
-.an-dlg-c{width:min(420px,100%);box-sizing:border-box;padding:24px;border-radius:16px;background:var(--ps-card);color:var(--ps-ink);box-shadow:0 0 0 1px var(--ps-line);font-family:var(--ps-font);display:grid;gap:12px;justify-items:start}
-.an-dlg-c h2{margin:0;font:400 20px/1.2 var(--ps-font)}
-.an-dlg-s{margin:0;font:400 14px/1.4 var(--ps-font);color:var(--ps-ink-2)}
-.an-dlg-cv{max-width:100%;max-height:46vh;border-radius:8px;background:var(--ps-line);justify-self:center}
-.an-dlg-b{width:100%;height:4px;border-radius:2px;background:var(--ps-line);overflow:hidden}
-.an-dlg-b i{display:block;height:100%;width:0;background:var(--ps-ink)}
 .sx-status{margin:-6px 0 0;font:400 12px/1.45 var(--ps-font);color:var(--ps-dim);text-align:center}
 @media (prefers-reduced-motion: reduce){.sx-go:active{transform:none}}
 /* Tighter corners in the Share panel (2026-10-19, by request: "why would you have them very
@@ -5929,9 +5873,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .p-shell:has(> .p-over-split) .p-top > .p-flow{display:none !important}
 }
 </style>
-<link rel="stylesheet" href="design-system/pds.css?v=2026121401">
-<link rel="stylesheet" href="design-system/skins/ps-bridge.css?v=2026121401">
-<link rel="stylesheet" href="design-system/skins/cas-skin.css?v=2026121401">
+<link rel="stylesheet" href="design-system/pds.css?v=2026121501">
+<link rel="stylesheet" href="design-system/skins/ps-bridge.css?v=2026121501">
+<link rel="stylesheet" href="design-system/skins/cas-skin.css?v=2026121501">
 </helmet>
 
 <div class="p-shell" data-panel="{{ shPanel }}" data-screen="{{ cwScreen }}">
@@ -13399,643 +13343,54 @@ class CampaignStudio extends StudioBase {
     // `Variant A/` folders an older export left behind.
     return name + '_' + who + '_' + job + '.' + ext;
   }
-  // ---- ANIMATED ADS (2026-11-16, branch cas-animated; not on main until tested) ----
-  // The static design, drawn over a video clip in place of the background photo, recorded as
-  // 1:1 and 9:16 video. The clip is generated outside CAS (Higgsfield, from the same photo) and
-  // dropped into the export panel, one per variant. It lives in its own IndexedDB store on this
-  // computer (`provident-cas-clips`, key pid|variant) — never in the photo store, so it is not
-  // saved into the project file, the share link or Drive.
-  //
-  // NOTHING IN THE ARTWORK PATH CHANGES. Each frame is the clip's current picture copied to a
-  // canvas that stands in for the photo (`naturalWidth` / `naturalHeight` set on it, which is all
-  // buildOps and the image op read), then the SAME built ops through renderOpsToCanvas. So the
-  // framing is the photo's own zoom and position, and glass blurs the moving picture under it.
-  static anDb() {
-    return CampaignStudio._anDb || (CampaignStudio._anDb = new Promise((res, rej) => {
-      const r = indexedDB.open('provident-cas-clips', 1);
-      r.onupgradeneeded = () => r.result.createObjectStore('clips');
-      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-    }));
+  // ---- ANIMATED ADS (2026-11-16): the engine is video-bg.js since 2026-12-15, shared with OPS.
+  // These are CAS's side of it: a clip per VARIANT, on its 1:1 and 9:16.
+  anCfg() { return { app: 'CAS', db: 'provident-cas-clips', jobs: 'provident-cas-hfjobs', sizes: ['sq', 'st'], nm: { sq: '1:1', st: '9:16' },
+    proj: 'project', dlg: 'Exporting the animated ads', none: 'Choose Video under Background and upload a clip first.' }; }
+  anPages(st) { return (st.variants || []).map((v, vi) => vi); }
+  anCur() { return Math.max(0, Math.min(this.state.activeVi || 0, (this.state.variants || []).length - 1)); }
+  anK(vi) { return vi; }
+  anRec(st, k) { return (st.variants || [])[k]; }
+  anSlot(vi) { return 'adstudio-bg-' + vi; }
+  async anPhoto(vi) { const a = (await this.loadAssets(this.state))['bg' + vi]; return a && a.img; }
+  // inside the photo slot's own shadow frame (where React never reaches), on the 1:1 and 9:16 plates
+  anHosts(vi) {
+    return ['sq', 'st'].map(sz => { const plate = document.querySelector('[data-lmk="' + vi + ':' + sz + '"]'), slot = plate && plate.querySelector('.canvasbg image-slot');
+      return { sz, plate, slot, box: slot && slot.shadowRoot && slot.shadowRoot.querySelector('.frame') }; });
   }
-  static async anIo(mode, fn) {
-    const db = await CampaignStudio.anDb();
-    return new Promise((res, rej) => { const tx = db.transaction('clips', mode), q = fn(tx.objectStore('clips')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); });
+  // the same cover-fit × zoom, centred at 50% + x / y, that image-slot gives the photo
+  anPlace(h, iw, ih, own) {
+    const fw = h.slot.clientWidth, fh = h.slot.clientHeight, vw = own || h.slot._view || {}; if (!fw || !fh) return null;
+    const base = vw.f === 'contain' && !own ? Math.min(fw / iw, fh / ih) : Math.max(fw / iw, fh / ih), kk = base * (vw.s || 1);
+    // the video's own framing is held inside the frame exactly as buildOps holds it (mx / my)
+    const mx = own ? Math.max(0, (iw * kk / fw - 1) * 50) : Infinity, my = own ? Math.max(0, (ih * kk / fh - 1) * 50) : Infinity;
+    return { w: iw * kk / fw * 100, h: ih * kk / fh * 100, l: 50 + Math.max(-mx, Math.min(mx, vw.x || 0)), t: 50 + Math.max(-my, Math.min(my, vw.y || 0)) };
   }
-  // this variant's clip, or null; the first call for a project reads its clips back
-  anClip(vi) {
-    const pid = this.state.pid || '';
-    // local test server only: a handle for driving the export without the file picker
-    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__casAn = this;
-    if (this._anPid !== pid) { this._anPid = pid; this._clips = {}; this.anLoad(pid); }
-    if (!this._anTick) { this._anTick = setInterval(() => this.anPreview(), 250); this.anFrameInit(); }
-    return this._clips[vi == null ? (this.state.activeVi || 0) : vi] || null;
+  anPlateAt(path) {
+    const pl = path.find(n => n && n.dataset && /^\d+:(sq|st)$/.test(n.dataset.lmk || ''));
+    if (!pl || path.some(n => n && n.classList && n.classList.contains('modwrap'))) return null;
+    const q = pl.dataset.lmk.split(':'); return { plate: pl, vi: +q[0], sz: q[1] };
   }
-  // the variants whose 1:1 and 9:16 play a clip: Video chosen (bgVid) and the clip on this computer
-  anVis(state) { return ((state || this.state).variants || []).map((v, vi) => vi).filter(vi => (state || this.state).variants[vi].bgVid && this._clips && this._clips[vi]); }
-  // THE CLIP ON THE CANVAS. A <video> inside the photo slot's own shadow frame (where React never
-  // reaches), sized from the clip's own width and height with the slot's live view — the same
-  // cover-fit × zoom, centred at 50% + x / y, that image-slot gives the photo and that the export
-  // reads (anRecord) — so reframing the photo moves the video as it will be recorded. Only the 1:1
-  // and 9:16 plates; the other sizes and every still export keep the photo.
-  anPreview() {
-    const on = {};
-    try { this.anVis().forEach(vi => { on[vi] = this._clips[vi]; }); } catch (e) { return; }
-    // (the videos are in shadow roots, out of document.querySelectorAll's reach: kept in a set)
-    const made = this._anPvs || (this._anPvs = new Set());
-    made.forEach(x => {
-      const host = x.getRootNode() && x.getRootNode().host, vi = +x.dataset.vi;
-      if (!host || !host.isConnected || !on[vi] || x.dataset.url !== on[vi].url || !host.closest('[data-lmk="' + vi + ':sq"],[data-lmk="' + vi + ':st"]')) { try { x.pause(); x.removeAttribute('src'); x.load(); } catch (e) {} x.remove(); made.delete(x); }
-    });
-    Object.keys(on).forEach(k => {
-      const vi = +k, c = on[vi];
-      ['sq', 'st'].forEach(sz => {
-        const el = document.querySelector('[data-lmk="' + vi + ':' + sz + '"] .canvasbg image-slot'), fr = el && el.shadowRoot && el.shadowRoot.querySelector('.frame');
-        if (!fr) return;
-        let x = fr.querySelector('video.an-pv');
-        if (!x) {
-          x = document.createElement('video'); x.className = 'an-pv'; x.muted = true; x.loop = true; x.playsInline = true; x.autoplay = true;
-          x.dataset.vi = vi; x.dataset.url = c.url; x.src = c.url;
-          x.style.cssText = 'position:absolute;max-width:none;transform:translate(-50%,-50%);pointer-events:none;z-index:0;object-fit:fill';
-          fr.appendChild(x); made.add(x); x.play().catch(() => {});
-        }
-        const iw = x.videoWidth, ih = x.videoHeight, fw = el.clientWidth, fh = el.clientHeight, own = this.anVidView(vi, sz), vw = own || el._view || {};
-        if (!iw || !ih || !fw || !fh) return;
-        const base = vw.f === 'contain' && !own ? Math.min(fw / iw, fh / ih) : Math.max(fw / iw, fh / ih), kk = base * (vw.s || 1);
-        // the video's own framing is held inside the frame exactly as buildOps holds it (mx / my)
-        const mx = own ? Math.max(0, (iw * kk / fw - 1) * 50) : Infinity, my = own ? Math.max(0, (ih * kk / fh - 1) * 50) : Infinity;
-        x.style.width = (iw * kk / fw * 100) + '%'; x.style.height = (ih * kk / fh * 100) + '%';
-        x.style.left = (50 + Math.max(-mx, Math.min(mx, vw.x || 0))) + '%'; x.style.top = (50 + Math.max(-my, Math.min(my, vw.y || 0))) + '%';
-      });
-    });
+  anHold(f, v, d) {
+    const r = f.slot.getBoundingClientRect(); if (!r.width) return v;
+    const s = Math.max(1, Math.min(4, v.s || 1)), k = Math.max(r.width / d[0], r.height / d[1]) * s;
+    const mx = Math.max(0, (d[0] * k / r.width - 1) * 50), my = Math.max(0, (d[1] * k / r.height - 1) * 50), q = n => Math.round(n * 100) / 100;
+    return { s: q(s), x: q(Math.max(-mx, Math.min(mx, v.x || 0))), y: q(Math.max(-my, Math.min(my, v.y || 0))) };
   }
-  // THE VIDEO'S OWN FRAMING ON THE 1:1 AND THE 9:16 (2026-11-23, by request: "on 1:1 size, user needs to be able
-  // to double click and drag the video to reframe"). Until it is reframed, the video follows the
-  // photo's crop as before. A 9:16 clip behind a square photo had no room to move that way (the
-  // photo's crop is held to the PHOTO's overhang), so the 1:1 keeps `v.bgVidV.sq = {s, x, y}` (and,
-  // the same day, "do the same for the 9:16": `v.bgVidV.st`, each size on its own) —
-  // the same units as a photo slot's view (zoom over cover, centre offset in % of the frame) —
-  // which the canvas (anPreview), the export (anRecord) and the live preview (anLive) all read.
-  // The stills never do: buildOps is handed it only with the clip standing in for the photo.
-  anVidView(vi, sz) {
-    if (sz !== 'sq' && sz !== 'st') return null;
-    const f = this._anFr; if (f && f.vi === vi && f.sz === sz && f.v) return f.v;   // mid-drag, before it is saved
-    const v = ((this.state.variants || [])[vi] || {}).bgVidV; return v && v[sz] ? v[sz] : null;
+  // the size's own photo slot keeps its zoom and position, so the video is framed as the photo is;
+  // the 1:1's or 9:16's own video framing (bgVidV) wins when it has one
+  anAssets(st, vi, sizeKey, assets, fc) {
+    const v = (st.variants || [])[vi] || {}, psz = CampaignStudio.photoSize(sizeKey);
+    const slot = (psz !== 'sq' && v.bgSep && v.bgSep[psz] && assets['bg' + vi + '_' + psz]) ? 'bg' + vi + '_' + psz : 'bg' + vi;
+    const own = v.bgVidV && v.bgVidV[psz], A = Object.assign({}, assets);
+    A[slot] = Object.assign({ s: 1, x: 0, y: 0 }, assets[slot] || {}, own || {}, { img: fc, u: 'clip' });
+    return A;
   }
-  // double-click the 1:1's or the 9:16's picture (not a component) while it plays a clip: drag moves the video,
-  // the wheel zooms it; Esc, a click off the picture or another double-click finishes
-  anFrameInit() {
-    if (this._anDbl) return;
-    const plateOf = e => {
-      const path = e.composedPath ? e.composedPath() : [];
-      const pl = path.find(n => n && n.dataset && /^\d+:(sq|st)$/.test(n.dataset.lmk || ''));
-      if (!pl || path.some(n => n && n.classList && n.classList.contains('modwrap'))) return null;
-      return pl;
-    };
-    const slotOf = pl => pl.querySelector('.canvasbg image-slot');
-    const clipDims = f => { const fr = f.slot && f.slot.shadowRoot && f.slot.shadowRoot.querySelector('.frame'), x = fr && fr.querySelector('video.an-pv'); return x && x.videoWidth ? [x.videoWidth, x.videoHeight] : null; };
-    const hold = (f, v) => {           // keep the clip covering the frame (buildOps' mx / my)
-      const d = clipDims(f), r = f.slot.getBoundingClientRect(); if (!d || !r.width) return v;
-      const s = Math.max(1, Math.min(4, v.s || 1)), k = Math.max(r.width / d[0], r.height / d[1]) * s;
-      const mx = Math.max(0, (d[0] * k / r.width - 1) * 50), my = Math.max(0, (d[1] * k / r.height - 1) * 50);
-      const q = n => Math.round(n * 100) / 100;
-      return { s: q(s), x: q(Math.max(-mx, Math.min(mx, v.x || 0))), y: q(Math.max(-my, Math.min(my, v.y || 0))) };
-    };
-    const end = () => {
-      const f = this._anFr; if (!f) return;
-      this._anFr = null; delete f.plate.dataset.anfr;
-      document.removeEventListener('pointerdown', this._anDown, true); document.removeEventListener('keydown', this._anKey, true);
-      document.removeEventListener('wheel', this._anWheel, { capture: true });
-      const v0 = ((this.state.variants || [])[f.vi] || {}).bgVidV, was = v0 && v0[f.sz], nm = f.sz === 'sq' ? '1:1' : '9:16';
-      const moved = f.v && JSON.stringify(f.v) !== JSON.stringify(was || null);
-      if (moved) this.upd(x => { const vv = x.variants[f.vi]; if (vv) vv.bgVidV = Object.assign({}, vv.bgVidV, { [f.sz]: f.v }); return x; });
-      if (f.v) this.setState({ exportStatus: moved ? 'Video reframed on the ' + nm + '. Export animated records it this way.' : 'Video framing unchanged.' });
-      this.anPreview();
-    };
-    this._anFrEnd = end;
-    this._anDown = e => {
-      const f = this._anFr; if (!f) return;
-      if (plateOf(e) !== f.plate) { end(); return; }
-      if (e.button !== 0) return;
-      e.preventDefault(); e.stopPropagation();
-      const v0 = f.v, x0 = e.clientX, y0 = e.clientY, r = f.slot.getBoundingClientRect();
-      const mv = m => { f.v = hold(f, { s: v0.s, x: v0.x + (m.clientX - x0) / r.width * 100, y: v0.y + (m.clientY - y0) / r.height * 100 }); this.anPreview(); };
-      const up = () => { window.removeEventListener('pointermove', mv, true); window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); delete f.plate.dataset.anfrDrag; };
-      f.plate.dataset.anfrDrag = '1';
-      window.addEventListener('pointermove', mv, true); window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true);
-    };
-    this._anKey = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); end(); } };
-    this._anWheel = e => {
-      const f = this._anFr; if (!f || plateOf(e) !== f.plate) return;
-      e.preventDefault(); e.stopPropagation();
-      f.v = hold(f, Object.assign({}, f.v, { s: (f.v.s || 1) * Math.exp(-e.deltaY * .0015) })); this.anPreview();
-    };
-    this._anDbl = e => {
-      const pl = plateOf(e); if (!pl) return;
-      const vi = +pl.dataset.lmk.split(':')[0], sz = pl.dataset.lmk.split(':')[1], f0 = this._anFr;
-      if (this.anVis().indexOf(vi) < 0) return;          // no clip playing here: the photo's own reframe
-      e.preventDefault(); e.stopPropagation();
-      if (f0) { end(); return; }
-      const slot = slotOf(pl); if (!slot || !(window.omelette && window.omelette.writeFile)) return;   // a review link stays still (image-slot's own gate)
-      const f = this._anFr = { vi, sz, plate: pl, slot };
-      const own = this.anVidView(vi, sz), pv = slot._view || {};
-      f.v = hold(f, own || { s: pv.s || 1, x: pv.x || 0, y: pv.y || 0 });
-      pl.dataset.anfr = '1';
-      document.addEventListener('pointerdown', this._anDown, true); document.addEventListener('keydown', this._anKey, true);
-      document.addEventListener('wheel', this._anWheel, { capture: true, passive: false });
-      this.setState({ exportStatus: 'Reframing the video on the ' + (sz === 'sq' ? '1:1' : '9:16') + ': drag it, scroll to zoom. Esc or a click off the picture finishes. The photo and the other size keep their own framing.' });
-      this.anPreview();
-    };
-    document.addEventListener('dblclick', this._anDbl, true);
-  }
-  // local first; a clip that is only on Drive (saved from another computer) is fetched once and
-  // kept here too
-  async anLoad(pid) {
-    try {
-      const vs = this.state.variants || []; let any = false;
-      for (let vi = 0; vi < vs.length; vi++) {
-        const rec = await CampaignStudio.anIo('readonly', st => st.get(pid + '|' + vi));
-        if (rec && rec.blob && this._anPid === pid) { this._clips[vi] = { name: rec.name || 'Clip', blob: rec.blob, url: URL.createObjectURL(rec.blob), dur: rec.dur || 0 }; any = true; }
-      }
-      if (any) this.forceUpdate();
-      for (let vi = 0; vi < vs.length; vi++) {
-        const bc = vs[vi] && vs[vi].bgClip;
-        if (this._clips[vi] || !bc || !bc.f || !StudioBase.clipGet) continue;
-        (this._anDl || (this._anDl = {}))[vi] = 1; this.forceUpdate();
-        try {
-          const blob = await StudioBase.clipGet(bc.f);
-          if (this._anPid !== pid) return;
-          this._clips[vi] = { name: bc.n || 'Clip', blob, url: URL.createObjectURL(blob), dur: bc.d || 0, drive: bc.f };
-          try { await CampaignStudio.anIo('readwrite', st => st.put({ name: bc.n || 'Clip', blob, dur: bc.d || 0 }, pid + '|' + vi)); } catch (e) {}
-        } catch (e) {}
-        delete this._anDl[vi]; this.forceUpdate();
-      }
-    } catch (e) {}
-  }
-  anAdd() {
-    this.anClip();
-    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'video/mp4,video/quicktime,video/webm';
-    inp.onchange = async () => {
-      const f = inp.files && inp.files[0]; if (!f) return;
-      if (f.size > 300e6) { this.setState({ exportStatus: f.name + ' is over 300 MB. Use a shorter or smaller clip.' }); return; }
-      const vid = document.createElement('video'), url = URL.createObjectURL(f); vid.muted = true; vid.preload = 'metadata'; vid.src = url;
-      const ok = await new Promise(res => { vid.onloadedmetadata = () => res(true); vid.onerror = () => res(false); });
-      URL.revokeObjectURL(url);
-      if (!ok || !vid.videoWidth) { this.setState({ exportStatus: f.name + ' could not be read as a video. Use an MP4.' }); return; }
-      await this.anSetClip(this.state.activeVi || 0, this._anPid, f, f.name);
-    };
-    inp.click();
-  }
-  async anRemove() {
-    const vi = this.state.activeVi || 0, c = this.anClip(vi);
-    if (c) { URL.revokeObjectURL(c.url); delete this._clips[vi]; }
-    this.anPreview();
-    if (this._anFrEnd && this._anFr && this._anFr.vi === vi) { this._anFr.v = null; this._anFrEnd(); }
-    this.upd(x => { const vv = x.variants[vi]; if (vv) { delete vv.bgClip; delete vv.bgVidV; } return x; });
-    try { await CampaignStudio.anIo('readwrite', st => st.delete(this._anPid + '|' + vi)); } catch (e) {}
-    this.setState({ exportStatus: 'Video removed. The design shows its photo again.' });
-  }
-  // A clip (uploaded, generated or sent back from CASV) becomes this variant's clip: Video is
-  // chosen, it is kept on this computer, and — when the project is on Drive — it goes into the
-  // project's Assets folder and the variant keeps the file id (`bgClip`), which is what Status,
-  // the PM view and the placement preview play, and how another computer gets it back.
-  async anSetClip(vi, pid, blob, name) {
-    const url = URL.createObjectURL(blob), vid = document.createElement('video'); vid.muted = true; vid.preload = 'metadata'; vid.src = url;
-    await new Promise(res => { vid.onloadedmetadata = res; vid.onerror = res; });
-    const dur = isFinite(vid.duration) ? vid.duration : 0, here = this._anPid === pid;
-    if (here) {
-      const old = this._clips[vi]; if (old) URL.revokeObjectURL(old.url);
-      this._clips[vi] = { name, blob, url, dur };
-      this.upd(x => { const vv = x.variants[vi]; if (vv) { vv.bgVid = '1'; delete vv.bgClip; delete vv.bgVidV; } return x; });
-    } else URL.revokeObjectURL(url);
-    try { await CampaignStudio.anIo('readwrite', st => st.put({ name, blob, dur }, pid + '|' + vi)); } catch (e) {}
-    if (!here || !this.clipUp) { this.setState({ exportStatus: 'Video added: ' + name + '. It is on this computer only (the project is not on Drive).' }); return; }
-    await this.anDriveUp(vi, pid, blob, name, dur);
-  }
-  // the clip up to the project's Drive Assets folder, and the variant told where it is
-  async anDriveUp(vi, pid, blob, name, dur) {
-    (this._anUp || (this._anUp = {}))[vi] = 1; this.forceUpdate();
-    let fid = null, err = '';
-    try { fid = await this.clipUp(vi, blob); } catch (e) { err = (e && e.message) || 'Drive did not take it'; }
-    delete this._anUp[vi];
-    if (fid && this._anPid === pid && this._clips[vi] && this._clips[vi].blob === blob) {
-      this._clips[vi].drive = fid;
-      this.upd(x => { const vv = x.variants[vi]; if (vv) vv.bgClip = { f: fid, n: String(name).slice(0, 80), d: Math.round(dur * 10) / 10 }; return x; });
-      this.setState({ exportStatus: 'Video added and saved with the project on Drive.' });
-    } else this.setState({ exportStatus: fid ? 'Video added.' : err ? 'Video added on this computer; saving it to Drive failed (' + err + '). Upload it again to retry.' : 'Video added. It is on this computer only (the project is not on Drive).' });
-    this.forceUpdate();
-  }
-  // the editor's placement preview: the open variant's design over its clip, when it has Video
-  async anMockInfo(sk) {
-    const st = this.state, vi = Math.max(0, Math.min(st.activeVi || 0, (st.variants || []).length - 1));
-    this.anClip();
-    if (this.anVis().indexOf(vi) < 0) return null;
-    return { eng: this, st, vi, sk, assets: await this.loadAssets(st), url: this._clips[vi].url };
-  }
-  // THE DESIGN'S OWN FACE (2026-11-19): the renderers read the face from window globals, which
-  // the open project — or the last review project loaded — published. A tile of an Arabic design
-  // drew its words in another project's face (system Arabic fallback, measured too wide), so each
-  // build and each frame runs under the design's face, and the globals are put back after.
-  static anFace(st, fn) {
-    const K = ['providentFont', 'providentFontHead', 'providentFontFam', 'providentArabic'], was = K.map(k => window[k]), look = CampaignStudio._look;
-    try { StudioBase.applyFont(st); return fn(); }
-    finally { K.forEach((k, i) => { window[k] = was[i]; }); CampaignStudio._look = look; }
-  }
-  // a canvas never pulls a webfont: every weight the ad draws, in the design's face, before it draws
-  static anFaceReady(st) {
-    const fam = CampaignStudio.anFace(st, () => window.providentFontFam) || 'Google Sans Flex';
-    const safe = f => { try { return document.fonts.load(f, 'Abg \u0627\u0628\u062c\u062f').catch(() => null); } catch (e) { return Promise.resolve(null); } };
-    return Promise.all(['300 41px', '400 59px', '300 92px', '500 24px', '400 50px', '300 34px', '400 30px'].map(w => safe(w + ' "' + fam + '"'))
-      .concat([CampaignStudio.anFace(st, () => StudioBase.ensureFont(StudioBase.fontKey(st))).catch(() => null)])).then(() => document.fonts.ready).catch(() => null);
-  }
-  // THE DESIGN PLAYING OVER ITS CLIP, live, for the placement preview and the Ad sets tiles: the
-  // export's own method (anRecord) at a small scale — the clip's picture stands in for the photo,
-  // the ops are built once and redrawn on every new video frame. `cvs()` returns the canvases to
-  // paint (one render feeds a Reel and a Story); it stops when none is left on the page.
-  anLive(cvs, info, scale) {
-    const C = CampaignStudio, st = info.st, vi = info.vi, sk = info.sk, v = (st.variants || [])[vi] || {};
-    const vid = document.createElement('video'); vid.muted = true; vid.loop = true; vid.playsInline = true; vid.preload = 'auto'; vid.src = info.url;
-    let stop = false, T = 0;
-    const end = () => { stop = true; clearTimeout(T); try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch (e) {} };
-    vid.onloadeddata = async () => {
-      if (stop) return;
-      await C.anFaceReady(st);
-      if (stop) return;
-      const fc = document.createElement('canvas'); fc.width = vid.videoWidth; fc.height = vid.videoHeight; fc.naturalWidth = fc.width; fc.naturalHeight = fc.height;
-      const fx = fc.getContext('2d'), assets = info.assets || {}, psz = C.photoSize(sk);
-      const slot = (psz !== 'sq' && v.bgSep && v.bgSep[psz] && assets['bg' + vi + '_' + psz]) ? 'bg' + vi + '_' + psz : 'bg' + vi;
-      const own = v.bgVidV && v.bgVidV[psz];   // the 1:1's or 9:16's own video framing
-      const A = Object.assign({}, assets); A[slot] = Object.assign({ s: 1, x: 0, y: 0 }, assets[slot] || {}, own || {}, { img: fc, u: 'clip' });
-      let built; try { built = C.anFace(st, () => this.buildOps(st, vi, sk, A)); } catch (e) { return end(); }
-      vid.play().catch(() => {});
-      let last = -1;
-      const tick = () => {
-        if (stop) return;
-        const list = cvs().filter(c => c.isConnected);
-        if (!list.length) return end();
-        if (vid.readyState >= 2 && vid.currentTime !== last) {
-          last = vid.currentTime; fx.drawImage(vid, 0, 0, fc.width, fc.height);
-          const out = C.anFace(st, () => this.renderOpsToCanvas(built, scale));
-          list.forEach(c => { if (c.width !== out.width || c.height !== out.height) { c.width = out.width; c.height = out.height; } c.getContext('2d').drawImage(out, 0, 0); c.dataset.live = '1'; });
-        }
-        T = setTimeout(tick, 40);
-      };
-      tick();
-    };
-    vid.onerror = end;
-    return end;
-  }
-
-  // ---- GENERATE WITH HIGGSFIELD (2026-11-17) ----
-  // Background › Video's simple controls: a camera move, the length, the model and Draft / Full.
-  // CAS never talks to Higgsfield itself: it hands the job to CASV's local server (the same
-  // `_animate/` queue, prompt and settings table as CASV's own photo clips; the server runs
-  // Higgsfield's command-line tool with this computer's sign-in), prices it first, and only
-  // generates on a yes. The start frame is the variant's photo, centre-cropped to 9:16 (the 1:1
-  // plays the centre of it). The finished MP4 comes back as this variant's clip. Edit in CASV
-  // opens a new CASV video with the same photo on its timeline, for a more detailed video.
-  static AN_MOVES = [
-    ['push_in', 'Push in', 'slow, steady dolly push-in toward the centre of the frame'],
-    ['pull_back', 'Pull back', 'slow, steady dolly pull-back that reveals more of the space'],
-    ['pan_left', 'Pan left', 'smooth, slow camera pan to the left'],
-    ['pan_right', 'Pan right', 'smooth, slow camera pan to the right'],
-    ['tilt_up', 'Tilt up', 'smooth, slow camera tilt upward'],
-    ['crane_up', 'Crane up', 'crane shot rising smoothly straight up'],
-    ['orbit', 'Orbit', 'slow orbit, the camera arcing gently to the right around the subject'],
-    ['hold', 'Hold', 'locked-off camera with no camera movement']
-  ];
-  // the words CASV's MOVE_BASE uses, so a clip made here matches one made there
-  static AN_PROMPT = 'Photorealistic real estate footage from this exact photograph. Camera: {move}. Keep the architecture, layout, furniture, materials and proportions exactly as in the image. Do not add people, objects, text or logos, and do not warp or morph anything. Only gentle natural motion: light, foliage, water, curtains. Stable, smooth, cinematic, no cuts. Add natural sound of the environment in each scene, every interaction with the environment, accurate sound details.';
-  // [key, label, Higgsfield model, credits a second Draft, Full] — CASV's GEN_MODELS figures
-  static AN_MODELS = [['kling', 'Kling', 'kling3_0', 1.75, 2], ['cinema', 'Cinema', 'cinematic_studio_video_v2', 1.5, 2], ['seedance', 'Seedance', 'seedance_2_5', 7, 16]];
-  static anCasv() { let u = ''; try { u = localStorage.getItem('provident-casv-local') || ''; } catch (e) {} return (u || 'http://localhost:8794').replace(/\/+$/, ''); }
-  anG() { return this._anG || (this._anG = { move: 'push_in', dur: 5, model: 'kling', mode: 'std', ext: true }); }
-  anGSet(k, v) { this.anG()[k] = v; this.forceUpdate(); }
-  anGCredits() { const g = this.anG(), m = CampaignStudio.AN_MODELS.find(x => x[0] === g.model) || CampaignStudio.AN_MODELS[0]; return +(g.dur * m[g.mode === 'pro' ? 4 : 3] + (this.anExtOn(this.state.activeVi || 0) ? CampaignStudio.AN_EXT_CR : 0)).toFixed(2); }
-  // EXTEND TO 9:16 (2026-11-20, CASV's feature, by request): a photo wider than 9:16 is not centre-cropped.
-  // It goes to CASV's server whole, between flat grey bands (`ext` = the band), and the server has
-  // Nano Banana 2.1 paint the bands with more of the scene, pastes the photo back over the middle and
-  // makes the clip from that frame. The extension is priced in the same total. Per session, like the rest.
-  static AN_EXT_CR = 2;
-  // the variant's photo aspect (width / height), read once per photo; 0 while unknown
-  anAsp(vi) {
-    const A = this._anAsp || (this._anAsp = {}), now = Date.now();
-    if (!(A['t' + vi] > now - 1500)) {
-      A['t' + vi] = now;
-      StudioBase.sidecar().then(sc => { const v = sc && sc['adstudio-bg-' + vi], u = v && (typeof v === 'string' ? v : v.u); return u ? StudioBase.img(u) : null; })
-        .then(im => { const a = im && im.naturalHeight ? im.naturalWidth / im.naturalHeight : 0; if (a !== (A[vi] || 0)) { A[vi] = a; this.forceUpdate(); } }).catch(() => {});
-    }
-    return A[vi] || 0;
-  }
-  anWide(vi) { return this.anAsp(vi) > 1080 / 1920 * 1.03; }
-  anExtOn(vi) { return this.anWide(vi) && this.anG().ext !== false; }
-  // jobs by pid|variant, kept so a reload picks a running generation up again
-  anJobs() {
-    if (!this._anJobs) { try { this._anJobs = JSON.parse(localStorage.getItem('provident-cas-hfjobs') || '{}') || {}; } catch (e) { this._anJobs = {}; } }
-    return this._anJobs;
-  }
-  anJobSet(key, j) {
-    const all = this.anJobs(); if (j) all[key] = j; else delete all[key];
-    try { localStorage.setItem('provident-cas-hfjobs', JSON.stringify(all)); } catch (e) {}
-    this.forceUpdate();
-  }
-  async anApi(path, body) {
-    const r = await fetch(CampaignStudio.anCasv() + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
-    return r.json();
-  }
-  // the variant's photo, centre-cropped to 9:16 at 1080 × 1920, as a JPEG data URL
-  async anFrame(vi) {
-    const assets = await this.loadAssets(this.state), a = assets['bg' + vi], im = a && a.img;
-    const iw = im && (im.naturalWidth || im.width), ih = im && (im.naturalHeight || im.height);
-    if (!iw || !ih) return '';
-    const k = document.createElement('canvas'); k.width = 1080; k.height = 1920;
-    const x = k.getContext('2d'), sc = Math.max(1080 / iw, 1920 / ih);
-    x.drawImage(im, (1080 - iw * sc) / 2, (1920 - ih * sc) / 2, iw * sc, ih * sc);
-    return k.toDataURL('image/jpeg', .92);
-  }
-  // a photo wider than 9:16: whole, at full width, centred between flat grey bands (what Nano Banana fills)
-  async anFrameExt(vi) {
-    const assets = await this.loadAssets(this.state), a = assets['bg' + vi], im = a && a.img;
-    const iw = im && (im.naturalWidth || im.width), ih = im && (im.naturalHeight || im.height);
-    if (!iw || !ih || iw / ih <= 1080 / 1920 * 1.03) return null;
-    const h = Math.round(1080 * ih / iw), y = Math.round((1920 - h) / 2);
-    const k = document.createElement('canvas'); k.width = 1080; k.height = 1920;
-    const x = k.getContext('2d'); x.fillStyle = '#808080'; x.fillRect(0, 0, 1080, 1920);
-    x.drawImage(im, 0, y, 1080, h);
-    return { photo: k.toDataURL('image/jpeg', .92), ext: { y, h } };
-  }
-  static anId() { return (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)).slice(-12); }
-  async anGen() {
-    const vi = this.state.activeVi || 0, pid = this._anPid || this.state.pid || '', key = pid + '|' + vi, g = this.anG();
-    const mv = CampaignStudio.AN_MOVES.find(m => m[0] === g.move) || CampaignStudio.AN_MOVES[0];
-    const md = CampaignStudio.AN_MODELS.find(m => m[0] === g.model) || CampaignStudio.AN_MODELS[0];
-    this.anJobSet(key, { status: 'pricing' });
-    const ex = g.ext !== false ? await this.anFrameExt(vi).catch(() => null) : null;
-    const photo = ex ? ex.photo : await this.anFrame(vi).catch(() => '');
-    if (!photo) { this.anJobSet(key, { status: 'failed', error: 'Add a background photo first: the clip is made from it.' }); return; }
-    const id = CampaignStudio.anId(), v = (this.state.variants || [])[vi] || {};
-    try {
-      const r = await this.anApi('/api/animate/job', { id, name: (this.state.campaign || 'CAS') + ' ' + (v.name || ''), move: mv[1], prompt: CampaignStudio.AN_PROMPT.replace('{move}', mv[2]), duration: g.dur, model: md[2], mode: g.mode, aspect: '9:16', photo, extend: ex ? true : undefined, ext: ex ? ex.ext : undefined });
-      if (r.error) throw new Error(r.error);
-      const q = await this.anApi('/api/animate/cost', { id });
-      if (q.error) { this.anApi('/api/animate/cancel', { id }).catch(() => {}); this.anJobSet(key, { status: 'failed', error: q.error }); return; }
-      this.anJobSet(key, { id, status: 'confirm', credits: q.credits, move: mv[1], dur: g.dur, ext: ex ? 1 : undefined });
-    } catch (e) {
-      this.anJobSet(key, { status: 'failed', error: 'CASV is not running on this computer (' + CampaignStudio.anCasv() + '). Start it, then try again.' });
-    }
-  }
-  async anGenRun() {
-    const key = (this._anPid || '') + '|' + (this.state.activeVi || 0), j = this.anJobs()[key];
-    if (!j || j.status !== 'confirm') return;
-    try {
-      const r = await this.anApi('/api/animate/run', { id: j.id });
-      if (r.error) throw new Error(r.error);
-      this.anJobSet(key, Object.assign({}, j, { status: 'working', at: Date.now(), step: j.ext ? 'extending' : '' })); this.anWatch();
-    } catch (e) { this.anJobSet(key, { status: 'failed', error: 'Could not start it: ' + e.message }); }
-  }
-  // Cancel (asking the price, or the yes) withdraws the job; Stop waiting (generating, or waiting
-  // on CASV) only stops this page watching — credits already spent are not refunded
-  async anGenCancel() {
-    const key = (this._anPid || '') + '|' + (this.state.activeVi || 0), j = this.anJobs()[key];
-    if (j && j.id && j.status === 'confirm') this.anApi('/api/animate/cancel', { id: j.id }).catch(() => {});
-    this.anJobSet(key, null);
-  }
-  anWatch() {
-    clearTimeout(this._anWT); this._anWT = 0;
-    if (!Object.values(this.anJobs()).some(j => j.status === 'working' || j.status === 'casv')) return;
-    this._anWT = setTimeout(() => this.anPoll(), 4000);
-  }
-  async anPoll() {
-    this._anWT = 0;
-    const all = this.anJobs(), keys = Object.keys(all);
-    let jobs = null;
-    if (keys.some(k => all[k].status === 'working')) { try { jobs = (await this.anApi('/api/animate/jobs')).jobs || []; } catch (e) { jobs = null; } }
-    const land = async (key, blob, name) => {
-      const i = key.lastIndexOf('|');
-      this.anJobSet(key, null);
-      await this.anSetClip(+key.slice(i + 1), key.slice(0, i), blob, name);
-    };
-    for (const key of keys) {
-      const j = all[key];
-      if (j.status === 'working' && jobs) {
-        const s = jobs.find(x => x.id === j.id);
-        if (!s) { this.anJobSet(key, { status: 'failed', error: 'CASV no longer has this job.' }); continue; }
-        if (s.status === 'failed') { this.anJobSet(key, { status: 'failed', error: s.error || 'Higgsfield could not make it.' }); continue; }
-        if (s.status !== 'done') { if ((s.step || '') !== (j.step || '')) this.anJobSet(key, Object.assign({}, j, { step: s.step || '' })); continue; }
-        try {
-          const res = await fetch(CampaignStudio.anCasv() + '/api/animate/file?id=' + j.id);
-          if (!res.ok) throw new Error(res.status);
-          const blob = await res.blob();
-          this.anApi('/api/animate/placed', { id: j.id }).catch(() => {});
-          await land(key, blob, 'Higgsfield · ' + (j.move || 'clip') + '.mp4');
-        } catch (e) { this.anJobSet(key, { status: 'failed', error: 'The clip is made but could not be fetched from CASV (' + e.message + ').' }); }
-      } else if (j.status === 'casv') {
-        // CASV's Send back to CAS parks the recorded 9:16 as the outbox part `bg` of this id
-        try {
-          const res = await fetch(CampaignStudio.anCasv() + '/api/outbox/file?id=' + j.id + '&part=bg');
-          if (!res.ok) continue;
-          await land(key, await res.blob(), 'CASV · ' + ((this.state.campaign || 'video').slice(0, 40)) + '.mp4');
-        } catch (e) {}
-      }
-    }
-    this.anWatch();
-  }
-  // EDIT IN CASV (2026-11-17), like Edit in Photoshop: a new CASV video — a fresh canvas with only
-  // this photo, no wordmark — and its "Send back to CAS" records the 9:16 and parks it with the local
-  // server; this page watches for it and places it as this variant's video (and on Drive).
-  async anToCasv() {
-    // CASV on demand (2026-11-26): not on this Mac yet → offer to install it first (share-link.js)
-    if (window.CasvGet && !(await CasvGet.ensure({ why: 'Edit in CASV opens this photo in the Video Studio.' }))) return;
-    // the window opens on the click itself (after the upload below the browser calls it a pop-up)
-    const w = window.open('', '_blank');
-    if (!w) { this.setState({ exportStatus: 'The browser blocked the CASV window. Allow pop-ups for this site.' }); return; }
-    const vi = this.state.activeVi || 0, key = (this._anPid || '') + '|' + vi, photo = await this.anFrame(vi).catch(() => '');
-    const name = (this.state.campaign || '').slice(0, 60), id = CampaignStudio.anId();
-    let ok = false;
-    if (photo) { try { ok = !(await this.anApi('/api/inbox/photo', { id, photo })).error; } catch (e) {} }
-    if (!ok) {
-      w.close();
-      this.anJobSet(key, { status: 'failed', error: photo ? 'CASV is not running on this computer (' + CampaignStudio.anCasv() + '), or it is an older copy. Start it, then try again.' : 'Add a background photo first: CASV starts from it.' });
-      return;
-    }
-    w.location.href = CampaignStudio.anCasv() + '/Provident%20Video%20Studio.html#new=' + encodeURIComponent(name) + '&photo=' + id + '&back=1';
-    this.anJobSet(key, { id, status: 'casv', at: Date.now() }); this.anWatch();
-  }
-  anGenVals(vi) {
-    const g = this.anG(), j = this.anJobs()[(this._anPid || '') + '|' + vi] || null, st = j ? j.status : '';
-    if ((st === 'working' || st === 'casv') && !this._anWT) this.anWatch();
-    const v = (this.state.variants || [])[vi] || {}, c = this._clips && this._clips[vi], bc = v.bgClip && v.bgClip.f ? v.bgClip : null;
-    const dl = this._anDl && this._anDl[vi], up = this._anUp && this._anUp[vi], has = !!(c || bc);
-    // A CLIP FROM BEFORE CLIPS WENT TO DRIVE (2026-11-17): it is only on this computer, so Status,
-    // the PM and CT views had nothing to play. Once the project is following its ad set on Drive
-    // it goes up by itself, once per page.
-    const S = this._sh;
-    if (c && v.bgVid && !bc && !up && this.clipUp && S && /^D/.test(S.id || '') && S.role !== 'pm' && !(this._anTry && this._anTry[vi])) {
-      (this._anTry = this._anTry || {})[vi] = 1;
-      setTimeout(() => this.anDriveUp(vi, this._anPid, c.blob, c.name, c.dur), 0);
-    }
-    const md = CampaignStudio.AN_MODELS.find(m => m[0] === g.model) || CampaignStudio.AN_MODELS[0];
-    const mv = CampaignStudio.AN_MOVES.find(m => m[0] === g.move) || CampaignStudio.AN_MOVES[0];
-    const open = !!(this._anOpen && this._anOpen[vi]);
-    const dur = c ? c.dur : bc ? bc.d : 0;
-    return {
-      anHas: has ? '1' : undefined, anNone: has ? undefined : '1',
-      anClipName: c ? c.name : bc ? (bc.n || 'Video') : '',
-      anClipSub: (dur ? Math.round(dur) + ' s \u00b7 ' : '') + (dl ? 'Loading from Drive\u2026' : up ? 'Saving to Drive\u2026' : bc ? 'Saved with the project on Drive' : 'On this computer only'),
-      anBusyOn: st === 'pricing' || st === 'working' || st === 'casv' ? '1' : undefined,
-      anConfirmOn: st === 'confirm' ? '1' : undefined,
-      anErrOn: st === 'failed' ? '1' : undefined, anErr: st === 'failed' ? j.error : '',
-      anIdleOn: st === 'pricing' || st === 'working' || st === 'casv' || st === 'confirm' ? undefined : '1',
-      anJobHead: st === 'pricing' ? 'Asking Higgsfield for the price' : st === 'working' ? 'Generating with Higgsfield' : st === 'casv' ? 'Waiting for CASV' : '',
-      anJobSub: st === 'pricing' ? 'Nothing is spent yet.'
-        : st === 'working' ? (j.step === 'extending' ? 'Nano Banana is extending the photo to 9:16 first. ' : '') + (j.move || '') + ', ' + (j.dur || '') + ' s \u00b7 usually a few minutes. It lands here by itself; keep working.'
-        : st === 'casv' ? 'Edit the video there, then press Send back to CAS. It lands here by itself.'
-        : st === 'confirm' ? (j.move || '') + ', ' + (j.dur || '') + ' s' + (j.ext ? ', extended to 9:16 first' : '') + ' \u00b7 ' + j.credits + ' credits from your Higgsfield plan.' : '',
-      anBusyX: st === 'pricing' ? 'Cancel' : 'Stop waiting',
-      anYesLabel: st === 'confirm' ? 'Generate \u00b7 ' + j.credits + ' credits' : 'Generate',
-      anWaysHead: has ? 'Replace it' : 'Add a video',
-      anGenOpenOn: open ? '1' : undefined, anGenAria: open ? 'true' : 'false',
-      anOpenGen: () => { (this._anOpen || (this._anOpen = {}))[vi] = !open; if (st === 'failed') this.anJobSet((this._anPid || '') + '|' + vi, null); else this.forceUpdate(); },
-      anMoves: CampaignStudio.AN_MOVES.map(m => ({ label: m[1], on: g.move === m[0] ? '1' : undefined, aria: g.move === m[0] ? 'true' : 'false', pick: () => this.anGSet('move', m[0]) })),
-      anModels: CampaignStudio.AN_MODELS.map(m => ({ label: m[1], on: g.model === m[0] ? '1' : undefined, tip: m[1] + ' \u00b7 about ' + m[3] + ' credits a second on Draft, ' + m[4] + ' on Full', pick: () => this.anGSet('model', m[0]) })),
-      anD5: g.dur === 5 ? '1' : undefined, anD10: g.dur === 10 ? '1' : undefined,
-      anSetD5: () => this.anGSet('dur', 5), anSetD10: () => this.anGSet('dur', 10),
-      anDraft: g.mode !== 'pro' ? '1' : undefined, anFull: g.mode === 'pro' ? '1' : undefined,
-      anSetDraft: () => this.anGSet('mode', 'std'), anSetFull: () => this.anGSet('mode', 'pro'),
-      anPriceLabel: 'See the price \u00b7 ~' + this.anGCredits() + ' credits',
-      anWideOn: open && this.anWide(vi) ? '1' : undefined,
-      anExtY: g.ext !== false ? '1' : undefined, anExtN: g.ext === false ? '1' : undefined,
-      anSetExtY: () => this.anGSet('ext', true), anSetExtN: () => this.anGSet('ext', false),
-      anExtNote: g.ext !== false ? 'The photo is wider than the video, so it is not cropped: Nano Banana 2.1 adds more of the scene above and below it first, then the clip is made. The photo itself stays as it is. ' + CampaignStudio.AN_EXT_CR + ' credits.'
-        : 'The photo is centre-cropped to 9:16.',
-      anGenGo: () => this.anGen(), anGenYes: () => this.anGenRun(), anGenNo: () => this.anGenCancel(),
-      anToCasv: () => this.anToCasv()
-    };
-  }
-  anDlg() {
-    const el = document.createElement('div'); el.className = 'an-dlg'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Exporting the animated ads');
-    el.innerHTML = '<div class="an-dlg-c"><h2>Exporting the animated ads</h2><p class="an-dlg-s" role="status"></p><canvas class="an-dlg-cv"></canvas><div class="an-dlg-b"><i></i></div><button type="button" class="p-ghost">Cancel</button></div>';
-    document.body.appendChild(el);
-    const ui = { el, canvas: el.querySelector('canvas'), cancelled: false,
-      say: t => { el.querySelector('.an-dlg-s').textContent = t; },
-      progress: p => { el.querySelector('.an-dlg-b i').style.width = Math.max(0, Math.min(100, p * 100)).toFixed(1) + '%'; },
-      close: () => el.remove() };
-    el.querySelector('button').onclick = () => { ui.cancelled = true; ui.say('Stopping…'); };
-    return ui;
-  }
-  static anMime() {
-    if (typeof MediaRecorder === 'undefined') return '';
-    return ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
-  }
-  // one size of one variant, recorded as the clip plays through once; null when cancelled
-  async anRecord(state, vi, sizeKey, assets, clip, mime, ui) { const r = await this.anRecordSet(state, vi, [sizeKey], assets, clip, mime, ui); return r ? r[sizeKey] : null; }
-  // SEVERAL SIZES IN ONE PASS (2026-11-26, by request: "speeding up the time to save the animated"):
-  // the recording is real time, so the 1:1 and the 9:16 recorded one after the other cost the clip
-  // twice. Both read the same clip, so it plays ONCE and every tick paints each size's design over
-  // that frame into its own canvas and recorder. Returns { sizeKey: bytes }, or null when cancelled.
-  async anRecordSet(state, vi, sizeKeys, assets, clip, mime, ui) {
-    const v = state.variants[vi];
-    const vid = document.createElement('video'); vid.muted = true; vid.playsInline = true; vid.preload = 'auto'; vid.src = clip.url;
-    await new Promise((res, rej) => { vid.onloadeddata = res; vid.onerror = () => rej(new Error('The clip could not be read.')); });
-    // wait until the browser says it can play straight through, so the first seconds do not stall
-    if (vid.readyState < 4) await new Promise(res => { vid.oncanplaythrough = res; setTimeout(res, 3000); });
-    // the picture the design reads as its background photo
-    const fc = document.createElement('canvas'); fc.width = vid.videoWidth; fc.height = vid.videoHeight;
-    fc.naturalWidth = fc.width; fc.naturalHeight = fc.height;
-    const fx = fc.getContext('2d');
-    let frames = 0, lost = 0;
-    // every painted frame is pushed to the recorder by hand (captureStream(0) + requestFrame), so
-    // the file holds exactly what was drawn. The first size is drawn in the dialog's own canvas.
-    const jobs = sizeKeys.map((sizeKey, i) => {
-      const T = CampaignStudio.PXT[sizeKey], psz = CampaignStudio.photoSize(sizeKey);
-      // the size's own photo slot keeps its zoom and position, so the video is framed as the photo is
-      const slot = (psz !== 'sq' && v.bgSep && v.bgSep[psz] && assets['bg' + vi + '_' + psz]) ? 'bg' + vi + '_' + psz : 'bg' + vi;
-      const own = v.bgVidV && v.bgVidV[psz];   // the 1:1's or 9:16's own video framing, when it has one
-      const A = Object.assign({}, assets); A[slot] = Object.assign({ s: 1, x: 0, y: 0 }, assets[slot] || {}, own || {}, { img: fc, u: 'clip' });
-      const built = this.buildOps(state, vi, sizeKey, A);
-      const rc = i ? document.createElement('canvas') : ui.canvas; rc.width = T.W; rc.height = T.H;
-      const stream = rc.captureStream(0), track = stream.getVideoTracks()[0];
-      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12e6 }), chunks = [];
-      rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-      return { sizeKey, built, rx: rc.getContext('2d'), stream, track, rec, chunks, stopped: new Promise(res => { rec.onstop = res; }) };
-    });
-    const paint = () => {
-      fx.drawImage(vid, 0, 0, fc.width, fc.height);
-      jobs.forEach(j => { j.rx.drawImage(this.renderOpsToCanvas(j.built, 1), 0, 0); if (j.track && j.track.requestFrame) j.track.requestFrame(); });
-      frames++;
-    };
-    jobs.forEach(j => j.rec.start());
-    paint();
-    const t0 = performance.now();
-    await vid.play();
-    // A TIMER, not requestAnimationFrame or requestVideoFrameCallback: both are throttled to a
-    // couple of frames a second wherever the page is not being composited (measured in the
-    // Browser pane: 2 rAF a second against 31 timers), and the file then stutters. 30 a second,
-    // skipping a tick whose picture has not moved on.
-    await new Promise(res => {
-      let done = false, last = -1, lastW = 0; const end = () => { if (!done) { done = true; res(); } };
-      const tick = () => {
-        if (done) return; if (ui.cancelled || vid.ended) return end();
-        const t = performance.now();
-        if (vid.currentTime !== last) {
-          // A HITCH IS MEASURED (2026-11-18): the recording is real time, so a tick that arrives late
-          // (the clip ran on without being painted) or a clip that stood still leaves a freeze or a
-          // skip in the file. Anything past 0.12 s between two painted frames is counted as time lost;
-          // anExport records the size again when it adds up.
-          if (last >= 0) { const gm = vid.currentTime - last, gw = (t - lastW) / 1000, g = Math.max(gm, gw); if (g > .12) lost += g - .04; }
-          last = vid.currentTime; lastW = t; paint(); ui.progress(vid.duration ? vid.currentTime / vid.duration : 0);
-        }
-        setTimeout(tick, Math.max(0, 33 - (performance.now() - t)));
-      };
-      vid.onended = end; vid.onerror = end;
-      setTimeout(tick, 33);
-    });
-    vid.pause(); jobs.forEach(j => j.rec.stop()); await Promise.all(jobs.map(j => j.stopped)); jobs.forEach(j => j.stream.getTracks().forEach(t => t.stop()));
-    this._anLast = { size: sizeKeys.join('+'), frames, secs: (performance.now() - t0) / 1000, mime, lost };
-    if (ui.cancelled) return null;
-    const out = {};
-    for (const j of jobs) out[j.sizeKey] = new Uint8Array(await new Blob(j.chunks, { type: mime }).arrayBuffer());
-    return out;
-  }
-  async anExport() {
-    if (this._anBusy) return;
-    const state = this.state, name = (state.campaign || 'Campaign').replace(/[^\w\-. ]/g, '').trim() || 'Campaign';
-    this.anClip();
-    const vis = this.anVis(state);
-    if (!vis.length) { this.setState({ exportStatus: 'Choose Video under Background and upload a clip first.' }); return; }
-    const mime = CampaignStudio.anMime();
-    if (!mime) { this.setState({ exportStatus: 'This browser cannot record video. Use Chrome.' }); return; }
-    const ext = /mp4/.test(mime) ? 'mp4' : 'webm';
-    this._anBusy = true;
-    const ui = this.anDlg();
-    try {
-      const safeLoad = f => { try { return document.fonts.load(f).catch(() => null); } catch (e) { return Promise.resolve(null); } };
-      await Promise.all(['100 103px "Google Sans Flex"', '300 41px "Google Sans Flex"', '500 28px "Google Sans Flex"'].map(safeLoad));
-      const assets = await this.loadAssets(state);
-      const jobs = [];
-      // one job per variant: its 1:1 and 9:16 are recorded together, in one play of the clip (anRecordSet)
-      vis.forEach(vi => { const ks = ['sq', 'st'].filter(k => CampaignStudio.sizesFor(state, state.variants[vi]).includes(k)); if (ks.length) jobs.push([vi, ks]); });
-      const files = [];
-      for (let i = 0; i < jobs.length; i++) {
-        const [vi, ks] = jobs[i], what = ks.map(k => k === 'sq' ? '1:1' : '9:16').join(' and ') + (ks.length > 1 ? ' together' : '');
-        ui.progress(0); ui.say('Recording ' + (i + 1) + ' of ' + jobs.length + ' \u00b7 ' + what + '. It takes as long as the clip; keep this tab in front.');
-        let data = await this.anRecordSet(state, vi, ks, assets, this._clips[vi], mime, ui);
-        // one that stuttered is recorded once more and the smoother of the two is kept
-        if (data && this._anLast && this._anLast.lost > .25) {
-          const first = this._anLast.lost;
-          ui.progress(0); ui.say('Recording ' + (i + 1) + ' of ' + jobs.length + ' \u00b7 ' + what + ' again: the first pass stuttered. Keep this tab in front.');
-          const again = await this.anRecordSet(state, vi, ks, assets, this._clips[vi], mime, ui);
-          if (!again) data = null; else if (this._anLast.lost < first) data = again; else this._anLast.lost = first;
-        }
-        if (!data) { this.setState({ exportStatus: 'Animated export cancelled — nothing was saved.' }); return; }
-        ks.forEach(k => files.push({ name: this.exportPath(name, vi, k, ext).replace(/\.(mp4|webm)$/, '_animated.$1'), data: data[k] }));
-      }
-      ui.say('Saving…');
-      await this.deliver(files, name, { overwrite: true });
-    } catch (err) {
-      console.warn(err);
-      this.setState({ exportStatus: 'Animated export failed: ' + (err && err.message || err) });
-    } finally { this._anBusy = false; ui.close(); }
-  }
+  anSizesOf(st, vi) { return ['sq', 'st'].filter(k => CampaignStudio.sizesFor(st, st.variants[vi]).includes(k)); }
+  anExpName() { return (this.state.campaign || 'Campaign').replace(/[^\w\-. ]/g, '').trim() || 'Campaign'; }
+  anFile(name, vi, sizeKey, ext) { return this.exportPath(name, vi, sizeKey, ext).replace(/\.(mp4|webm)$/, '_animated.$1'); }
+  anName(vi) { return (this.state.campaign || 'CAS') + ' ' + (((this.state.variants || [])[vi] || {}).name || ''); }
+  anTitle() { return this.state.campaign || ''; }
   async doExport(kind) {
     const state = this.state;
     const name = (state.campaign || 'Campaign').replace(/[^\w\-. ]/g, '').trim() || 'Campaign';
@@ -21254,6 +20609,6 @@ class Component extends DCLogic {
 }
 
 </script>
-<script src="design-system/skins/cas.js?v=2026121401"></script>
+<script src="design-system/skins/cas.js?v=2026121501"></script>
 </body>
 </html>
