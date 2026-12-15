@@ -3384,7 +3384,7 @@
       ];
       h += '<div class="vs-sec">' + H('Add text', 'at the playhead') + '<div class="vs-grid">' + pre.map(o => tile('data-addtext', o)).join('') + '</div></div>';
       h += '<div class="vs-sec">' + H('End card', 'at the playhead') + '<div class="vs-grid">' + call.map(o => tile('data-addcall', o)).join('') + '</div></div>';
-      if (CK) h += '<div class="vs-sec">' + H('Add a component', 'from CAS, at the playhead') + COMP_GROUPS.map(gp => '<div class="vs-cg"><s>' + gp[0] + '</s><div class="vs-grid">' +
+      if (CK) h += '<div class="vs-sec">' + H('Add a component', 'from CAS') + COMP_GROUPS.map(gp => '<div class="vs-cg"><s>' + gp[0] + '</s><div class="vs-grid">' +
         gp[1].map(ty => tile('data-addcomp', [ty, COMP_TL[ty], COMP_TL[ty] + ': ' + COMP_TIP[ty] + '. ' + CK.VOPT[ty].length + (CK.VOPT[ty].length === 1 ? ' style' : ' styles') + ', S to XL.', COMP_SPEC[ty]])).join('') + '</div></div>').join('') + '</div>';
     } else {
       h += '<div class="vs-sec">' + drop('logo', 'Drop a mograph or logo', 'Video, PNG or SVG · WebM keeps transparency') +

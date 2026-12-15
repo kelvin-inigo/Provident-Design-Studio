@@ -1970,3 +1970,14 @@ Asked for: "add a speed ramp effect for video clips on CASV and a new set of tra
 - **Proved on 8796** with clips that carry their own clock: live playback of a ramp 0 seeks, 60 fps, worst 0.08 s from an independent integration; the exported mp4 within 0.01 s on average once the recorder's own 0.22 s lead-in is taken off (recorder code unchanged; same for both clips); exported push/whip frames match the preview; a 440 Hz tone stays 440 Hz with no gap through 50–250%; a cut at 2.0 s lands on the same frame; the tracker is asked for the ramped file times; L L plays exactly 2×. Cut, fade, wipe, slats and dip: 35 of 35 frames pixel-identical to the code before (both pages freshly loaded: reading a canvas back moves it to software drawing and changes every hash).
 - **Not tried:** real footage and voices, a parallax photo inside a moving transition, the phone layout, roll / slip / slide on a ramped clip by hand.
 - **The buttons, second pass (same day, "improve the buttons uis"):** the empty cut is a 20 px dark glass square that turns white under the pointer; a transition is a solid bar with two ink grips and a pale clip-high band showing its reach. Gallery: names the two clips, 60×84 tiles with every name on one line, Moves as four arrows beside Lasts, one solid action (Play it) and one quiet (Use on every cut; "Clear every cut" when the cut has none and another has). Ramp tiles are 2×2 with the curve beside the name; Even became a Remove that shows only when there is a ramp. Transition in is one row button. Checked in both themes; the Placement preview shows a transition in all three phones (`pvSquare` needs nothing extra: ramps and transitions keep no state between frames).
+
+## HALF-BUILT LOADS, AND THE POLISH PASS (2026-12-15, Revision 1.137)
+- **About one load in ten opened without its scripts** (tabs but no icons, an empty timeline). Python's
+  `ThreadingHTTPServer` queues 5 connections and the page opens more at once; macOS reset the rest. A burst
+  of 24 at a time lost 197 of 480 requests; with `request_queue_size = 128`, 0 of 480, and 12 of 12 page
+  loads were whole. Same line in `tools/share-dev/serve.py`. A running helper needs a restart to get it.
+- **Polish:** see `chrome-and-design-system.md`. The library's Filter is an icon; the current step shows its
+  number (a done step's white tick was drawn over it); Export is an icon at 1024 and below; a phone's top bar
+  is two rows.
+- **The price-step freeze (Revision 1.134), tested again** with a stand-in model list locked all at once: 6
+  mutations, then quiet. Not tested against a real Higgsfield price, so no credits were used.

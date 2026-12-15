@@ -843,3 +843,63 @@
 :root:root .vs-rail.r .vs-sec:has(.vs-gp-mdl) > .vs-f:has(> .p-range){grid-template-columns:96px minmax(0,1fr) 44px !important}
 :root:root .vs-rail.r .vs-sec:has(.vs-gp-mdl) > .vs-row > .vs-seg:not(.vs-gp-mdl){display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px !important}
 :root:root .vs-rail.r .vs-sec:has(.vs-gp-mdl) > .vs-row > .vs-seg:not(.vs-gp-mdl) > button{padding:0 !important;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ── (2026-12-15) THE POLISH PASS: nothing wrapped, cut or past its panel. Found by
+   design-system/demo/flaws.js on every step and tab, in both themes. ── */
+/* both rails' tabs are exactly the panel's width (they ran 6px past it and Mograph met the edge) */
+:root:root .vs-rail .vs-rh > .vs-seg{display:flex !important;width:100% !important;min-width:0 !important;margin:0 !important;box-sizing:border-box !important}
+:root:root .vs-rail .vs-rh > :is(#tabs,#rtabs) > button{flex:1 1 auto !important;min-width:0 !important;padding:0 var(--pds-sp-6) !important;white-space:nowrap}
+/* what scrolls under the tabs stays under them */
+:root:root .vs-rail > .vs-rh{background:var(--pds-panel) !important}
+/* a source button is one line; one on its own takes the row */
+:root:root .vs-rail.l .vs-src{white-space:nowrap !important;padding:0 var(--pds-sp-8) !important}
+:root:root .vs-rail.l .vs-srcs > .vs-src:only-child{grid-column:1 / -1}
+/* the library's search is a search field: Filter is its icon (its name is the tooltip, its count stays) */
+:root:root #lib .casv-fltbtn > span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:root:root #lib .casv-fltbtn{position:relative;justify-content:center;min-width:var(--pds-h-sm);padding:0 var(--pds-sp-8)}
+:root:root #lib .vs-lt > .vs-q{flex:1 1 0 !important;min-width:0}
+/* the tiles start where their heading starts */
+:root:root .vs-rail .vs-grid{margin-inline:0 !important}
+/* "Add a component" and its note share one line */
+:root:root .vs-rail.l #lib .vs-h > b{white-space:nowrap;flex:none}
+:root:root .vs-rail.l #lib .vs-h > s{min-width:0}
+/* nothing in the chrome is heavier than medium */
+:root:root :is(.p-btn,.vs-nx,.vs-acts .p-btn){font-weight:var(--pds-fw-medium) !important}
+/* undo and redo are two quiet icons: the divider between them drew as a curve on a round button */
+:root:root .p-top .p-tgrp > .p-ghost{border:0 !important;box-shadow:none !important;width:var(--pds-h-sm) !important;min-width:0 !important;padding:0 !important;justify-content:center !important}
+/* the Start card clears the transport bar, and its later steps need no extra word: they are numbered */
+:root:root .vs-empty > div{gap:var(--pds-sp-12) !important;padding:var(--pds-sp-20) !important}
+:root:root .vs-empty .vs-steps li:not([data-off]) + li[data-off]{margin-top:var(--pds-sp-4);padding-top:var(--pds-sp-16) !important}
+:root:root .vs-empty .vs-steps li:not([data-off]) + li[data-off]::before{display:none}
+:root:root .vs-empty .vs-empty-f{padding-top:var(--pds-sp-12)}
+/* the last control of the inspector scrolls clear of the Assistant button */
+:root:root .vs-rail.r > #insp{padding-bottom:calc(var(--pds-h-lg) + var(--pds-sp-8)) !important}
+/* the Media page's toolbar is one row: the search gives, "Tick all" stays on it */
+:root:root .vs-mph{flex-wrap:nowrap !important}
+:root:root .vs-mph > .vs-q{flex:1 1 120px !important;min-width:0 !important}
+:root:root .vs-mph > .vs-link{flex:none;white-space:nowrap}
+@media (max-width:760px){:root:root .vs-mph{flex-wrap:wrap !important}}
+/* the step in hand shows its number: a done step's white tick was drawn over it on the white disc */
+:root:root .vs-pg button[aria-current=page] kbd::after{display:none !important}
+/* the steps are the bar's 32px track, like CAS's and OPS's */
+:root:root .p-top .vs-pg{padding:var(--pds-sp-2) !important;gap:var(--pds-sp-2) !important;height:var(--pds-h-sm) !important;box-sizing:border-box}
+:root:root .p-top .vs-pg button{height:auto !important;align-self:stretch}
+/* 0:00 on the ruler gives way: the playhead's own clock stands on it and left half a digit out */
+:root:root .vs-ruler > .vs-tick:first-child{color:transparent !important}
+:root:root .vs-mph input[type=range]{width:88px !important;flex:none !important}
+/* a narrower desk: Export keeps its icon, the play bar drops the total, and the source buttons stack */
+@media (max-width:1024px){
+  :root:root .p-top > #outBtn > .vs-l2{display:none !important}
+  :root:root .vs-tp .vs-time > s{display:none}
+  :root:root .vs-tp .vs-time{min-width:0 !important;width:auto !important;flex:none !important}
+  :root:root .vs-tp{padding-left:var(--pds-sp-16) !important}
+  :root:root .vs-rail.l .vs-srcs{grid-template-columns:1fr !important}
+  :root:root .vs-rail .vs-rh > :is(#tabs,#rtabs) > button{padding:0 var(--pds-sp-4) !important}
+  :root:root .vs-rail.r .vs-f > label{white-space:normal !important;line-height:1.25 !important}
+}
+/* a phone: preview and Export ride with undo and redo, so the bar is two rows, not three */
+@media (max-width:760px){
+  :root:root .p-top > :is(#previewBtn2,#outBtn){order:3 !important}
+  :root:root .p-top > #fileBtn{flex:1 1 60px !important;min-width:0 !important;max-width:150px !important}
+  :root:root .p-top > :is(#syncBtn,#saveBtn,#sendBtn){width:var(--pds-h-sm) !important;min-width:0 !important;padding:0 !important;flex:none !important}
+}

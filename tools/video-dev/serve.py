@@ -1368,4 +1368,7 @@ if __name__ == '__main__':
         sys.exit(0)
     print('Video Studio on http://localhost:%d/' % PORT, flush=True)
     hf_resume()
+    # a page opens more connections at once than the default queue of 5 holds: the rest were
+    # reset, and about one load in ten came up without its scripts
+    ThreadingHTTPServer.request_queue_size = 128
     ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()

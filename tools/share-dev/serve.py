@@ -267,4 +267,7 @@ if __name__ == '__main__':
     print('share dev server on http://localhost:%d  (store: %s)' % (port, 'memory' if os.environ.get('SHARE_DEV') == '1' else 'upstash'))
     print('sign in without Google: http://localhost:%d/dev-signin' % port)
     print('demo data: http://localhost:%d/dev-seed' % port)
+    # a page opens more connections at once than the default queue of 5 holds: the rest were
+    # reset, and about one load in ten came up without its scripts
+    ThreadingHTTPServer.request_queue_size = 128
     ThreadingHTTPServer(('127.0.0.1', port), H).serve_forever()

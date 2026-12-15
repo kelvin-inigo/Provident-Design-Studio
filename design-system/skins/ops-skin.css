@@ -331,3 +331,61 @@
 /* one solid per region: on the last step the panel's Save all is the action, so the footer's Done steps back to an outline */
 :root:root .gd:has(.gd-ask .p-btn) .gd-nav .p-btn{background-color:transparent !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
 :root:root .gd:has(.gd-ask .p-btn) .gd-nav .p-btn:hover{background-color:var(--pds-fill) !important}
+
+/* ── (2026-12-15) THE POLISH PASS: nothing overlaps, nothing is cut. Found by design-system/demo/flaws.js
+   on every template's rail, the guided run and the menus, in both themes. ── */
+/* four or more choices do not fit beside their question in the rail: Period lost its Yearly and covered
+   its own label, Place and Group photo layer the same. The question goes over the track. */
+:root:root .gd[data-mode="editor"] .gd-ask:has(> .p-tabs > button:nth-of-type(4)){grid-template-columns:minmax(0,1fr) !important;row-gap:var(--pds-sp-8) !important}
+:root:root .gd[data-mode="editor"] .gd-ask:has(> .p-tabs > button:nth-of-type(4)) > .gd-ask-h{grid-column:1;grid-row:auto}
+:root:root .gd[data-mode="editor"] .gd-ask:has(> .p-tabs > button:nth-of-type(4)) > .p-tabs{grid-column:1 !important;grid-row:auto !important;width:100% !important;display:flex !important;box-sizing:border-box !important}
+:root:root .gd[data-mode="editor"] .gd-ask > .p-tabs:has(> button:nth-of-type(4)) > button{flex:1 1 auto !important;min-width:0 !important;padding:0 var(--pds-sp-6) !important}
+/* two choices: the question keeps its one line and its note beside it */
+:root:root .gd[data-mode="editor"] .gd-ask:has(> .p-tabs) > .gd-ask-h > .gd-askq{flex:0 1 auto !important}
+:root:root .gd[data-mode="editor"] .gd-ask:has(> .p-tabs):not(:has(> .p-tabs > button:nth-of-type(3))) > .gd-ask-h > .gd-askq{white-space:nowrap}
+:root:root .gd[data-mode="editor"] .gd-ask:has(> .p-tabs):not(:has(> .p-tabs > button:nth-of-type(3))){column-gap:var(--pds-sp-6) !important}
+:root:root .gd[data-mode="editor"] .gd-ask:has(> .p-tabs):not(:has(> .p-tabs > button:nth-of-type(3))) > .p-tabs{min-width:120px !important}
+:root:root .gd[data-mode="editor"] .gd-ask:has(> .p-tabs):not(:has(> .p-tabs > button:nth-of-type(3))) > .p-tabs > button{padding:0 10px !important}
+/* a switch that is on: a dark knob on the light track (it was white on white) */
+:root:root .p-shell .gd-switch[data-on] > i{background:var(--pds-on-solid) !important}
+/* "Find an icon" and its kind are outlined pills, like every helper action */
+:root:root .gd .gd-link{display:inline-flex !important;align-items:center;justify-content:center;gap:var(--pds-sp-6);height:var(--pds-h-sm) !important;min-height:0 !important;padding:0 var(--pds-sp-12) !important;border:0 !important;
+  border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;font:var(--pds-t-control) !important;color:var(--pds-ink) !important}
+:root:root .gd .gd-link:hover{background:var(--pds-fill) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
+:root:root .gd .gd-link *{color:inherit !important}
+/* the rich text box: a field like the others (a line, not a fill), and a toolbar its Brass button fits in */
+:root:root .gd .rt-ed{background:transparent !important;border:var(--pds-bw) solid var(--pds-line) !important;box-shadow:none !important}
+:root:root .gd .rt-ed:hover{border-color:var(--pds-line-strong) !important}
+:root:root .gd .rt-bar{gap:0 !important;padding:var(--pds-sp-2) !important;height:var(--pds-h-sm) !important;box-sizing:border-box !important}
+:root:root .gd .rt-bar > .rt-b{height:auto !important;align-self:stretch;min-width:0 !important;border-radius:var(--pds-r-full) !important}
+:root:root .gd .rt-bar > .rt-b.hi-b{flex:none !important;width:auto !important;margin-left:auto !important;padding:0 var(--pds-sp-12) 0 var(--pds-sp-8) !important}
+/* a pair of half fields keeps one line of boxes when one label needs two; a lone half takes the row */
+:root:root .gd .gd-ask[data-half]{align-self:end}
+:root:root .gd .gd-ask[data-half]:has(+ .gd-ask:not([data-half])):not(.gd-ask[data-half] + .gd-ask[data-half]){grid-column:1 / -1}
+:root:root .gd .gd-ask[data-half] + .gd-ask[data-half] + .gd-ask[data-half]:has(+ .gd-ask:not([data-half])){grid-column:1 / -1}
+:root:root .gd select.p-in{padding-right:var(--pds-sp-32) !important;text-overflow:ellipsis}
+/* a group's name is the same quiet weight as the rest, with air under it */
+:root:root .gd .gd-sec-g > .gd-grp{font:var(--pds-t-label) !important;font-weight:var(--pds-fw-medium) !important;color:var(--pds-ink) !important;margin-bottom:0 !important}
+:root:root .gd .gd-grpreset{height:var(--pds-h-sm) !important;min-height:0 !important}
+/* a picture's note is read whole: it ended in an ellipsis halfway through the instruction */
+:root:root .gd :is(.gd-qcap,.gd-qrow-t) > s{display:block !important;-webkit-line-clamp:none !important;max-height:none !important;overflow:visible !important;line-height:1.4 !important;text-wrap:pretty}
+/* the section chevron ends on the column's edge */
+:root:root .gd[data-mode="editor"] .gd-sec-f{margin-right:calc(var(--pds-sp-4) * -1)}
+/* page list: the g and p of a name keep their tails */
+:root:root .p-shell .sn-t b{line-height:1.3 !important}
+/* guided run: the step's number stands on the step's title; every page row is one height, Delete is quiet until it is meant */
+:root:root .gd[data-mode="guide"] .gd-sec-n{top:50% !important;translate:0 calc(-50% + var(--pds-sp-2))}
+:root:root .gd .gd-page-r{min-height:44px;padding:0 var(--pds-sp-6) 0 var(--pds-sp-12) !important;box-sizing:border-box}
+:root:root .gd .gd-page-r s[data-fixed]{padding-right:var(--pds-sp-8);font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important;opacity:1 !important}
+:root:root .gd .gd-page-r .gd-page-x{height:var(--pds-h-sm) !important;padding:0 var(--pds-sp-12) !important;border:0 !important;box-shadow:none !important;background:transparent !important;color:var(--pds-ink-2) !important;font:var(--pds-t-control) !important}
+:root:root .gd .gd-page-r .gd-page-x:is(:hover,:focus-visible){background:var(--pds-fill-hover) !important;color:var(--pds-bad) !important}
+/* the film strip: the page in hand is its ringed thumbnail and its name at full strength (a half-hidden grey tab stuck out under it) */
+:root:root .gd .gd-ptile[data-on]{background:transparent !important;box-shadow:none !important}
+:root:root .gd .gd-ptile:not([data-on]):hover{background:transparent !important}
+:root:root .gd .gd-ptile:not([data-on]):hover .gd-pthumb{border-color:var(--pds-line-strong) !important}
+:root:root .gd .gd-ptile > s{font:var(--pds-t-label) !important}
+/* Share: what is missing is a tint, not a ringed box (a ring is for what can be pressed) */
+:root:root .p-shell .p-share-m .p-alert{border:0 !important;box-shadow:none !important;border-radius:var(--pds-r-sm) !important}
+/* opening Post look does not lift its button */
+:root:root .p-shell .p-dock .p-dock-t[data-on]{margin-bottom:0 !important}
+:root:root .p-shell .p-dock .p-dock-b{margin-bottom:var(--pds-sp-8) !important}

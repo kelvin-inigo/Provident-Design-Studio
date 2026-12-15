@@ -853,3 +853,64 @@
 :root:root .as-ov .as-an-bar i{background:var(--pds-ink)}
 :root:root .as-ov .as-an-bar u{top:calc(var(--pds-sp-4) * -1);bottom:calc(var(--pds-sp-4) * -1);background:var(--pds-ink-2)}
 :root:root .as-ov .as-sh-cap{font:var(--pds-t-label);color:var(--pds-ink-3)}
+
+/* ── (2026-12-15) THE POLISH PASS: one right edge, one kind of track, nothing cut. Found by
+   design-system/demo/flaws.js and by eye at 1440 and 1280, in both themes. ── */
+/* one kind of track: a filled 32px pill, no ring of its own. The chosen segment is the only line in it. */
+:root:root .p-shell :is(.p-rail,.p-dock-b,.lk-pop) :is(.p-tabs,.lm-seg,.cas-iseg):not(.cas-tgl){height:var(--pds-h-sm) !important;min-height:0 !important;padding:var(--pds-sp-2) !important;gap:var(--pds-sp-2) !important;
+  box-sizing:border-box !important;border:0 !important;border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important;box-shadow:none !important}
+:root:root .p-shell :is(.p-rail,.p-dock-b,.lk-pop) :is(.p-tabs,.lm-seg,.cas-iseg):not(.cas-tgl) > button{height:auto !important;min-height:0 !important;align-self:stretch}
+/* the Copy row's three sit in the same 176px as every row under it (its painted track ran 2px past both ends) */
+:root:root .p-shell .p-rail .lw:has(> .lw-o)::before{margin:0 !important}
+:root:root .p-shell .p-rail .lw:has(> .lw-o){grid-template-columns:minmax(0,1fr) repeat(3,calc(176px / 3)) !important}
+:root:root .p-shell .p-rail .lw:has(> .lw-o){column-gap:0 !important}
+:root:root .p-shell .p-rail .lw:has(> .lw-o) > .lw-o{margin:0 var(--pds-sp-2) !important;width:auto !important;min-width:0 !important;justify-self:stretch}
+/* Spacing is a dial in the same track: it keeps the column, and its length stays in the 176px */
+:root:root .p-shell .p-rail .lm-row > .p-tri{width:100% !important;min-width:0;margin:0 !important;height:var(--pds-h-sm) !important;border:0 !important;background:var(--pds-fill) !important;box-shadow:none !important;box-sizing:border-box}
+:root:root .p-shell .p-rail .lm-row > .p-tri .p-tri-w{inset:var(--pds-sp-2) !important}
+:root:root .p-shell .p-rail .lm-row > .p-tri .p-tri-f{border-radius:var(--pds-r-full) !important;background:var(--pds-raised) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+/* a slider's number ends where every other control ends; the reset waits on its left */
+:root:root .p-shell .p-rail .p-scale{grid-template-columns:40px minmax(0,1fr) 16px 36px !important;gap:var(--pds-sp-6) !important}
+:root:root .p-shell .p-rail .p-scale > .p-scale-v{grid-column:4;grid-row:1;text-align:right}
+:root:root .p-shell .p-rail .p-scale > .p-rst{grid-column:3;grid-row:1}
+:root:root .p-shell .p-rail .p-scale > input[type=range]{width:100% !important;margin:0 !important}
+/* This component's Space above: the slider is the full column, like the track over it */
+:root:root .p-shell .p-rail .p-grp > input[type=range],:root:root .p-shell .p-rail .p-grp > div > input[type=range]{margin-inline:0 !important}
+/* Image opacity's value starts under its label; Overlap image's note stays on its line */
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="opacity"] > .p-lab > s{margin:0 !important}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row="overlap"]{grid-template-columns:minmax(0,1fr) auto !important}
+:root:root details[data-acc="bgimg"] .p-grp[data-cas-row] > .p-lab{flex-wrap:nowrap !important;white-space:nowrap}
+/* nothing chosen: one quiet line under the head, not a grey pill that looks like a button */
+:root:root .p-shell .p-rail .p-sec-a:has(> .p-empty) .p-shd-s{display:none !important}
+:root:root .p-shell .p-rail .p-sec-a:has(> .p-empty) > .p-shd{padding-bottom:0 !important;border-bottom-color:transparent !important;box-shadow:none !important}
+:root:root .p-shell .p-rail .p-sec-a > .p-empty{margin-top:calc(var(--pds-sp-4) * -1) !important;text-wrap:pretty}
+/* a size's own tools stand beside its name: at the far end of the plate the canvas's edge cut them */
+:root:root .p-shell .p-stage .p-szh > .p-szx{margin-left:var(--pds-sp-4) !important}
+/* the two floating rows share one left edge where they have to stack */
+@media (min-width:1025px) and (max-width:1600px){
+  :root:root .p-shell .p-body .p-lkdock{translate:12px -11px}
+  :root:root .p-shell .p-body .p-dock{justify-content:flex-start !important;padding:0 0 0 312px !important;translate:0 -11px !important}
+  :root:root .p-shell .p-body .p-dock .p-dock-r{justify-content:flex-start !important}
+}
+/* a field's line is its border, so it is as wide as the track above it (an inset ring sat 1px inside) */
+:root:root .p-shell :is(.p-rail,.p-share-m,.cw) .p-in:not(:focus){border:var(--pds-bw) solid var(--pds-line) !important;box-shadow:none !important}
+:root:root .p-shell :is(.p-rail,.p-share-m,.cw) .p-in:not(:focus):hover{border-color:var(--pds-line-strong) !important}
+/* opening a floating bar does not lift it */
+:root:root .p-shell .p-dock .p-dock-t[data-on]{margin-bottom:0 !important}
+:root:root .p-shell .p-dock .p-dock-b{margin-bottom:var(--pds-sp-8) !important}
+/* the Ad set tab's Copy box shows its whole example, and the preview says once what it is */
+:root:root .p-shell .cw .cw-pz{min-height:296px !important}
+:root:root .p-shell .cw .cw-pv-n{text-wrap:pretty}
+/* the placement preview's note reads over the phones' shadow */
+.mk-ov .mk-note{position:relative;z-index:1;text-wrap:balance}
+/* the bars that float over the artwork are the panel itself in light: grey glass over a dark ad went muddy and its words faded */
+:root:root[data-theme="light"] .p-shell :is(.p-lkseg,.p-dock-t){background:var(--pds-panel) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+:root:root[data-theme="light"] .p-shell .p-lkseg > button:not([data-on]){color:var(--pds-ink-2) !important}
+/* a narrower desk (CAS and OPS): the file tools keep their icons and give up their words (each has its tooltip), so Redo
+   no longer slides under the mode switch at 1280 and Share, Preview and the theme stay on the bar at 1024 */
+@media (min-width:761px) and (max-width:1360px){
+  .p-shell.p-shell.p-shell > .p-top > .p-tgrp:not(.p-tgrp-h) > .p-ghost{font-size:0 !important;gap:0 !important;width:var(--pds-h-sm) !important;padding:0 !important;justify-content:center !important}
+  .p-shell.p-shell.p-shell > .p-top > .p-tgrp:not(.p-tgrp-h) > .p-ghost > span{display:none !important}
+  .p-shell.p-shell.p-shell > .p-top > :is(.p-flow,.p-share){flex:none !important}
+  .p-shell.p-shell.p-shell > .p-top .p-share > .p-ghost{width:auto !important;max-width:none !important}
+}

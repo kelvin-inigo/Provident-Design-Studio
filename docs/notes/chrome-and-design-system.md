@@ -3890,3 +3890,17 @@ style objects read them.
   with the last one. Not measured anywhere in these moves: hover and pressed states.
 - **Next migration step (not done):** move each studio's own `.p-*` rules onto `--pds-*` and drop
   the bridge and `ui-design-system/` — app by app, with a census at each step.
+
+## THE POLISH PASS ON THE THREE STUDIOS (2026-12-15, Revision 1.137)
+By request ("refine all the imperfect design, polish the UI of PDS (CAS, OPS, CASV)"). Polish inside the
+layouts, not a redesign. Each skin ends in a block headed "(2026-12-15) THE POLISH PASS"; every rule there
+says which flaw it answers.
+- **`design-system/demo/flaws.js`** goes with `census.js`: census measures colour, corners and rings, flaws
+  measures what is cut, overlapping, wrapped, uneven, crowded, boxed twice or off the screen. Expected
+  leftovers: the ellipses in CAS's "On this ad" list, the 2 px gaps inside icon clusters, OPS's 0 px
+  formatting bar, the 36 px Play among 32 px buttons, and words hidden on purpose that read as contrast 1.00
+  (CASV's done step number, the ruler's 0:00, screen-reader labels).
+- **Widths:** 1280 and 1024 had real faults a 1440 check never shows (Redo under the mode switch, Share over
+  the main button, CASV's Export and play bar off the edge). Check all of 1440 / 1280 / 1024 / 390.
+- **CASV is dark only** (its first script sets it); there is no light pass to make.
+- **Light CAS:** the bars floating over the artwork are solid panel, because glass over a dark ad went muddy.
