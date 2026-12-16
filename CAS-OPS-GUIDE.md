@@ -1420,7 +1420,8 @@ No API key or service is needed: Claude Code reads the screenshot.
   - **Story 9:16**, **QR code** and **Partner logo** are switches. The line under each
     one says what it does right now. Story 9:16 only appears on a carousel. With the QR code
     on, upload the code under the switch and pick the **Corner** it sits in: **Left** or **Right**
-    (bottom), or **Top** (top right, in the wordmark's row). With the logo at the bottom, a top-right
+    (bottom), or **Top** (top right, in the wordmark's row). On the **9:16**, Left and Right both
+    put the code in the bottom right corner, below the margins, in English and Arabic. With the logo at the bottom, a top-right
     code pushes the top copy down to clear it. Under the code's picture a line says what it opens,
     read off the code itself (for example *Opens trakheesi.dubailand.gov.ae/…*), with **Open link**
     beside it: it opens the code's page (the DLD permit card, which names the project) in a new tab.
@@ -1433,7 +1434,7 @@ No API key or service is needed: Claude Code reads the screenshot.
     until the ADM number is typed. Left empty, only the CN line prints.
   - **Typeface:** **English** or **Arabic**. Arabic mirrors the whole ad for right-to-left
     reading: a left-aligned design becomes right-aligned, the logo moves to
-    the right (the photo is left as it is, so any sign or logo in it still reads correctly) and the QR code moves to the other corner (the code itself is not flipped, so it
+    the right (the photo is left as it is, so any sign or logo in it still reads correctly) and the QR code moves to the other corner (on the 9:16 a bottom code stays bottom right; the code itself is not flipped, so it
     still scans). Lists, steps and tags read from the right. A centred design stays centred.
     Your alignment setting doesn't change, so switching back to English restores the layout.
   - With the partner logo on, pick a developer from the logos above the upload — **Nakheel**,
@@ -2083,7 +2084,8 @@ This is the full editor.
 - **Image first:** copy should stay under about 40% of the canvas.
 - **9:16 margins:** the copy stays clear of Instagram's and Facebook's own buttons. The studio sets
   these margins for you.
-- **QR code:** small, in a bottom corner or top right. Banners don't have one. **ADM & CN** can
+- **QR code:** small, in a bottom corner or top right. On the 9:16 a bottom code is always in the
+  bottom right corner, below the margins. Banners don't have one. **ADM & CN** can
   take its place: the two numbers print in the same corner and the code does not.
 
 You don't need to set these; the layouts already follow them.

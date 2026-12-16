@@ -4397,3 +4397,20 @@ an x transform after `tkFor`, so it is size-blind).
   line, tags filled), pane heads as type on the ground, Download buttons outlined pills, artwork whole
   with a lift on hover (no coloured ring), the run sheet one `--pds-panel` with hairline-split parts.
   Checked on the live Chavelle by Imtiaz set, both themes, census clean.
+
+# THE 9:16's QR IS FIXED BOTTOM RIGHT (2026-12-16, by request)
+
+"put the QR code on the bottom right regardless if its outside the safe margins, fix it there". The
+bottom cluster never reserved the QR's space, so a Left code on the 9:16 printed over the last chip.
+
+- `PXT.st.qrIn = 40`: in `qrBox`, a 9:16 code that is not Top sits 40px off the right and bottom edges
+  (936, 1776 at 104px), whatever Left / Right says, and on the right in Arabic too (the Latin-frame x
+  is `qrIn`, and the mirror puts it right). Saved projects move by themselves.
+- Unchanged: Top (it was chosen), ADM & CN (copy, keeps the margins), 1:1, 3:4, 1.91:1.
+- The preview's `qrStyle` now reads `qrBox` instead of repeating its sums.
+- The 1:1, 3:4 and 1.91:1 still have the overlap: a Left code and left-aligned bottom copy share the
+  corner there.
+- Instagram and Facebook can draw their own caption and buttons over that corner.
+
+Proven: 2,304 builds (EN/AR, corners, QR/ADM, look, logo, align, free tags, all sizes) against the
+pre-change file, fonts loaded first: only the 9:16 QR ops differ. Preview = export on every size.

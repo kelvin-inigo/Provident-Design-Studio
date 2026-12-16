@@ -6750,7 +6750,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <label class="dk-row dk-sub dk-adm" title="{{ admHint }}"><span class="lm-l">ADM</span><input class="p-in dk-adm-in" value="{{ admVal }}" onInput="{{ admSet }}" inputmode="numeric" placeholder="Permit number" aria-label="ADM permit number" spellcheck="false" autocomplete="off"></label>
       <div class="dk-row dk-sub"><span class="lm-l">CN</span><span class="dk-cn">{{ cnNo }}</span></div>
       </sc-if>
-      <div class="dk-row dk-sub"><span class="lm-l">Corner</span><div class="lm-seg dk-seg" role="radiogroup" aria-label="Corner"><button onClick="{{ qrLeft }}" data-on="{{ qrLeftOn }}" role="radio"><svg class="dk-g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><rect x="6.5" y="13.5" width="4" height="4" fill="currentColor" stroke="none"/></svg>Left</button><button onClick="{{ qrRight }}" data-on="{{ qrRightOn }}" role="radio"><svg class="dk-g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><rect x="13.5" y="13.5" width="4" height="4" fill="currentColor" stroke="none"/></svg>Right</button><button onClick="{{ qrTop }}" data-on="{{ qrTopOn }}" role="radio" title="Top right, in the wordmark's row"><svg class="dk-g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><rect x="13.5" y="6.5" width="4" height="4" fill="currentColor" stroke="none"/></svg>Top</button></div></div>
+      <div class="dk-row dk-sub" title="On the 9:16 the QR code always sits in the bottom right corner, unless you pick Top"><span class="lm-l">Corner</span><div class="lm-seg dk-seg" role="radiogroup" aria-label="Corner"><button onClick="{{ qrLeft }}" data-on="{{ qrLeftOn }}" role="radio"><svg class="dk-g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><rect x="6.5" y="13.5" width="4" height="4" fill="currentColor" stroke="none"/></svg>Left</button><button onClick="{{ qrRight }}" data-on="{{ qrRightOn }}" role="radio"><svg class="dk-g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><rect x="13.5" y="13.5" width="4" height="4" fill="currentColor" stroke="none"/></svg>Right</button><button onClick="{{ qrTop }}" data-on="{{ qrTopOn }}" role="radio" title="Top right, in the wordmark's row"><svg class="dk-g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><rect x="13.5" y="6.5" width="4" height="4" fill="currentColor" stroke="none"/></svg>Top</button></div></div>
     </div>
     </sc-if>
   </div>
@@ -8464,7 +8464,7 @@ class CampaignStudio extends StudioBase {
     // 466 against the 460 already here, i.e. it CONFIRMS it, so 460 stands. `pad[0]` also
     // stands at 260 — the mock draws no top header at all, and the ads it replaced had a
     // ☰ Reels header striking through the wordmark. An omission is not evidence of absence.
-    st: { W: 1080, H: 1920, pad: [260, 100, 460, 100], railR: 170, gapS: 30, hero: 103, headline: 71, hook: 41, body: 28, eyebrow: 28, logo: 50, ctaF: 35, ctaPV: 20, qr: 104, stat: 59, stepD: 60 },
+    st: { W: 1080, H: 1920, pad: [260, 100, 460, 100], railR: 170, gapS: 30, hero: 103, headline: 71, hook: 41, body: 28, eyebrow: 28, logo: 50, ctaF: 35, ctaPV: 20, qr: 104, qrIn: 40, stat: 59, stepD: 60 },
     // The 16:9 was about 0.9x the 1:1 in every role, so each size sat between two rungs of the
     // ladder and the eyebrow, 22px, was under the 24px floor. It takes the 1:1's own steps now —
     // the banner's too (BANNER_TK), the other wide canvas.
@@ -9365,7 +9365,7 @@ class CampaignStudio extends StudioBase {
       const R = a.col(M + lw + gut, rw).at(M + 66);
       R.sub('The rules the studio will not let you break');
       [['Image first', 'The photo always outweighs the copy. All components together cover at most about 40% of the canvas.'],
-       ['QR code', 'A small rounded square in a bottom corner, left or right. Visible, never dominant. ' + CampaignStudio.PXT.sq.qr + ' px at 1:1.'],
+       ['QR code', 'A small rounded square in a bottom corner, left or right; on the 9:16 always bottom right, below the margins. Visible, never dominant. ' + CampaignStudio.PXT.sq.qr + ' px at 1:1.'],
        ['9:16 safe area', 'Top ' + CampaignStudio.PXT.st.pad[0] + ' and bottom ' + CampaignStudio.PXT.st.pad[2] + ' px are reserved so platform UI never covers the copy.'],
        ['Kicker bars', 'Hairline-framed or rule-flanked. A solid fill reads as a call to action and is not used.'],
        ['Clusters', 'Components gather at the top or the bottom, leaving one clear image window.'],
@@ -11756,8 +11756,13 @@ class CampaignStudio extends StudioBase {
   // block that takes its place. A right-corner box clears the Reels action rail; mirrored,
   // the corner is chosen in the Latin frame and the rail's clearance goes on the side that
   // will be the RIGHT after the mirror. Top right sits on the top margin, in the wordmark's row.
+  // THE 9:16's CODE IS FIXED IN THE BOTTOM RIGHT (2026-12-16, by request: "put the QR code on the
+  // bottom right regardless if its outside the safe margins, fix it there"): `qrIn` px off the
+  // canvas edges, below the copy's margins, whichever bottom corner the project picks, and on the
+  // right in Arabic too. Top right, where chosen, and ADM & CN (copy, not a code) keep the margins.
   static qrBox(st, tk) {
     const [pT, pR, pB, pL] = tk.pad, W = tk.W, H = tk.H, qs = tk.qr, top = st.qr.corner === 'top', left = st.qr.corner === 'left';
+    if (tk.qrIn && !top && st.qr.mode !== 'adm') return { qx: CampaignStudio.mirrored() ? tk.qrIn : W - tk.qrIn - qs, qy: H - tk.qrIn - qs, qs, top: false, left: false };
     const qx = CampaignStudio.mirrored()
       ? (top ? W - pL - qs : left ? Math.max(pR, tk.railR || 0) : W - pL - qs)
       : (top ? W - pR - qs : left ? pL : W - Math.max(pR, tk.railR || 0) - qs);
@@ -12764,9 +12769,7 @@ class CampaignStudio extends StudioBase {
       ops.push(fgOp);
       ops.push.apply(ops, over);
     }
-    // QR — clean white square, no stroke; uploaded code fills the box. It sits on the
-    // bottom margin, which is inside the Reels action rail's own band, so a right-corner
-    // QR is pulled in past it — the same railR the bottom cluster respects.
+    // QR — clean white square, no stroke; uploaded code fills the box, where qrBox puts it.
     // A banner draws none: it is clicked, not scanned (see BANNER_TK).
     if (state.qr.show && !tk.noQr && !unb) {
       // ADM & CN chosen: the two numbers take the code's corner and no code is drawn
@@ -13542,8 +13545,9 @@ class CampaignStudio extends StudioBase {
       T('logo zone · wordmark ' + tk.logo + 'px · 80px clear space below', pL + 24, pT + (sizeKey === 'ls' ? 104 : 104), 26, 300, '#ECE7DF');
       const qs = tk.qr;
       if (!tk.noQr) {
-        x.strokeStyle = '#fff'; x.lineWidth = 2; x.strokeRect(W - pR - qs, H - pB - qs, qs, qs);
-        T('QR ' + qs + '×' + qs, W - pR - qs, H - pB - qs - 16, 24, 500);
+        const qx = W - (tk.qrIn || pR) - qs, qy = H - (tk.qrIn || pB) - qs;
+        x.strokeStyle = '#fff'; x.lineWidth = 2; x.strokeRect(qx, qy, qs, qs);
+        T('QR ' + qs + '×' + qs, qx - (tk.qrIn ? 40 : 0), qy - 16, 24, 500);
       }
       T(title + ' · ' + W + '×' + H + ' · scrim follows text cluster · type scale: minor third from 24px floor', pL, H - 24, 24, 300, '#D4CFC4');
       const blob = await new Promise(res => c.toBlob(res, 'image/png'));
@@ -17155,8 +17159,8 @@ class CampaignStudio extends StudioBase {
         // a click on this canvas makes it THE canvas the Layout rail edits (`focusSz`), so a size
         // edited separately takes its own logo and alignment without a component selected
         select: e => { if (e && e.stopPropagation) e.stopPropagation(); this.upd(x => { x.activeVi = vi; x.sel = null; x.focusSz = sizeKey; return x; }); },
-        // a right-corner QR clears the Reels action rail, exactly as the op places it
-        qrStyle: { position: 'absolute', [s.qr.corner === 'top' ? 'top' : 'bottom']: cq(s.qr.corner === 'top' ? pT : pB), [s.qr.corner === 'left' ? 'left' : 'right']: cq(s.qr.corner === 'top' ? (mir ? pL : pR) : s.qr.corner === 'left' ? (mir ? Math.max(pR, tk.railR || 0) : pL) : (mir ? pL : Math.max(pR, tk.railR || 0))), width: cq(tk.qr), height: cq(tk.qr), borderRadius: 0, background: '#FFFFFF', pointerEvents: 'none', overflow: 'hidden', zIndex: 2 },
+        // the op's own box (qrBox), in the same Latin frame; the mirror reflects it with the tree
+        qrStyle: (b => ({ position: 'absolute', left: cq(b.qx), top: cq(b.qy), width: cq(b.qs), height: cq(b.qs), borderRadius: 0, background: '#FFFFFF', pointerEvents: 'none', overflow: 'hidden', zIndex: 2 }))(CampaignStudio.qrBox(s, tk)),
         // ADM & CN in the code's corner: buildOps' own elements (admEls), drawn by elsView; the
         // mirror reflects them with the rest of the tree
         admEls: CampaignStudio.admOn(s) && !tk.noQr && !(s.look && s.look.on) ? this.elsView(this.admEls(s, tk, pal), null, cq) : [],

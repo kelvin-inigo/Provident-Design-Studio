@@ -15,6 +15,9 @@
 - Logo: main "provident." wordmark only (no sub-brand lockups); placed left or centre, never right.
 - QR code: small rounded-rectangle placeholder in a bottom corner — visible, never dominant. **Exception
   (2026-11-10, by request):** CAS also offers top right, on the top margin in the wordmark's row.
+  **Exception (2026-12-16, by request):** on the campaign 9:16 the QR code is fixed in the bottom right
+  corner, 40px off the edges, outside the safe margins, in English and Arabic. The QR code only: the
+  copy and ADM & CN keep the margins.
 - Kicker bars: hairline-framed or rule-flanked, never solid fills (solid reads as a CTA).
 - Image-first ratio: the image always outweighs text — modules/copy cover at most ~40% of the canvas; keep only essential elements (headline, one hook/spec, CTA, logo, QR), cut the rest.
 - Meta-ads type scale: minor third ×1.200 from the 2.2cqw floor — steps 2.2 · 2.6 · 3.2 · 3.8 · 4.6 · 5.5 · 6.6 · 7.9 · 9.5 cqw (≈24px floor at 1080). No off-scale sizes, nothing under the floor. Eyebrows/tags 2.2–2.6, body 2.6–3.2, hooks 3.2–3.8, headlines 5.5+.
