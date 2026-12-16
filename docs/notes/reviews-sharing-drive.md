@@ -3466,7 +3466,7 @@ All in `home.css` under `#cas-host .rva`; share-link.js only gained the `title`.
 ## AN OLDER COPY OVERWROTE THE FINISHED DESIGN (2026-12-16)
 
 Reported: "this was suppose to be branded, but for some reason when this is downloaded as a package
-it turned to unbranded" (The Grounds by Aldar, Teaset · Local · Broad · Design 2, English). The
+it turned to unbranded" (The Grounds by Aldar, Teaser · Local · Broad · Design 2, English). The
 package was right: it drew the project as saved. The file's log showed revision 48 (14 Dec, branded,
 project logo, 3:4 and 1.91) followed by revision 49 at 16:45 GST, which was the 12:50 version again:
 Unbranded on, no logo, 1:1 and 9:16 only.
