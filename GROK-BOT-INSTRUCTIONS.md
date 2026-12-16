@@ -300,6 +300,10 @@ in the hub opens them, and **Send** returns the design to the hub.
 | the top bar is cut off | make the window wider |
 | export is blocked | a required field is empty: a property page needs its own QR code and a listing number |
 
+**"Opened the newer version saved in the ad set."** The person opened an older copy of a project
+(from Recent, or another window or computer). The newest saved version opens instead. **Undo**
+brings the older copy back, and that then saves to the ad set, so only use it on purpose.
+
 ## Part 2 — writing copy
 
 ### Brand rules for every word

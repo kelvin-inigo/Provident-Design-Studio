@@ -8844,7 +8844,7 @@ class OrganicStudio extends StudioBase {
   // gdStep and gdAsk are the run's POSITION. They were not stripped, so every Next pushed
   // an undo entry (the stack is 5 deep) and re-keyed the guided card cache, re-rendering
   // every slide on each move. Where you are standing is not a change to the post.
-  static strip(o) { const c = Object.assign({}, o); delete c.screen; delete c.pid; delete c.exportStatus; delete c.activeSi; delete c.exportMenuOpen; delete c.exportKind; delete c.storyOn; delete c.rcvGuide; delete c.gdStep; delete c.gdAsk; delete c.hubPost; return JSON.stringify(c); }
+  static strip(o) { const c = Object.assign({}, o); delete c.shB; delete c.screen; delete c.pid; delete c.exportStatus; delete c.activeSi; delete c.exportMenuOpen; delete c.exportKind; delete c.storyOn; delete c.rcvGuide; delete c.gdStep; delete c.gdAsk; delete c.hubPost; return JSON.stringify(c); }
   upd(fn) {
     this.markDirty();
     this.setState(prev => {

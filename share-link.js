@@ -25,7 +25,7 @@
   const NAME_KEY = 'provident-share-name';
   // Per-tab keys: never sent, never overwritten by someone else's save.
   const LOCAL = ['sel', 'focusSz', 'screen', 'exportStatus', 'activeVi', 'activeSi', 'exportMenuOpen', 'exportKind',
-    'storyOn', 'rcvGuide', 'gdStep', 'gdAsk', 'hubPost', 'mockMode'];
+    'storyOn', 'rcvGuide', 'gdStep', 'gdAsk', 'hubPost', 'mockMode', 'shB'];
   // A HIDDEN CANVAS IS NOT EXPORTED, ON A LINK EITHER (2026-11-26, by request: "there were hidden
   // design that was included in the package download"). In the Campaign studio `storyOn` is not a
   // view setting: it is the carousel's Story 9:16 eye, and the export leaves a hidden Story out
@@ -1718,12 +1718,26 @@
       this._shP = m[2] || '';
       if (isRsId(m[1])) { this.shareOpenLink(m[1]); return true; }
       const b = ssGet(this.shKey());
-      if (b && b.id === m[1] && b.pid && b.pid === this.state.pid) { this.shareStart(); return true; }
+      if (b && b.id === m[1] && b.pid && b.pid === this.state.pid && this.shSameBase(b)) { this.shareStart(); return true; }
       this.shareOpenLink(m[1]);
       return true;
     }
     const b = ssGet(this.shKey());
-    if (b && b.id && b.pid && b.pid === this.state.pid) this.shareStart();
+    if (b && b.id && b.pid && b.pid === this.state.pid && this.shSameBase(b)) this.shareStart();
+    else if (b && b.id && b.pid && b.pid === this.state.pid) {
+      // the same project, but another copy of it than the one this tab was following (an older
+      // Recent card opened over it): it reconnects like any other copy, newest wins
+      setTimeout(() => {
+        if (!this._sh) this.shRejoin(b.id).then(ok => {
+          if (ok || this._sh || !this.shBind()) return;
+          // the link could not be read now: follow it from this copy as it stands, so the first
+          // read brings the newer version in and only what is changed from here on counts as new
+          ssSet(this.shKey(), Object.assign({}, b, { rev: 0, n: 0, imgs: {}, pv: {} }));
+          ssSet(this.shKey('-base'), this.shPub()); ssSet(this.shKey('-log'), null);
+          this.shareStart();
+        });
+      }, 0);
+    }
     else {
       // not followed in this tab, but this project has a link on this computer: reconnect
       const k = pidGet(this.state.pid);
@@ -2003,6 +2017,7 @@
       }
     }
     const st = d.state;
+    delete st.shB;
     if (!st.pid) st.pid = StudioBase.newPid();
     if (meta.app === 'provident-smp-studio' && st.screen == null) st.screen = 'editor';
     if (rs && rs.tok && !isPost(rs)) Arch.add(rs.tok.dd, rs.name, rs.product);
@@ -2011,6 +2026,7 @@
     ssSet(key, { id, rev: d.rev, n: d.n, pid: st.pid, imgs, pv, name: meta.name || '', role, rs });
     ssSet('provident-share-base:' + meta.app, meta.app === this.shApp() ? this.shNorm(d.state) : d.state);
     ssSet('provident-share-log:' + meta.app, { from: d.from, log: d.log || [] });
+    if (meta.app === this.shApp()) st.shB = markOf(canon(this.shNorm(st)), imgs);
     dlg.close();
     const fname = String(meta.name || 'Shared project').replace(/[\\/:*?"<>|]+/g, ' ').slice(0, 80) + '.json';
     this.loadSessionFile(new File([JSON.stringify({ app: meta.app, state: st, images })], fname, { type: 'application/json' }), { clean: true });
@@ -2186,6 +2202,7 @@
       role: b.role || 'edit', rs: b.rs || null
     };
     S.baseS = canon(S.base);
+    this.shMark();
     S.onSlot = e => {
       const id = e && e.detail && e.detail.id; if (!id) return;
       // a new picture, here or pulled from someone else, is what a preview most needs to show
@@ -2232,6 +2249,7 @@
   SP.shTick = function () {
     const S = this._sh; if (!S || S.busy || StudioBase.loadingSession) return;
     if (!this.shBind()) { this.shareStop(true); return; }   // this tab has opened another project
+    this.shMark();   // an edit under way when the mark was set copied the state without it
     // the project browser and the template picker are not the project: no panel over them
     const away = /^(splash|pick)$/.test(this.state.screen || '');
     if (S.ui && S.ui.root.hidden !== away) {
@@ -2328,6 +2346,7 @@
   };
   SP.shPersist = function () {
     const S = this._sh; if (!S) return;
+    this.shMark();
     ssSet(this.shKey(), { id: S.id, rev: S.rev, n: S.n, pid: this.state.pid, imgs: S.imgs, pv: S.pv, name: S.name, role: S.role, rs: S.rs });
     if (!ssSet(this.shKey('-base'), S.base)) ssSet(this.shKey('-base'), null);
     ssSet(this.shKey('-log'), { from: S.from, log: S.log.slice(-200) });
@@ -2384,19 +2403,27 @@
       const theirs = this.shNorm(d.state), mine = this.shPub();
       // theirsWin: the link's copy is the project (an ad set found for a tab that followed an
       // older link) — merging over `mine` as the base takes theirs wherever the two differ
-      const base = theirsWin ? mine : known && was.base ? was.base : theirs;
-      const merged = merge3(base, mine, theirs);
+      // an edit made here is one made on top of a version the copy names (shMark); otherwise the
+      // copy is an older one, and the link's version stands (Undo brings the older copy back)
+      const wantH = {}; Object.keys(d.imgs || {}).forEach(k => { wantH[k] = d.imgs[k].h; });
+      const at = this.state.shB || '', of = (v, im) => !!v && !!at && markOf(canon(v), im) === at;
+      const from = theirsWin ? mine : known && of(was.base, was.imgs) ? was.base : of(theirs, wantH) || (!at && jsonEq(mine, theirs)) ? theirs : null;
+      const older = !from, merged = merge3(from || mine, mine, theirs), before = JSON.parse(JSON.stringify(this.state));
       const C = IS(), want = d.imgs || {}, baseImgs = known ? (was.imgs || {}) : {}, imgs = {}, up = [];
       for (const sl of Object.keys(want)) {
         const loc = C && C.getRec ? C.getRec(sl) : null, lh = loc && loc.u ? fnv(JSON.stringify(loc)) : '';
         if (lh === want[sl].h) { imgs[sl] = lh; continue; }
-        if (lh && baseImgs[sl] === want[sl].h) { imgs[sl] = want[sl].h; up.push(sl); continue; }   // changed here only
+        if (!older && lh && baseImgs[sl] === want[sl].h) { imgs[sl] = want[sl].h; up.push(sl); continue; }   // changed here only
         const rec = await fetchRec(id, want[sl]);
         if (rec && C && C.putRec) { C.putRec(sl, rec); imgs[sl] = want[sl].h; }
       }
       // a photo here the link has never had goes up too
-      if (!theirsWin) (this.shSlots ? this.shSlots() : []).forEach(sl => { if (!want[sl] && C && C.getRec) { const r = C.getRec(sl); if (r && r.u) up.push(sl); } });
+      if (!theirsWin && !older) (this.shSlots ? this.shSlots() : []).forEach(sl => { if (!want[sl] && C && C.getRec) { const r = C.getRec(sl); if (r && r.u) up.push(sl); } });
+      // …and a picture only the older copy has goes with it (its Recent card keeps it)
+      else if (older) (this.shSlots ? this.shSlots() : []).forEach(sl => { if (!want[sl] && C && C.getRec && C.putRec) { const r = C.getRec(sl); if (r && r.u) C.putRec(sl, null); } });
+      const swapped = older && !jsonEq(merged, mine);
       if (!jsonEq(merged, mine)) this.shApply(merged);
+      if (swapped) this._undoStack = [before];
       const meta = d.meta || {};
       ssSet(this.shKey(), { id, rev: d.rev || 0, n: d.n || 0, pid: this.state.pid, imgs, pv: {}, name: meta.name || this.shName(), role: d.role || 'edit', rs: d.rs || null });
       ssSet(this.shKey('-base'), theirs);
@@ -2404,7 +2431,8 @@
       this.shareStart(false);
       const S = this._sh;
       if (S) { up.forEach(sl => S.dirty.add(sl)); if (up.length) S.lastT = Date.now(); if (S.rs) { S.thumbDue = true; S.savedAt = 0; } }
-      if (!quiet) setTimeout(() => this.shFlash(d.rs ? 'Reconnected to the ad set ' + (d.rs.name || '') + ' — your changes reach the review link again.' : 'Reconnected to its shared link.'), 400);
+      if (swapped) setTimeout(() => this.shFlash('Opened the newer version saved ' + (d.rs ? 'in the ad set' : 'on the link') + '. The copy on this computer was older; Undo brings it back.'), 600);
+      else if (!quiet) setTimeout(() => this.shFlash(d.rs ? 'Reconnected to the ad set ' + (d.rs.name || '') + ' — your changes reach the review link again.' : 'Reconnected to its shared link.'), 400);
       return true;
     } catch (e) { return false; }
     finally { this._shRejoin = false; }
@@ -2461,8 +2489,35 @@
     this.shPersist();
     this.shRender();
   };
+  // WHICH SYNCED VERSION A COPY IS OF (2026-12-16, reported: "this was supposed to be branded, but
+  // when downloaded as a package it turned to unbranded"). A project lives on this computer more
+  // than once: each workspace's own copy, its Recent card, a saved file. Reconnecting merged
+  // whichever copy was opened over the last state the COMPUTER had synced (or over Drive's own,
+  // when it had none), so a morning's copy read as edits just made and went up over the finished
+  // design. `state.shB` (a per-copy key, never sent) names the version the copy was last in step
+  // with, its words, design and pictures (markOf); shRejoin and shareInit only treat a copy's
+  // differences as edits made here when they were made on top of a version the link still knows.
+  function markOf(baseS, imgs) { return fnv(baseS + canon(imgs || {})); }
+  SP.shMark = function () {
+    const S = this._sh, st = this.state; if (!S || !st || StudioBase.loadingSession) return;
+    if (st === this._shWas) return;          // shApply's version is not on screen yet: the next tick marks it
+    const h = markOf(S.baseS, S.imgs);
+    if (st.shB === h) return;
+    st.shB = h;
+    const sp = this.shSpec();
+    try { if (this.persist) this.persist(); else if (sp) localStorage.setItem(sp.key, JSON.stringify(st)); } catch (e) {}
+  };
+  // Is this tab's copy a copy of the version its own link record holds? One with no mark (from
+  // before marks) counts only when the two are the same.
+  SP.shSameBase = function (b) {
+    const base = ssGet(this.shKey('-base'));
+    if (!base) return true;                  // nothing stored to compare with
+    const c = canon(base);
+    return this.state.shB ? this.state.shB === markOf(c, b.imgs) : canon(this.shPub()) === c;
+  };
   SP.shApply = function (st) {
     const n = Object.assign({}, st, this.shLocal());
+    this._shWas = this.state;
     this.host.setState({ [this.key]: n });
     this._undoStack = []; this._redoStack = [];
     const sp = this.shSpec();

@@ -8017,7 +8017,7 @@ class CampaignStudio extends StudioBase {
     if (warn) d.exportStatus = warn;
     return d;
   }
-  static strip(o) { const c = Object.assign({}, o); delete c.sel; delete c.focusSz; delete c.screen; delete c.pid; delete c.exportStatus; delete c.activeVi; delete c.exportMenuOpen; delete c.exportKind;
+  static strip(o) { const c = Object.assign({}, o); delete c.sel; delete c.shB; delete c.focusSz; delete c.screen; delete c.pid; delete c.exportStatus; delete c.activeVi; delete c.exportMenuOpen; delete c.exportKind;
     // Which sizes are on screen is not a change to the artwork — the same call Organic's
     // storyOn makes. `adMode` is NOT stripped: it changes which copy renders.
     delete c.storyOn;

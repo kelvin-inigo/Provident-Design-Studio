@@ -491,7 +491,9 @@ Things to know:
 - **Undo** stays on your computer, and it's cleared when someone else's change arrives.
 - The link belongs to the PROJECT on this computer. Open the same project in another window, from
   Recent or from its saved file, and it reconnects by itself ("Reconnected to the ad set …"); what
-  you changed while it was apart goes up to the link. Opening another project in a tab stops the
+  you changed while it was apart goes up to the link. If the copy you opened is an **older** one,
+  the newer saved version opens instead and the studio says so ("Opened the newer version saved in
+  the ad set…"); **Undo** brings the older copy back if you did want it. Opening another project in a tab stops the
   link there. **Stop following this link** at the foot of the panel stops it on this computer
   until you open the link again.
 - Putting a project in an ad set it is already in (**Pick up**, or **Make the ad set**

@@ -3462,3 +3462,39 @@ text columns, no max-height). A project tile is a quiet row on a hairline: thumb
 **Send to…** as a 32px round outlined arrow (its name in the `title` tooltip, label visually hidden),
 and ⋯. An empty "Not needed" slot draws no box. At ≤1024 the band and the brief go to one column.
 All in `home.css` under `#cas-host .rva`; share-link.js only gained the `title`.
+
+## AN OLDER COPY OVERWROTE THE FINISHED DESIGN (2026-12-16)
+
+Reported: "this was suppose to be branded, but for some reason when this is downloaded as a package
+it turned to unbranded" (The Grounds by Aldar, Teaset · Local · Broad · Design 2, English). The
+package was right: it drew the project as saved. The file's log showed revision 48 (14 Dec, branded,
+project logo, 3:4 and 1.91) followed by revision 49 at 16:45 GST, which was the 12:50 version again:
+Unbranded on, no logo, 1:1 and 9:16 only.
+
+**Cause.** A project has several copies: each workspace's own, its Recent card, a saved file, other
+browsers. `shRejoin` merged whichever was opened over `provident-share-pid:<pid>`'s base, the last
+state the COMPUTER had synced, or over Drive's own state when it had none. Either way an old copy's
+differences read as edits just made and won. `shareInit` had the same hole for a Recent card opened
+in the tab already following that project. Which browser or computer sent revision 49 is not known;
+the main Chrome's own records stop at 48.
+
+**Fix.** `state.shB` (in `LOCAL`, so never sent; left out of both `strip()`s) names the version a copy
+was last in step with: `markOf(canon(base), picture hashes)`. `shMark` keeps it current (start, save,
+pull, every tick). On reconnecting:
+- mark = the computer's record, or = the link's version now: a three-way merge as before, so edits
+  made offline survive, also beside someone else's;
+- anything else, or no mark (every copy from before this): the link's version opens, its pictures
+  too, nothing goes up, and the older copy is one Undo away. The flash says so.
+- in a tab already following it, with the link unreadable: it follows from revision 0 with this copy
+  as the base, so the first read brings the newer version in.
+`shMark` skips the state `shApply` is replacing (`_shWas`): marking that one would have stored the
+OLD state under the NEW mark.
+
+**Tested** on the stand-in, against the pre-change files: old code put the morning copy over the
+finished one (rev 2 to 3); new code kept it, from another window, in the same tab, with no stored
+base, with an older photo, offline first, on a Drive file, and in OPS. Offline edits, alone and
+beside another person's, still went up. Plain reloads are untouched.
+
+Not done: two projects of the same ad set (New Banner Copy, Broad and Broad · Design 2, Arabic) are
+Unbranded on purpose or by a click; their logs show no older copy. Nothing warns when a project in a
+Provident ad set is on the Unbranded look.
