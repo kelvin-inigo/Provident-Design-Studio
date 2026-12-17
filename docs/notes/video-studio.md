@@ -1981,3 +1981,42 @@ Asked for: "add a speed ramp effect for video clips on CASV and a new set of tra
   is two rows.
 - **The price-step freeze (Revision 1.134), tested again** with a stand-in model list locked all at once: 6
   mutations, then quiet. Not tested against a real Higgsfield price, so no credits were used.
+
+## PREVIZ: PLAN THE CAMERA AND THE PERSON IN 3D (2026-12-17, by request)
+
+Asked for: "i need a Previz workflow on the image to video generation … control the movement of the camera,
+action of the subject (if human)", without Blender, from GitHub if possible; then "i will use MAGI 2 as my main
+model" and "this needs to be inside Generation Window in CASV". Branch `casv-previz`.
+
+- **The stage is ShotRef 1.15.0** (MIT), vendored unmodified in `vendor/shotref/` (see its README for the hash).
+  Never edit that file: `previz.js` starts it in an iframe by `srcdoc`, with a head shim (storage in memory, no
+  network by CSP, PDS colours, its file / export / shot-list buttons hidden) and drives it through
+  `contentWindow.__shotref`. A newer ShotRef must be checked against those names and the hidden ids.
+- **Names:** `pv*` in video-studio.js is the post preview. Previz is `pre*`; its clip data is `c.pv`
+  (`on, scene, mid, dur, size, frame, say, ask, said, edited, prompt, promptFor`), its media flag is `pv`.
+- **The room** (`POST /api/previz/room`): headless Claude (Opus) gets the photo and a copy with a numbered grid,
+  and answers in percent of the photo: where things meet the floor, their tops, the horizon, view width.
+  `roomScene` turns that into metres through the perspective. Asking for places in the picture instead of metres
+  is what makes the blocks line up. On the test hall: camera 1.1 m (measured by hand 1.06), under a minute.
+- **The clip is plain blocks, with no photo in it.** Tried: the photo projected on the set hardly moves, and a
+  photo floor mixes a still photo with moving blocks; both hide the camera move. The photo is only a guide over
+  the first frame.
+- **Models:** MAGI-2 refuses a start image beside reference media, so it gets the photo as `@Image 1` and the clip
+  as `@Video 1`, and the prompt asks for the photo as the opening frame. Seedance takes the start image and the
+  clip. Kling and Cinema Studio take no video reference: disabled.
+- **MAGI-2 is first in `GEN_MODELS`**, so it is the default for a clip with no chosen model.
+- **The prompt** (`prePrompt`) is written from the scene: ShotRef's own words for the move and the action, the
+  metres the camera travels, and the block names as stand-ins. Editing the stage never edits a prompt typed by hand.
+- **Storage:** the scene is in the project (saved every 1.5 s while the stage is open); the clip is a media file of
+  the video, hidden from the library and swept when nothing uses it. Both travel in the `.casv`.
+- **Proved on 8796** (9:16, test photo and a blank one): room built by Claude and opened over the photo, a person
+  and a move added by hand, the clip made (1.5 s for 5 s), reload, `.casv` contents, size switch, off / on,
+  1180 wide, light theme, a finished take landing (stand-in file). Higgsfield's real quotes: MAGI-2 5 s 12.5
+  credits, Seedance 720p 35. Both cancelled, nothing spent.
+- **Two real MAGI-2 takes** (the user's own, 5 and 6 s): compared frame by frame with their clips, the camera path, the
+  framing and where each person is all follow the plan, stand-ins become real people, and the room is the photo's. The
+  take opens on the plan's first frame, not the photo's, when the plan starts somewhere else.
+- **Back to the plan** (user: "how do i go back to the previz build after i generate?"; a landed take was a dead end).
+  The clip keeps `c.pv.photo` when a take lands and `c.pv.take` once gone back. `preBack` / `preForth` swap them at the
+  same length; a take from before this finds its photo in `c.pv.frame`. No file is deleted by either.
+- **Not tried:** building a 1:1 plan, outdoor photos, the phone layout, the Drive link with a plan.

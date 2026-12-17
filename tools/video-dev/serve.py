@@ -413,6 +413,82 @@ def desc_run(jp):
             pass
 
 
+# PREVIZ (2026-12-17, by request: "i need a Previz workflow on the image to video generation … control the
+# movement of the camera, action of the subject"). Claude looks at the shot's photo, with a numbered grid over
+# a second copy so it can name places on it, and answers with where things meet the floor and how high they
+# reach, in percent of the photo; previz.js turns that into metres. Free: the same sign-in as the prompts.
+PV_PT = {'type': 'array', 'items': {'type': 'number'}, 'minItems': 2, 'maxItems': 2}
+PV_SCHEMA = {'type': 'object', 'required': ['camera', 'things', 'people', 'moves', 'floor_color', 'above_color', 'said'], 'additionalProperties': False, 'properties': {
+    'camera': {'type': 'object', 'required': ['height_m', 'horizon_y', 'vanishing_x', 'view_width_deg'], 'additionalProperties': False,
+               'properties': {k: {'type': 'number'} for k in ('height_m', 'horizon_y', 'vanishing_x', 'view_width_deg')}},
+    'things': {'type': 'array', 'items': {'type': 'object', 'required': ['name', 'a', 'b', 'top_y', 'top_at', 'depth_m', 'color'], 'additionalProperties': False,
+               'properties': {'name': {'type': 'string'}, 'a': PV_PT, 'b': PV_PT, 'top_y': {'type': 'number'}, 'top_at': {'type': 'string', 'enum': ['a', 'b']},
+                              'bottom_y': {'type': ['number', 'null']}, 'depth_m': {'type': 'number'}, 'color': {'type': 'string'}}}},
+    'people': {'type': 'array', 'items': {'type': 'object', 'required': ['name', 'body', 'facing', 'path'], 'additionalProperties': False,
+               'properties': {'name': {'type': 'string'}, 'body': {'type': 'string', 'enum': ['man', 'woman', 'child']}, 'top_color': {'type': 'string'}, 'bottom_color': {'type': 'string'},
+                              'facing': {'type': 'string', 'enum': ['camera', 'away', 'left', 'right']},
+                              'path': {'type': 'array', 'items': {'type': 'object', 'required': ['t', 'x', 'y', 'pose'], 'additionalProperties': False,
+                                       'properties': {'t': {'type': 'number'}, 'x': {'type': 'number'}, 'y': {'type': 'number'},
+                                                      'pose': {'type': 'string', 'enum': ['stand', 'walk', 'run', 'sit', 'wave', 'point', 'talk', 'phone', 'look']}}}}}}},
+    'moves': {'type': 'array', 'items': {'type': 'object', 'required': ['t', 'forward_m', 'right_m', 'up_m', 'turn_deg', 'tilt_deg'], 'additionalProperties': False,
+              'properties': {k: {'type': 'number'} for k in ('t', 'forward_m', 'right_m', 'up_m', 'turn_deg', 'tilt_deg')}}},
+    'floor_color': {'type': 'string'}, 'above_color': {'type': 'string'}, 'said': {'type': 'string'}}}
+PV_ASK = """Look at two pictures: %(photo)s is a real estate photograph, and %(grid)s is the same photograph with a grid over it whose lines are numbered in percent (x from the left edge, y from the top edge, 0 to 100). Work out a simple 3D block model of the place so a camera can move through it. Every position you give is in those percents, read off the grid as exactly as you can. Points may lie outside 0 to 100 when a wall or floor carries on past the edge of the picture. If flat grey bands fill the top and bottom, they are empty: ignore what they hide and measure the photograph between them.
+
+CAMERA. height_m: how high the camera was above the floor (judge from known heights: a door is about 2.1 m, a counter 0.9 m, a seat 0.45 m, a ceiling 2.7 to 3.3 m). horizon_y: the height of the eye level line, where level lines going away from you meet. vanishing_x: where the lines that run straight away from you meet, left to right (50 when there is no clear one). view_width_deg: the angle the picture covers from its left to its right edge (a wide interior in an upright 9:16 frame is usually 45 to 75, a normal lens 25 to 40). It must fit the room: with it, the far wall should come out at a believable distance.
+
+THINGS. The walls first (left, right, far), then big windows and doors, columns, screens, stairs, then furniture: 6 to 24 things, biggest first. Each is one upright block. a and b are the two ends of its front edge WHERE IT MEETS THE FLOOR (for a side wall: its near end and its far end). When something hides that line, continue it to where it would be. When it does not touch the floor (a window with a sill, a wall cabinet, a hanging lamp) give the floor points straight below it, and bottom_y, the height of its underside in the picture at the same end; otherwise bottom_y is null. top_y is the height of its top in the picture, measured straight above the end named by top_at. Take the end you see best. depth_m is how far it goes back from that edge in metres (walls and windows 0.1). color is its main colour as #rrggbb. Put a window 5 cm in front of its wall by giving it points a touch nearer. Do not make a block for the floor, the ceiling, the sky, rugs or anything flat.
+
+PEOPLE. Only people who are in the photograph, or whom THE SHOT below asks for. path is where their feet are on the floor at each time (seconds), in percents of the photograph's FIRST view even if the camera moves later; a walk is two or more points at about 1.1 metres a second, slower if they look around, and the pose of the last point is what they do there. Start someone who walks in behind something that hides them, or outside the frame, never in plain view out of nowhere. facing is where they look when they stand.
+
+MOVES. The camera's path through THE SHOT: where it is at time t compared with its starting place: metres forward, right and up, and degrees it has turned (right is plus) and tilted (up is plus). One smooth move is one entry at the end time. Keep it inside the room, never through a wall, a thing or a person, and keep it modest: 1 to 5 metres. If THE SHOT names no camera move, push slowly forward 1 to 2 metres. The shot lasts %(dur)s seconds and nothing may be later than that.
+
+floor_color and above_color (the ceiling, or the sky outdoors) are #rrggbb. said: one short plain sentence for the person about the shot you blocked.
+
+THE SHOT: %(shot)s"""
+
+
+PV_MODELS = ('magi_2', 'seedance_2_5')
+
+
+def pv_room(b, jid):
+    """The photo in, a block model of its room out. The two pictures are deleted again."""
+    cb = claude_bin()
+    if not cb:
+        raise LookupError('Claude Code is not on this computer. Start with an empty stage instead.')
+    files = []
+    try:
+        for k in ('photo', 'grid'):
+            m = re.match(r'^data:image/jpeg;base64,(.+)$', b.get(k) or '', re.S)
+            if not m:
+                raise LookupError('The photo did not come through. Try again.')
+            fp = os.path.join(QUEUE, '%s.pv-%s.jpg' % (jid, k))
+            with open(fp, 'wb') as f:
+                f.write(base64.b64decode(m.group(1)))
+            files.append(fp)
+        shot = str(b.get('shot') or '').strip()[:1200] or 'No direction was given. No people unless they are in the photograph.'
+        q = PV_ASK % {'photo': files[0], 'grid': files[1], 'dur': int(b.get('duration') or 6), 'shot': shot}
+        r = subprocess.run([cb, '-p', q, '--model', 'opus', '--output-format', 'json', '--json-schema', json.dumps(PV_SCHEMA), '--allowedTools', 'Read', '--add-dir', QUEUE],
+                           capture_output=True, text=True, timeout=280, cwd=os.path.expanduser('~'), env=claude_env())
+        out = (r.stdout or '') + (r.stderr or '')
+        if 'Not logged in' in out or 'Please run /login' in out:
+            raise LookupError(CLAUDE_LOGIN)
+        try:
+            res = json.loads(r.stdout)
+            room = res.get('structured_output') or json.loads(re.search(r'\{.*\}', res.get('result') or '', re.S).group(0))
+        except Exception:
+            raise LookupError('Claude gave no room back. Try again, or start with an empty stage.')
+        if not room.get('things'):
+            raise LookupError('Claude could not make out the room in this photo. Start with an empty stage instead.')
+        return room
+    finally:
+        for fp in files:
+            try:
+                os.remove(fp)
+            except OSError:
+                pass
+
+
 HF_DUR = {'seedance_2_5': (4, 30), 'magi_2': (4, 30), 'kling3_0': (3, 15), 'cinematic_studio_video_v2': (3, 12)}
 
 
@@ -422,7 +498,15 @@ def hf_args(job, photo):
     model = job.get('model') or 'seedance_2_5'
     lo, hi = HF_DUR.get(model, (3, 12))    # Higgsfield's own limits (2026-11-25); it refuses anything outside them
     a = [model, '--prompt', job.get('prompt') or '', '--duration', str(max(lo, min(hi, int(job.get('duration') or 5)))),
-         '--aspect_ratio', job.get('aspect') or '9:16', '--start-image', photo]
+         '--aspect_ratio', job.get('aspect') or '9:16']
+    pv = os.path.join(QUEUE, job['previz']) if job.get('previz') else None
+    # A PREVIZ CLIP (2026-12-17) goes along as the video reference. MAGI-2 refuses a start image beside any
+    # reference ("start_image and end_image cannot be combined with reference media"), so there the photo is an
+    # image reference; Seedance's omni_reference takes the start image and the clip together.
+    if pv and model == 'magi_2':
+        a += ['--image-references', photo, '--video-references', pv]
+    else:
+        a += ['--start-image', photo] + (['--video-references', pv] if pv else [])
     if a[0] == 'seedance_2_5':
         res = job.get('resolution') if job.get('resolution') in ('480p', '720p', '1080p', '4k') else ('1080p' if pro else '720p')
         bit = job.get('bitrate') if job.get('bitrate') in ('standard', 'high') else ('high' if pro else 'standard')
@@ -931,6 +1015,16 @@ class H(SimpleHTTPRequestHandler):
                 return self._json(200, {'error': str(e)})
             except subprocess.TimeoutExpired:
                 return self._json(200, {'error': 'The assistant took longer than five minutes. Try a smaller instruction.'})
+        if path == '/api/previz/room':            # Previz: the photo in, its block model out
+            if not re.match(r'^[a-z0-9]{6,40}$', str(body.get('id') or '')):
+                return self._json(400, {'error': 'bad request'})
+            os.makedirs(QUEUE, exist_ok=True)
+            try:
+                return self._json(200, {'room': pv_room(body, body['id'])})
+            except LookupError as e:
+                return self._json(200, {'error': str(e)})
+            except subprocess.TimeoutExpired:
+                return self._json(200, {'error': 'Claude took longer than four and a half minutes. Try again, or start with an empty stage.'})
         if path == '/api/work/state':             # one small thing the page used to keep in the browser
             key = body.get('key')
             if key not in WORK_KEYS or not isinstance(body.get('value'), (str, type(None))):
@@ -1013,12 +1107,24 @@ class H(SimpleHTTPRequestHandler):
             m = re.match(r'^data:image/jpeg;base64,(.+)$', body.get('photo') or '', re.S)
             if not m:
                 return self._json(400, {'error': 'photo must be a JPEG data URL'})
+            pv = None
+            if body.get('previz'):
+                v = re.match(r'^data:video/mp4(?:;[^,]*)?;base64,(.+)$', body.get('previz'), re.S)
+                if not v:
+                    return self._json(400, {'error': 'The previz clip must be an MP4.'})
+                if body.get('model') not in PV_MODELS:
+                    return self._json(200, {'error': 'Only MAGI-2 and Seedance 2.5 can follow a previz. Choose one of them.'})
+                pv = jid + '.previz.mp4'
+                with open(os.path.join(QUEUE, pv), 'wb') as f:
+                    f.write(base64.b64decode(v.group(1)))
             open(os.path.join(QUEUE, jid + '.jpg'), 'wb').write(base64.b64decode(m.group(1)))
             # kind 'describe' (CASV, 2026-11-19): no video, only a prompt Claude writes from the photo
             # (status describe -> described); `read` on a video job asks Claude to write it first
             job = {k: body.get(k) for k in ('id', 'name', 'move', 'move_phrase', 'prompt', 'duration', 'resolution', 'bitrate', 'aspect', 'mode', 'model', 'note', 'people', 'pmode', 'sig', 'read', 'kind', 'extend', 'ext', 'clip')}
             if job.get('extend'):                    # the same words /animate-photos sends to Nano Banana
                 job['extend_prompt'] = EXT_PROMPT.format(aspect=job.get('aspect') or '9:16')
+            if pv:
+                job['previz'] = pv
             job = {k: v for k, v in job.items() if v is not None}
             job.update(status='describe' if job.get('kind') == 'describe' else 'queued', photo=jid + '.jpg', at=int(time.time()))
             json.dump(job, open(jp, 'w'), indent=1)

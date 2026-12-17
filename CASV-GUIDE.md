@@ -171,7 +171,8 @@ press for anything it cannot do itself.
   **Their example**, the site's own clip); the right holds its whole take:
   - **Camera move**: **Find a move**, **Suggested** and the seven groups, 43 moves drawn as what the
     camera does; point at one to see it play, click to choose.
-  - **Take**: **Model** (Seedance 2.5, MAGI-2, Kling 3.0, Cinema Studio), **Length**, **Quality**.
+  - **Take**: **Model** (MAGI-2, Seedance 2.5, Kling 3.0, Cinema Studio; a new clip starts on MAGI-2),
+    **Length**, **Quality**.
   - **Animate this photo**: **Extend to 9:16** (a wide photo; 2 credits), **Prompt** (**Have Claude
     write it from the photo**, free, about a minute), **Extra direction**, **People** (**No**, **In
     the scene**: the people in the photo carry on, each on their own timing, nobody walks in; **Add
@@ -184,6 +185,24 @@ press for anything it cannot do itself.
   shot's model, length and quality, and **Generate N** asks Higgsfield to quote each take, then one
   question lists every quote and the total (**Spend N credits**). Nothing is spent before that yes;
   **Cancel** takes them all off. The finished clip takes the photo's place and is added to Your media.
+- **Previz** (Generate page, the third tab over the picture, or **Plan it in 3D with Previz instead**):
+  plan the camera and a person's walk on a simple 3D copy of the room, and the take follows it.
+  1. Say **What happens in the shot** (optional) and press **Build it from the photo** (Claude, free,
+     about a minute), or **Start empty** for a bare floor.
+  2. **Open the stage**. **Photo over the first frame** lays your photo over the blocks so you can check
+     they line up; it is never in the clip. Add a **Man**, **Woman** or **Child**, drag them, choose a pose
+     or **Walk**; pick a camera move (**Dolly in**, **Orbit left**, **Crane up** …) or use **Set start** and
+     **Set end**; the play button shows it. Walls and other shapes are in Advanced mode, under the gear.
+     Everything is saved with the video as you go; **Back to shots** leaves.
+  3. **Use this plan** makes a short clip of the plan and the take follows it. Change the stage later and
+     press it again, or the take still follows the earlier clip (the panel says so).
+  4. **Generate this one** sends the photo and the clip together. MAGI-2 and Seedance 2.5 can follow a
+     plan; Kling 3.0 and Cinema Studio cannot and are greyed out. The length is the plan's.
+     **Follow the plan** off goes back to a camera move. A plan belongs to one size: 9:16 and 1:1 each
+     need their own.
+  5. To change the plan after generating, click the finished shot on the Generate page and press
+     **Change the plan**. Your photo goes back on the timeline and the stage opens as you left it. The
+     finished take stays in Your media; **Put the last take back** returns it to the timeline.
 - **Markers** (timeline bar): scene changes, voice pauses, music beats, shot markers; **Cut at
   markers** cuts every clip at its scene changes or every Sound piece at its pauses.
 

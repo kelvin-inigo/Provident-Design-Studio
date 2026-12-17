@@ -155,6 +155,7 @@
     var a = (P.audio || []).find(function (x) { return x && x.mid === md.id; });
     if (a) return a.track === 'music' ? 'music' : /voice/i.test(md.name || '') ? 'voiceover' : 'sound';
     if (has(P.logos)) return 'graphic';
+    if ((P.clips || []).some(function (x) { return x && x.pv && x.pv.mid === md.id; })) return 'previz';   // the 3D plan of a shot (Generate › Previz)
     return md.kind === 'audio' ? 'sound' : md.kind === 'video' ? 'video' : md.kind === 'logo' ? 'graphic' : 'photo';
   }
   function nameAll(used, P) {

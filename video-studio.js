@@ -166,7 +166,7 @@
     ].filter(s => s[1]).map(s => s[0] + '\n' + s[1]).join('\n\n');
   }
   // what a written prompt was written for; when these change, the prompt is flagged (not dropped)
-  const promptSig = c => [c.move, genDurOf(c), P.size, pplMode(c), String(c.moveNote || '').trim().toLowerCase()].concat(c.genExt !== false && wideOf(c) ? ['ext'] : []).join('|');
+  const promptSig = c => [preOn(c) ? 'previz:' + c.pv.mid : c.move, genDurOf(c), P.size, pplMode(c), String(c.moveNote || '').trim().toLowerCase()].concat(c.genExt !== false && wideOf(c) ? ['ext'] : []).join('|');
   // EXTEND FIRST (2026-11-20, by request: a landscape photo was cropped to 9:16 before Higgsfield
   // saw it). A photo wider than the video is sent whole, full width and centred, with flat grey
   // bands above and below; the server has Nano Banana 2.1 paint those bands (more sky, more ground),
@@ -191,7 +191,49 @@
     const sec = noteSec(c), n = String(c.moveNote || '').trim(); if (!sec || p.toLowerCase().indexOf(n.toLowerCase()) >= 0) return p;
     const i = p.indexOf('\n\n'); return i > 0 ? p.slice(0, i) + '\n\n' + sec + p.slice(i) : sec + '\n\n' + p;
   }
-  const promptOf = c => c.genPromptBy && c.genPrompt ? withNote(c.genPrompt, c) : promptFor(c);
+  const promptOf = c => preOn(c) ? (c.pv.prompt ? withNote(c.pv.prompt, c) : prePrompt(c)) : c.genPromptBy && c.genPrompt ? withNote(c.genPrompt, c) : promptFor(c);
+  // PREVIZ (2026-12-17, by request: "i need to control the movement of the camera, action of the subject (if human),
+  // give me greater control on how i plan the shot"; "this needs to be inside Generation Window in CASV"). c.pv is the
+  // shot planned in 3D: `scene` (the stage, so it can be opened again), `mid` (the clip it made, a media record marked
+  // pv and kept out of the library), `dur`, `size`, `frame` (how the photo was framed then), `say` (what happens, in
+  // words), `ask` (what the person asked for) and `on`. While it is on, the clip IS the move: it goes to MAGI-2 or
+  // Seedance as the video reference beside the photo, and the preset move is left alone for when it is switched off.
+  const PRE_MV = ['previz', 'Previz', 'Follow the previz', 'Previz', 'The camera and the people follow the clip you made on the 3D stage.'];
+  const PRE_FOR = { magi: 1, seedance: 1 };            // the models that take a video reference beside the photo
+  const preMade = c => !!(c && c.pv && c.pv.mid && media[c.pv.mid] && c.pv.size === P.size);
+  const preOn = c => preMade(c) && c.pv.on !== false && !!PRE_FOR[genModel(c)[0]];
+  const preFrame = c => [c.mid, c.fit || 'fill', c.z || 100, c.fx == null ? 50 : c.fx, c.fy == null ? 50 : c.fy, extOn(c) ? 'ext' : ''].join('|');
+  const mvKey = id => id === 'previz' ? PRE_MV : MOVES.find(x => x[0] === id);
+  const mvOf = c => preOn(c) ? PRE_MV : MOVES.find(x => x[0] === c.move);
+  function prePrompt(c) {
+    const sc = c.pv.scene || {}, obj = (sc.objects || []).filter(o => o.visible !== false), ppl = obj.filter(o => o.type === 'person');
+    let things = [...new Set(obj.filter(o => o.type !== 'person').map(o => o.name).filter(Boolean))].join(', '); if (things.length > 260) things = things.slice(0, 260).replace(/,[^,]*$/, '');
+    // the stage's own sentence: the first one is the camera, the ones naming a person are the action
+    const say = String(c.pv.say || '').split(/(?<=\.)\s+/).filter(t => !/^(In the scene|The setting)|light(ing)?\b|^\d+:\d+|seconds?\.?$/i.test(t));
+    const isP = t => ppl.some(o => t.toLowerCase().indexOf(String(o.name).toLowerCase()) >= 0), cam = say.filter(t => !isP(t)).join(' ').slice(0, 320), act = say.filter(isP).join(' ').slice(0, 420);
+    // how far the camera really goes, measured on the plan: "subtle" and "slowly" say less than metres
+    const ks = (sc.camera && sc.camera.keys) || [], K0 = ks[0], K1 = ks[ks.length - 1]; let far = '';
+    if (ks.length > 1 && !sc.camera.follow) {
+      const y = Math.atan2(K0.tg[0] - K0.p[0], K0.p[2] - K0.tg[2]), dx = K1.p[0] - K0.p[0], dz = K1.p[2] - K0.p[2], m = v => Math.round(Math.abs(v) * 10) / 10 + ' m ';
+      const fw = dx * Math.sin(y) - dz * Math.cos(y), rt = dx * Math.cos(y) + dz * Math.sin(y), up = K1.p[1] - K0.p[1];
+      const w = [Math.abs(fw) > .15 ? m(fw) + (fw > 0 ? 'forward' : 'back') : '', Math.abs(rt) > .15 ? m(rt) + (rt > 0 ? 'to the right' : 'to the left') : '', Math.abs(up) > .15 ? m(up) + (up > 0 ? 'up' : 'down') : ''].filter(Boolean);
+      if (w.length) far = ' By the end the camera has moved ' + w.join(', ') + '.';
+    }
+    return [
+      ['SCENE CONTEXT', 'Photoreal real estate film of the exact place in @Image 1.' + (ppl.length ? '' : ' No new people appear.')],
+      ['DIRECTION', String(c.moveNote || '').trim() ? noteText(String(c.moveNote).trim()) : ''],
+      ['ACTIVE REFERENCES', '@Image 1 = the real place and the opening frame: its architecture, materials, furniture, light and colour, matched 100%.\n@Video 1 = a rough 3D layout of this shot. Take from it ONLY the camera path, framing, speed and timing' + (ppl.length ? ', and where and when each person moves' : '') + '. Never copy its look: plain blocks, flat colours, bare walls' + (ppl.length ? ' and mannequins' : '') + ' are stand-ins and never appear.'],
+      ['STAND-INS', [things ? 'Each block is the real thing at that place in @Image 1: ' + things + '.' : '', ppl.length ? 'Each mannequin is a real, natural person.' : ''].filter(Boolean).join(' ')],
+      ['FIRST FRAME', 'Opens on the exact framing of @Image 1.'],
+      ['CAMERA', 'Follow @Video 1 from first frame to last: the same path, height, turns, speed and stops, in one continuous shot. ' + cam + far],
+      ['ACTION', ppl.length ? (act ? act + ' ' : '') + 'Keep the path, timing and stopping places of @Video 1, but move like a real person: weight shifting, natural arm swing, hair and cloth moving, looking around; never stiff or gliding.' : 'Only natural motion that already exists in @Image 1: light, leaves, water, curtains.'],
+      ['PHYSICS', 'As the camera moves, near things pass faster than far ones; what comes into view continues the same place. ' + (ppl.length ? 'Feet planted, contact shadows, people scaled to where they stand, in the same light. ' : '') + 'Architecture never warps.'],
+      ['LIGHTING', 'Light stays as in @Image 1: same direction, colour and shadows.'],
+      ['AUDIO', SOUND],
+      ['STYLE', 'Photoreal editorial luxury film, fine natural grain.'],
+      ['POSITIVE LOCKS', 'Architecture, layout, furniture, materials and proportions stay 100% as in @Image 1. Anyone already in @Image 1 keeps their face, hair and outfit. No grey blocks, mannequins, grids, text or logos appear.']
+    ].filter(x => x[1]).map(x => x[0] + '\n' + x[1]).join('\n\n');
+  }
   const ANIMS = [['none', 'None'], ['fade', 'Fade'], ['rise', 'Rise'], ['lines', 'Line by line'], ['words', 'Word by word'], ['focus', 'Focus pull in'], ['defocus', 'Focus pull out'], ['parallax', 'Parallax push in'], ['pardrift', 'Parallax drift'], ['glue', 'Glued to a surface'], ['stand', 'Standing in the scene'], ['pin', 'Pinned to a point'], ['swing', '3D swing in'], ['tilt', '3D tilt back'], ['fly', '3D fly in'], ['card', '3D card turn']];
   const LBL = 112;
 
@@ -3251,7 +3293,7 @@
       return st.f === 'star' ? !!x.star : st.f === 'used' ? u > 0 : st.f === 'free' ? !u : st.f === 'video' ? m.kind === 'video' : st.f === 'photo' ? m.kind === 'image' : true;
     });
   }
-  const libM = () => { const used = P.casBg && !P.casBg.all ? JSON.stringify([P.clips, P.audio, P.logos]) : ''; return Object.values(media).filter(ownV).filter(m => !used || (P.casBg.media || []).indexOf(m.id) >= 0 || used.indexOf(m.id) >= 0); };
+  const libM = () => { const used = P.casBg && !P.casBg.all ? JSON.stringify([P.clips, P.audio, P.logos]) : ''; return Object.values(media).filter(ownV).filter(m => !m.pv).filter(m => !used || (P.casBg.media || []).indexOf(m.id) >= 0 || used.indexOf(m.id) >= 0); };
   const sBtn = (id, cls) => { const on = !!lm(id).star; return '<span class="vs-st' + (cls || '') + '" role="button" tabindex="0" data-star="' + id + '"' + (on ? ' data-on="1"' : '') + ' aria-pressed="' + on + '" aria-label="' + (on ? 'Remove the star' : 'Star') + '" title="' + (on ? 'Starred' : 'Star') + '">' + sico('star') + '</span>'; };
   const mBtn = id => '<span class="vs-mo" role="button" tabindex="0" data-more="' + id + '" aria-haspopup="menu" aria-label="Rename, move or remove" title="Rename, move or remove">' + sico('more') + '</span>';
   function libList(key, M) {
@@ -3299,7 +3341,7 @@
     if (!box) return renderLib();
     box.innerHTML = libList(key, M); if (n) n.textContent = libCount(libPick(key, M).length, libAll(key, M).length);
   }
-  const dbRec = r => ({ id: r.id, at: r.at || Date.now(), pid: ownV(r) ? P.id : r.pid, kind: r.kind, name: r.name, blob: r.blob, dur: r.dur, w: r.w, h: r.h, poster: r.poster, peaks: r.peaks, cuts: r.cuts, cutsV: r.cutsV, stripU: r.stripU, stripM: r.stripM, gfx: r.gfx, cm: r.cm, gid: r.gid, gname: r.gname, words: r.words, job: r.job });
+  const dbRec = r => ({ id: r.id, at: r.at || Date.now(), pid: ownV(r) ? P.id : r.pid, kind: r.kind, name: r.name, blob: r.blob, dur: r.dur, w: r.w, h: r.h, poster: r.poster, peaks: r.peaks, cuts: r.cuts, cutsV: r.cutsV, stripU: r.stripU, stripM: r.stripM, gfx: r.gfx, cm: r.cm, gid: r.gid, gname: r.gname, words: r.words, job: r.job, pv: r.pv });
   async function libRename(id) {
     const m = media[id]; if (!m) return;
     const v = await ask('Rename', 'A name you will recognise. It shows here and on the timeline.', 'Rename', m.name);
@@ -3663,7 +3705,7 @@
       h += sec('Framing', '', seg('fit', [['fill', 'Fill the frame'], ['fit', 'Fit inside']]) +
         rng('i', 'z', 'Zoom', it.z, 100, 300, '%') + rng('i', 'fx', 'Left to right', it.fx, 0, 100, '') + rng('i', 'fy', 'Top to bottom', it.fy, 0, 100, ''));
       if (!vid) {                          // the take lives on the Generate page (2026-12-01); here, where it stands
-        const s = gpState(it), mv = MOVES.find(x => x[0] === it.move);
+        const s = gpState(it), mv = mvOf(it);
         h += sec('Animate this photo', s === 'run' ? 'generating' : s === 'ask' ? 'waiting for your yes' : s === 'wait' ? 'in the queue' : s === 'fail' ? 'failed' : mv ? mv[1] + ' · ' + genModel(it)[1] : 'no move yet',
           '<div class="vs-acts"><button class="p-ghost p-sm" data-gpopen="1" title="Set its camera move, model, people and prompt, and generate (3)">Open on Generate</button></div>'); }
     } else if (sel.kind === 'audio') {
@@ -3859,7 +3901,7 @@
   // what the assistant reads: the bot's summary, this video's whole library and the studio's lists
   function aiProject() {
     const s = bot.summary();
-    s.library = Object.values(media).filter(ownV).map(m => ({ id: m.id, kind: m.kind, name: m.name, seconds: m.dur ? +m.dur.toFixed(2) : undefined, width: m.w, height: m.h, mograph: m.gfx ? true : undefined }));
+    s.library = Object.values(media).filter(ownV).filter(m => !m.pv).map(m => ({ id: m.id, kind: m.kind, name: m.name, seconds: m.dur ? +m.dur.toFixed(2) : undefined, width: m.w, height: m.h, mograph: m.gfx ? true : undefined }));
     s.playhead = +T.toFixed(2);
     { const s0 = aiSel(); if (s0 && AI.skip !== s0.key) { s.selected = { kind: s0.kind === 'logo' ? 'mograph' : s0.kind, ids: s0.ids, what: s0.what }; if (s0.kind === 'mixed') s.selected.parts = s0.parts; } }   // nothing selected: no `selected` (2026-12-01: this line used to throw then, shown as "did not answer")
     s.lists = { anims: ANIMS.map(a => a[0]), presets: ['headline', 'full', 'caption', 'centre', 'number'], sizes: ['Small', 'Medium', 'Large', 'Jumbo'] };
@@ -4071,7 +4113,8 @@
     }
     if (!it || rtab !== 'sel') return;
     if (e.target.id === 'genPrompt') {        // a prompt edited by hand is kept as it is, and remembers what it was written for
-      const v = e.target.value, first = it.genPromptBy !== 'you';
+      const v = e.target.value, pv = preOn(it), first = pv ? !it.pv.prompt : it.genPromptBy !== 'you';
+      if (pv) { it.pv.prompt = v; if (!it.pv.promptFor || first) it.pv.promptFor = promptSig(it); if (first) { dirty = true; save(); renderInspector(); return; } const n = document.getElementById('genPromptN'); if (n) { n.textContent = pCount(v); delete n.dataset.over; } dirty = true; save(); return; }
       if (first) { it.genPromptBy = 'you'; if (!it.genPromptFor) it.genPromptFor = promptSig(it); }
       it.genPrompt = v;
       if (first) { dirty = true; save(); renderInspector(); return; }   // shows "Edited by you" and the way back; the caret is kept
@@ -4151,6 +4194,7 @@
     if (b.dataset.gx) { mark(); it.genExt = b.dataset.gx === '1'; renderAll(); return; }
     if (b.id === 'descBtn') return descSend(it);
     if (b.id === 'descCancel') { const id = it.descJob; mark(); delete it.descJob; JOBS = JOBS.filter(j => j.id !== id); api('/api/animate/cancel', { id }).catch(() => {}); renderAll(); return; }
+    if (b.id === 'promptReset' && preOn(it)) { mark(); delete it.pv.prompt; delete it.pv.promptFor; renderAll(); return; }
     if (b.id === 'promptReset') { mark(); delete it.genPrompt; delete it.genPromptBy; delete it.genPromptFor; delete it.descErr; renderAll(); return; }
     if (b.dataset.mvall) { mvAll = true; renderInspector(); return; }
     if (b.id === 'detachBtn') return detachAudio(it);
@@ -4682,10 +4726,11 @@
   // media the project uses goes in. CAS keeps the file in the ad set's Drive folder; casUnpack
   // reads it back on any computer.
   async function casPack(proj) {
+    (proj.clips || []).forEach(c => { const k = preTaken(c) && !c.pv.photo && prePhoto(c); if (k) c.pv = Object.assign({}, c.pv, { photo: k }); });   // takes from before c.pv.photo: their photo travels too
     const used = JSON.stringify(proj), recs = ((await DB.all()) || []).filter(r => r.blob && used.indexOf('"' + r.id + '"') >= 0);
     let logos = []; try { logos = JSON.parse(WS.getItem(LKEY) || '[]'); } catch (e) {}
     const head = new TextEncoder().encode(JSON.stringify({ casv: 1, at: Date.now(), project: proj, logos,
-      media: recs.map(r => ({ id: r.id, kind: r.kind, name: r.name, type: r.blob.type, size: r.blob.size, dur: r.dur, w: r.w, h: r.h, poster: r.poster, peaks: r.peaks, cuts: r.cuts, cutsV: r.cutsV })) }));
+      media: recs.map(r => ({ id: r.id, kind: r.kind, name: r.name, type: r.blob.type, size: r.blob.size, dur: r.dur, w: r.w, h: r.h, poster: r.poster, peaks: r.peaks, cuts: r.cuts, cutsV: r.cutsV, pv: r.pv })) }));
     const pre = new DataView(new ArrayBuffer(8)); pre.setUint32(0, 0x43415356); pre.setUint32(4, head.length);
     return new Blob([pre.buffer, head].concat(recs.map(r => r.blob)), { type: 'application/octet-stream' });
   }
@@ -4694,7 +4739,7 @@
     if (blob.size < 8 || pre.getUint32(0) !== 0x43415356) throw new Error('not a project');
     const n = pre.getUint32(4), head = JSON.parse(await blob.slice(8, 8 + n).text()); let off = 8 + n;
     if (!head.project || head.project.v !== 1) throw new Error('not a project');
-    const recs = (head.media || []).map(m => { const b = blob.slice(off, off + m.size, m.type); off += m.size; return { id: m.id, kind: m.kind, name: m.name, blob: b, dur: m.dur, w: m.w, h: m.h, poster: m.poster, peaks: m.peaks, cuts: m.cuts, cutsV: m.cutsV }; });
+    const recs = (head.media || []).map(m => { const b = blob.slice(off, off + m.size, m.type); off += m.size; return { id: m.id, kind: m.kind, name: m.name, blob: b, dur: m.dur, w: m.w, h: m.h, poster: m.poster, peaks: m.peaks, cuts: m.cuts, cutsV: m.cutsV, pv: m.pv }; });
     if (off !== blob.size) throw new Error('cut short');
     return { head, recs };
   }
@@ -4780,7 +4825,8 @@
   // Higgsfield) works through it. The studio never talks to Higgsfield itself.
   const api = (path, body) => fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined).then(r => r.json());
   // [key, label, Higgsfield model id, credits per second Draft, Full] — measured 2026-11-13, sound ON (clips are generated with their own sound since the same day)
-  const GEN_MODELS = [['seedance', 'Seedance 2.5', 'seedance_2_5', 7, 16], ['magi', 'MAGI-2', 'magi_2', 2.5, 2.5], ['kling', 'Kling 3.0', 'kling3_0', 1.75, 2], ['cinema', 'Cinema Studio', 'cinematic_studio_video_v2', 1.5, 2]];
+  // MAGI-2 is first, so it is what a photo with no model chosen uses (2026-12-17, by request: "i will use MAGI 2 as my main model").
+  const GEN_MODELS = [['magi', 'MAGI-2', 'magi_2', 2.5, 2.5], ['seedance', 'Seedance 2.5', 'seedance_2_5', 7, 16], ['kling', 'Kling 3.0', 'kling3_0', 1.75, 2], ['cinema', 'Cinema Studio', 'cinematic_studio_video_v2', 1.5, 2]];
   function genModel(c) { return GEN_MODELS.find(m => m[0] === c.genModel) || GEN_MODELS[0]; }
   // HIGGSFIELD'S OWN SETTINGS (2026-11-25, by request: "a built in higgs, specially the duration slider").
   // Limits and prices read from Higgsfield's tool that day with free quotes: Seedance 2.5 takes 4 to 30 s
@@ -4793,12 +4839,12 @@
   const GEN_LIM = { seedance: [4, 30, [4, 10, 15, 20, 30]], magi: [4, 30, [4, 10, 15, 20, 30]], kling: [3, 15, [3, 5, 10, 15]], cinema: [3, 12, [3, 5, 8, 12]] };
   const GEN_RES = [['480p', '480p', 3], ['720p', '720p', 7], ['1080p', '1080p', 16], ['4k', '4K', 28]];
   function genLim(c) { return GEN_LIM[genModel(c)[0]]; }
-  function genDurOf(c) { const l = genLim(c); return clamp(Math.round(c.genDur || 5), l[0], l[1]); }
+  function genDurOf(c) { const l = genLim(c); if (preOn(c)) return clamp(Math.ceil(c.pv.dur - .05), l[0], l[1]); return clamp(Math.round(c.genDur || 5), l[0], l[1]); }
   function genRes(c) { return GEN_RES.find(r => r[0] === c.genRes) || GEN_RES[c.genMode === 'pro' ? 2 : 1]; }
   function genBit(c) { return c.genBit || (c.genMode === 'pro' ? 'high' : 'standard'); }
   const genSeed = c => genModel(c)[0] === 'seedance', genMagi = c => genModel(c)[0] === 'magi';
   function genQ(c) { return genMagi(c) ? '1080p' : genSeed(c) ? genRes(c)[1] + (genBit(c) === 'high' ? ' · high bitrate' : '') : c.genMode === 'pro' ? 'Pro' : 'Standard'; }
-  function genWhat(c) { const mv = MOVES.find(m => m[0] === c.move); return [mv ? mv[1] : '', genDurOf(c) + ' s', genModel(c)[1], genQ(c)].filter(Boolean).join(' · '); }
+  function genWhat(c) { const mv = mvOf(c); return [mv ? mv[1] : '', genDurOf(c) + ' s', genModel(c)[1], genQ(c)].filter(Boolean).join(' · '); }
   function genCredits(c) { return +(genDurOf(c) * (genSeed(c) ? genRes(c)[2] : genModel(c)[c.genMode === 'pro' ? 4 : 3]) + (extOn(c) ? EXT_CR : 0)).toFixed(2); }
   // THE ANIMATE PANEL, ONE STATE AT A TIME (2026-11-17, by request: "confusing to use"). With no
   // job the panel is the form, and the one thing still missing is said beside the buttons. Once a
@@ -4823,15 +4869,16 @@
   function animHtml(it, sec, f, row) {
     const st = it.job && it.job.status;
     if (st === 'confirm' || st === 'working' || st === 'queued' || st === 'describe') return '';
-    return sec('Animate this photo', gpOn() ? 'people, direction and prompt' : 'set the move under the picture',
+    const pv = preOn(it);                // the people are the previz's, and /animate-photos does not know how to send one
+    return sec('Animate this photo', gpOn() ? (pv ? 'direction and prompt' : 'people, direction and prompt') : 'set the move under the picture',
 
       (wideOf(it) ? row('<span title="A photo wider than the video is not cropped: Nano Banana 2.1 adds more of the scene above and below first (' + EXT_CR + ' credits). No crops it to the frame.">Extend to ' + (P.size === '1x1' ? '1:1' : '9:16') + '</span>', '<div class="vs-seg s">' + [[1, 'Yes'], [0, 'No']].map(q => '<button data-gx="' + q[0] + '"' + ((extOn(it) ? 1 : 0) === q[0] ? ' data-on="1"' : '') + '>' + q[1] + '</button>').join('') + '</div>') : '') +
       promptBox(it) +
       f('Extra direction <s>optional</s>', '<input class="p-in" data-s="moveNote" value="' + esc(it.moveNote || '') + '" placeholder="Golden hour light">') +
-      row('<span title="In the scene: people already in the photo carry on with what they are doing, each on their own timing; nobody walks in. Walk in: people enter from the side. No: nobody appears.">People</span>', '<div class="vs-seg">' + [['no', 'No'], ['scene', 'In the scene'], ['walk', 'Walk in']].map(q => '<button data-gp="' + q[0] + '"' + (pplMode(it) === q[0] ? ' data-on="1"' : '') + '>' + q[1] + '</button>').join('') + '</div>') +
+      (pv ? '' : row('<span title="In the scene: people already in the photo carry on with what they are doing, each on their own timing; nobody walks in. Walk in: people enter from the side. No: nobody appears.">People</span>', '<div class="vs-seg">' + [['no', 'No'], ['scene', 'In the scene'], ['walk', 'Walk in']].map(q => '<button data-gp="' + q[0] + '"' + (pplMode(it) === q[0] ? ' data-on="1"' : '') + '>' + q[1] + '</button>').join('') + '</div>') +
       (pplMode(it) === 'scene' ? '<div class="vs-pplx">' + (PPLX.busy === it.id ? '<span class="vs-note" role="status">' + esc(PPLX.msg) + ' <time data-el="' + PPLX.t0 + '">' + mmss((Date.now() - PPLX.t0) / 1000) + '</time></span>'
         : '<button class="p-ghost p-sm" data-gpadd="1" title="The video starts on this exact photo, so the people have to be in it. Paint them in first (about 2 credits); you see the photo before any video is paid for.">' + ico('add') + 'Add people to this photo</button>') + '</div>' : '') +
-        '<button class="vs-link" id="animBtn" title="Costs nothing until you run /animate-photos in Claude, which works through the queue"' + (it.move ? '' : ' disabled') + '>Add it to the queue for Claude instead</button>');
+        '<button class="vs-link" id="animBtn" title="Costs nothing until you run /animate-photos in Claude, which works through the queue"' + (it.move ? '' : ' disabled') + '>Add it to the queue for Claude instead</button>'));
   }
   // THE PROMPT (2026-11-19, by request: "bake this skill in CASV"). The prompt is the
   // photo-to-video-prompt framework's 14 sections. The studio fills them without seeing the photo
@@ -4844,22 +4891,22 @@
   const acc = (key, title, meta, body) => '<details class="vs-pr" data-acc="' + key + '"' + (ACC[key] ? ' open' : '') + '><summary><b>' + title + '</b><s>' + (meta || '') + '</s>' + CHEV + '</summary><div class="vs-pr-b">' + body + '</div></details>';
   const pCount = p => p.length.toLocaleString() + ' of ' + PMAX.toLocaleString() + ' characters';
   function promptBox(it) {
-    if (!it.move) return '';
-    const by = it.genPromptBy, wait = !!it.descJob, p = promptOf(it), stale = by && it.genPromptFor && it.genPromptFor !== promptSig(it);
-    const who = wait ? 'Claude is writing it' : by === 'claude' ? 'Written by Claude from the photo' : by === 'you' ? 'Edited by you' : 'The studio\'s template';
+    const pv = preOn(it); if (!it.move && !pv) return '';
+    const by = pv ? (it.pv.prompt ? 'you' : '') : it.genPromptBy, wait = !!it.descJob, p = promptOf(it), stale = pv ? !!it.pv.prompt && it.pv.promptFor !== promptSig(it) : by && it.genPromptFor && it.genPromptFor !== promptSig(it);
+    const who = pv && !by ? 'Written from your previz' : wait ? 'Claude is writing it' : by === 'claude' ? 'Written by Claude from the photo' : by === 'you' ? 'Edited by you' : 'The studio\'s template';
     const fw = String(it.genPromptFor || '').split('|'), fm = MOVES.find(m => m[0] === fw[0]);
     const err = it.descErr ? esc(it.descErr).replace(/`([^`]+)`/g, '<b>$1</b>') : '';
-    return '<div class="vs-f vs-prw">' +
+    return (pv ? '' : '<div class="vs-f vs-prw">' +
       (wait ? '<div class="vs-jl"><span>Claude is reading the photo and writing the prompt, usually about a minute</span><time data-since="' + it.descJob + '">' + ((JOBS.find(x => x.id === it.descJob) && jobSince(JOBS.find(x => x.id === it.descJob))) || '0:00') + '</time></div><div class="vs-busy"><i></i></div>' +
           '<button class="vs-link" id="descCancel">Stop</button>'
         : '<button class="p-ghost p-sm" id="descBtn" title="Free. Claude looks at the photo (people, room, light, what can move) and writes the prompt from what it sees.">' + (by === 'claude' ? 'Have Claude write it again' : 'Have Claude write it from the photo') + '</button>' +
           '') +
-      (err ? '<span class="vs-note vs-bad">Claude could not write it: ' + err + '</span>' : '') + '</div>' +
+      (err ? '<span class="vs-note vs-bad">Claude could not write it: ' + err + '</span>' : '') + '</div>') +
       '<details class="vs-pr" data-acc="prompt"' + (promptOpen ? ' open' : '') + '><summary><b>Prompt</b><s>' + who + '</s>' + CHEV + '</summary><div class="vs-pr-b">' +
       '<textarea class="p-in" id="genPrompt" rows="10" spellcheck="false" aria-label="Prompt" maxlength="' + PMAX + '"' + (wait ? ' disabled' : '') + '>' + esc(p) + '</textarea>' +
       '<span class="vs-note" id="genPromptN"' + (p.length > PMAX ? ' data-over="1"' : '') + '>' + pCount(p) + '</span>' +
-      (stale ? '<span class="vs-note vs-bad">Written for ' + esc([fm ? fm[1] : '', fw[1] ? fw[1] + ' s' : '', fw[3] === '1' ? 'people' : ''].filter(Boolean).join(' · ')) + '. The settings have changed since: write it again, or it is used as it is.</span>' : '') +
-      (by && !wait ? '<button class="vs-link" id="promptReset">Back to the studio\'s template</button>' : '') +
+      (stale && pv ? '<span class="vs-note vs-bad">You edited this for an earlier version of the previz. Check it still fits, or go back to the one written for you.</span>' : stale ? '<span class="vs-note vs-bad">Written for ' + esc([fm ? fm[1] : '', fw[1] ? fw[1] + ' s' : '', fw[3] === '1' ? 'people' : ''].filter(Boolean).join(' · ')) + '. The settings have changed since: write it again, or it is used as it is.</span>' : '') +
+      (by && !wait ? '<button class="vs-link" id="promptReset">' + (pv ? 'Back to the one written from the previz' : 'Back to the studio\'s template') + '</button>' : '') +
       '</div></details>';
   }
   // the start frame: the photo exactly as this clip frames it, at the video's size
@@ -5045,6 +5092,7 @@
     speed: (x, y, dir) => [0, 1, 2].map(i => '<path class="g" d="M' + (x + dir * i * 3) + ' ' + (y + i * 4) + ' l' + (dir * 5) + ' 0"/>').join('') };
   const GFR = GL.f(24, 12, 24, 18);
   const MV_GLYPH = {
+    previz: GL.l('M36 5 L54 14 L54 31 L36 40 L18 31 L18 14 Z M18 14 L36 23 L54 14 M36 23 L36 40'),
     hold: GFR + GL.l('M30 30 L26 38 M42 30 L46 38 M36 30 L36 38'),
     pan_left: GFR + GL.a('M47 9 Q36 2 25 9', 25, 9, 155), pan_right: GFR + GL.a('M25 9 Q36 2 47 9', 47, 9, 25),
     whip_pan_left: GFR + GL.a('M47 9 Q36 2 25 9', 25, 9, 155, 'b') + GL.speed(51, 4, 1), whip_pan_right: GFR + GL.a('M25 9 Q36 2 47 9', 47, 9, 25, 'b') + GL.speed(21, 4, -1),
@@ -5249,13 +5297,13 @@
     if (!gpPhoto(c)) return c.genDone ? 'done' : 'video';
     const s = c.job && c.job.status;
     if (s === 'working') return 'run'; if (s === 'confirm') return 'ask'; if (s === 'queued' || s === 'describe' || c.descJob) return 'wait'; if (s === 'failed') return 'fail';
-    return c.move ? 'set' : 'none';
+    return c.move || preOn(c) ? 'set' : 'none';
   }
   const gpCanTick = c => { const s = gpState(c); return s === 'set' || s === 'fail'; };
   const gpReady = () => P.clips.filter(c => (gpPhoto(c) || c.genDone) && gpCanTick(c));
   const gpReadySum = () => +gpReady().reduce((a, c) => a + genCredits(c), 0).toFixed(2);
   function gpRow(c, i, st) {
-    const m = media[c.mid] || {}, s = gpState(c), on = sel && sel.kind === 'clip' && sel.id === c.id, mv = MOVES.find(x => x[0] === (s === 'done' ? c.genDone : c.move));
+    const m = media[c.mid] || {}, s = gpState(c), on = sel && sel.kind === 'clip' && sel.id === c.id, mv = s === 'done' ? mvKey(c.genDone) : mvOf(c);
     const j = c.job && JOBS.find(x => x.id === c.job.id), pic = m.poster || (m.kind === 'image' ? m.url : '') || '';
     let stH = '';
     if (s === 'run') { const pr = j ? jobProg(j) : { pct: 0, txt: '0:00' }; stH = '<span class="vs-gp-tag" data-k="run">Generating · <time data-gpt="' + c.job.id + '">' + pr.txt.split(' ')[0] + '</time></span><span class="vs-gp-bar"><i data-gpp="' + c.job.id + '" style="transform:scaleX(' + (pr.pct / 100).toFixed(3) + ')"></i></span>'; }
@@ -5271,7 +5319,7 @@
     return '<div class="vs-gpr" role="button" tabindex="0" data-gpc="' + c.id + '" data-st="' + s + '"' + (on ? ' aria-current="true"' : '') + ' aria-label="' + esc((m.name || 'Clip') + ', clip ' + (i + 1)) + '">' +
       '<button class="vs-gpck" data-gpt="' + c.id + '" aria-pressed="' + tk + '"' + (can ? '' : ' disabled') + ' aria-label="Tick ' + esc(m.name || 'this clip') + '"></button>' +
       '<i class="vs-gpth"' + (pic ? ' style="background-image:url(\'' + esc(pic) + '\')"' : '') + '></i>' +
-      '<span class="vs-gpw"><b>' + esc(m.name || 'Clip') + '</b><s>Clip ' + (i + 1) + ' · ' + fmt(st[i]) + ' – ' + fmt(st[i] + clipLen(c)) + (s !== 'video' && s !== 'done' && pplMode(c) !== 'no' ? ' · ' + (pplMode(c) === 'scene' ? 'In the scene' : 'Walk in') : '') + '</s></span>' +
+      '<span class="vs-gpw"><b>' + esc(m.name || 'Clip') + '</b><s>Clip ' + (i + 1) + ' · ' + fmt(st[i]) + ' – ' + fmt(st[i] + clipLen(c)) + (s !== 'video' && s !== 'done' && !preOn(c) && pplMode(c) !== 'no' ? ' · ' + (pplMode(c) === 'scene' ? 'In the scene' : 'Walk in') : '') + '</s></span>' +
       '<span class="vs-gpk">' + take + '</span><span class="vs-gps">' + stH + '</span></div>';
   }
   function gpRender() {
@@ -5302,16 +5350,171 @@
     const it = sel && sel.kind === 'clip' && find(sel), m = it && media[it.mid];
     let h = '';
     if (!it) h = '<p class="vs-gp-pe">Choose a shot on the left.</p>';
-    else if (m && m.kind === 'video') h = '<div class="vs-gp-big"><video src="' + esc(m.url || '') + '" autoplay muted loop playsinline aria-label="' + esc(m.name) + '"></video></div><p class="vs-gp-cap"><b>' + esc(m.name) + '</b>' + (it.genDone ? 'The finished clip, on the timeline in place of the photo.' : 'A video clip: nothing to generate.') + '</p>';
+    else if (m && m.kind === 'video') h = '<div class="vs-gp-big"><video src="' + esc(m.url || '') + '" autoplay muted loop playsinline aria-label="' + esc(m.name) + '"></video></div><p class="vs-gp-cap"><b>' + esc(m.name) + '</b>' + (it.genDone ? 'The finished clip, on the timeline in place of the photo.' : 'A video clip: nothing to generate.') + '</p>' + (preTaken(it) && prePhoto(it) ? '<div class="vs-pre-a"><button class="p-ghost" data-prechange="1" title="Puts your photo back and opens the stage. This take stays in Your media">Change the plan</button></div>' : '');
     else {
-      const id = GP.hover || it.move, mv = MOVES.find(x => x[0] === id), site = tkView === 'site' && id;
-      h = '<div class="vs-seg vs-gp-v" role="group" aria-label="Preview"><button data-gpv="mine" aria-pressed="' + (tkView !== 'site') + '"' + (tkView !== 'site' ? ' data-on="1"' : '') + '>On your photo</button><button data-gpv="site" aria-pressed="' + (tkView === 'site') + '"' + (tkView === 'site' ? ' data-on="1"' : '') + '>Their example</button></div>' +
-        (site ? '<div class="vs-gp-big vs-gp-site"><video src="' + acmFile(id, 'mp4') + '" poster="' + acmFile(id, 'jpg') + '" autoplay muted loop playsinline aria-label="' + esc((mv ? mv[1] : '') + ' on aicameramovements.com') + '"></video><s class="vs-tk-cr">Preview: aicameramovements.com</s></div>'
+      const id = GP.hover || it.move, mv = MOVES.find(x => x[0] === id), vw = preShown(it) ? 'pv' : tkView === 'site' ? 'site' : 'mine', site = vw === 'site' && id;
+      h = '<div class="vs-seg vs-gp-v" role="group" aria-label="Preview">' + [['mine', 'On your photo'], ['site', 'Their example'], ['pv', 'Previz']].map(o => '<button data-gpv="' + o[0] + '" aria-pressed="' + (vw === o[0]) + '"' + (vw === o[0] ? ' data-on="1"' : '') + '>' + o[1] + '</button>').join('') + '</div>' +
+        (vw === 'pv' ? preHtml(it) : (site ? '<div class="vs-gp-big vs-gp-site"><video src="' + acmFile(id, 'mp4') + '" poster="' + acmFile(id, 'jpg') + '" autoplay muted loop playsinline aria-label="' + esc((mv ? mv[1] : '') + ' on aicameramovements.com') + '"></video><s class="vs-tk-cr">Preview: aicameramovements.com</s></div>'
           : '<div class="vs-gp-big' + (P.size === '1x1' ? ' is-sq' : '') + (id === 'tilt_shift' ? ' vs-tk-ts' : '') + '">' + tkU(it, id) + '</div>') +
-        '<p class="vs-gp-cap">' + (mv ? '<b>' + mv[1] + (GP.hover && GP.hover !== it.move ? ' <em>Preview</em>' : '') + '</b>' + esc(mv[4]) : '<b>Choose a camera move</b>Point at a move on the right to see it play on this photo.') + '</p>';
+        '<p class="vs-gp-cap">' + (mv ? '<b>' + mv[1] + (GP.hover && GP.hover !== it.move ? ' <em>Preview</em>' : '') + '</b>' + esc(mv[4]) : '<b>Choose a camera move</b>Point at a move on the right to see it play on this photo, or plan the shot yourself with Previz.') + '</p>');
     }
-    if (V._h !== h) { V._h = h; V.innerHTML = h; }
+    if (V._h !== h) {                    // what is being typed in the previz card outlives a repaint
+      const a = document.activeElement, keep = a && a.id === 'preAsk' && [a.selectionStart, a.selectionEnd];
+      V._h = h; V.innerHTML = h;
+      if (keep) { const b = $('#preAsk'); if (b && !b.disabled) { b.focus({ preventScroll: true }); try { b.setSelectionRange(keep[0], keep[1]); } catch (e) {} } }
+    }
   }
+  // ── PREVIZ ON THE GENERATE PAGE (2026-12-17) ── the third view in the middle. With nothing planned it asks what
+  // happens in the shot and builds the room (Claude, from the photo) or an empty stage; once there is a clip it plays
+  // it. The stage itself (previz.js) takes the whole page while it is open: three panels of its own need the width.
+  const PRER = { busy: '', t0: 0, say: '', again: '' };   // the one room being built: its clip id
+  let PRES = null;                                        // the open stage: { id, pid, st, seen, timer }
+  const preShown = it => GP.preFor === it.id ? !!GP.pv : preOn(it);
+  const preClip = id => P.clips.find(x => x.id === id);
+  function preHtml(it) {
+    const v = it.pv, made = v && v.mid && media[v.mid], name = genModel(it)[1];
+    if (PRER.busy === it.id) return '<div class="vs-pre"><b>Building the room from your photo</b><p>Claude is measuring the walls, windows and furniture, and blocking your shot. Usually one to two minutes; you can work on other shots meanwhile.</p>' +
+      '<div class="vs-jl"><span role="status">Reading the photo</span><time data-el="' + PRER.t0 + '">' + mmss((Date.now() - PRER.t0) / 1000) + '</time></div><div class="vs-busy"><i></i></div><button class="vs-link" data-prestop="1">Stop</button></div>';
+    if (!(v && v.scene) || PRER.again === it.id) return '<div class="vs-pre"><b>Plan this shot in 3D</b><p>Build a simple 3D copy of the room, set where the camera goes and walk a person through it. The take then follows your plan, and your photo stays the look.</p>' +
+      '<label for="preAsk">What happens in the shot <s>optional</s></label><textarea class="p-in" id="preAsk" rows="4" maxlength="1200" placeholder="A woman walks from behind the wood screen to the window and looks out, while the camera moves slowly forward">' + esc((v && v.ask) || '') + '</textarea>' +
+      '<div class="vs-pre-a"><button class="p-btn" data-preroom="1"' + (PRER.busy ? ' disabled title="One room at a time: another shot is being built"' : ' title="Free. Claude reads the photo, builds the room and blocks the shot you describe"') + '>Build it from the photo</button>' +
+      '<button class="p-ghost" data-preempty="1" title="A bare floor and a camera: add people and props yourself. Walls and shapes are in Advanced mode, under the gear on the stage">Start empty</button></div>' +
+      (PRER.again === it.id ? '<button class="vs-link" data-preback="1">Keep the one I have</button>' : '<s class="vs-pre-n">Free. Nothing is sent to Higgsfield until you generate.</s>') + '</div>';
+    const open = '<button class="' + (made ? 'p-ghost' : 'p-btn') + '" data-preopen="1"' + (made ? '' : ' autofocus') + '>' + (made ? 'Open the stage' : 'Open the stage') + '</button>';
+    if (!made) return '<div class="vs-pre"><b>The room is ready</b><p>' + esc(v.said || 'Open the stage to place the camera and people.') + '</p><div class="vs-pre-a">' + open + '</div><button class="vs-link" data-preagain="1">Build it again</button></div>';
+    return '<div class="vs-gp-big' + (v.size === '1x1' ? ' is-sq' : '') + '"><video src="' + esc(media[v.mid].url || '') + '" autoplay muted loop playsinline aria-label="Your previz"></video></div>' +
+      '<p class="vs-gp-cap"><b>Your plan · ' + (Math.round(v.dur * 10) / 10) + ' s</b>' + (preOn(it) ? name + ' follows its camera and people. The plain shapes are only stand-ins.' : 'Not used for this take.') + '</p>' +
+      '<div class="vs-pre-a">' + open + '<button class="vs-link" data-preagain="1">Build it again</button></div>';
+  }
+  function preRail(it, busy) {             // the same thing in the take's rail: is the previz used, and is it still right
+    const v = it.pv, made = preMade(it), on = v.on !== false, can = PRE_FOR[genModel(it)[0]];
+    const say = !v.mid ? 'The room is ready but there is no clip yet. Open the stage, then press Use this plan.' : v.size !== P.size ? 'This plan was made for ' + (v.size === '1x1' ? '1:1' : '9:16') + '. Build it again for this size.'
+      : !media[v.mid] ? 'The plan\'s clip is missing. Open the stage and press Use this plan again.' : on && !can ? genModel(it)[1] + ' cannot follow a plan. Choose MAGI-2 or Seedance 2.5.' : v.edited ? 'You changed the stage after this clip was made, so the take still follows the earlier version. Open the stage and press Use this plan to update it.' : v.frame && v.frame !== preFrame(it) ? 'The photo or its framing has changed since. Open the stage and check it still lines up.' : '';
+    return '<div class="vs-sec">' + H('Previz', made && on && can ? 'the take follows it' : made ? 'not used' : '') +
+      (made ? '<div class="vs-row"><span>Follow the plan</span><div class="vs-seg s">' + [[1, 'Yes'], [0, 'No']].map(o => '<button data-preon="' + o[0] + '"' + ((on ? 1 : 0) === o[0] ? ' data-on="1"' : '') + (busy ? ' disabled' : '') + '>' + o[1] + '</button>').join('') + '</div></div>' : '') +
+      (say ? '<span class="vs-note vs-bad">' + say + '</span>' : '') + '<div class="vs-acts"><button class="p-ghost p-sm" data-preopen="1"' + (busy ? ' disabled' : '') + '>Open the stage</button></div>' +
+      (v.take && media[v.take.mid] && !busy ? '<button class="vs-link" data-pretake="1" title="Back to the finished take you had here. Your plan is kept">Put the last take back</button>' : '') + '</div>';
+  }
+  const preData = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).replace(/^data:[^,]*,/, 'data:video/mp4;base64,')); r.onerror = () => rej(new Error('the previz clip could not be read')); r.readAsDataURL(blob); });
+  function preGrid(src) {                  // the photo again with a numbered percent grid, so a place on it can be named exactly
+    return new Promise((res, rej) => { const im = new Image(); im.onerror = () => rej(new Error('the photo could not be read')); im.onload = () => {
+      const k = document.createElement('canvas'); k.width = im.naturalWidth; k.height = im.naturalHeight; const x = k.getContext('2d'), w = k.width, h = k.height; x.drawImage(im, 0, 0);
+      x.font = '500 ' + Math.round(w / 45) + 'px sans-serif'; x.textBaseline = 'top';
+      for (let i = 0; i <= 100; i += 5) { const b = i % 10 === 0; x.strokeStyle = b ? 'rgba(255,0,80,.85)' : 'rgba(255,0,80,.35)'; x.lineWidth = b ? 2 : 1;
+        x.beginPath(); x.moveTo(w * i / 100, 0); x.lineTo(w * i / 100, h); x.moveTo(0, h * i / 100); x.lineTo(w, h * i / 100); x.stroke();
+        if (b && i < 100) [[w * i / 100 + 3, 3], [w * i / 100 + 3, h / 2 + 3], [3, h * i / 100 + 3], [w / 2 + 3, h * i / 100 + 3]].forEach(q => { const t = String(i), m = x.measureText(t).width; x.fillStyle = 'rgba(0,0,0,.75)'; x.fillRect(q[0] - 2, q[1] - 2, m + 6, w / 45 + 4); x.fillStyle = '#fff'; x.fillText(t, q[0] + 1, q[1]); }); }
+      res(k.toDataURL('image/jpeg', .88)); }; im.src = src; });
+  }
+  async function preRoom(c) {              // Claude reads the photo; the answer lands on the clip even if another shot is open by then
+    const photo = frameFor(c), id = c.id, pid = P.id, size = P.size; if (!photo) { toast('The photo is still loading. Try again in a moment.'); return; }
+    const want = ($('#preAsk') || {}).value || '', dur = clamp(genDurOf(c), 4, 15), run = uid() + uid().slice(0, 3), fr = preFrame(c);
+    PRER.busy = id; PRER.run = run; PRER.t0 = Date.now(); PRER.again = ''; mark(); c.pv = Object.assign({}, c.pv, { ask: want.trim() }); gpPrev();
+    let err = '';
+    try {
+      const r = await api('/api/previz/room', { id: run, photo, grid: await preGrid(photo), shot: want, duration: dur });
+      if (PRER.run !== run) return;        // stopped
+      if (r.error === 'not found') throw new Error('The Video Studio\'s helper is an older copy. Restart it, then try again.');
+      if (r.error) throw new Error(r.error);
+      const k = P.id === pid && preClip(id); if (!k) return;
+      mark(); k.pv = { take: (k.pv || {}).take, on: true, ask: want.trim(), said: String(r.room.said || '').slice(0, 240), size, frame: fr, scene: ProvidentPreviz.roomScene(r.room, size === '1x1', dur) };
+      if (sel && sel.id === id) { GP.pv = true; GP.preFor = id; }
+      toast('The room is ready. Open the stage to check it and adjust the shot.');
+    } catch (e) { err = e.message === 'Failed to fetch' ? 'Could not reach the Video Studio\'s helper.' : e.message; }
+    finally { if (PRER.run === run) { PRER.busy = ''; renderAll(); save(); if (err) toast(err); } }
+  }
+  async function preOpen(c, scene) {
+    if (PRES) return; const box = $('#gpS'), photo = frameFor(c); if (!photo) { toast('The photo is still loading. Try again in a moment.'); return; }
+    if (c.job && c.job.status !== 'failed') { toast('This shot is being generated. Its plan can change once that is finished or stopped.'); return; }
+    mark(); if (scene) c.pv = { take: (c.pv || {}).take, on: true, ask: ($('#preAsk') || {}).value || (c.pv && c.pv.ask) || '', size: P.size, scene };
+    PRER.again = ''; const me = PRES = { id: c.id, pid: P.id, st: null, seen: '', timer: 0, size: P.size, frame: preFrame(c) };
+    document.documentElement.dataset.pre = '1'; if (playing) pause();
+    box.innerHTML = '<div class="vs-pre-h"><b>Previz</b><s>' + esc((media[c.mid] || {}).name || 'Photo') + '</s><span id="preSay" role="status">Opening the stage</span>' +
+      '<button class="vs-chipb" id="preGh" aria-pressed="false" title="Lay your photo over the first frame, to check the blocks line up with it. It hides as soon as the shot moves and is never in the clip." disabled>Photo over the first frame</button>' +
+      '<button class="p-ghost" id="preX" title="Your changes to the stage are kept">Back to shots</button><button class="p-btn" id="preUse" title="Make the clip and let the take follow it" disabled>Use this plan</button></div><div class="vs-pre-s" id="preHost"></div>';
+    try {
+      me.st = await ProvidentPreviz.open({ host: $('#preHost'), project: c.pv.scene, aspect: P.size === '1x1' ? '1:1' : '9:16', photo });
+      if (PRES !== me) { me.st.close(); return; }
+      me.seen = JSON.stringify(me.st.scene()); $('#preUse').disabled = $('#preGh').disabled = false; preSay('');
+      me.timer = setInterval(() => preKeep(), 1500);
+    } catch (e) { if (PRES === me) { preShut(true); toast(e.message === 'closed' ? 'The stage was closed.' : 'Could not open the 3D stage: ' + e.message + '.'); } }
+  }
+  const preSay = t => { const el = $('#preSay'); if (el) el.textContent = t; };
+  function preKeep() {                     // the stage's changes go into the project as they are made, never into the browser
+    if (!PRES || !PRES.st) return; const c = P.id === PRES.pid && preClip(PRES.id); if (!c) return preShut(true);
+    const s = JSON.stringify(PRES.st.scene()); if (s === PRES.seen) return;
+    PRES.seen = s; c.pv = Object.assign({ on: true }, c.pv, { scene: JSON.parse(s) }); if (c.pv.mid) c.pv.edited = true; dirty = true; save();
+  }
+  function preShut(drop) {
+    if (!PRES) return; const me = PRES; if (!drop) preKeep(); if (PRES !== me) return;
+    PRES = null; clearInterval(me.timer); if (me.st) { me.st.stop(); me.st.close(); }
+    delete document.documentElement.dataset.pre; $('#gpS').innerHTML = ''; GP.pv = true; GP.preFor = me.id; if (gpOn()) { $('#gpV')._h = ''; renderAll(); }
+  }
+  async function preUse() {
+    const me = PRES; if (!me || !me.st || me.run) return; const c = preClip(me.id), b = $('#preUse'), lim = (PRE_FOR[genModel(c)[0]] ? genLim(c) : GEN_LIM.magi), d = me.st.seconds();
+    if (d < lim[0] || d > lim[1]) { toast('The shot is ' + d + ' s. ' + (PRE_FOR[genModel(c)[0]] ? genModel(c)[1] : 'MAGI-2') + ' makes ' + lim[0] + ' to ' + lim[1] + ' s: change Length under the stage.'); return; }
+    me.run = true; b.disabled = true; b.textContent = 'Making the clip'; $('#preGh').disabled = true;
+    try {
+      const r = await me.st.render((i, n) => preSay('Frame ' + i + ' of ' + n)); if (PRES !== me) return;
+      if (!r) throw new Error('it was stopped');
+      const rec = { id: uid(), kind: 'video', pv: me.id, name: 'Previz · ' + ((media[c.mid] || {}).name || 'Photo'), blob: new File([r.blob], 'previz.mp4', { type: 'video/mp4' }) };
+      await probe(rec); if (PRES !== me) return; preKeep();
+      media[rec.id] = rec; await DB.put(dbRec(rec)); const k = preClip(me.id); if (!k) return preShut(true);
+      mark(); k.pv = Object.assign({}, k.pv, { on: true, mid: rec.id, edited: undefined, dur: r.dur, size: me.size, frame: me.frame, say: String(me.st.say() || '').slice(0, 1500) });
+      if (!PRE_FOR[genModel(k)[0]]) k.genModel = 'magi'; k.genDur = genDurOf(k);
+      preSweep(); preShut(); dirty = true; save(); toast('The take follows your plan now. Generate it when you are ready.');
+    } catch (e) { if (PRES === me) { me.run = false; b.disabled = $('#preGh').disabled = false; b.textContent = 'Use this plan'; preSay(''); toast('The clip was not made: ' + e.message + '.'); } }
+  }
+  function preSweep() {                    // earlier clips of a plan go once neither the video nor undo names them
+    const used = JSON.stringify(P) + undo.join('') + redo.join('');
+    Object.values(media).filter(m => m.pv && ownV(m) && used.indexOf('"' + m.id + '"') < 0).forEach(m => { URL.revokeObjectURL(m.url); delete media[m.id]; DB.del(m.id); });
+  }
+  // BACK TO THE PLAN (2026-12-17, user: "how do i go back to the previz build after i generate?"). A take lands in the
+  // photo's place, so the clip remembers the photo (c.pv.photo) and, once gone back, the take (c.pv.take); one button
+  // each way. Neither file is deleted: both stay in Your media, and both travel in the saved video (casPack goes by id).
+  const preKeepOf = c => ({ mid: c.mid, fit: c.fit, z: c.z, fx: c.fx, fy: c.fy });
+  function prePhoto(c) {                   // the photo a finished take was made from; takes from before this read it off the plan
+    const v = c.pv || {}, f = String(v.frame || '').split('|'), k = v.photo || (f.length > 4 ? { mid: f[0], fit: f[1], z: +f[2], fx: +f[3], fy: +f[4] } : null);
+    return k && media[k.mid] && media[k.mid].kind === 'image' ? k : null;
+  }
+  const preTaken = c => c.genDone === 'previz' && !!(c.pv && c.pv.scene);
+  async function preBack(c) {
+    const k = prePhoto(c); if (!k || PRES) return; const L = clipLen(c), pid = P.id;
+    mark(); const take = Object.assign(preKeepOf(c), { in: c.in, out: c.out, mute: !!c.mute }); if (c.rate) take.rate = c.rate; if (c.ramp) take.ramp = c.ramp;
+    delete c.rate; delete c.ramp; delete c.genDone; Object.assign(c, k, { in: 0, out: L, pv: Object.assign({}, c.pv, { photo: k, take }) });
+    GP.preFor = null; dirty = true; renderAll(); save();
+    for (let i = 0; i < 40 && !frameFor(c); i++) { await new Promise(r => setTimeout(r, 100)); if (P.id !== pid || !preClip(c.id)) return; }
+    preOpen(c);
+  }
+  function preForth(c) {
+    const t = c.pv && c.pv.take; if (!t || !media[t.mid]) return; mark(); const pv = Object.assign({}, c.pv, { photo: preKeepOf(c) }); delete pv.take;
+    delete c.rate; delete c.ramp; Object.assign(c, t, { pv, genDone: 'previz' }); GP.preFor = null; dirty = true; renderAll(); save();
+    toast('The finished take is back on the timeline.');
+  }
+  function preDoneRail(c) {
+    const ok = prePhoto(c);
+    return '<div class="vs-sec">' + H('Previz', 'this take followed it') + '<span class="vs-note' + (ok ? '' : ' vs-bad') + '">' + (ok ? 'Change the plan puts your photo back on the timeline and opens the stage, ready for another take. This take stays in Your media.'
+      : 'The photo this take was made from is no longer in this video, so its plan cannot be changed.') + '</span><div class="vs-acts"><button class="p-ghost p-sm" data-prechange="1"' + (ok ? '' : ' disabled') + '>Change the plan</button></div></div>';
+  }
+  function preClick(e) {                   // every Previz button, in the middle and in the rail; true when it was one
+    const b = e.target.closest('[data-prego],[data-preroom],[data-preempty],[data-preopen],[data-preagain],[data-preback],[data-prestop],[data-preon],[data-prechange],[data-pretake]'); if (!b || b.disabled) return false;
+    const it = barSel(), d = b.dataset; if (d.prechange) { const v = sel && sel.kind === 'clip' && find(sel); if (v && preTaken(v)) preBack(v); return true; }
+    if (!it) return true;
+    if (d.prego) { GP.pv = true; GP.preFor = it.id; gpPrev(); const t = $('#preAsk'); if (t) t.focus(); }
+    else if (d.preroom) preRoom(it);
+    else if (d.preempty) preOpen(it, ProvidentPreviz.blank(P.size === '1x1', clamp(genDurOf(it), 4, 15)));
+    else if (d.preopen) preOpen(it);
+    else if (d.pretake) preForth(it);
+    else if (d.preagain) { PRER.again = it.id; gpPrev(); const t = $('#preAsk'); if (t) t.focus(); }
+    else if (d.preback) { PRER.again = ''; gpPrev(); }
+    else if (d.prestop) { PRER.busy = ''; PRER.run = ''; gpPrev(); }
+    else if (d.preon) { mark(); it.pv.on = d.preon === '1'; if (it.pv.on && !PRE_FOR[genModel(it)[0]]) it.genModel = 'magi'; GP.preFor = null; renderAll(); }
+    return true;
+  }
+  $('#gpS').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !PRES) return;
+    if (b.id === 'preX') preShut(); else if (b.id === 'preUse') preUse();
+    else if (b.id === 'preGh') { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); PRES.st.ghost(on ? .5 : 0); if (on) PRES.st.start(); } });
+  // the stage has its own keys; while it is open none of CASV's reach the video behind it (Backspace there removes a clip)
+  window.addEventListener('keydown', e => { if (PRES && !$('#ask').open && e.key !== 'Tab' && !(e.target.closest && e.target.closest('#gpS button') && (e.key === 'Enter' || e.key === ' '))) e.stopImmediatePropagation(); }, true);
   function gpTick() {                    // the clocks and bars of the shots generating
     if (!gpOn()) return;
     document.querySelectorAll('#gpL [data-gpp]').forEach(el => { const j = JOBS.find(x => x.id === el.dataset.gpp); if (j) el.style.transform = 'scaleX(' + (jobProg(j).pct / 100).toFixed(3) + ')'; });
@@ -5321,6 +5524,7 @@
   // the take, in the right rail: the whole of what a photo needs to become a clip
   function gpTake(el) {
     const it = barSel();
+    const fin = !it && sel && sel.kind === 'clip' && find(sel); if (fin && preTaken(fin)) { el.innerHTML = preDoneRail(fin); return; }
     if (!it) { el.innerHTML = '<div class="vs-sec"><div class="vs-none"><b>' + (sel && sel.kind === 'clip' ? 'A video clip' : 'No shot chosen') + '</b>' + (sel && sel.kind === 'clip' ? 'Only photos are animated. Choose a photo on the left.' : 'Choose a photo on the left to set up its take.') + '</div></div>'; return; }
     const m = media[it.mid] || {}, busy = !!(it.job && (it.job.status === 'working' || it.job.status === 'queued' || it.job.status === 'confirm' || it.job.status === 'describe'));
     const f = (label, body) => '<div class="vs-f"><label>' + label + '</label>' + body + '</div>';
@@ -5336,15 +5540,17 @@
     let h = '<div class="vs-cap"><b>' + esc(m.name || 'Photo') + '</b><s>Clip ' + (P.clips.indexOf(it) + 1) + '</s></div>';
     if (busy) h += '<div class="vs-sec"><div class="vs-none"><b>' + (it.job.status === 'working' ? 'Generating' : it.job.status === 'confirm' ? 'Waiting for your yes' : 'In the queue') + '</b>Its take can change once this one is finished or stopped.</div>' +
       (it.job.status !== 'confirm' ? '<div class="vs-acts"><button class="p-ghost p-sm" data-gpstop="1" title="Stops waiting for this clip here. Higgsfield may already have charged for it.">' + (it.job.status === 'working' ? 'Stop waiting' : 'Take it off the queue') + '</button></div>' : '') + '</div>';
-    h += '<div class="vs-sec vs-gpm">' + H('Camera move', it.move ? (MOVES.find(x => x[0] === it.move) || [])[1] : '') +
+    if (preMade(it) || (it.pv && it.pv.scene)) h += preRail(it, busy);
+    if (!preOn(it)) h += '<div class="vs-sec vs-gpm">' + H('Camera move', it.move ? (MOVES.find(x => x[0] === it.move) || [])[1] : '') +
       '<input class="p-in" id="gpFind" type="search" placeholder="Find a move" autocomplete="off" aria-label="Find a move" value="' + esc(GP.find) + '">' +
       '<div class="vs-gp-grp" role="group" aria-label="Groups">' + ['Suggested'].concat(MV_GROUPS).map(g => '<button data-gpg="' + g + '" aria-pressed="' + (!k && GP.grp === g) + '">' + (g === 'Suggested' ? 'Suggested' : MV_GNAME[g]) + '</button>').join('') + '</div>' +
-      '<div class="vs-gp-mvs" id="gpMvs">' + tiles + '</div></div>';
+      '<div class="vs-gp-mvs" id="gpMvs">' + tiles + '</div>' +
+      (it.pv && it.pv.scene ? '' : '<button class="vs-link" data-prego="1" title="Block the room in 3D, move the camera and walk a person through it; the take follows it">Plan it in 3D with Previz instead</button>') + '</div>';
     h += sec('Take', genWhat(it),
-      row('Model', '<div class="vs-seg vs-gp-mdl">' + GEN_MODELS.map(x => '<button data-gm="' + x[0] + '"' + (genModel(it)[0] === x[0] ? ' data-on="1"' : '') + (busy ? ' disabled' : '') + '>' + x[1] + '</button>').join('') + '</div>') +
-      rng('i', 'genDur', 'Length', d, lim[0], lim[1], ' s') + row('Quality', q));
+      row('Model', '<div class="vs-seg vs-gp-mdl">' + GEN_MODELS.map(x => '<button data-gm="' + x[0] + '"' + (genModel(it)[0] === x[0] ? ' data-on="1"' : '') + (busy || (preOn(it) && !PRE_FOR[x[0]]) ? ' disabled' : '') + (preOn(it) && !PRE_FOR[x[0]] ? ' title="' + x[1] + ' cannot follow a previz"' : '') + '>' + x[1] + '</button>').join('') + '</div>') +
+      (preOn(it) ? row('Length', '<span class="vs-note">' + d + ' s, from the previz</span>') : rng('i', 'genDur', 'Length', d, lim[0], lim[1], ' s')) + row('Quality', q));
     h += animHtml(it, sec, f, row);
-    h += '<div class="vs-sec"><div class="vs-acts"><button class="p-ghost" data-gpone="1"' + (it.move && !busy && !it.descJob ? '' : ' disabled') + '>Generate this one · about ' + genCredits(it) + ' credits</button></div></div>';
+    h += '<div class="vs-sec"><div class="vs-acts"><button class="p-ghost" data-gpone="1"' + ((it.move || preOn(it)) && !busy && !it.descJob ? '' : ' disabled') + '>Generate this one · about ' + genCredits(it) + ' credits</button></div></div>';
     const a = document.activeElement, keep = a && (a.id === 'genPrompt' || a.id === 'gpFind') && el.contains(a) && [a.id, a.selectionStart, a.selectionEnd, a.scrollTop], top = el.parentNode.scrollTop;
     el.innerHTML = h; labelFields(el);
     if (keep) { const b = document.getElementById(keep[0]); if (b && !b.disabled) { b.focus({ preventScroll: true }); try { b.setSelectionRange(keep[1], keep[2]); } catch (e) {} b.scrollTop = keep[3]; } }
@@ -5352,7 +5558,7 @@
   }
   // ONE YES FOR SEVERAL TAKES: quote each (nothing is spent), list them, then run them all or none
   async function gpGenerate(list) {
-    list = list.filter(c => gpCanTick(c) && c.move && !c.descJob); if (!list.length || GP.busy) return;
+    list = list.filter(c => gpCanTick(c) && (c.move || preOn(c)) && !c.descJob); if (!list.length || GP.busy) return;
     for (const c of list) if (c.job && c.job.status === 'failed') delete c.job;
     GP.busy = true; gpRender();
     const asked = [];
@@ -5381,17 +5587,17 @@
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickRow(r.dataset.gpc); }
       else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const all = [...L.querySelectorAll('[data-gpc]')], n = all[all.indexOf(r) + (e.key === 'ArrowDown' ? 1 : -1)]; if (n) { n.focus(); pickRow(n.dataset.gpc); setTimeout(() => { const x = L.querySelector('[data-gpc="' + n.dataset.gpc + '"]'); if (x) x.focus(); }); } }
     });
-    V.addEventListener('click', e => { const v = e.target.closest('[data-gpv]'); if (!v) return; tkView = v.dataset.gpv; try { localStorage.setItem('provident-video-tkview', tkView); } catch (x) {} V._h = ''; gpPrev(); });
+    V.addEventListener('click', e => { if (preClick(e)) return; const v = e.target.closest('[data-gpv]'); if (!v) return; GP.pv = v.dataset.gpv === 'pv'; GP.preFor = sel && sel.id; if (GP.pv) { V._h = ''; return gpPrev(); } tkView = v.dataset.gpv; try { localStorage.setItem('provident-video-tkview', tkView); } catch (x) {} V._h = ''; gpPrev(); });
     // the take's own controls in the rail (the inspector's handlers do the rest)
     R.addEventListener('click', e => {
-      if (!gpOn()) return; const it = barSel();
+      if (!gpOn()) return; const it = barSel(); if (preClick(e)) return;
       const g = e.target.closest('[data-gpg]'); if (g) { GP.grp = g.dataset.gpg; GP.find = ''; renderInspector(); return; }
       if (!it) return;
       if (e.target.closest('[data-gpone]')) { GP.tick.clear(); GP.tick.add(it.id); return gpGenerate([it]); }
       if (e.target.closest('[data-gpstop]')) return animCancel(it);
     });
     R.addEventListener('input', e => { if (e.target.id !== 'gpFind' || !gpOn()) return; GP.find = e.target.value; renderInspector(); });
-    const hov = e => { if (!gpOn()) return; const t = e.target.closest && e.target.closest('#gpMvs [data-mv]'), v = t ? t.dataset.mv : null; if (v !== GP.hover) { GP.hover = v; gpPrev(); } };
+    const hov = e => { if (!gpOn()) return; const t = e.target.closest && e.target.closest('#gpMvs [data-mv]'), v = t ? t.dataset.mv : null; if (v !== GP.hover) { GP.hover = v; if (v) GP.pv = false; gpPrev(); } };
     R.addEventListener('pointerover', hov); R.addEventListener('focusin', hov);
   }
   // NEXT STAGE (2026-12-08, critique P1: nothing moved you on from Script, Media or Generate). One main
@@ -5416,7 +5622,7 @@
     const b = $('#pgBar'); if (!b) return;
     const ph = P.clips.filter(gpPhoto), out = ph.some(c => c.job && c.job.status !== 'failed');
     const st = { script: P.script || P.texts.length ? 'done' : '', media: P.clips.length ? 'done' : '',
-      gen: out ? 'run' : P.clips.some(c => c.genDone) && !ph.some(c => c.move) ? 'done' : '', edit: '' };
+      gen: out ? 'run' : P.clips.some(c => c.genDone) && !ph.some(c => c.move || preOn(c)) ? 'done' : '', edit: '' };
     const say = { done: ', done', run: ', in progress', '': '' };
     b.querySelectorAll('[data-page]').forEach(x => { const v = st[x.dataset.page] || ''; if (v) x.dataset.st = v; else delete x.dataset.st;
       const base = x.title.replace(/, (done|in progress)$/, ''); x.title = base + say[v]; });
@@ -6170,7 +6376,7 @@
     return JOBS.filter(j => j.kind !== 'describe' && j.sig === sg && (j.aspect || '9:16') === as && (j.clip ? j.clip === c.id : m && j.name === m.name) &&
       (j.status === 'working' || (j.status === 'done' && j.video))).sort((a, b) => (b.at || 0) - (a.at || 0))[0]; };
   async function animSend(c, now) {
-    const m = media[c.mid], mv = MOVES.find(x => x[0] === c.move); if (!m || !mv) return;
+    const m = media[c.mid], mv = mvOf(c), pv = preOn(c) ? media[c.pv.mid] : null; if (!m || !mv) return;
     if (now) {                            // never pay twice (2026-12-10): bring in the take that exists instead
       const t = takeOf(c);
       if (t) {
@@ -6184,8 +6390,9 @@
     if (prompt.length > PMAX) { toast('The prompt is ' + prompt.length + ' characters; Higgsfield takes ' + PMAX + '. Shorten it under Prompt.'); return; }
     try {
       // queued for Claude with the studio's template: Claude reads the photo and writes the prompt first (read)
-      const r = await api('/api/animate/job', Object.assign(jobBase(c, mv), { id, prompt, read: !now && !c.genPromptBy, photo }));
-      if (r.error) throw new Error(r.error);
+      const r = await api('/api/animate/job', Object.assign(jobBase(c, mv), { id, prompt, read: !now && !c.genPromptBy, photo, previz: pv ? await preData(pv.blob) : undefined }));
+      if (r.error) { if (pv) { toast(r.error); return; } throw new Error(r.error); }
+      if (pv && !r.previz) { await api('/api/animate/cancel', { id }).catch(() => {}); toast('The Video Studio\'s helper is an older copy and would leave the previz out. Restart it, then try again. Nothing was spent.'); return; }
       mark(); c.job = { id, status: 'queued' }; JOBS.push({ id, status: 'queued', name: m.name, move: mv[1], duration: genDurOf(c), photo: id + '.jpg', at: Math.floor(Date.now() / 1000) }); renderAll();
       if (!now) { animWatch(); toast('Added to the queue. Run /animate-photos in Claude to generate it.'); return; }
       // Generate now: Higgsfield's command-line tool on this computer, no Claude. Price first, then a yes.
@@ -6230,7 +6437,8 @@
           // the video takes the photo's place on the timeline, whole and unreframed (it was generated at this size);
           // a clip from a script keeps its scene's length, so the voiceover and texts stay on their cues
           const was = clipLen(c);
-          delete c.rate; delete c.ramp; c.genDone = c.move; Object.assign(c, { mid: rec.id, in: 0, out: c.sc ? Math.min(rec.dur, was) : rec.dur, fit: 'fill', z: 100, fx: 50, fy: 50, mute: false });   // generated with natural sound, so it plays
+          if (preOn(c)) c.pv = Object.assign({}, c.pv, { photo: preKeepOf(c) });   // the way back to the plan (preBack)
+          delete c.rate; delete c.ramp; c.genDone = preOn(c) ? 'previz' : c.move; Object.assign(c, { mid: rec.id, in: 0, out: c.sc ? Math.min(rec.dur, was) : rec.dur, fit: 'fill', z: 100, fx: 50, fy: 50, mute: false });   // generated with natural sound, so it plays
           delete c.job; changed = true;
           api('/api/animate/placed', { id: j.id }).catch(() => {});
           toast('The animated clip is on the timeline and in Your media.');
@@ -6522,7 +6730,7 @@
   const leftNeeds = () => P.texts.filter(hasNeed).length;
   function scriptHtml() {
     const s = P.script; if (!s) return '';
-    const queued = P.clips.filter(c => c.move && !c.job), onTl = leftNeeds();
+    const queued = P.clips.filter(c => (c.move || preOn(c)) && !c.job), onTl = leftNeeds();
     const li = n => '<li>' + (n.s ? '<button class="vs-link" data-scn="' + n.s + '">Scene ' + n.s + '</button> ' : '') + esc(n.t) + '</li>';
     return '<div class="vs-sec">' + H('From the script', esc(s.file)) +
       '<span class="vs-note">' + s.scenes + ' scenes, ' + fmt(s.len || 0) + (s.pdf ? ', pictures from ' + esc(s.pdf) : '') + '. Words are the script\'s; check the framing of each photo.</span>' +
@@ -6830,7 +7038,7 @@
   // computer. Only built pages can be opened; the others are disabled in the bar until they exist.
   const PGKEY = 'provident-video-page', PG_ORDER = ['script', 'media', 'gen', 'edit'], PG_BUILT = { script: 1, media: 1, gen: 1, edit: 1 };
   function setPage(p) {
-    if (!PG_BUILT[p]) return;
+    if (!PG_BUILT[p]) return; if (p !== 'gen') preShut();
     if (p !== 'edit' && matchMedia('(max-width:860px)').matches) p = 'edit';   // phones keep the one screen for now
     document.documentElement.dataset.page = p;
     if (p === 'gen') { rtab = 'sel'; if (playing) pause(); if (!barSel()) { const c = P.clips.find(gpPhoto); if (c) sel = { kind: 'clip', id: c.id }; } }
@@ -7182,7 +7390,7 @@
         texts: P.texts.map(t => ({ id: t.id, at: t.at, seconds: t.dur, eyebrow: t.eyebrow, text: plain(t.text), sub: t.sub, size: t.size, pos: t.pos, align: t.align, anim: t.anim })),
         audio: P.audio.map(a => ({ id: a.id, media: a.mid, name: (media[a.mid] || {}).name, track: a.track === 'sfx' ? 'sound' : 'music', at: a.at, seconds: a.dur, speed: Math.round((a.rate || 1) * 100), volume: a.vol, voice: voiceOf(a) })),
         wordmark: { on: P.brand.on, align: P.brand.align, vpos: P.brand.vpos, ink: P.brand.ink },
-        media: Object.values(media).filter(m => used.indexOf('"' + m.id + '"') >= 0 || m.bot).map(m => ({ id: m.id, kind: m.kind, name: m.name, seconds: m.dur ? +m.dur.toFixed(2) : undefined, width: m.w, height: m.h })) };
+        media: Object.values(media).filter(m => !m.pv && (used.indexOf('"' + m.id + '"') >= 0 || m.bot)).map(m => ({ id: m.id, kind: m.kind, name: m.name, seconds: m.dur ? +m.dur.toFixed(2) : undefined, width: m.w, height: m.h })) };
     },
     start(name, size) {
       P = fresh(); if (size === '1:1' || size === '1x1') P.size = '1x1'; if (name) P.name = String(name).slice(0, 60);

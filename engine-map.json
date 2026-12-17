@@ -357,7 +357,7 @@
    "from": "casv",
    "to": "anthropic",
    "check": "casv",
-   "carries": "Prompts written from photos (Claude Code, signed in on the Mac)"
+   "carries": "Prompts written from photos, and Previz rooms (Claude Code, signed in on the Mac)"
   },
   {
    "from": "casv",
