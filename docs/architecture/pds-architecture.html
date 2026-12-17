@@ -7,7 +7,7 @@
 @font-face{font-family:'Google Sans Flex';src:url('../../_ds/provident-estate-design-system-fefe9827-a837-4a34-8c55-259bc5c8a319/assets/fonts/GoogleSansFlex-Variable.woff2') format('woff2');font-weight:1 1000}
 :root{--navy:#1A2942;--pnavy:#2F4960;--orange:#F3793C;--paper:#FAF8F4;--cream:#F4F1EC;--mist:#ECE7DF;--stone:#D4CFC4;--muted:#5E6573;--brass:#8C6F3F}
 @page{size:A4;margin:17mm 17mm 19mm;
-  @bottom-left{content:"Provident Design Studio  ·  Architecture  ·  Revision 1.140  ·  17 Dec 2026, 12:15 GST";font:300 7.5pt 'Google Sans Flex';color:#5E6573}
+  @bottom-left{content:"Provident Design Studio  ·  Architecture  ·  Revision 1.141  ·  17 Dec 2026, 15:00 GST";font:300 7.5pt 'Google Sans Flex';color:#5E6573}
   @bottom-right{content:counter(page);font:500 7.5pt 'Google Sans Flex';color:#1A2942}}
 @page cover{margin:0;@bottom-left{content:none}@bottom-right{content:none}}
 html{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -93,7 +93,7 @@ svg .lf{stroke:#D4CFC4;stroke-width:1;fill:none;stroke-dasharray:2 3}
     </div>
   </div>
   <div class="foot">
-    <div><b>Current state as of 17th December 2026</b> · Revision 1.140<br>Changes are logged with a timestamp in section 17<br>Written for the AI engineering team · internal</div>
+    <div><b>Current state as of 17th December 2026</b> · Revision 1.141<br>Changes are logged with a timestamp in section 17<br>Written for the AI engineering team · internal</div>
     <div style="text-align:right">Repository <b>kelvin-inigo/Provident-Design-Studio</b><br>Live site design-studio.ngrok-free.dev</div>
   </div>
 </section>
@@ -283,6 +283,7 @@ svg .lf{stroke:#D4CFC4;stroke-width:1;fill:none;stroke-dasharray:2 3}
     <tr><td><code>image-slot.js</code></td><td>The photo slot element: upload, Replace, Remove, Reframe, cut-out and the Photoshop round trip</td></tr>
     <tr><td><code>video-bg.js</code></td><td>The video background engine both studios share (Revision 1.136; it was inside CAS): clips, playback on the canvas, reframing, Higgsfield jobs through CASV's server, the CASV round trip and Export animated. Copied onto <code>StudioBase</code>; each studio supplies a few hooks (<code>anCfg</code>, <code>anPages</code>, <code>anHosts</code>, <code>anPlace</code> …, listed at the top of the file). Loaded after <code>share-link.js</code></td></tr>
     <tr><td><code>genfill.js</code></td><td>CAS's Generative fill editor, also opened by OPS on a page's background picture since Revision 1.74 (<code>ProvidentGenfill.open</code>): frame, focus point and Firefly variations per size, talking to the helper on :7315. Since Revision 1.105 a run belongs to the page (its run list and the bottom-left pill, <code>.gf-tray</code>), so the editor can be closed mid-run; CASV's Extend photo uses it too</td></tr>
+    <tr><td><code>previz.js</code>, <code>vendor/shotref/</code></td><td>CASV's Previz (Revision 1.141): <code>ProvidentPreviz</code> opens ShotRef 1.15.0 (MIT, one HTML file, unmodified) in a frame with no network access on the Generate page, builds its scene from Claude's reading of the photo and takes the finished clip out of it</td></tr>
     <tr><td><code>casv-save.html</code></td><td>The Video Studio's save window (Revision 1.76): holds the Google sign-in for CASV, which runs on localhost, and saves a video's project and media into its ad set's Drive folder (<code>Video/</code>), or brings one back</td></tr>
     <tr><td><code>api/share.py</code>, <code>api/gauth.py</code></td><td>Vercel Python functions: the share and access store (Upstash), and the Google refresh-token exchange</td></tr>
     <tr><td><code>share-admin.html</code></td><td>The share-store admin page</td></tr>
@@ -525,6 +526,7 @@ svg .lf{stroke:#D4CFC4;stroke-width:1;fill:none;stroke-dasharray:2 3}
       <h4>Server routes (serve.py, port 8794)</h4>
       <table>
         <tr><td><code>/api/animate/*</code></td><td>Animate queue (<code>_animate/</code>): job, jobs, placed, cancel, cost, run, file. Also used by CAS's Generate from this photo. A <code>describe</code> job (Have Claude write it from the photo) is written at once: <code>serve.py</code> runs Claude Code headless (<code>claude -p</code>, Sonnet, Read only) on the start frame with the photo-to-video-prompt skill</td></tr>
+        <tr><td><code>/api/previz/room</code></td><td>Previz: the shot's photo and a copy with a numbered grid in; Claude Code headless (Opus, Read only) answers with the room as points in the photo, its people and the camera's moves. Both pictures are deleted again. The finished clip goes with <code>/api/animate/job</code> as <code>previz</code> (MP4), kept as <code>_animate/&lt;id&gt;.previz.mp4</code> and sent to Higgsfield as the video reference (MAGI-2 and Seedance 2.5 only)</td></tr>
         <tr><td><code>/api/music/*</code></td><td>Generate music (cost, make)</td></tr>
         <tr><td><code>/api/voice/*</code></td><td>Voiceover: macOS <code>say</code> or Higgsfield text-to-speech</td></tr>
         <tr><td><code>/api/outbox/*</code></td><td>file, meta, list, notes, back. Hand-off to CAS (<code>_outbox/</code>)</td></tr>
@@ -1083,6 +1085,7 @@ svg .lf{stroke:#D4CFC4;stroke-width:1;fill:none;stroke-dasharray:2 3}
   <p class="lede">This document follows the code. Every change to PDS that lands on <code>main</code> is written into the matching section in the same pass and logged here, newest first. Times are Gulf Standard Time (UTC+4).</p>
   <table>
     <tr><th style="width:11mm">Rev.</th><th style="width:30mm">Date and time</th><th>Change</th><th style="width:20mm">Sections</th><th style="width:15mm">Commit</th></tr>
+    <tr><td>1.141</td><td>17 Dec 2026, 15:00</td><td><b>CASV: Previz on the Generate page</b>, by request ("i need a Previz workflow on the image to video generation … control the movement of the camera, action of the subject"). A simple 3D copy of the photo's room, built by Claude or started empty, where the designer sets the camera's path and walks a person; the take follows its clip. The stage is ShotRef (MIT), vendored; new <code>previz.js</code> and <code>/api/previz/room</code>. A finished take's <b>Change the plan</b> puts the photo back and reopens its stage. MAGI-2 is now the default model. No new service; the Engine map's CASV to Claude line says rooms too.</td><td>03, 07, 17</td><td>288b7b4</td></tr>
     <tr><td>1.140</td><td>17 Dec 2026, 12:15</td><td><b>Generative fill says what went wrong</b>, reported ("whats happening to firefly extend? Failed to fetch"). A full disk dropped the helper's connection, and the sign-in message named a command most Macs do not have. <code>tools/genfill/serve.py</code> answers every failure and has its own <code>--claude-login</code>; <code>genfill.js</code> (CAS, OPS, CASV) and CASV's two batches say when the helper is not running, with the command to start it; CASV's Media batch gives the reason a photo failed. The installed copy must be refreshed with <code>tools/genfill/install.sh</code>. No new service; Engine map unchanged.</td><td>11, 17</td><td>504f579</td></tr>
     <tr><td>1.139</td><td>16 Dec 2026, 11:55</td><td><b>An older copy no longer overwrites the finished design</b>, reported ("this was suppose to be branded, but for some reason when this is downloaded as a package it turned to unbranded"). The package was right; reopening an old copy had saved it over the newer version, because its differences were read as new edits. Fixed in <code>share-link.js</code> for CAS and OPS; both studios leave the mark out of saved files. No new service; Engine map unchanged.</td><td>09, 17</td><td>eab4dea</td></tr>
     <tr><td>1.138</td><td>16 Dec 2026, 11:52</td><td><b>CAS: the 9:16 QR code is fixed bottom right</b>, by request ("put the QR code on the bottom right regardless if its outside the safe margins, fix it there"). A left-corner code printed over the last chip. Every saved 9:16 with a bottom QR code moves when next opened or exported. 2,304 builds against the pre-change file: only those codes differ. No new service; Engine map unchanged.</td><td>05, 17</td><td>c630013</td></tr>
