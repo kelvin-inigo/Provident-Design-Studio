@@ -13,6 +13,7 @@ TWO ENGINES (2026-11-20, by request: "give option to choose from higgsfield or f
 Added 2026-11-20 (staged on branch `cas-genfill`, merged to main the same day). Notes: docs/notes/cas-genfill.md.
 
     python3 tools/genfill/serve.py            # serves http://127.0.0.1:7315
+    python3 tools/genfill/serve.py --claude-login   # once: signs Claude Code in, for Firefly
 
 WHY A HELPER, AND WHY CLAUDE CODE
 ---------------------------------
@@ -38,6 +39,7 @@ API (JSON, CORS open, loopback only)
                                  page that was closed or reloaded mid-run can still fetch it (2026-12-08)
 """
 import base64
+import errno
 import glob
 import json
 import os
@@ -65,6 +67,15 @@ NANO_RATIOS = ('1:1', '3:2', '2:3', '4:3', '3:4', '4:5', '5:4', '9:16', '16:9', 
 HF_SIGNIN = "Higgsfield's tool is not signed in on this computer. In Terminal: higgsfield auth login"
 HF_MISSING = "Higgsfield's tool is not on this computer. In Terminal: npm i -g @higgsfield/cli, then higgsfield auth login"
 HF_STATE = {'at': 0, 'v': None}
+# WHAT WENT WRONG, SAID PLAINLY (2026-12-17, reported: "whats happening to firefly extend? Failed to
+# fetch" and "Run `claude auth login` once in Terminal"). A full disk threw outside any try, so the
+# connection dropped with no reply; and `claude` is usually not a Terminal command (the Claude app
+# carries its own copy), so this file signs in the copy it found. The pages draw whatever follows
+# "In Terminal run: " as a command to copy, so it comes last.
+MIN_FREE = int(os.environ.get('GENFILL_MIN_FREE') or 300 * 1024 * 1024)   # a frame in, up to three PNGs out, and Claude's own files
+DISK_FULL = 'This Mac\'s disk is full, so there is no room to work on the photo. Free up some space (a few GB), then generate again.'
+CLAUDE_SIGNIN = ('Claude is not signed in on this computer, so it cannot reach Firefly. Sign in, then generate again. '
+                 'In Terminal run: python3 "%s" --claude-login' % os.path.abspath(__file__))
 QUOTES = {}
 NANO_PROMPT = ("Outpaint this photograph to fill the whole canvas. The areas that are white in the mask are EMPTY CANVAS, "
                "prefilled only with stretched, streaked edge colour: replace them completely with new scenery that "
@@ -81,6 +92,24 @@ def claude_bin():
     found += sorted(glob.glob(os.path.expanduser('~/Library/Application Support/Claude/claude-code/*/*/claude.app/Contents/MacOS/claude')),
                     key=os.path.getmtime, reverse=True)
     return next((p for p in found if p and os.access(p, os.X_OK)), None)
+
+
+def disk_full():
+    try:
+        return shutil.disk_usage(tempfile.gettempdir()).free < MIN_FREE
+    except OSError:
+        return False
+
+
+def why(e):
+    if isinstance(e, OSError) and e.errno in (errno.ENOSPC, errno.EDQUOT):
+        return DISK_FULL
+    return 'The helper hit an error: %s' % e
+
+
+def signed_out(text):
+    """Claude Code's own words when it has no sign-in (never an Adobe failure, which comes back as FAILED …)."""
+    return bool(re.search(r'not logged in|run /login|invalid api key|oauth (token|session|access token)', text, re.I))
 
 
 def claude_env():
@@ -183,12 +212,14 @@ def run(jid, folder, name, mime, w, h, expand, n):
         if not good:
             m = re.search(r'FAILED\s*(.*)', last)
             err = (m.group(1).strip() if m else last.strip()[-300:]) or 'Adobe returned no picture.'
-            if 'not logged in' in last.lower() or 'login' in last.lower():
-                err = 'Claude Code is not signed in on this computer. Run `claude auth login` once in Terminal.'
+            if not m and signed_out(last):
+                err = CLAUDE_SIGNIN
+            elif disk_full():                     # it filled up while the job ran
+                err = DISK_FULL
             return set_job(jid, state='failed', error=err)
         set_job(jid, state='done', step='Done', results=good, took=round(time.time() - JOBS[jid]['started'], 1))
     except Exception as e:  # noqa: BLE001 — a failure must reach the modal, never kill the thread silently
-        set_job(jid, state='failed', error='The helper hit an error: %s' % e)
+        set_job(jid, state='failed', error=why(e))
 
 
 def hf(*args, timeout=120):
@@ -282,7 +313,7 @@ def run_nano(jid, folder, canvas, mask, aspect, res, prompt, n):
             return set_job(jid, state='failed', error='Nano Banana returned no picture.')
         set_job(jid, state='done', step='Done', results=good, took=round(time.time() - JOBS[jid]['started'], 1))
     except Exception as e:  # noqa: BLE001
-        set_job(jid, state='failed', error='The helper hit an error: %s' % e)
+        set_job(jid, state='failed', error=why(e))
 
 
 class H(BaseHTTPRequestHandler):
@@ -337,6 +368,18 @@ class H(BaseHTTPRequestHandler):
         self._send(404, {'error': 'Not found.'})
 
     def do_POST(self):
+        # every failure is answered: a dropped connection reads as "Failed to fetch" in the page
+        try:
+            self.expand()
+        except ConnectionError:
+            pass                                  # the page went away
+        except Exception as e:  # noqa: BLE001
+            sys.stderr.write('[genfill] /expand failed: %r\n' % e)
+            self.close_connection = True
+            full = why(e) == DISK_FULL
+            self._send(507 if full else 500, {'error': why(e)})
+
+    def expand(self):
         if self.path != '/expand':
             return self._send(404, {'error': 'Not found.'})
         n = int(self.headers.get('Content-Length') or 0)
@@ -346,6 +389,8 @@ class H(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n))
         except ValueError:
             return self._send(400, {'error': 'Bad request.'})
+        if disk_full():
+            return self._send(507, {'error': DISK_FULL})
         if body.get('engine') == 'nano':
             return self.nano(body)
         try:
@@ -404,7 +449,13 @@ class H(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
-    os.makedirs(WORK, exist_ok=True)
+    if '--claude-login' in sys.argv:              # the sign-in message's command
+        cb = claude_bin()
+        sys.exit(subprocess.call([cb, 'auth', 'login'], env=claude_env()) if cb else 'Claude Code is not on this computer.')
+    try:
+        os.makedirs(WORK, exist_ok=True)
+    except OSError as e:                          # a full disk must not stop the helper from saying so
+        print('Could not make %s: %s' % (WORK, e), flush=True)
     print('Generative fill helper on http://127.0.0.1:%d  (Firefly via Claude Code: %s, model %s · Nano Banana via Higgsfield: %s)'
           % (PORT, claude_bin() or 'NOT FOUND', MODEL, hf_state()))
     ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()

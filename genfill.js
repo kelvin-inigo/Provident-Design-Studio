@@ -101,7 +101,7 @@
     '.gf-eo .gf-pr{font:500 12.5px/1 var(--ps-font);color:var(--ps-ink-2);background:var(--ps-fill);padding:5px 8px;border-radius:var(--ps-pill);white-space:nowrap;font-variant-numeric:tabular-nums}',
     '.gf-eo[aria-checked="true"] .gf-pr{background:var(--ps-card);color:var(--ps-ink)}',
     '.gf-eo .gf-why{grid-column:2/4;margin-top:6px;font:400 12.5px/1.4 var(--ps-font);color:var(--ps-ink-2)}',
-    '.gf-eo .gf-why code,.gf-msg code{font:400 12px/1.4 ui-monospace,Menlo,monospace;background:var(--ps-fill);padding:1px 5px;border-radius:4px;color:var(--ps-ink);user-select:all}',
+    '.gf-eo .gf-why code,.gf-msg code{overflow-wrap:anywhere;font:400 12px/1.4 ui-monospace,Menlo,monospace;background:var(--ps-fill);padding:1px 5px;border-radius:4px;color:var(--ps-ink);user-select:all}',
     '.gf-eo[data-off] b{color:var(--ps-ink-2)}',
     // segmented (the kit's switch)
     '.gf-seg{display:flex;width:max-content;max-width:100%;flex-wrap:wrap;gap:2px;padding:4px;border-radius:var(--ps-pill);background:var(--ps-fill)}',
@@ -177,6 +177,21 @@
   function ratioLabel(w, h) { var r = w / h; return r > 1 ? r.toFixed(2).replace(/0$/, '') + ':1' : '1:' + (1 / r).toFixed(2).replace(/0$/, ''); }
   function credits(n) { return (Math.round(n * 10) / 10) + (n === 1 ? ' credit' : ' credits'); }
 
+  // A helper's sentence, safe to draw: what follows "In Terminal run: " is a command, shown as one click to select.
+  function plain(t) {
+    var s = String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return s.replace(/(In Terminal run: )(.+)$/, '$1<code>$2</code>');
+  }
+  // The browser's own words for "no answer" ("Failed to fetch", "Load failed") say nothing a designer can
+  // use (2026-12-17, reported). Look whether the helper is there and say which of the two it is.
+  var HELPER_OFF = 'The generative fill helper on this computer is not running, so this did not finish. Start it from the PDS folder, then generate again. In Terminal run: sh tools/genfill/install.sh';
+  function unreachable(e) {
+    if (!(e instanceof TypeError)) return Promise.reject(e);
+    return helper.probe().then(function (s) {
+      throw new Error(s === 'on' ? 'The helper on this computer dropped the request before answering. Generate again; if it keeps happening, restart the Mac.' : HELPER_OFF);
+    });
+  }
+
   var helper = {
     state: 'unknown', info: null, quotes: {},
     probe: function () {
@@ -204,6 +219,7 @@
     },
     expand: function (body) {
       return fetch(URL0 + '/expand', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        .catch(unreachable)
         .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ('The helper said ' + r.status)); return j.job; }); });
     },
     job: function (id) { return fetch(URL0 + '/job/' + id, { cache: 'no-store' }).then(function (r) { return r.json().then(function (j) { if (r.status === 404) j.gone = true; return j; }); }); }
@@ -285,7 +301,7 @@
         if (j.step && j.step !== r.step) { r.step = j.step; SUBS.slice().forEach(function (f) { try { f(); } catch (e) {} }); }
         setTimeout(poll, 1500);
       }, function () {
-        if (++misses > 20) return fail(r, 'The helper stopped answering. Is it still running?');
+        if (++misses > 20) return fail(r, HELPER_OFF);
         setTimeout(poll, 3000);
       });
     })();
@@ -680,7 +696,7 @@
       q('busy').hidden = !st.busy;
       [].forEach.call(ov.querySelectorAll('.gf-rl input, [data-k="vars"] button, [data-k="centre"], .gf-ta'), function (b) { b.disabled = st.busy; });
       if (st.busy) msg((st.run.step || 'Working') + '… ' + Math.round((Date.now() - st.run.t0) / 1000) + 's. You can close this: it keeps going, and shows in the corner.');
-      else if (st.run && st.run.state === 'failed') msg(st.run.err, true);
+      else if (st.run && st.run.state === 'failed') msg(plain(st.run.err), true, true);
       else if (has && !st.said[st.run.id]) { st.said[st.run.id] = 1; msg((st.run.took ? 'Done in ' + st.run.took + 's. ' : '') + 'Pick a variation, then use it.'); }
       else if (full) msg('Three runs are already going. Wait for one to finish.', false, false, 1);
       else if (!has) {

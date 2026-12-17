@@ -180,3 +180,30 @@ on the background for me to do anything else". The user took every recommendatio
   14.6–19.7:1, failed icon 5.7:1, spinner 5.9:1+. No paint path in either studio changed (diff:
   `genCtx`/`genOpen` and one line in each `componentDidMount`). Not run against real Firefly or
   Nano Banana (no credits spent).
+
+## Failures say what is wrong (2026-12-17)
+
+Reported: "whats happening to firefly extend? Failed to fetch" and "Run `claude auth login` once in
+Terminal".
+
+- **A full disk dropped the connection.** `os.makedirs` in `do_POST` raised ENOSPC outside any try (the
+  file writes and `nano()` had the same gap). `do_POST` now wraps the whole request, so every failure is
+  answered; under 300 MB free (`GENFILL_MIN_FREE`), or on ENOSPC, the answer is 507 with `DISK_FULL`.
+  Checked again when a Firefly run returns nothing, since it can fill up during the run. A full disk no
+  longer stops the helper from starting either.
+- **`claude` is usually not a Terminal command** (the Claude app carries its own copy, which
+  `claude_bin()` finds). `serve.py --claude-login` signs that copy in; the message gives its full path.
+- `signed_out()` matches only Claude Code's own words, and never a `FAILED …` line: before, any Adobe
+  error with "login" in it was reported as Claude's sign-in.
+- **Convention:** a helper sentence ends with `In Terminal run: <command>`; `genfill.js` `plain()` escapes
+  it and draws the command as `<code>`, selected with one click.
+- `genfill.js` `unreachable()`: a network error on `/expand` is re-probed, and says the helper is off (with
+  the install command) or dropped the request. Polling gives up with the same sentence.
+- **CASV** (`ffGet` in `video-studio.js`) does the same for its two batches. Media's batch used to say only
+  "2 did not work"; it and the PDF batch now give the first reason. Media's tray also hid every message
+  while photos were ticked, so "the helper is not running" was never seen.
+- Rerun `tools/genfill/install.sh` after merging, with no run in progress (it restarts the helper).
+
+Tested with a stand-in `claude` on :7316 / :7317 (nothing sent to Adobe or Higgsfield): low space on both
+engines, a 4 MB volume filled to ENOSPC, signed out, expired sign-in, Adobe errors, a malformed body;
+then in CAS's editor and CASV's Media batch. CASV's PDF batch was not run.

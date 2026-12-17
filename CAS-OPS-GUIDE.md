@@ -83,7 +83,7 @@ moves, because it records where the folder is.
 |---|---|---|
 | Background removal | `sh tools/rembg/install.sh` | cuts agent photos out automatically in OPS. Downloads about 1.1 GB once |
 | Edit in Photoshop | `sh tools/photoshop/install.sh` | the **Photoshop** / **Illustrator** button on a picture |
-| Generative fill (CAS and OPS) | `sh tools/genfill/install.sh` | the **Generate** button on the photo. Nano Banana needs Higgsfield's tool signed in (`higgsfield auth login`); Firefly needs Claude Code signed in, with the Adobe connector on your Claude account |
+| Generative fill (CAS and OPS) | `sh tools/genfill/install.sh` | the **Generate** button on the photo. Nano Banana needs Higgsfield's tool signed in (`higgsfield auth login`); Firefly needs Claude Code signed in (`python3 tools/genfill/serve.py --claude-login`, once), with the Adobe connector on your Claude account. If a run fails, the editor says why: the disk is full, Claude is not signed in, or the helper is not running, with the command to run |
 
 Run these from inside the folder (`cd "$HOME/Documents/Provident Design Studio"` first).
 

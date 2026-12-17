@@ -5506,14 +5506,15 @@
       : keys.map(d => (keys.length > 1 || d ? '<div class="vs-mpgh"><b>' + (d ? esc(d) : 'Not in a folder') + '</b><s>' + groups[d].length + '</s></div>' : '') + '<div class="vs-mpgg">' + groups[d].map(tile).join('') + '</div>').join('');
     const tk = MP.tick.map(id => media[id]).filter(Boolean), ph = tk.filter(m => m.kind === 'image'), runs = ph.reduce((a, m) => a + MP.sizes.filter(z => !mpShaped(m, z)).length, 0);
     const sizeSw = '<div class="vs-seg vs-mpsz" role="group" aria-label="Extend to">' + [['9:16', 'Reel 9:16'], ['1:1', 'Square 1:1']].map(o => '<button data-mpz="' + o[0] + '"' + (MP.sizes.indexOf(o[0]) >= 0 ? ' data-on="1"' : '') + ' aria-pressed="' + (MP.sizes.indexOf(o[0]) >= 0) + '">' + o[1] + '</button>').join('') + '</div>';
+    const said = MP.msg ? '<div class="vs-mptr"><span class="vs-mpn" role="status">' + esc(MP.msg) + '</span><button class="vs-link" data-mpmsg="1">OK</button></div>' : '';
     const tray = MP.busy ? '<div class="vs-mptr"><span class="vs-mpn" role="status">' + esc(MP.msg) + '</span></div>'
-      : tk.length ? '<div class="vs-mptr"><span class="vs-mpn"><b>' + tk.length + ' ticked</b>' + (ph.length !== tk.length ? ' · ' + ph.length + (ph.length === 1 ? ' photo' : ' photos') : '') + '</span>' +
+      : tk.length ? said + '<div class="vs-mptr"><span class="vs-mpn"><b>' + tk.length + ' ticked</b>' + (ph.length !== tk.length ? ' · ' + ph.length + (ph.length === 1 ? ' photo' : ' photos') : '') + '</span>' +
         '<button class="p-ghost p-sm" data-mpadd="1" title="Add to the video: at the end of the Video track, in the order ticked">' + ico('add') + 'Add</button>' +
         '<select class="p-in vs-mpmv" data-mpmv="1" aria-label="Move to folder"><option value="">Move to…</option><option value="~">No folder</option>' + LIB.folders.map(d => '<option value="' + esc(d) + '">' + esc(d) + '</option>').join('') + '</select>' +
         '<button class="p-ghost p-sm vs-icb" data-mprm="1" title="Remove from this video\'s media (moved aside, not deleted)" aria-label="Remove">' + ico('delete') + '</button>' +
         '<span class="vs-sp"></span>' +
         (ph.length ? sizeSw + '<button class="p-btn p-sm" data-mpext="1"' + (runs ? '' : ' disabled') + ' title="Firefly Generative Expand fills each photo out to the frame; the photo itself is not changed">' + (runs ? 'Extend · about ' + runs + ' Adobe credit' + (runs === 1 ? '' : 's') : 'Already that shape') + '</button>' : '') + '</div>'
-      : (MP.msg ? '<div class="vs-mptr"><span class="vs-mpn">' + esc(MP.msg) + '</span><button class="vs-link" data-mpmsg="1">OK</button></div>' : '');
+      : said;
     const mid = '<div class="vs-mp-c"><div class="vs-mph"><label class="vs-q">' + sico('search') + '<input class="p-in" type="search" id="mpQ" placeholder="Search by name" aria-label="Search media" value="' + esc(st.q) + '"></label>' +
         chip('all', 'All') + chip('photo', 'Photos') + chip('video', 'Videos') + '<span class="vs-sp"></span>' +
         '<select class="p-in" id="mpSort" aria-label="Sort by">' + SORTS.filter(o => o[0] !== 'long' && o[0] !== 'short').map(o => '<option value="' + o[0] + '"' + ((LIB.sort || 'new') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
@@ -5614,20 +5615,20 @@
   // ticked photos, Firefly Generative Expand, two at a time (CAS's helper on 7315, as the PDF batch)
   async function mpExtend() {
     const ph = MP.tick.map(id => media[id]).filter(m => m && m.kind === 'image'), sizes = MP.sizes.slice(); if (!ph.length || !sizes.length || MP.busy) return;
-    try { const hh = await (await fetch(FF + '/health', { cache: 'no-store' })).json(); if (!(hh.ok && hh.claude)) throw new Error(); }
-    catch (e) { MP.msg = 'Firefly’s helper is not running on this Mac (CAS’s Generative fill helper, on port 7315).'; mpRender(); return; }
+    try { const hh = await ffGet('/health'); if (!hh.claude) throw new Error(FF_NOCC); }
+    catch (e) { MP.msg = e.message; mpRender(); return; }
     const jobs = []; ph.forEach(m => sizes.forEach(s => jobs.push({ m, s })));
-    MP.busy = true; let q = 0, done = 0, bad = 0; const t0 = Date.now(), dir = mpFolder('Extended');
+    MP.busy = true; let q = 0, done = 0, bad = 0, why = ''; const t0 = Date.now(), dir = mpFolder('Extended');
     const tick = () => { MP.msg = 'Firefly · ' + done + ' of ' + jobs.length + ' done · ' + Math.round((Date.now() - t0) / 1000) + ' s'; mpRender(); };
     const clock = setInterval(tick, 1000); tick();
     const one = async ({ m, s }) => {
       const blob0 = m.blob || await (await fetch(m.url)).blob(), sm = await pxSmall(blob0), pad = pxPad(sm.w, sm.h, s);
       if (!pad.left && !pad.right && !pad.top && !pad.bottom) return;            // already that shape
-      const r = await fetch(FF + '/expand', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: sm.url, expand: pad, w: sm.w, h: sm.h, variations: 1 }) });
-      const j = await r.json(); if (!r.ok || !j.job) throw new Error(j.error || 'Firefly’s helper said no.');
+      const j = await ffGet('/expand', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: sm.url, expand: pad, w: sm.w, h: sm.h, variations: 1 }) });
+      if (!j.job) throw new Error('Firefly’s helper said no.');
       let blob;
       for (;;) { await new Promise(res => setTimeout(res, 2500));
-        const st = await (await fetch(FF + '/job/' + j.job, { cache: 'no-store' })).json();
+        const st = await ffGet('/job/' + j.job);
         if (st.state === 'failed') throw new Error(st.error || 'Firefly did not return a picture.');
         if (st.state === 'done' && st.results && st.results[0]) { blob = await (await fetch(st.results[0])).blob(); break; } }
       const tag = s === '1:1' ? '1x1' : '9x16';
@@ -5636,10 +5637,10 @@
       if (P.casBg) (P.casBg.media = P.casBg.media || []).push(rec.id);
       lset(rec.id, 'dir', dir); lset(rec.id, 'from', m.id); lset(rec.id, 'size', s);
     };
-    const lane = async () => { while (q < jobs.length) { const jb = jobs[q++]; try { await one(jb); } catch (e) { bad++; } done++; tick(); } };
+    const lane = async () => { while (q < jobs.length) { const jb = jobs[q++]; try { await one(jb); } catch (e) { bad++; why = why || (e && e.message) || String(e); } done++; tick(); } };
     await Promise.all([lane(), lane()]);
     clearInterval(clock); MP.busy = false; MP.tick = [];
-    MP.msg = (jobs.length - bad) + ' of ' + jobs.length + ' extended in ' + Math.round((Date.now() - t0) / 1000) + ' s, in the Extended folder' + (bad ? ' · ' + bad + ' did not work' : '');
+    MP.msg = (jobs.length - bad) + ' of ' + jobs.length + ' extended in ' + Math.round((Date.now() - t0) / 1000) + ' s, in the Extended folder' + (bad ? ' · ' + bad + ' did not work: ' + why : '');
     renderAll();
   }
   { const G = $('#mpg'), R = $('#insp');
@@ -5937,6 +5938,15 @@
   // each one out to 9:16 and/or 1:1; the results go to Assets and the library. Kept extracts the run
   // left out move to Assets › Removed on Drive and to _work/<port>-removed here: never deleted.
   const FF = (() => { try { return localStorage.getItem('provident-casv-ff') || 'http://127.0.0.1:7315'; } catch (e) { return 'http://127.0.0.1:7315'; } })();   // a test copy points this at a stand-in
+  // The helper's answer, or a sentence that says what is wrong: the browser's own "Failed to fetch" names
+  // neither the helper nor the fix (2026-12-17, reported). A full disk and a missing sign-in come back as
+  // the helper's own words.
+  const FF_OFF = 'Firefly’s helper is not running on this Mac. Start it from the PDS folder, then try again. In Terminal run: sh tools/genfill/install.sh';
+  const FF_NOCC = 'Firefly runs through Claude Code on this Mac, and it was not found.';
+  async function ffGet(path, opt) {
+    let r; try { r = await fetch(FF + path, Object.assign({ cache: 'no-store' }, opt || {})); } catch (e) { throw new Error(FF_OFF); }
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Firefly’s helper said no.'); return j;
+  }
   const PX = { open: false, step: 'pick', name: '', items: [], msg: '', busy: false, sizes: { '9:16': true, '1:1': false }, ff: null };
   const pxBase = () => String(PX.name || 'brochure').replace(/\.pdf$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'brochure';
   function pxOpen() { PX.open = true; $('#pxOv').dataset.on = '1'; if (playing) pause(); pxRender(); $('#pxX').focus(); }
@@ -6014,7 +6024,7 @@
         const st = { wait: 'Waiting', up: 'Saving…', kept: 'On Drive', go: 'Firefly…', ok: 'Expanded', fail: 'Did not work', aside: 'Moved to Removed' }[x.st] || '';
         return '<div class="vs-pxt"' + (x.st ? ' data-st="' + x.st + '"' : '') + '><img alt="" src="' + x.url + '">' +
           '<button class="ck" data-pxck="' + x.id + '" aria-pressed="' + on + '"' + (lock ? ' disabled' : '') + ' aria-label="' + (fire ? 'Include in the Firefly run' : 'Keep this picture') + '"></button>' +
-          '<s>p' + x.page + ' · ' + x.w + ' × ' + x.h + '<em>' + esc(x.why && x.st === 'fail' ? x.why : st) + '</em></s></div>'; }).join('');
+          '<s>p' + x.page + ' · ' + x.w + ' × ' + x.h + '<em' + (x.why && x.st === 'fail' ? ' title="' + esc(x.why) + '"' : '') + '>' + esc(x.why && x.st === 'fail' ? x.why : st) + '</em></s></div>'; }).join('');
     }
     pxFoot();
   }
@@ -6055,8 +6065,8 @@
     pxRender();
   }
   async function pxFf() {                         // is CAS's Firefly helper on this Mac?
-    try { const h = await (await fetch(FF + '/health', { cache: 'no-store' })).json(); PX.ff = !!(h.ok && h.claude); if (!h.claude) PX.msg = 'Firefly runs through Claude Code on this Mac, and it was not found.'; }
-    catch (e) { PX.ff = false; PX.msg = 'Firefly’s helper is not running on this Mac (it is CAS’s Generative fill helper, on port 7315).'; }
+    try { const h = await ffGet('/health'); PX.ff = !!(h.ok && h.claude); if (!h.claude) PX.msg = FF_NOCC; }
+    catch (e) { PX.ff = false; PX.msg = e.message; }
     pxFoot();
   }
   function pxPad(w, h, size) {                    // how far Generative Expand reaches on each side
@@ -6074,11 +6084,11 @@
     let blob;
     if (!pad.left && !pad.right && !pad.top && !pad.bottom) blob = x.blob;         // already that shape
     else {
-      const r = await fetch(FF + '/expand', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: sm.url, expand: pad, w: sm.w, h: sm.h, variations: 1 }) });
-      const j = await r.json(); if (!r.ok || !j.job) throw new Error(j.error || 'Firefly’s helper said no.');
+      const j = await ffGet('/expand', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: sm.url, expand: pad, w: sm.w, h: sm.h, variations: 1 }) });
+      if (!j.job) throw new Error('Firefly’s helper said no.');
       for (;;) {
         await new Promise(res => setTimeout(res, 2500));
-        const s = await (await fetch(FF + '/job/' + j.job, { cache: 'no-store' })).json();
+        const s = await ffGet('/job/' + j.job);
         if (s.state === 'failed') throw new Error(s.error || 'Firefly did not return a picture.');
         if (s.state === 'done' && s.results && s.results[0]) { blob = await (await fetch(s.results[0])).blob(); break; }
       }
@@ -6109,7 +6119,7 @@
       try { await pxAside(x.mid); x.st = 'aside'; moved++; } catch (e) { x.st = 'fail'; x.why = 'Could not move: ' + ((e && e.message) || e); }
     }
     PX.busy = false; PX.step = 'done'; renderLib();
-    PX.msg = (jobs.length - bad) + ' of ' + jobs.length + ' expanded in ' + Math.round((Date.now() - t0) / 1000) + ' s' + (moved ? ' · ' + moved + ' moved to Removed' : '') + (bad ? ' · ' + bad + ' did not work' : '');
+    PX.msg = (jobs.length - bad) + ' of ' + jobs.length + ' expanded in ' + Math.round((Date.now() - t0) / 1000) + ' s' + (moved ? ' · ' + moved + ' moved to Removed' : '') + (bad ? ' · ' + bad + ' did not work: ' + ((run.find(x => x.bad) || {}).why || 'no reason was given') : '');
     pxRender();
   }
   async function pxAside(id) {
