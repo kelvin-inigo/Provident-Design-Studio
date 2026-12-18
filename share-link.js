@@ -398,6 +398,17 @@
       return d;
     }
   }
+  // AN OLDER COPY WRITTEN BACK BY ANOTHER PAGE (2026-12-18, reported: "i save a different design, but
+  // the design saved was different"). A save and a preview write each read the whole project file
+  // and write it back. One page queues its own (dsQueue), but another page on the same project (a
+  // second tab, the home's preview healer) read it, CAS saved, and the other page's write put the
+  // older revision back seconds later. Right before writing, the file must still be the version
+  // this write was built from; otherwise it is read again. Drive has no compare-and-set on content,
+  // so this narrows the gap to one request, and shRegress repairs what still slips through.
+  async function dsStill(id, v) {
+    if (v == null) return true;
+    try { const m = await dsMeta(id); return !m || m.version == null || String(m.version) === String(v); } catch (e) { if (e.gdAuth) throw e; return true; }
+  }
   async function dsWrite(id, d) {
     d._w = Math.max(dsW(d), DSW[id] || 0) + 1;
     const m = await dsPut(id, dsJson(d));
@@ -1103,8 +1114,9 @@
     }
     // performance marketing changes the words too (2026-11-06, by request): Edit text saves here
     if (op === 'save') {
+      for (let tries = 0; ; tries++) {
       const was = DSC[fid] && DSC[fid].d && DSC[fid].d.review;
-      const d = dsKeepReview(await dsRead(fid, true), was, body.rid), rv = d.review;
+      const d = dsKeepReview(JSON.parse(JSON.stringify(await dsRead(fid, true))), was, body.rid), rv = d.review, v = DSC[fid] && DSC[fid].v;
       if ((rv.rev || 0) !== Number(body.base || 0)) { const e = new Error('stale'); e.stale = true; e.rev = rv.rev || 0; throw e; }
       if (body.state != null) d.state = body.state;
       rv.rev = (rv.rev || 0) + 1;
@@ -1118,19 +1130,25 @@
         rv.log = log.slice(-500);
       }
       if (R.rs && body.sum && typeof body.sum === 'object') rv.sum = simKeepPh(body.sum, rv.sum);
+      if (!(await dsStill(fid, v)) && tries < 3) continue;
       await dsWrite(fid, d);
       return { rev: rv.rev };
+      }
     }
     if (op === 'thumb') {
       if (!(typeof body.thumb === 'string' && body.thumb.indexOf('data:image/') === 0 && body.thumb.length < 120000)) throw dsFail(400, 'No preview.');
+      for (let tries = 0; ; tries++) {
       const was = DSC[fid] && DSC[fid].d && DSC[fid].d.review;
-      const d = dsKeepReview(await dsRead(fid, true), was, body.rid), rv = d.review;
+      const d = dsKeepReview(JSON.parse(JSON.stringify(await dsRead(fid, true))), was, body.rid), rv = d.review, v = DSC[fid] && DSC[fid].v;
       // drawn from another revision than the file holds now: not this preview's to write
       if (body.rev != null && (rv.rev || 0) !== Number(body.rev)) return { ok: true, skipped: true };
       rv.thumb = body.thumb; rv.thumbAt = dsNow(); rv.thumbV = Number(body.v) || 0;
       if (body.sum && typeof body.sum === 'object') rv.sum = simKeepPh(body.sum, rv.sum);
+      // saved meanwhile from another page: read it again, never write the older copy back
+      if (!(await dsStill(fid, v))) { if (tries < 3) continue; return { ok: true, skipped: true }; }
       await dsWrite(fid, d);
       return { ok: true };
+      }
     }
     throw dsFail(404, 'Unknown request.');
   }
@@ -2301,7 +2319,7 @@
       for (let tries = 0; tries < 4; tries++) {
         try {
           const r = await api('save', { id: S.id }, { base: S.rev, state: cur, by, burst: burst.id, changes: burst.list, imgs: map, sum: S.rs ? this.rvSum(cur) : undefined, rid: S.rs && S.rs.rid });
-          S.rev = r.rev; S.base = cur; S.baseS = canon(cur);
+          S.rev = r.rev; S.base = cur; S.baseS = canon(cur); S.regressed = false;
           if (S.rs) { S.thumbDue = true; S.savedAt = Date.now(); }
           Object.keys(map).forEach(k => { delete S.pv[k]; if (map[k]) S.imgs[k] = map[k].h; else delete S.imgs[k]; });
           S.err = '';
@@ -2312,6 +2330,8 @@
           if (!e.stale) throw e;
           // Someone saved in between: take their state, put my changes on top, try again.
           await this.shPull();
+          // the file went BACK to an older revision (shRegress): the next pass puts this version up
+          if (S.regressed) { S.regressed = false; ids.forEach(sl => S.dirty.add(sl)); S.lastT = 0; return; }
           cur = this.shPub();
         }
       }
@@ -2450,15 +2470,36 @@
       // the file from before the last save, and pulling it would undo that save here
       if (r.rev > S.rev) await this.shPull();
       else if (r.rev === S.rev && r.n !== S.n) await this.shPull(true);
+      // on Drive a read is never older than this page's own last write (dsRead's _w guard), so a
+      // smaller revision there is an older copy written over this tab's save: shPull repairs it
+      else if (r.rev < S.rev && isDs(S.id) && !S.busy) await this.shPull();
       this.rsQrApply();
     } catch (e) {
       if (/expired|never made/.test(e.message || '')) { S.err = e.message; if (S.ui) S.ui.status('error', e.message); }
     } finally { if (this._sh) this._sh.polling = false; }
   };
+  // A PROJECT ON DRIVE WENT BACK TO AN OLDER REVISION (2026-12-18, reported). Another page wrote an
+  // older copy of the file over this tab's save (see dsStill). Revisions only ever go up, so a
+  // lower one on Drive means this tab holds the newer version. It used to refuse the lower one
+  // (shPull), so every save after that was stale, forever: nothing more reached the project file,
+  // while each try uploaded its pictures again over the same Drive files, which then no longer
+  // matched the file's own record. Now the tab takes Drive's revision as its base and saves its
+  // own state and pictures on top, with what the older copy had undone in the log.
+  SP.shRegress = function (d) {
+    const S = this._sh; if (!S || !d) return;
+    const want = d.imgs || {};
+    Object.keys(S.imgs).forEach(sl => { if (!want[sl] || want[sl].h !== S.imgs[sl]) { delete S.imgs[sl]; delete S.pv[sl]; S.dirty.add(sl); } });
+    Object.keys(want).forEach(sl => { if (S.imgs[sl] == null) { S.imgs[sl] = want[sl].h; S.dirty.add(sl); } });
+    const theirs = this.shNorm(d.state);
+    S.base = theirs; S.baseS = canon(theirs); S.rev = d.rev || 0;
+    S.regressed = true; S.lastT = 0;
+    if (S.ui) S.ui.status('saving', 'An older copy replaced this design on Drive. Putting your version back…');
+    this.shPersist();
+  };
   SP.shPull = async function (logOnly) {
     const S = this._sh; if (!S) return;
     const d = await api('sync', { id: S.id, from: Math.max(0, S.n - 1) });
-    if ((d.rev || 0) < (S.rev || 0)) return;   // an older copy than this tab has (see shPoll)
+    if ((d.rev || 0) < (S.rev || 0)) { if (isDs(S.id) && !logOnly) this.shRegress(d); return; }   // an older copy than this tab has (see shPoll)
     // the log: the tail from `from`, the last entry possibly rewritten by its burst
     const keep = S.log.slice(0, Math.max(0, d.from - S.from));
     S.log = keep.concat(d.log || []); S.n = d.n;

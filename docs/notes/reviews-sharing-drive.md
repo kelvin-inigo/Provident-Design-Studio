@@ -3498,3 +3498,52 @@ beside another person's, still went up. Plain reloads are untouched.
 Not done: two projects of the same ad set (New Banner Copy, Broad and Broad · Design 2, Arabic) are
 Unbranded on purpose or by a click; their logs show no older copy. Nothing warns when a project in a
 Provident ad set is on the Unbranded look.
+
+## AN OLDER COPY WRITTEN BACK BY ANOTHER PAGE (2026-12-18)
+
+Reported: "go on Seed Residences by Modon adset on design 2 and 3 english i save a different design,
+but the design saved was different, roll back the changes for 1:56". Read off Drive's revisions of
+both project files and their picture files (the Drive connector cannot download a revision; the
+Drive API with the page's own token can, from any page on the PDS origin):
+- Design 2 EN: rev 24 saved 13:49:01 GST (partner logo added), then 13:49:04 a write with rev 23
+  and a new preview put the older file back. Design 3 EN: rev 17 saved 13:57:37 (photo replaced),
+  rev 16 written back the same second, again with a preview.
+- After that each editing tab was stuck: its S.rev (24 / 17) was above Drive's, `shPull` returned
+  early on a lower revision, so every save was stale for good. Each try uploaded the pictures again
+  over the same Drive files (Assets/background-variant-a.webp is overwritten in place): Design 3's
+  photo file was rewritten every ~25 s from 14:00 to 14:05 while its project file stayed at rev 16,
+  so the file's record (hash) named the night photo and its picture file held the pool photo.
+- The work from 14:00 to 14:05 survived only in that computer's Recent card.
+
+**Cause.** `dsQueue` serialises one page's writes, but `save` and `thumb` each read-modify-write
+the whole project file, and a SECOND page on the same project (another CAS tab, the home's preview
+healer) has its own queue and cache. It read the file, CAS saved, and its write landed after.
+
+**Fix** (share-link.js):
+- `dsStill(fid, v)`: `save` and `thumb` re-read Drive's `version` right before `dsWrite`; if it
+  moved, they read again (up to 3 tries; a preview gives up quietly). They work on a copy of the
+  cached file, so a retry never sees its own half-made change. Drive has no compare-and-set on
+  content, so the gap is narrowed to one request, not closed.
+- `shRegress(d)`: a Drive project whose revision is BELOW the tab's (from `shPoll`, `shPull` or a
+  refused save) means this tab holds the newer version. It takes Drive's revision and state as the
+  base, marks every picture slot whose hash differs (or that Drive has and the tab removed) dirty,
+  and the next save puts the tab's state and pictures on top; the log shows what the older copy
+  undid. `S.regressed` is cleared by the next successful save. Only for Drive ids (`isDs`): there a
+  read is never older than the page's own last write (`dsRead`'s `_w` guard).
+  Caveat: someone restoring an older version by hand in Drive's own Manage versions, while a CAS tab
+  is open on it, gets that tab's version put back. Restore with a higher `review.rev` (as below).
+
+**Tested** on the stand-in (8798), two pages: page B's preview write with its content read held
+2 s, page A saving in that gap. Pre-change file (served as `_PRE`): A saved rev 5, the file ended
+at rev 4 without A's change. New: rev 4 kept, B's preview on top. Then CAS open on a project: an
+older copy written over its rev 6 by another page was put back within 10 s with no new edit; the
+same with a photo (the photo record came back); later saves carried on (rev 8, no error).
+
+**The restore** (the user chose from a board of previews: 2C, 3B). Current revisions of the two
+project files and three picture files were pinned (keepForever) first. Picture bytes were written
+back from their own Drive revisions (Design 2: the balcony photo its stuck tab was uploading
+13:51–13:55; Design 3: the wide pool photo of the lost 13:57 save, and its 9:16 as at that save),
+then each project file got the lost save's state and imgs with NEW `h` values (so every copy
+fetches the picture again: `fetchRec` reads by `f`, `h` only marks a change), `review.rev` above
+any copy's (25, 18) and a log note. Verified in CAS on the live site; the user went on editing
+Design 2 a minute later.
