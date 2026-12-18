@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html data-pds-app="cas">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -40,7 +40,7 @@
      `extends StudioBase` resolves in the x-dc block below with no build step. It
      must load before that block; after runtime.js is enough, since nothing in it
      touches a window.provident* helper at class-definition time. -->
-<script src="./studio-base.js"></script>
+<script src="./studio-base.js?v=2026121801"></script>
 <script src="./share-link.js"></script>
 <!-- video backgrounds: the engine both studios share (video-bg.js) -->
 <script src="./video-bg.js"></script>
@@ -5873,9 +5873,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .p-shell:has(> .p-over-split) .p-top > .p-flow{display:none !important}
 }
 </style>
-<link rel="stylesheet" href="design-system/pds.css?v=2026121502">
-<link rel="stylesheet" href="design-system/skins/ps-bridge.css?v=2026121502">
-<link rel="stylesheet" href="design-system/skins/cas-skin.css?v=2026121502">
+<link rel="stylesheet" href="design-system/pds.css?v=2026121801">
+<link rel="stylesheet" href="design-system/skins/ps-bridge.css?v=2026121801">
+<link rel="stylesheet" href="design-system/skins/cas-skin.css?v=2026121801">
 </helmet>
 
 <div class="p-shell" data-panel="{{ shPanel }}" data-screen="{{ cwScreen }}">
@@ -15938,7 +15938,16 @@ class CampaignStudio extends StudioBase {
     // floor. Clamping to 380 regardless is what overflowed a 375px screen — the media
     // queries cannot help, because this width is written inline by the renderer.
     const vwNow = (typeof window !== 'undefined' && window.innerWidth) || 1400;
-    const dispW = vwNow < 900
+    // A VERTICAL MONITOR: the stage runs the window's width over the panel deck, so the canvas
+    // is sized from the stage's height. Visible height = the window less the top bar (56), the
+    // deck and its two 12px gaps, the canvas bar (45) and the stage's padding (56). The
+    // Feed square takes 72% of it, so the next size's head shows under it and says the stage
+    // scrolls; 960 at most. The widest size (1.91:1 / 2:1, 1.18 x dispW) must fit the stage's
+    // width less its padding (24 + 56).
+    const vhNow = (typeof window !== 'undefined' && window.innerHeight) || 900;
+    const dispW = StudioBase.portrait()
+      ? Math.round(Math.max(440, Math.min(960, (vwNow - 80) / 1.18, (vhNow - 56 - StudioBase.ptDeck() - 24 - 45 - 56) * .72)))
+      : vwNow < 900
       ? Math.round(Math.max(200, Math.min(vwNow - 64, 640)))
       : Math.round(Math.min(Math.max(this.props.displayWidth ?? 460, 380), 640));
     const PXT = CampaignStudio.PXT;
@@ -20204,13 +20213,14 @@ class Component extends DCLogic {
       t._addT = setTimeout(() => { try { t.removeAttribute('data-added'); } catch (err) {} }, 400);
     };
     document.addEventListener('click', this._onPalClick, true);
-    this._band = Component.band(window.innerWidth || 1400);
+    this._band = Component.band(window.innerWidth || 1400) + StudioBase.ptBand();
     this._onResize = () => {
-      const b = Component.band(window.innerWidth || 1400);
+      const b = Component.band(window.innerWidth || 1400) + StudioBase.ptBand();
       if (b === this._band) return;
       this._band = b;
-      // leaving the folded layout must also close any sheet left open
-      if (b === 'xl' && this.state.shPanel) this.setState({ shPanel: null });
+      // leaving the folded layout must also close any sheet left open; a vertical monitor
+      // has no sheets (its panels sit in the deck)
+      if ((b === 'xl' || StudioBase.portrait()) && this.state.shPanel) this.setState({ shPanel: null });
       else this.forceUpdate();
     };
     window.addEventListener('resize', this._onResize);
@@ -20613,6 +20623,6 @@ class Component extends DCLogic {
 }
 
 </script>
-<script src="design-system/skins/cas.js?v=2026121502"></script>
+<script src="design-system/skins/cas.js?v=2026121801"></script>
 </body>
 </html>

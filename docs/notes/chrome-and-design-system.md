@@ -3904,3 +3904,37 @@ says which flaw it answers.
   the main button, CASV's Export and play bar off the edge). Check all of 1440 / 1280 / 1024 / 390.
 - **CASV is dark only** (its first script sets it); there is no light pass to make.
 - **Light CAS:** the bars floating over the artwork are solid panel, because glass over a dark ad went muddy.
+
+## A VERTICAL MONITOR — CAS, OPS AND CASV STACK (2026-12-18)
+
+By request: "i need CAS, CASV and OPS to take advantage on the vertical screen, provide a layout when i
+put the app there". Polish, not a redesign: the same panels, only where they sit changes.
+
+- **The switch** is `tokens.json › breakpoints.portrait`: `(orientation:portrait) and (min-width:1025px)`.
+  It is the tablet width's twin, so `check.py` accepts it; tablets and phones never match it, and nor
+  does any landscape window. `StudioBase.portrait()` is its JS twin, `StudioBase.ptDeck()` mirrors
+  `--pds-pt-deck`, and `StudioBase.ptBand()` joins each studio's resize band so a rotation re-renders.
+- **Tokens:** `--pds-pt-deck` `clamp(560px,38dvh,900px)` (CAS, OPS) and `--pds-pt-deck-sm`
+  `clamp(420px,28dvh,720px)` (CASV, which keeps its timeline above the deck).
+- **Scoping:** each studio's `<html>` carries `data-pds-app="cas|ops|casv"`. Skins scope with
+  `:root:root[data-pds-app="…"]`, because OPS also loads `cas-skin.css`.
+- **CAS:** `.p-body` becomes a grid, the stage column across the top and rail-l / rail-c / rail-r
+  in the deck (272 / 1fr / 1fr). The ≤1200 drawer rules, panel bar and veil are undone. The Feed
+  square is 72% of the stage's visible height (440–960), so the next size's head shows under it and
+  says the stage scrolls (`renderVals › dispW`).
+- **OPS:** All controls puts rail-l and the slide panel (`.gd-in-zone`) in the deck; "This page" is
+  shown again. Guided turns `.gd-body` into a column with the preview first. The card height and
+  `gdScale` read the deck. The `innerWidth <= 1200` tests that open the drawer are skipped in
+  portrait. The empty photo's hint says "use the panel below" (`sl.bgPh`). The plate allowance
+  (117px for the plate head, size head and caption) is measured.
+- **CASV:** the body grid's rows are top / stage / bar / timeline / deck / page bar; library and
+  settings side by side in the deck. The placements are `:where()`-light so Script, Media and
+  Generate keep their own: Media and Generate give the settings the whole deck; Script runs its
+  scene cards (or the Text library) down the left half through the deck. The drag edge is off.
+  At 1080 wide the top bar's gap is 4px so Export stays inside (it overflowed by 21px).
+- **Proved:** landscape at 1440 and 1280, every element of `.p-shell` against `_PRE`: 0 diffs (CAS,
+  OPS All controls; OPS Guided only the Save label). CASV: every added rule sits inside the portrait
+  query and nothing at HEAD keyed on `data-pds-app`; Generate and Edit 0 diffs (Script and Media
+  drift run to run). Op census 0 differing (CAS 1,560 ops, OPS 700). Portrait 1080×1920,
+  1440×2560 and 1200×1920 in both themes: overflow 0, no new contrast findings (CAS's
+  `sc-interp` and CASV's done step and ruler 0:00 are the known ones).

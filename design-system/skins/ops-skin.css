@@ -389,3 +389,38 @@
 /* opening Post look does not lift its button */
 :root:root .p-shell .p-dock .p-dock-t[data-on]{margin-bottom:0 !important}
 :root:root .p-shell .p-dock .p-dock-b{margin-bottom:var(--pds-sp-8) !important}
+
+/* ── A VERTICAL MONITOR (2026-12-18, by request: "take advantage of the vertical screen") ──────────
+   The same query as CAS (tokens.json › breakpoints.portrait). ALL CONTROLS: the stage runs the full
+   width on top, the canvases sized from its height (renderVals' dispW); the page list and the
+   page's form (the guided run's markup in the rail's slot) stand side by side in the deck under it.
+   THE GUIDED RUN, the same markup's other home, turns the same way: the post on top, the questions
+   in the deck under it, Back / Next at the deck's foot. No sheets, panel bar or veil. */
+@media (orientation:portrait) and (min-width:1025px){
+  :root:root[data-pds-app="ops"] .p-shell > .p-body{display:grid !important;grid-template-columns:272px minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) var(--pds-pt-deck);gap:var(--pds-sp-12) !important;padding:0 var(--pds-sp-12) var(--pds-sp-12) !important;
+    background:var(--pds-bg);overflow:hidden !important}
+  :root:root[data-pds-app="ops"] .p-body > .p-stagecol{grid-column:1 / -1;grid-row:1;min-width:0 !important;min-height:0;padding-bottom:0 !important;overflow:hidden !important}
+  :root:root[data-pds-app="ops"] .p-body > .p-rail-l{grid-column:1;grid-row:2;overflow:hidden auto !important}
+  :root:root[data-pds-app="ops"] .p-body .gd[data-mode="editor"] .gd-in-zone{grid-column:2;grid-row:2;flex:none !important;width:auto !important}
+  :root:root[data-pds-app="ops"] .p-body :is(.p-rail-l,.p-stagecol,.gd[data-mode="editor"] .gd-in-zone){position:relative !important;inset:auto !important;height:auto !important;
+    min-height:0 !important;max-height:none !important;transform:none !important;visibility:visible !important;z-index:auto !important;box-shadow:none !important;
+    padding-bottom:0 !important;background:var(--pds-panel) !important;border-radius:var(--pds-r-lg) !important;border:0 !important}
+  :root:root[data-pds-app="ops"] .p-body .p-stagecol .p-stage{background:transparent !important;min-width:0 !important}
+  :root:root[data-pds-app="ops"] .p-body .p-stagecol > .p-cvbar{background:transparent !important;border-top:1px solid var(--pds-hair)}
+  /* "This page" is back on the canvas bar: it scrolls the page's form into view, as on a desktop */
+  :root:root[data-pds-app="ops"] .p-body .p-cvbar > button.p-ghost.p-sm:last-of-type{display:inline-flex !important}
+  :root:root[data-pds-app="ops"] .p-body > :is(.p-panelbar,.p-veil){display:none !important}
+  :root:root[data-pds-app="ops"] .p-shell .p-body .p-dock{bottom:calc(var(--pds-pt-deck) + var(--pds-sp-12) + 62px) !important;padding:0 0 0 28px !important;justify-content:flex-start !important}
+
+  /* the guided run: the post over the questions */
+  :root:root[data-pds-app="ops"] .gd[data-mode="guide"] > .gd-body{flex-direction:column !important}
+  :root:root[data-pds-app="ops"] .gd[data-mode="guide"] .gd-pv-zone{order:-1;flex:1 1 auto !important;min-height:0;width:auto !important}
+  :root:root[data-pds-app="ops"] .gd[data-mode="guide"] .gd-in-zone{flex:0 0 var(--pds-pt-deck) !important;width:auto !important;max-width:none !important;min-height:0}
+  /* the questions keep a reading measure in the wide deck */
+  :root:root[data-pds-app="ops"] .gd[data-mode="guide"] .gd-in-zone > :is(.gd-head,.gd-askwrap,.gd-nav){padding-inline:max(var(--pds-sp-24),calc(50% - 360px)) !important}
+  :root:root[data-pds-app="ops"] .gd[data-mode="guide"] .gd-askwrap{background-size:min(720px,calc(100% - var(--pds-sp-48))) 1px !important}
+  /* the card grows with the room above the deck; gdScale() mirrors this height */
+  :root:root[data-pds-app="ops"] .gd .gd-card-1{height:min(calc(100dvh - var(--pds-pt-deck) - 330px),1000px,calc(100cqw * 4 / 3)) !important}
+  :root:root[data-pds-app="ops"] .gd .gd-card-1[data-a="916"]{height:min(calc(100dvh - var(--pds-pt-deck) - 330px),1000px,calc(100cqw * 16 / 9)) !important}
+}

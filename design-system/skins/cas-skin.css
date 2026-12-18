@@ -914,3 +914,30 @@
   .p-shell.p-shell.p-shell > .p-top > :is(.p-flow,.p-share){flex:none !important}
   .p-shell.p-shell.p-shell > .p-top .p-share > .p-ghost{width:auto !important;max-width:none !important}
 }
+
+/* ── 9. A VERTICAL MONITOR (2026-12-18, by request: "take advantage of the vertical screen") ──────
+   A window taller than wide and wider than a tablet (tokens.json › breakpoints.portrait) keeps the
+   same four panels and stacks them: the stage runs the full width on top, where the canvases are
+   sized from its height (renderVals' dispW), and On this ad, This component and Layout stand side by
+   side in a deck under it (--pds-pt-deck). There are no sheets, no panel bar and no veil: the
+   tablet rules below 1200px that fold the rails are undone here. Landscape is untouched. */
+@media (orientation:portrait) and (min-width:1025px){
+  :root:root[data-pds-app="cas"] .p-shell > .p-body{display:grid !important;grid-template-columns:272px minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) var(--pds-pt-deck);gap:var(--pds-sp-12) !important;padding:0 var(--pds-sp-12) var(--pds-sp-12) !important;
+    background:var(--pds-bg);overflow:hidden !important}
+  :root:root[data-pds-app="cas"] .p-body > .p-stagecol{grid-column:1 / -1;grid-row:1;min-width:0 !important;min-height:0}
+  :root:root[data-pds-app="cas"] .p-body > .p-rail-l{grid-column:1;grid-row:2}
+  :root:root[data-pds-app="cas"] .p-body > .p-rail-c{grid-column:2;grid-row:2}
+  :root:root[data-pds-app="cas"] .p-body > .p-rail-r{grid-column:3;grid-row:2}
+  :root:root[data-pds-app="cas"] .p-body > :is(.p-rail,.p-stagecol){position:relative !important;inset:auto !important;width:auto !important;height:auto !important;
+    min-height:0 !important;max-height:none !important;transform:none !important;visibility:visible !important;z-index:auto !important;
+    box-shadow:none !important;padding-bottom:0 !important;background:var(--pds-panel) !important;border-radius:var(--pds-r-lg) !important;border:0 !important}
+  :root:root[data-pds-app="cas"] .p-body > .p-rail{overflow:hidden auto !important}
+  :root:root[data-pds-app="cas"] .p-body > .p-stagecol{overflow:hidden !important}
+  :root:root[data-pds-app="cas"] .p-body > .p-stagecol .p-stage{background:transparent !important;min-width:0 !important}
+  :root:root[data-pds-app="cas"] .p-body > .p-stagecol > .p-cvbar{padding-bottom:0 !important;background:transparent !important;border-top:1px solid var(--pds-hair)}
+  :root:root[data-pds-app="cas"] .p-body > :is(.p-panelbar,.p-veil){display:none !important}
+  /* the two floating rows sit on the stage's foot, above the deck, on the stage's left edge */
+  :root:root[data-pds-app="cas"] .p-shell .p-body .p-dock{bottom:calc(var(--pds-pt-deck) + var(--pds-sp-12) + 62px) !important;padding:0 0 0 28px !important;justify-content:flex-start !important}
+  :root:root[data-pds-app="cas"] .p-shell .p-body .p-lkdock{bottom:calc(var(--pds-pt-deck) + var(--pds-sp-12) + 106px) !important;padding:0 0 0 var(--pds-sp-16) !important}
+}

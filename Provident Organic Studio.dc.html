@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html data-pds-app="ops">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -40,7 +40,7 @@
      `extends StudioBase` resolves in the x-dc block below with no build step. It
      must load before that block; after runtime.js is enough, since nothing in it
      touches a window.provident* helper at class-definition time. -->
-<script src="./studio-base.js"></script>
+<script src="./studio-base.js?v=2026121801"></script>
 <script src="./share-link.js"></script>
 <!-- video backgrounds: the engine both studios share (video-bg.js) -->
 <script src="./video-bg.js"></script>
@@ -4611,10 +4611,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .p-shell:has(> .p-over-split) .p-top > .p-flow{display:none !important}
 }
 </style>
-<link rel="stylesheet" href="design-system/pds.css?v=2026121502">
-<link rel="stylesheet" href="design-system/skins/ps-bridge.css?v=2026121502">
-<link rel="stylesheet" href="design-system/skins/cas-skin.css?v=2026121502">
-<link rel="stylesheet" href="design-system/skins/ops-skin.css?v=2026121502">
+<link rel="stylesheet" href="design-system/pds.css?v=2026121801">
+<link rel="stylesheet" href="design-system/skins/ps-bridge.css?v=2026121801">
+<link rel="stylesheet" href="design-system/skins/cas-skin.css?v=2026121801">
+<link rel="stylesheet" href="design-system/skins/ops-skin.css?v=2026121801">
 </helmet>
 
 <div class="p-shell" data-panel="{{ shPanel }}">
@@ -5123,7 +5123,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
              over that drags the crop. Same three-part shape as the ranking cover's
              group figures, and for the same reason: a computed layer can match the op,
              a slot cannot. -->
-        <div class="canvasbg" style="{{ sl.ft.bgWrapStyle }}"><image-slot id="{{ sl.bgId }}" data-cutout="{{ sl.bgCut }}" shape="rect" placeholder="Drop photo here or use the right panel" style="{{ sl.ft.bgSlotStyle }}"></image-slot>
+        <div class="canvasbg" style="{{ sl.ft.bgWrapStyle }}"><image-slot id="{{ sl.bgId }}" data-cutout="{{ sl.bgCut }}" shape="rect" placeholder="{{ sl.bgPh }}" style="{{ sl.ft.bgSlotStyle }}"></image-slot>
           <sc-if value="{{ sl.ft.lPhotoOn }}" hint-placeholder-val="{{ false }}">
             <div style="{{ sl.ft.lPhotoStyle }}"></div>
             <div onPointerDown="{{ sl.ft.lPanDown }}" onDoubleClick="{{ sl.ft.lPanDbl }}" data-pan="{{ sl.ft.lPanOn }}" style="{{ sl.ft.lPanStyle }}"></div>
@@ -7770,7 +7770,7 @@ class OrganicStudio extends StudioBase {
         // Below 1200px this form is a SHEET over the canvas, and the overlay would draw over
         // the sheet's own text. Reframing is done on the picture, so the sheet steps aside.
         const H = this.host;
-        if (onCanvas() && s.closest('.p-plate') && window.innerWidth <= 1200 && H && H.state && H.state.shPanel) H.setState({ shPanel: null });
+        if (onCanvas() && s.closest('.p-plate') && window.innerWidth <= 1200 && !StudioBase.portrait() && H && H.state && H.state.shPanel) H.setState({ shPanel: null });
         s._enterReframe();
       },
       slotRemove: () => { const s = el(); if (s && s.clearSlot) s.clearSlot();
@@ -13499,7 +13499,9 @@ class OrganicStudio extends StudioBase {
     // phone min(38vh,340px) — min(46vh,400px) for the reel — never wider than the screen
     const reel = !!(this.state && this.state.tpl === 'rcover');
     const phone = vw <= 760;
-    const cardH = phone ? Math.min(vh * (reel ? .46 : .38), reel ? 400 : 340) : Math.min(vh * .58, 600);
+    // a vertical monitor: the card stands over the form, min(100dvh - deck - 330px, 1000px) (ops-skin.css)
+    const cardH = phone ? Math.min(vh * (reel ? .46 : .38), reel ? 400 : 340)
+      : StudioBase.portrait() ? Math.max(300, Math.min(vh - StudioBase.ptDeck() - 330, 1000)) : Math.min(vh * .58, 600);
     const cardW = Math.min(cardH * (reel ? .5625 : .75), phone ? vw - 24 : Infinity);
     const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
     return Math.max(.4, Math.min(.9, (cardW * dpr) / OrganicStudio.PXT.ft.W));
@@ -14968,7 +14970,14 @@ class OrganicStudio extends StudioBase {
     // it, which is taller than a 1024 x 768 stage. The height is the tallest seen at this
     // width, so a keyboard that shrinks the window cannot shrink the canvas under it.
     const vhSeen = OrganicStudio.stableVh(vwNow);
-    const dispW = vwNow <= 760
+    // A VERTICAL MONITOR: the stage runs the window's width over the panel deck, so the canvas
+    // follows the stage's height: the window less the top bar (56), the deck and its two 12px
+    // gaps, the canvas bar (45), the stage's padding (56), the plate's head, the size's head, the
+    // caption and the gaps between them (117, measured) and the row's scrollbar (13), at 3:4;
+    // 960 at most.
+    const dispW = StudioBase.portrait()
+      ? Math.round(Math.max(440, Math.min(960, (vhSeen - 56 - StudioBase.ptDeck() - 24 - 45 - 56 - 117 - 13) * .75)))
+      : vwNow <= 760
       ? Math.round(Math.max(200, Math.min(vwNow - 32, 640)))
       : vwNow <= 1200
         ? Math.round(Math.max(260, Math.min(640, vwNow - 328, (vhSeen - 300) * .75)))
@@ -16179,6 +16188,8 @@ class OrganicStudio extends StudioBase {
         // texture and the numeral — so it is the one photo kind that has to arrive as a
         // cut-out. Every other kind's background is a photograph and must be left whole.
         bgCut: sl.kind === 'tagent' ? '1' : undefined,
+        // the empty photo's hint names where the panel is: under the stage on a vertical monitor
+        bgPh: 'Drop photo here or use the ' + (StudioBase.portrait() ? 'panel below' : 'right panel'),
         // the reel thumbnail's cut-out draws on Pop-out alone, and not once the photo under
         // it has changed (`rcvFgShown`) — the op's own two tests, so the two cannot differ
         fgOn: !!sl.fg && !!(this._assetView && this._assetView.fg[si]) && (!rcv || this.rcvFgShown(si)),
@@ -17047,7 +17058,7 @@ class OrganicStudio extends StudioBase {
         ? (OrganicStudio.coarse() ? 'a rank, then drag it to reorder' : 'a rank to reorder') + ' \u2014 the order is the ranking. The cover stays first.'
         : (OrganicStudio.coarse() ? 'an inside page, then drag it to reorder' : 'an inside page to reorder') + '. The front page and the closing card stay put.'),
       tplFoot: 'Layouts are locked to the brand grid. Fill in the fields ' +
-        (typeof window !== 'undefined' && window.innerWidth <= 1200 ? 'in the Slide panel' : 'on the right') + '; ' +
+        (typeof window !== 'undefined' && window.innerWidth <= 1200 && !StudioBase.portrait() ? 'in the Slide panel' : StudioBase.portrait() ? 'below' : 'on the right') + '; ' +
         (OrganicStudio.coarse() ? 'tap an empty photo on the card to add one.' : 'drop photos straight onto the canvases.'),
       slidesHint: OrganicStudio.tapWord() + ' to edit',
       slideCount: String((s.slides || []).length),
@@ -17596,13 +17607,14 @@ class Component extends DCLogic {
     // a shared edit link: open one from #share=, or keep following the one this tab is on
     try { if (this.eng.shareInit) this.eng.shareInit(); } catch (e) { console.warn(e); }
     try { if (window.providentAccess) window.providentAccess.attach(this); } catch (e) { console.warn(e); }
-    this._band = Component.band(window.innerWidth || 1400);
+    this._band = Component.band(window.innerWidth || 1400) + StudioBase.ptBand();
     this._onResize = () => {
-      const b = Component.band(window.innerWidth || 1400);
+      const b = Component.band(window.innerWidth || 1400) + StudioBase.ptBand();
       if (b === this._band) return;
       this._band = b;
-      // leaving the folded layout must also close any sheet left open
-      if (b === 'xl' && this.state.shPanel) this.setState({ shPanel: null });
+      // leaving the folded layout must also close any sheet left open; a vertical monitor
+      // has no sheets (its panels sit in the deck)
+      if ((b === 'xl' || StudioBase.portrait()) && this.state.shPanel) this.setState({ shPanel: null });
       else this.forceUpdate();
     };
     window.addEventListener('resize', this._onResize);
@@ -17915,7 +17927,7 @@ class Component extends DCLogic {
       shDockToggle: () => this.setState({ shDock: !this.state.shDock }),
       // the canvas bar's way to the page's own rail: the sheet below 1200px, a scroll-and-flash above
       shPageOpen: () => {
-        if (window.innerWidth <= 1200) { this.setState({ shPanel: 'layout' }); return; }
+        if (window.innerWidth <= 1200 && !StudioBase.portrait()) { this.setState({ shPanel: 'layout' }); return; }
         const z = document.querySelector('.gd-in-zone'); if (!z) return;
         z.scrollIntoView({ block: 'nearest' }); z.setAttribute('data-flash', '1');
         setTimeout(() => z.removeAttribute('data-flash'), 900);
@@ -17978,7 +17990,7 @@ class Component extends DCLogic {
 }
 
 </script>
-<script src="design-system/skins/cas.js?v=2026121502"></script>
-<script src="design-system/skins/ops.js?v=2026121502"></script>
+<script src="design-system/skins/cas.js?v=2026121801"></script>
+<script src="design-system/skins/ops.js?v=2026121801"></script>
 </body>
 </html>

@@ -212,6 +212,12 @@ say so and point to the step above.
   under the lists reads them again now.
 - Safari and Firefox work too, but they can't use a **Source folder**. Exports then download as a
   zip instead.
+- **On a vertical monitor** (a screen turned upright, or any window taller than it is wide and
+  wider than a tablet) CAS, OPS and the Video Studio stack instead of sitting side by side: the
+  canvas (or the picture and its timeline) runs across the top at a larger size, and the panels
+  sit next to each other underneath it. The panels and their controls are the same ones; only
+  where they sit changes. In OPS **Guided** the preview is on top and the form below it. Turn the
+  screen back, or make the window wider than it is tall, and the usual layout returns.
 - **On an iPad** (Safari or Chrome) the studios fit the screen. Held upright, the top bar has two
   rows: **Projects**, the folder, **Save** and **Share** on top, then **Ad set | Design** (CAS) or
   **Guided | All controls** (OPS), the theme, **Undo** and **Redo**.

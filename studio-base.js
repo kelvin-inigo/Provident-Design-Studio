@@ -797,6 +797,25 @@ class StudioBase {
     return { transform: 'scale(' + z + ')', transformOrigin: '0 0',
       marginRight: ((z - 1) * W).toFixed(2) + 'px', marginBottom: ((z - 1) * H).toFixed(2) + 'px' };
   }
+  // A VERTICAL MONITOR (2026-12-18, by request: "take advantage of the vertical screen"). A window
+  // taller than it is wide, wider than a tablet, gets the portrait layout: the stage across the
+  // top, the panels side by side in a deck under it. The CSS lives in the skins under the same
+  // query (design-system/tokens.json › breakpoints.portrait); this is its twin for the code that
+  // sizes the canvas. Landscape, tablets and phones answer false and keep what they had.
+  static portrait() {
+    try { return !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(orientation: portrait) and (min-width: 1025px)').matches); }
+    catch (e) { return false; }
+  }
+  // The deck's height in px: the token --pds-pt-deck, clamp(560px, 38dvh, 900px), worked out here.
+  static ptDeck() {
+    const h = ((typeof window !== 'undefined' && window.innerHeight) || 0) || 900;
+    return Math.max(560, Math.min(900, h * .38));
+  }
+  // Added to a studio's width band so a resize re-renders when the window turns, and (in
+  // portrait, where the canvas follows the height) when the height moves by a step. '' in landscape.
+  static ptBand() {
+    return StudioBase.portrait() ? 'p' + Math.round((((typeof window !== 'undefined' && window.innerHeight) || 900)) / 48) : '';
+  }
 
   // ── Co-brand lockup: `provident.` | partner mark ───────────────────────────────
   // Every measurement is a multiple of tk.logo, which is what "proportional to the

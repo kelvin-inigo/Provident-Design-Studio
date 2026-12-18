@@ -60,7 +60,7 @@ Everything that waits on someone — tickets, hand-offs, copy checks, packages, 
 Sign-in is **Continue with Google** with an @providentestate.com account. A first-timer lands on
 **Waiting for access** and presses **Send to the admin**. Review links (`#share=…`) open without
 signing in. Chrome or Edge are best; Safari and Firefox work but can't use a **Source folder**, so
-exports download as a zip. The studios fit tablets and phones. On an iPhone, Safari's **Share › Add
+exports download as a zip. The studios fit tablets and phones, and on a vertical (upright) monitor CAS, OPS and the Video Studio put the canvas across the top and the same panels side by side under it. On an iPhone, Safari's **Share › Add
 to Home Screen** puts a **PDS** icon on the home screen that opens the site full screen like an app.
 Signing in there opens Google's page inside the app and comes back signed in, where they were; if it
 says sign-in does not work in the home-screen app, they open PDS in Safari and tell the admin.
