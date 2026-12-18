@@ -926,6 +926,30 @@
   /* Generate's camera moves fill the deck's width: as many tiles a row as fit at the rail's own size
      (about 120px, three a row in the 400px landscape rail), not three tiles stretched across it */
   :root:root[data-pds-app="casv"][data-page="gen"] .vs-gp-mvs{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+  /* (same day, by request: "can the controls be side by side and give more space to the preview")
+     The take's sections stand side by side in the deck: Camera move | Take with Generate under it |
+     Animate this photo; any other section runs the full width under them. The deck is then only as
+     tall as its tallest column (at most the usual deck), and the shots and the move get the rest:
+     the shot list narrows to 44% and the move is sized from its column (container units). */
+  :root:root[data-pds-app="casv"][data-page="gen"] body{grid-template-rows:auto minmax(0,1fr) auto auto fit-content(var(--pds-pt-deck-sm)) auto !important}
+  :root:root[data-pds-app="casv"][data-page="gen"] #insp{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);
+    grid-auto-flow:row dense;align-items:start;column-gap:var(--pds-sp-8)}
+  :root:root[data-pds-app="casv"][data-page="gen"] #insp > *{grid-column:1 / -1}
+  /* the stacked rail's foot spacer (room for the Assistant pill) would be a fourth row here: the
+     columns end clear of the pill, so one small pad is enough */
+  :root:root[data-pds-app="casv"][data-page="gen"] #insp{padding-bottom:var(--pds-sp-8)}
+  :root:root[data-pds-app="casv"][data-page="gen"] #insp::after{display:none}
+  /* the narrower shot list keeps the shot's name readable: the move and status cells take only their size */
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-gpr{grid-template-columns:20px 40px minmax(0,1fr) minmax(0,110px) auto}
+  :root:root[data-pds-app="casv"][data-page="gen"] #insp > .vs-gpm{grid-column:1;grid-row:span 2}
+  :root:root[data-pds-app="casv"][data-page="gen"] #insp > .vs-gpm + .vs-sec{grid-column:2}
+  :root:root[data-pds-app="casv"][data-page="gen"] #insp > .vs-sec:has(#animBtn){grid-column:3;grid-row:span 2}
+  :root:root[data-pds-app="casv"][data-page="gen"] #insp > .vs-sec:has(> .vs-acts){grid-column:2}
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-gp{grid-template-columns:minmax(420px,44%) minmax(0,1fr)}
+  :root:root[data-pds-app="casv"][data-page="gen"] #gpV{container-type:size;min-height:0}
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-gp-big{height:min(calc(100cqh - 150px),calc(100cqw * 16 / 9))}
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-gp-big.is-sq{height:min(calc(100cqh - 150px),100cqw)}
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-gp-big.vs-gp-site{height:auto}
   /* Script: the scene cards (or the Text library under its tabs) run down the left half through the deck */
   :root:root[data-pds-app="casv"][data-page="script"] .vs-spg{grid-row:2 / 6}
   :root:root[data-pds-app="casv"][data-page="script"][data-sptab="text"] .vs-rail.l{grid-row:2 / 6}

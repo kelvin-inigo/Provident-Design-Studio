@@ -3938,6 +3938,15 @@ put the app there". Polish, not a redesign: the same panels, only where they sit
   `#gpMvs` changes, from three columns to `repeat(auto-fill,minmax(120px,1fr))` in portrait, so
   the camera moves sit about 130px wide, a row of six in the deck, instead of three 340px tiles.
   Landscape keeps its three (111px). Don't rebuild the page's layout for portrait again.
+- **CASV Generate, upright: the take side by side** (same day, by request: "can the controls be side
+  by side and give more space to the preview"). Still shots | move on top and the take in the deck,
+  but `#insp` is a three-column grid there: Camera move (1.4fr) | Take with Generate under it |
+  Animate this photo; any other section runs full width under them (`#insp > *` defaults to
+  `1 / -1`, `grid-auto-flow:row dense`). The deck row is `fit-content(--pds-pt-deck-sm)`, so it is
+  only as tall as the tallest column (459px at 1080, nothing to scroll). The rail's `::after` foot
+  spacer would be a fourth grid row there and is off. The shot list narrows to 44% and the move is
+  sized from `#gpV` with container units: 551×980 at 1080 (was 340×620), 753×1339 at 1440×2560.
+  The shot row's move and status cells take only their size so the name stays readable.
 - **Proved:** landscape at 1440 and 1280, every element of `.p-shell` against `_PRE`: 0 diffs (CAS,
   OPS All controls; OPS Guided only the Save label). CASV: every added rule sits inside the portrait
   query and nothing at HEAD keyed on `data-pds-app`; Generate and Edit 0 diffs (Script and Media
