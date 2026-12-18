@@ -921,13 +921,33 @@
   :where(:root[data-pds-app="casv"]) .vs-rail.r{grid-row:5;grid-column:2}
   :where(:root[data-pds-app="casv"]) .vs-pg{grid-row:6;grid-column:1 / -1}
   :root:root[data-pds-app="casv"] .vs-rzx{display:none !important}
-  /* Media and Generate hide the library: their page takes the picture's rows, the settings the whole deck */
-  :root:root[data-pds-app="casv"]:is([data-page="gen"],[data-page="media"]) .vs-rail.r{grid-row:5;grid-column:1 / -1}
+  /* Media hides the library: its page takes the picture's rows, the settings the whole deck */
+  :root:root[data-pds-app="casv"][data-page="media"] .vs-rail.r{grid-row:5;grid-column:1 / -1}
   /* Script: the scene cards (or the Text library under its tabs) run down the left half through the deck */
   :root:root[data-pds-app="casv"][data-page="script"] .vs-spg{grid-row:2 / 6}
   :root:root[data-pds-app="casv"][data-page="script"][data-sptab="text"] .vs-rail.l{grid-row:2 / 6}
   :root:root[data-pds-app="casv"][data-page="script"][data-sptab="text"] .vs-spg{grid-row:2}
   :root:root[data-pds-app="casv"] .vs-toast{bottom:calc(var(--vs-tlh) + 112px + var(--pds-pt-deck-sm) + var(--pds-sp-12))}
+}
+/* Generate on a vertical monitor (2026-12-18, by request: "optimize this view"). Landscape reads
+   shots | the move playing | the take. Upright, the left column holds the shot list (only as tall as
+   its shots, at most 38% of the window, then it scrolls) over the move, which plays as wide as the
+   column; the take runs the full height on the right, a long form in a long column. Same order as
+   landscape, left to right. .vs-gp steps aside (display:contents) so its two halves sit on the page
+   grid; Previz still takes the whole page. The deck row is not used here. */
+@media (orientation:portrait) and (min-width:1025px){
+  :root:root[data-pds-app="casv"][data-page="gen"] body{grid-template-columns:minmax(480px,50%) minmax(0,1fr) !important;
+    grid-template-rows:auto fit-content(38%) minmax(0,1fr) !important}
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-gp{display:contents}
+  :root:root[data-pds-app="casv"][data-page="gen"] #gpL{grid-row:2;grid-column:1;min-height:0;border-right:0}
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-rail.r{grid-row:2 / 4;grid-column:2;min-height:0}
+  :root:root[data-pds-app="casv"][data-page="gen"] #gpV{grid-row:3;grid-column:1;min-height:0;container-type:size;border-radius:var(--pds-r-lg)}
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-gp-s{grid-row:2 / 4;grid-column:1 / -1}
+  /* the move fills its column (cq units are the content box): the tabs over it and the caption under it keep 150px */
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-gp-big{height:min(calc(100cqh - 150px),calc(100cqw * 16 / 9));max-width:none}
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-gp-big.is-sq{height:min(calc(100cqh - 150px),100cqw)}
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-gp-big.vs-gp-site{height:auto;width:100%}
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-toast{bottom:var(--pds-sp-24)}
 }
 /* a 1080-wide vertical monitor: the top bar's controls sit closer so Export stays inside the window */
 @media (orientation:portrait) and (min-width:1025px){

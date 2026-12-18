@@ -3932,6 +3932,14 @@ put the app there". Polish, not a redesign: the same panels, only where they sit
   Generate keep their own: Media and Generate give the settings the whole deck; Script runs its
   scene cards (or the Text library) down the left half through the deck. The drag edge is off.
   At 1080 wide the top bar's gap is 4px so Export stays inside (it overflowed by 21px).
+- **CASV Generate, upright** (same day, by request: "optimize this view"). The first pass left the
+  page's own grid in the top half (shots 600px | a 620px move) and put the take in the wide, short deck,
+  where the move tiles grew to 340px. Now `.vs-gp` is `display:contents` and its halves sit on the page
+  grid: the left column (`minmax(480px,50%)`) holds the shot list (`fit-content(38%)`, then it scrolls)
+  over the move, which is sized from its column with container units (`#gpV` is `container-type:size`;
+  `cqw`/`cqh` are its content box, so no padding is subtracted again); the take runs the full height
+  on the right. Same left-to-right order as landscape. Previz still takes the whole page. 1080: move
+  488×868, take 516×1841; 1440×2560: 668×1188; 1:1 square fits too.
 - **Proved:** landscape at 1440 and 1280, every element of `.p-shell` against `_PRE`: 0 diffs (CAS,
   OPS All controls; OPS Guided only the Save label). CASV: every added rule sits inside the portrait
   query and nothing at HEAD keyed on `data-pds-app`; Generate and Edit 0 diffs (Script and Media
