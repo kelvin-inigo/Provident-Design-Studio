@@ -2020,3 +2020,13 @@ model" and "this needs to be inside Generation Window in CASV". Branch `casv-pre
   The clip keeps `c.pv.photo` when a take lands and `c.pv.take` once gone back. `preBack` / `preForth` swap them at the
   same length; a take from before this finds its photo in `c.pv.frame`. No file is deleted by either.
 - **Not tried:** building a 1:1 plan, outdoor photos, the phone layout, the Drive link with a plan.
+
+## MUSE Video is a fifth model (2026-12-21, by request: "add MUSE Video on the model option for CASV")
+
+- What it is: Meta's **Muse Video 2.0** on Higgsfield, id `muse_video_2_0` (Higgsfield connector `models_explore` and `higgsfield model get`). Modes generate / video_edit / video_extend; CASV uses `generate`. Durations 4 to 30 s (the tool refuses 3 and 31). Aspect ratios include 9:16 and 1:1. No resolution or audio parameter: the connector tags it 720p with native sound.
+- **No start image.** Its only picture input is `image_references`, so `hf_args` sends the photo as `--image-references`, never `--start-image`. The clip follows the photo but may not open on it exactly; the Quality note's hover says so.
+- Price: 1 credit a second, the same at 9:16 and 1:1 (free `generate cost` quotes: 4 / 5 / 10 / 30 credits at 4 / 5 / 10 / 30 s).
+- `GEN_MODELS` gains `['muse', 'MUSE Video', 'muse_video_2_0', 1, 1]`, last in the list (MAGI-2 stays the default). `GEN_LIM.muse` 4 to 30. MAGI-2's single-quality case became `GEN_ONE` / `genOne(c)` (`magi` 1080p, `muse` 720p), used by the Quality pill, the take strip, `genQ` and the job's `resolution`. Not in `PRE_FOR`: it cannot follow a previz (the Model choice disables it while a plan is on, as for Kling and Cinema Studio).
+- `serve.py`: `HF_DUR['muse_video_2_0'] = (4, 30)`; extra params `--mode generate` only. The `/animate-photos` skill's settings table has the row too.
+- Checked on 8796 with a test photo: the Model list shows MUSE Video; Length 4 to 30; Quality "720p only"; Generate read "about 5 credits", and Higgsfield's own quote through the helper (with the photo attached) said 5 credits; Cancelled, nothing spent.
+- **Not tested:** a real MUSE generation (the result's shape and download), and how long a take runs (`EST0` has no entry; the bar uses 180 s until three have finished).

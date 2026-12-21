@@ -4826,7 +4826,7 @@
   const api = (path, body) => fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined).then(r => r.json());
   // [key, label, Higgsfield model id, credits per second Draft, Full] — measured 2026-11-13, sound ON (clips are generated with their own sound since the same day)
   // MAGI-2 is first, so it is what a photo with no model chosen uses (2026-12-17, by request: "i will use MAGI 2 as my main model").
-  const GEN_MODELS = [['magi', 'MAGI-2', 'magi_2', 2.5, 2.5], ['seedance', 'Seedance 2.5', 'seedance_2_5', 7, 16], ['kling', 'Kling 3.0', 'kling3_0', 1.75, 2], ['cinema', 'Cinema Studio', 'cinematic_studio_video_v2', 1.5, 2]];
+  const GEN_MODELS = [['magi', 'MAGI-2', 'magi_2', 2.5, 2.5], ['seedance', 'Seedance 2.5', 'seedance_2_5', 7, 16], ['kling', 'Kling 3.0', 'kling3_0', 1.75, 2], ['cinema', 'Cinema Studio', 'cinematic_studio_video_v2', 1.5, 2], ['muse', 'MUSE Video', 'muse_video_2_0', 1, 1]];
   function genModel(c) { return GEN_MODELS.find(m => m[0] === c.genModel) || GEN_MODELS[0]; }
   // HIGGSFIELD'S OWN SETTINGS (2026-11-25, by request: "a built in higgs, specially the duration slider").
   // Limits and prices read from Higgsfield's tool that day with free quotes: Seedance 2.5 takes 4 to 30 s
@@ -4836,14 +4836,18 @@
   // MAGI-2 (Sand AI, added 2026-11-27 by request): 4 to 30 s, 1080p only, 2.5 credits a second with
   // its own sound (free quotes that day: 12.5 for 5 s, 25 for 10 s with a start photo). One quality,
   // so its Quality pill has a single choice and the job always goes out at 1080p.
-  const GEN_LIM = { seedance: [4, 30, [4, 10, 15, 20, 30]], magi: [4, 30, [4, 10, 15, 20, 30]], kling: [3, 15, [3, 5, 10, 15]], cinema: [3, 12, [3, 5, 8, 12]] };
+  // MUSE Video (Meta's Muse Video 2.0, added 2026-12-21 by request): 4 to 30 s, 720p only, 1 credit a
+  // second with its own sound (free quotes that day: 4 / 5 / 10 / 30 credits at 4 / 5 / 10 / 30 s, the same
+  // at 9:16 and 1:1). It takes no start image: the photo goes as an image reference, so the clip follows
+  // the photo but need not open on it exactly. It cannot follow a previz (not in PRE_FOR).
+  const GEN_LIM = { seedance: [4, 30, [4, 10, 15, 20, 30]], magi: [4, 30, [4, 10, 15, 20, 30]], muse: [4, 30, [4, 10, 15, 20, 30]], kling: [3, 15, [3, 5, 10, 15]], cinema: [3, 12, [3, 5, 8, 12]] };
   const GEN_RES = [['480p', '480p', 3], ['720p', '720p', 7], ['1080p', '1080p', 16], ['4k', '4K', 28]];
   function genLim(c) { return GEN_LIM[genModel(c)[0]]; }
   function genDurOf(c) { const l = genLim(c); if (preOn(c)) return clamp(Math.ceil(c.pv.dur - .05), l[0], l[1]); return clamp(Math.round(c.genDur || 5), l[0], l[1]); }
   function genRes(c) { return GEN_RES.find(r => r[0] === c.genRes) || GEN_RES[c.genMode === 'pro' ? 2 : 1]; }
   function genBit(c) { return c.genBit || (c.genMode === 'pro' ? 'high' : 'standard'); }
-  const genSeed = c => genModel(c)[0] === 'seedance', genMagi = c => genModel(c)[0] === 'magi';
-  function genQ(c) { return genMagi(c) ? '1080p' : genSeed(c) ? genRes(c)[1] + (genBit(c) === 'high' ? ' · high bitrate' : '') : c.genMode === 'pro' ? 'Pro' : 'Standard'; }
+  const genSeed = c => genModel(c)[0] === 'seedance', GEN_ONE = { magi: '1080p', muse: '720p' }, genOne = c => GEN_ONE[genModel(c)[0]];
+  function genQ(c) { return genOne(c) ? genOne(c) : genSeed(c) ? genRes(c)[1] + (genBit(c) === 'high' ? ' · high bitrate' : '') : c.genMode === 'pro' ? 'Pro' : 'Standard'; }
   function genWhat(c) { const mv = mvOf(c); return [mv ? mv[1] : '', genDurOf(c) + ' s', genModel(c)[1], genQ(c)].filter(Boolean).join(' · '); }
   function genCredits(c) { return +(genDurOf(c) * (genSeed(c) ? genRes(c)[2] : genModel(c)[c.genMode === 'pro' ? 4 : 3]) + (extOn(c) ? EXT_CR : 0)).toFixed(2); }
   // THE ANIMATE PANEL, ONE STATE AT A TIME (2026-11-17, by request: "confusing to use"). With no
@@ -4925,7 +4929,7 @@
     return k.toDataURL('image/jpeg', .92);
   }
   // what every job carries so Claude can write the prompt for exactly these settings
-  const jobBase = (c, mv) => ({ name: media[c.mid].name, move: mv[1], move_phrase: mv[2], duration: genDurOf(c), resolution: genMagi(c) ? '1080p' : genRes(c)[0], bitrate: genBit(c), aspect: P.size === '1x1' ? '1:1' : '9:16',
+  const jobBase = (c, mv) => ({ name: media[c.mid].name, move: mv[1], move_phrase: mv[2], duration: genDurOf(c), resolution: genOne(c) || genRes(c)[0], bitrate: genBit(c), aspect: P.size === '1x1' ? '1:1' : '9:16',
     note: String(c.moveNote || '').trim(), people: pplMode(c) !== 'no' || NOTE_PPL.test(String(c.moveNote || '')), pmode: pplMode(c), sig: promptSig(c), model: genModel(c)[2], mode: c.genMode === 'pro' ? 'pro' : 'std',
     extend: extOn(c) || undefined, ext: extOn(c) ? extBox(c) : undefined, clip: c.id });
   async function descSend(c) {
@@ -5046,7 +5050,7 @@
   function genSet(it, k, v) {
     if (k === 'move') it.move = v;
     else if (k === 'model') { it.genModel = v; it.genDur = genDurOf(it); }
-    else if (k === 'q') { if (genMagi(it)) ; else if (genSeed(it)) { it.genRes = v; it.genMode = /1080p|4k/.test(v) ? 'pro' : 'std'; } else { it.genMode = v; delete it.genRes; delete it.genBit; } }
+    else if (k === 'q') { if (genOne(it)) ; else if (genSeed(it)) { it.genRes = v; it.genMode = /1080p|4k/.test(v) ? 'pro' : 'std'; } else { it.genMode = v; delete it.genRes; delete it.genBit; } }
   }
   // THE SET UP THE TAKE POP-UP (2026-12-01): every move, the big preview playing the move under the pointer
   // (else the chosen one), then model, length, quality and Generate, which asks for the credits in the strip
@@ -5191,7 +5195,7 @@
       '<div class="vs-tk-set">' +
       '<label class="vs-tk-row"><span>Model</span><select class="p-in" data-tks="model">' + GEN_MODELS.map(x => opt(x[0], x[1], genModel(it)[0] === x[0])).join('') + '</select></label>' +
       '<label class="vs-tk-row"><span>Length</span><input type="range" data-tks="dur" min="' + lim[0] + '" max="' + lim[1] + '" step="1" value="' + d + '"><b data-tko="1">' + d + ' s</b></label>' +
-      '<label class="vs-tk-row"><span>Quality</span><select class="p-in" data-tks="q">' + (genMagi(it) ? opt('1080p', '1080p', true) : genSeed(it) ? GEN_RES.map(x => opt(x[0], x[1], genRes(it)[0] === x[0])).join('') : opt('std', 'Standard', (it.genMode || 'std') === 'std') + opt('pro', 'Pro', it.genMode === 'pro')) + '</select></label></div>' +
+      '<label class="vs-tk-row"><span>Quality</span><select class="p-in" data-tks="q">' + (genOne(it) ? opt(genOne(it), genOne(it), true) : genSeed(it) ? GEN_RES.map(x => opt(x[0], x[1], genRes(it)[0] === x[0])).join('') : opt('std', 'Standard', (it.genMode || 'std') === 'std') + opt('pro', 'Pro', it.genMode === 'pro')) + '</select></label></div>' +
       '</div><div class="vs-tk-foot"><button class="p-btn vs-tk-go" id="tkGo"></button><span class="vs-tk-note" id="tkN"></span></div>';
     tkBig(it); tkFoot(it);
   }
@@ -5534,7 +5538,7 @@
     const list = k ? MOVES.filter(hit) : GP.grp === 'Suggested' ? MV_SUGGEST.map(id => MOVES.find(x => x[0] === id)).filter(Boolean) : MOVES.filter(x => x[3] === GP.grp);
     const tiles = list.length ? list.map(x => '<button class="vs-tk-t" data-mv="' + x[0] + '" aria-pressed="' + (it.move === x[0]) + '" title="' + esc(x[4]) + '"' + (busy ? ' disabled' : '') + '><span class="vs-tk-gl">' + mvGlyph(x[0]) + '</span><b>' + x[1] + '</b></button>').join('') : '<p class="vs-gp-pe">No move called “' + esc(GP.find.trim()) + '”.</p>';
     const lim = genLim(it), d = genDurOf(it);
-    const q = genMagi(it) ? '<span class="vs-note">1080p only</span>' : genSeed(it)
+    const q = genOne(it) ? '<span class="vs-note"' + (genModel(it)[0] === 'muse' ? ' title="MUSE Video takes the photo as a reference, not as its first frame, so the clip may not open on it exactly."' : '') + '>' + genOne(it) + ' only</span>' : genSeed(it)
       ? '<div class="vs-seg">' + GEN_RES.map(r => '<button data-gr="' + r[0] + '"' + (genRes(it)[0] === r[0] ? ' data-on="1"' : '') + '>' + r[1] + '</button>').join('') + '</div>'
       : '<div class="vs-seg">' + [['std', 'Standard'], ['pro', 'Pro']].map(o => '<button data-gq="' + o[0] + '"' + ((it.genMode || 'std') === o[0] ? ' data-on="1"' : '') + '>' + o[1] + '</button>').join('') + '</div>';
     let h = '<div class="vs-cap"><b>' + esc(m.name || 'Photo') + '</b><s>Clip ' + (P.clips.indexOf(it) + 1) + '</s></div>';
