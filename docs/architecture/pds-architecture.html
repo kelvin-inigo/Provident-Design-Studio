@@ -7,7 +7,7 @@
 @font-face{font-family:'Google Sans Flex';src:url('../../_ds/provident-estate-design-system-fefe9827-a837-4a34-8c55-259bc5c8a319/assets/fonts/GoogleSansFlex-Variable.woff2') format('woff2');font-weight:1 1000}
 :root{--navy:#1A2942;--pnavy:#2F4960;--orange:#F3793C;--paper:#FAF8F4;--cream:#F4F1EC;--mist:#ECE7DF;--stone:#D4CFC4;--muted:#5E6573;--brass:#8C6F3F}
 @page{size:A4;margin:17mm 17mm 19mm;
-  @bottom-left{content:"Provident Design Studio  ·  Architecture  ·  Revision 1.147  ·  21 Dec 2026, 14:14 GST";font:300 7.5pt 'Google Sans Flex';color:#5E6573}
+  @bottom-left{content:"Provident Design Studio  ·  Architecture  ·  Revision 1.148  ·  21 Dec 2026, 14:28 GST";font:300 7.5pt 'Google Sans Flex';color:#5E6573}
   @bottom-right{content:counter(page);font:500 7.5pt 'Google Sans Flex';color:#1A2942}}
 @page cover{margin:0;@bottom-left{content:none}@bottom-right{content:none}}
 html{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -93,7 +93,7 @@ svg .lf{stroke:#D4CFC4;stroke-width:1;fill:none;stroke-dasharray:2 3}
     </div>
   </div>
   <div class="foot">
-    <div><b>Current state as of 21st December 2026</b> · Revision 1.147<br>Changes are logged with a timestamp in section 17<br>Written for the AI engineering team · internal</div>
+    <div><b>Current state as of 21st December 2026</b> · Revision 1.148<br>Changes are logged with a timestamp in section 17<br>Written for the AI engineering team · internal</div>
     <div style="text-align:right">Repository <b>kelvin-inigo/Provident-Design-Studio</b><br>Live site design-studio.ngrok-free.dev</div>
   </div>
 </section>
@@ -1087,6 +1087,7 @@ svg .lf{stroke:#D4CFC4;stroke-width:1;fill:none;stroke-dasharray:2 3}
   <p class="lede">This document follows the code. Every change to PDS that lands on <code>main</code> is written into the matching section in the same pass and logged here, newest first. Times are Gulf Standard Time (UTC+4).</p>
   <table>
     <tr><th style="width:11mm">Rev.</th><th style="width:30mm">Date and time</th><th>Change</th><th style="width:20mm">Sections</th><th style="width:15mm">Commit</th></tr>
+    <tr><td>1.148</td><td>21 Dec 2026, 14:28</td><td><b>CASV: MUSE Video proven end to end</b> (user approved 4 credits). One 4 s, 9:16 take on the test helper: Higgsfield quoted 4 credits, rendered in about 65 s, and the 720×1280 clip landed on the timeline in place of the photo, following the photo's composition. 1:1 was quoted but not generated.</td><td>17</td><td>this commit</td></tr>
     <tr><td>1.147</td><td>21 Dec 2026, 14:14</td><td><b>CASV: MUSE Video is a fifth model</b>, by request ("add MUSE Video on the model option for CASV"). Meta's Muse Video 2.0 on Higgsfield (<code>muse_video_2_0</code>): 4 to 30 s, 720p only, 1 credit a second, 9:16 and 1:1. It has no start image, so <code>serve.py</code> sends the photo as <code>--image-references</code>; the clip follows the photo but may not open on it exactly. It cannot follow a previz. The <code>/animate-photos</code> skill lists it. No new service: Higgsfield was already on the map.</td><td>07, 17</td><td><code>e3a41c8</code></td></tr>
     <tr><td>1.146</td><td>18 Dec 2026, 14:34</td><td><b>An older copy no longer overwrites a design saved a moment before</b>, reported ("i save a different design, but the design saved was different"; Seed Residences by Modon, Designs 2 and 3 English). A preview write from another page read the project, CAS saved, and the preview write put the older revision back; the editing tab then refused every save while re-uploading its photos over the same files. Both designs were restored from Drive's revisions at the user's choice. Fixed in <code>share-link.js</code> (CAS and OPS): writes check the file's version first, and an editing tab repairs a file that went back. No new service; Engine map unchanged.</td><td>09, 17</td><td>this one</td></tr>
     <tr><td>1.145</td><td>18 Dec 2026, 12:35</td><td><b>CASV Generate upright: the take's controls side by side, a larger move</b>, by request ("can the controls be side by side and give more space to the preview"). In portrait the take's sections stand in three columns in the deck (Camera move | Take with Generate | Animate this photo); the deck is only as tall as its tallest column, and the move preview grows from 340×620 to 551×980 on a 1080-wide screen. Landscape unchanged. <code>casv-skin.css</code> only, <code>?v=2026121804</code>.</td><td>07, 17</td><td>b4a9837</td></tr>
