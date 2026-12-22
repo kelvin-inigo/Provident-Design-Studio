@@ -128,8 +128,9 @@ Engine, Help and the theme are in More), and a studio opens in Ad set (CAS) or G
 - **Graphics on a carousel:** select an uploaded SVG / PNG and turn on **Same size on every page** to
   keep it one size across the pages. Dragging a floating graphic shows the padding, the centre lines
   and (on 9:16) the Reels safe area, and snaps to them; hold Alt (⌥) to place it freely.
-- **Glass card (CAS, Custom in the component palette):** a liquid-glass card with Label, Headline,
-  Subline, Body and a round badge (Badge figure + Badge label). Styles: Navy glass (crimson badge on
+- **Glass card (CAS, Custom in the component palette):** a liquid-glass card (the photo bends at its
+  edges, the edges are lit, the badge is a magnifying lens) with Label, Headline, Subline, Body and a
+  round badge (Badge figure + Badge label). Styles: Navy glass (crimson badge on
   the lower corner), Clear glass (badge on the top corner), Light glass (cream frost, the figure on a
   rule at the foot). Write each field like its namesake: the Label a short pill fact ("10% rental
   yield"), the Badge figure a number ("0%") and its label two or three words ("Property Tax").

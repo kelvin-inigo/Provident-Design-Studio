@@ -1385,9 +1385,10 @@ No API key or service is needed: Claude Code reads the screenshot.
 **Glass card** (built in, under **Custom** in the component palette on every computer): a
 liquid-glass card over the photo with a **Label** pill, a **Headline**, a **Subline**, a **Body**
 paragraph and a round badge (**Badge figure** over **Badge label**, e.g. "0%" / "Property Tax").
-Three styles:
-- **Navy glass:** a navy frosted card, the crimson glass badge hanging off its lower right corner.
-- **Clear glass:** a clear frosted card, the badge across its top right corner.
+It behaves like real glass: near its edges the photo behind it bends, the edges catch the light, and
+the badge is a lens that magnifies what is under it. Three styles:
+- **Navy glass:** a navy glass card, the crimson glass lens badge hanging off its lower right corner.
+- **Clear glass:** a lightly tinted clear glass card, the badge across its top right corner.
 - **Light glass:** a cream frost with navy copy; the figure and its label close the card under a rule.
 
 Hide any part you don't need (the badge too). At M the card hugs its copy; on a 1:1 keep an eye on

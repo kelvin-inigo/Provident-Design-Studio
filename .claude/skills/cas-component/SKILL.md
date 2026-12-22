@@ -67,7 +67,7 @@ The user presses **⌘V in the CAS editor** to add it to the canvas (temporary, 
 ```json
 {"t":"stack","dir":"col"|"row","gap":u,"pad":[top,right,bottom,left],
  "align":"auto"|"start"|"center"|"end","justify":"start"|"center"|"end"|"between",
- "hug":bool,"fill":null|"glass"|"solid"|"label"|"brass"|"tint"|"navy"|"frost"|"crimson",
+ "hug":bool,"fill":null|"glass"|"solid"|"label"|"brass"|"tint"|"navy"|"clear"|"frost"|"crimson",
  "stroke":null|"rule"|"chip"|"strong"|"brass","r":u|"pill"|"circle",
  "float":null|"bl"|"br"|"tl"|"tr","off":[u,u],"kids":[...]}
 ```
@@ -77,9 +77,11 @@ The user presses **⌘V in the CAS editor** to add it to the canvas (temporary, 
 - `hug: true` shrinks the stack to its content: pills, chips, badges.
 - `fill`: `glass` is a frosted panel, `solid` a button chip, `label` a small solid label chip,
   `brass` a brass chip, `tint` a faint panel with no blur.
-- The liquid-glass materials blur harder and keep their own colour on either canvas: `navy` (a
-  navy frosted card, cream copy), `frost` (a cream frost, navy copy) and `crimson` (a badge disc
-  only: a recorded brand exemption, so the checker warns on it).
+- The liquid-glass materials are real glass: the photo behind bends near the edge, the edge is lit
+  with a sheen, and they keep their own colour on either canvas: `navy` (a navy glass card, cream
+  copy), `clear` (a lightly tinted clear card, cream copy), `frost` (a cream frost, navy copy) and
+  `crimson` (a badge disc only, a magnifying lens: a recorded brand exemption, so the checker warns
+  on it). Use these, not `glass`, when the reference looks like liquid glass.
 - `r: "circle"` makes a stack a disc as wide as it is tall, its kids centred.
 - `float` takes a stack out of its column and pins its centre on one corner's edge of that
   column's surface (`br` bottom right …), `off[0]` u in from the side and `off[1]` u past the

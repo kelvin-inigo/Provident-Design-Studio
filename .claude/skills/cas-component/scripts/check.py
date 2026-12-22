@@ -23,7 +23,7 @@ OUT = os.path.join(ROOT, "custom-components")
 
 ROLES = {"eyebrow", "body", "hook", "headline", "hero", "stat", "cta"}
 INK = {"auto", "ink", "soft", "mute", "brass"}
-FILL = {"glass", "solid", "label", "brass", "tint", "navy", "frost", "crimson", None}
+FILL = {"glass", "solid", "label", "brass", "tint", "navy", "clear", "frost", "crimson", None}
 FLOAT = {"bl", "br", "tl", "tr", None}
 STROKE = {"rule", "chip", "strong", "brass", None}
 ALIGN = {"auto", "start", "center", "end"}

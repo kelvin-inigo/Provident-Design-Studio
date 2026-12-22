@@ -7695,25 +7695,189 @@ class CampaignStudio extends StudioBase {
     headline: ['headline', 1.1, 400], hero: ['hero', 1.08, 400], stat: ['stat', 1.15, 400], cta: ['ctaF', 1.2, 300]
   };
   static CUST_INK = ['auto', 'ink', 'soft', 'mute', 'brass'];
-  static CUST_FILL = ['glass', 'solid', 'label', 'brass', 'tint', 'navy', 'frost', 'crimson'];
+  static CUST_FILL = ['glass', 'solid', 'label', 'brass', 'tint', 'navy', 'clear', 'frost', 'crimson'];
   // THE LIQUID-GLASS MATERIALS (2026-12-22, the Glass card): three frosted surfaces whose colour
   // is the material's own, not an ink that flips with the canvas — so each names the palette its
   // copy reads in (`on`) and blurs harder than the white glass (`bla`, canvas px). A navy card
   // over a night photo, a cream frost that carries navy copy, and the badge's CRIMSON, which is
   // a recorded brand exemption (docs/notes/brand-rules.md): the user chose it for the Glass
   // card's badge, and it is not a palette colour for anything else.
+  //
+  // LIQUID GLASS (2026-12-22, second pass — the user: "thats not glass what you did"). A blur and
+  // a tint read as frosted plastic. Glass BENDS what is behind it: near its edge the backdrop is
+  // read from further out, so the photo past the rim curves into the card, and a round badge is a
+  // lens all the way across. So each material carries `lens` — the bezel the bend happens in and
+  // how far the rim reaches out (both in body units), and `ca`, the small split between red and
+  // blue that a real lens shows — a LIGHT frost (`bla`, canvas px), a thinner tint, and a lit rim
+  // and sheen (`rim`, `gl`: alpha stops along the top-left → bottom-right line) in place of the
+  // flat edge line. `edge` stays for the stroke-only uses.
   static GLASS_MAT = {
-    navy: { fill: 'rgba(14,24,56,.72)', edge: 'rgba(255,255,255,.26)', on: 'dark', bla: 24 },
-    frost: { fill: 'rgba(250,248,244,.74)', edge: 'rgba(255,255,255,.62)', on: 'light', bla: 24 },
-    crimson: { fill: 'rgba(158,36,74,.68)', edge: 'rgba(255,214,226,.42)', on: 'dark', bla: 24 }
+    navy: { fill: 'rgba(16,26,60,.6)', edge: 'rgba(255,255,255,.26)', on: 'dark', bla: 4.5, lens: { bez: 2.2, ref: 1.9, ca: .12 },
+      rim: [[0, .8], [.22, .3], [.55, .07], [.85, .16], [1, .5]], gl: [[0, .16], [.32, .03], [.7, 0], [1, .05]] },
+    clear: { fill: 'rgba(14,22,48,.26)', edge: 'rgba(255,255,255,.5)', on: 'dark', bla: 8, lens: { bez: 2.2, ref: 1.9, ca: .12 },
+      rim: [[0, .9], [.22, .38], [.55, .1], [.85, .2], [1, .6]], gl: [[0, .2], [.32, .05], [.7, 0], [1, .06]] },
+    frost: { fill: 'rgba(250,248,244,.62)', edge: 'rgba(255,255,255,.62)', on: 'light', bla: 8, lens: { bez: 2.2, ref: 1.7, ca: .08 },
+      rim: [[0, .95], [.22, .55], [.55, .2], [.85, .3], [1, .7]], gl: [[0, .3], [.32, .08], [.7, 0], [1, .08]] },
+    crimson: { fill: 'rgba(160,34,74,.46)', edge: 'rgba(255,214,226,.42)', on: 'dark', bla: 0, lens: { bez: 99, ref: 3.4, ca: .16, mag: .3 },
+      rim: [[0, .85], [.25, .3], [.55, .06], [.85, .22], [1, .6]], gl: [[0, .22], [.35, .04], [.7, 0], [1, .08]] }
   };
+  // The refraction at a point of a lens-glass rounded rect (x, y from its top-left): the offset,
+  // in canvas px, that the backdrop under that point is read from. ONE SOURCE for the canvas
+  // export, the SVG export's displacement map and the editor's filter (which is that same map).
+  // Flat inside the bezel; across it the offset rises on a circular profile to `ref` at the
+  // edge, pointing outward, so the photo past the rim is pulled in and curves.
+  static lensAt(x, y, w, h, r, L) {
+    const hw = w / 2, hh = h / 2, rr = Math.max(0, Math.min(r, hw, hh));
+    const px = x - hw, py = y - hh, qx = Math.abs(px) - (hw - rr), qy = Math.abs(py) - (hh - rr);
+    let d, nx, ny;
+    if (qx > 0 && qy > 0) { const l = Math.hypot(qx, qy); d = l - rr; nx = qx / l; ny = qy / l; }
+    else if (qx > qy) { d = qx - rr; nx = 1; ny = 0; }
+    else { d = qy - rr; nx = 0; ny = 1; }
+    const sx = px < 0 ? -1 : 1, sy = py < 0 ? -1 : 1, bez = Math.min(L.bez, hw, hh), din = Math.max(0, -d);
+    let ox = 0, oy = 0;
+    // `mag`: a lens that magnifies — the backdrop is read nearer the middle (for a disc, its
+    // centre), so the middle of the badge shows the photo enlarged and the rim folds it over
+    if (L.mag) { ox -= L.mag * sx * Math.max(0, qx); oy -= L.mag * sy * Math.max(0, qy); }
+    if (bez > 0 && din < bez) {
+      const t = 1 - din / bez, off = L.ref * (1 - Math.sqrt(Math.max(0, 1 - t * t)));
+      ox += sx * nx * off; oy += sy * ny * off;
+    }
+    return [ox, oy];
+  }
+  // The displacement map an SVG filter reads (feDisplacementMap: R = x, G = y, 128 = none),
+  // one pixel per canvas px over the glass grown by `P` each side, so the filter region can
+  // reach the photo past the rim. `S` is the scale that decodes it back to canvas px.
+  static _lensMaps = {};
+  static lensMap(w, h, r, L, P) {
+    const key = [w, h, r, L.bez, L.ref, L.mag || 0, P].map(v => (+v).toFixed(2)).join(',');
+    if (CampaignStudio._lensMaps[key]) return CampaignStudio._lensMaps[key];
+    const S = 2 * (L.ref + (L.mag || 0) * Math.min(w, h, 2 * r) / 2) + 2, mw = Math.max(1, Math.ceil(w + 2 * P)), mh = Math.max(1, Math.ceil(h + 2 * P));
+    const c = document.createElement('canvas'); c.width = mw; c.height = mh;
+    const cx = c.getContext('2d'), im = cx.createImageData(mw, mh), d = im.data;
+    for (let j = 0; j < mh; j++) for (let i = 0; i < mw; i++) {
+      const o = CampaignStudio.lensAt(i + .5 - P, j + .5 - P, w, h, r, L), k = (j * mw + i) * 4;
+      d[k] = Math.round(127.5 + o[0] / S * 255); d[k + 1] = Math.round(127.5 + o[1] / S * 255); d[k + 2] = 128; d[k + 3] = 255;
+    }
+    cx.putImageData(im, 0, 0);
+    const keys = Object.keys(CampaignStudio._lensMaps);
+    if (keys.length > 24) delete CampaignStudio._lensMaps[keys[0]];
+    return (CampaignStudio._lensMaps[key] = { url: c.toDataURL('image/png'), S, P, mw, mh });
+  }
+  // The SVG filter body for a lens: the light frost, then the bend, once per colour channel at
+  // a slightly different strength (red bends least, blue most) and added back together.
+  // `ox, oy` place the map; both exports and the editor build their filter here.
+  static lensPrims(o, M, ox, oy) {
+    const sc = [1 - o.lens.ca, 1, 1 + o.lens.ca].map(k => (M.S * k).toFixed(3)), keep = ['1 0 0 0 0 0 0 0 0 0 0 0 0 0 0', '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0', '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0'];
+    return (o.amount > 0 ? `<feGaussianBlur in="SourceGraphic" stdDeviation="${o.amount}" result="lb"/>` : `<feOffset in="SourceGraphic" result="lb"/>`) +
+      `<feImage href="${M.url}" x="${ox}" y="${oy}" width="${M.mw}" height="${M.mh}" preserveAspectRatio="none" result="lm"/>` +
+      sc.map((v, i) => `<feDisplacementMap in="lb" in2="lm" scale="${v}" xChannelSelector="R" yChannelSelector="G" result="ld${i}"/><feColorMatrix in="ld${i}" type="matrix" values="${keep[i]} 0 0 0 1 0" result="lc${i}"/>`).join('') +
+      `<feComposite in="lc0" in2="lc1" operator="arithmetic" k2="1" k3="1" result="lc01"/><feComposite in="lc01" in2="lc2" operator="arithmetic" k2="1" k3="1"/>`;
+  }
+  // The rim and sheen's gradient line: CSS's "to bottom right" (perpendicular to the box's other
+  // diagonal, corner to corner), so the editor's SVG and both exports put every stop in one place.
+  static sheenVec(x, y, w, h) {
+    const n = Math.hypot(w, h) || 1, dx = h / n, dy = w / n, hl = (w * dx + h * dy) / 2, cx = x + w / 2, cy = y + h / 2;
+    return [cx - dx * hl, cy - dy * hl, cx + dx * hl, cy + dy * hl];
+  }
+  // The canvas export's lens: what is already painted under the glass (plus the reach of the
+  // bend), edge-clamped and lightly blurred exactly as the `blur` op does it, then read back
+  // through lensAt per device pixel and per colour channel, and laid in under the clip.
+  static lensPaint(ctx, c, o, scale) {
+    const L = o.lens, sig = Math.max(0, o.amount || 0), pad = Math.ceil(sig * 3 + L.ref * (1 + L.ca) + 2), pd = Math.ceil(pad * scale);
+    const sx = Math.max(0, Math.round((o.x - pad) * scale)), sy = Math.max(0, Math.round((o.y - pad) * scale));
+    const sw = Math.min(c.width, Math.round((o.x + o.w + pad) * scale)) - sx, sh = Math.min(c.height, Math.round((o.y + o.h + pad) * scale)) - sy;
+    if (sw <= 0 || sh <= 0) return;
+    const tw = pd + sw + pd, th = pd + sh + pd, mk = () => { const k = document.createElement('canvas'); k.width = tw; k.height = th; return k; };
+    const tmp = mk(), tx = tmp.getContext('2d');
+    tx.drawImage(c, sx, sy, 1, 1, 0, 0, pd, pd);
+    tx.drawImage(c, sx + sw - 1, sy, 1, 1, pd + sw, 0, pd, pd);
+    tx.drawImage(c, sx, sy + sh - 1, 1, 1, 0, pd + sh, pd, pd);
+    tx.drawImage(c, sx + sw - 1, sy + sh - 1, 1, 1, pd + sw, pd + sh, pd, pd);
+    tx.drawImage(c, sx, sy, sw, 1, pd, 0, sw, pd);
+    tx.drawImage(c, sx, sy + sh - 1, sw, 1, pd, pd + sh, sw, pd);
+    tx.drawImage(c, sx, sy, 1, sh, 0, pd, pd, sh);
+    tx.drawImage(c, sx + sw - 1, sy, 1, sh, pd + sw, pd, pd, sh);
+    tx.drawImage(c, sx, sy, sw, sh, pd, pd, sw, sh);
+    let src = tmp;
+    if (sig > 0) { src = mk(); const bx = src.getContext('2d'); try { bx.filter = 'blur(' + (sig * scale) + 'px)'; } catch (e) {} bx.drawImage(tmp, 0, 0); }
+    const sd = src.getContext('2d').getImageData(0, 0, tw, th).data;
+    const rx = Math.max(0, Math.floor(o.x * scale)), ry = Math.max(0, Math.floor(o.y * scale));
+    const rw = Math.min(c.width, Math.ceil((o.x + o.w) * scale)) - rx, rh = Math.min(c.height, Math.ceil((o.y + o.h) * scale)) - ry;
+    if (rw <= 0 || rh <= 0) return;
+    const out = new ImageData(rw, rh), od = out.data, K3 = [1 - L.ca, 1, 1 + L.ca], ox0 = sx - pd, oy0 = sy - pd;
+    const samp = (X, Y, ch) => {
+      X = X < 0 ? 0 : (X > tw - 1 ? tw - 1 : X); Y = Y < 0 ? 0 : (Y > th - 1 ? th - 1 : Y);
+      const x0 = X | 0, y0 = Y | 0, x1 = x0 + 1 < tw ? x0 + 1 : x0, y1 = y0 + 1 < th ? y0 + 1 : y0, fx = X - x0, fy = Y - y0;
+      const a = sd[(y0 * tw + x0) * 4 + ch], b = sd[(y0 * tw + x1) * 4 + ch], cc = sd[(y1 * tw + x0) * 4 + ch], d = sd[(y1 * tw + x1) * 4 + ch];
+      return (a * (1 - fx) + b * fx) * (1 - fy) + (cc * (1 - fx) + d * fx) * fy;
+    };
+    for (let j = 0; j < rh; j++) {
+      const gy = (ry + j + .5) / scale;
+      for (let i = 0; i < rw; i++) {
+        const gx = (rx + i + .5) / scale, dv = CampaignStudio.lensAt(gx - o.x, gy - o.y, o.w, o.h, o.r || 0, L), p = (j * rw + i) * 4;
+        for (let ch = 0; ch < 3; ch++) od[p + ch] = samp((gx + dv[0] * K3[ch]) * scale - ox0 - .5, (gy + dv[1] * K3[ch]) * scale - oy0 - .5, ch);
+        od[p + 3] = 255;
+      }
+    }
+    const oc = document.createElement('canvas'); oc.width = rw; oc.height = rh; oc.getContext('2d').putImageData(out, 0, 0);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(o.x, o.y, o.w, o.h, Math.max(0, Math.min(o.r || 0, o.w / 2, o.h / 2))); ctx.clip();
+    ctx.drawImage(oc, rx / scale, ry / scale, rw / scale, rh / scale);
+    ctx.restore();
+  }
+  // The lit rim and the sheen over the tint: white at the stops' alphas along sheenVec. The rim
+  // is a stroke INSIDE the edge, as every stroked box in the cust engine is.
+  static sheenPaint(ctx, o) {
+    const v = CampaignStudio.sheenVec(o.x, o.y, o.w, o.h), r = Math.max(0, Math.min(o.r || 0, o.w / 2, o.h / 2)), sw = o.sw || 1;
+    const G = st => { const g = ctx.createLinearGradient(v[0], v[1], v[2], v[3]); st.forEach(q => g.addColorStop(q[0], 'rgba(255,255,255,' + q[1] + ')')); return g; };
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(o.x, o.y, o.w, o.h, r); ctx.fillStyle = G(o.gl); ctx.fill();
+    const gw = sw * 4;
+    ctx.beginPath(); ctx.roundRect(o.x + gw / 2, o.y + gw / 2, o.w - gw, o.h - gw, Math.max(0, r - gw / 2)); ctx.strokeStyle = G(o.rim.map(q => [q[0], q[1] * .22])); ctx.lineWidth = gw; ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(o.x + sw / 2, o.y + sw / 2, o.w - sw, o.h - sw, Math.max(0, r - sw / 2)); ctx.strokeStyle = G(o.rim); ctx.lineWidth = sw; ctx.stroke();
+    ctx.restore();
+  }
+  static sheenSvg(o, id) {
+    const v = CampaignStudio.sheenVec(o.x, o.y, o.w, o.h), r = Math.max(0, Math.min(o.r || 0, o.w / 2, o.h / 2)), sw = o.sw || 1;
+    const G = (nm, st) => `<linearGradient id="${nm}" gradientUnits="userSpaceOnUse" x1="${v[0]}" y1="${v[1]}" x2="${v[2]}" y2="${v[3]}">` + st.map(q => `<stop offset="${q[0]}" stop-color="#fff" stop-opacity="${q[1]}"/>`).join('') + '</linearGradient>';
+    const gw = sw * 4;
+    return { defs: G(id + 'g', o.gl) + G(id + 'w', o.rim.map(q => [q[0], q[1] * .22])) + G(id + 'r', o.rim),
+      body: `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" rx="${r}" fill="url(#${id}g)"/><rect x="${o.x + gw / 2}" y="${o.y + gw / 2}" width="${o.w - gw}" height="${o.h - gw}" rx="${Math.max(0, r - gw / 2)}" fill="none" stroke="url(#${id}w)" stroke-width="${gw}"/><rect x="${o.x + sw / 2}" y="${o.y + sw / 2}" width="${o.w - sw}" height="${o.h - sw}" rx="${Math.max(0, r - sw / 2)}" fill="none" stroke="url(#${id}r)" stroke-width="${sw}"/>` };
+  }
+  // THE EDITOR'S GLASS: the lens is a box grown by the bend's reach (a backdrop-filter only
+  // reads the backdrop inside its own box) whose backdrop goes through lensPrims — the export's
+  // own filter on the export's own map — clipped back to the glass. The editor's canvas is
+  // 1080 CSS px scaled down by a transform, so its px are canvas px. The rim and sheen are
+  // sheenSvg in a background, base64 (no SVG attribute name may reach a style string).
+  static glassView(e, cq) {
+    if (e.k === 'sheen') {
+      const S = CampaignStudio.sheenSvg(Object.assign({}, e, { x: 0, y: 0 }), 'v');
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + e.w + '" height="' + e.h + '" viewBox="0 0 ' + e.w + ' ' + e.h + '"><defs>' + S.defs + '</defs>' + S.body + '</svg>';
+      return { position: 'absolute', left: cq(e.x), top: cq(e.y), width: cq(e.w), height: cq(e.h), backgroundImage: 'url("data:image/svg+xml;base64,' + btoa(svg) + '")', backgroundSize: '100% 100%' };
+    }
+    if (e.k !== 'lens') return null;
+    const P = Math.ceil(e.lens.ref * (1 + e.lens.ca)) + 2, M = CampaignStudio.lensMap(e.w, e.h, e.r || 0, e.lens, P);
+    const key = 'caslens-' + M.mw + 'x' + M.mh + '-' + [e.r || 0, e.lens.bez, e.lens.ref, e.lens.ca, e.lens.mag || 0, e.bla || 0].map(v => Math.round(v * 100)).join('-');
+    let defs = document.getElementById('cas-lens-defs');
+    if (!defs) {
+      defs = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      defs.id = 'cas-lens-defs'; defs.setAttribute('width', '0'); defs.setAttribute('height', '0');
+      defs.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+      document.body.appendChild(defs);
+    }
+    if (!document.getElementById(key)) {
+      if (defs.children.length > 24) defs.removeChild(defs.firstChild);
+      defs.insertAdjacentHTML('beforeend', '<filter xmlns="http://www.w3.org/2000/svg" id="' + key + '" filterUnits="userSpaceOnUse" x="0" y="0" width="' + M.mw + '" height="' + M.mh + '" color-interpolation-filters="sRGB">' + CampaignStudio.lensPrims({ amount: e.bla || 0, lens: e.lens }, M, 0, 0) + '</filter>');
+    }
+    const f = 'url(#' + key + ')';
+    return { position: 'absolute', left: cq(e.x - P), top: cq(e.y - P), width: cq(M.mw), height: cq(M.mh), clipPath: 'inset(' + cq(P) + ' round ' + cq(Math.min(e.r || 0, e.w / 2, e.h / 2)) + ')', backdropFilter: f, WebkitBackdropFilter: f };
+  }
   static CUST_FLOAT = ['bl', 'br', 'tl', 'tr'];
   // THE BUILT-IN SPECS: components drawn on the recreated-component engine that ship with the
   // studio, so every computer's palette offers them and they cannot be removed from it. The
   // Glass card (2026-12-22) was rebuilt from a reference ad: the liquid-glass card, its label
   // pill, headline, subline and body, and the round crimson badge.
   static CUST_BUILTIN = [
-    {"v": 1, "id": "cglasscard", "name": "Glass card", "desc": "A frosted card: label pill, headline, subline and body, with a round glass badge", "fields": [{"key": "label", "label": "Label", "kind": "line", "sample": "10% rental yield"}, {"key": "headline", "label": "Headline", "kind": "line", "sample": "Waterfront living, measured returns"}, {"key": "subline", "label": "Subline", "kind": "line", "sample": "1–3 BR residences from AED1.9M"}, {"key": "body", "label": "Body", "kind": "area", "sample": "Two-bedroom residences from AED 2.6M, steps from the beach."}, {"key": "figure", "label": "Badge figure", "kind": "line", "sample": "0%"}, {"key": "figure_label", "label": "Badge label", "kind": "line", "sample": "Property Tax"}], "iconHints": [], "variants": [{"key": "navy", "label": "Navy glass", "desc": "A navy frosted card; the crimson badge hangs off its lower corner", "root": {"t": "stack", "dir": "col", "gap": 1.25, "pad": [1.8, 1.8, 1.9, 1.8], "align": "auto", "fill": "navy", "r": 1.05, "kids": [{"t": "stack", "dir": "row", "hug": true, "stroke": "chip", "r": "pill", "pad": [0.42, 1.1, 0.42, 1.1], "kids": [{"t": "text", "field": "label", "role": "body", "lines": 1}]}, {"t": "stack", "dir": "col", "gap": 0.3, "align": "auto", "kids": [{"t": "text", "field": "headline", "role": "headline", "lines": 3}, {"t": "text", "field": "subline", "role": "hook", "lines": 2}]}, {"t": "stack", "dir": "col", "pad": [0.2, 9, 0, 0], "align": "auto", "kids": [{"t": "text", "field": "body", "role": "body", "ink": "soft", "lines": 3}]}, {"t": "stack", "dir": "col", "r": "circle", "fill": "crimson", "pad": [0.6, 1.1, 0.6, 1.1], "float": "br", "off": [1.85, 0], "kids": [{"t": "text", "field": "figure", "role": "hero", "lines": 1}, {"t": "text", "field": "figure_label", "role": "body", "lines": 2}]}]}}, {"key": "clear", "label": "Clear glass", "desc": "A clear frosted card; the badge sits across its top corner", "root": {"t": "stack", "dir": "col", "gap": 1.25, "pad": [1.8, 1.8, 1.9, 1.8], "align": "auto", "fill": "glass", "r": 1.05, "kids": [{"t": "stack", "dir": "row", "hug": true, "stroke": "chip", "r": "pill", "pad": [0.42, 1.1, 0.42, 1.1], "kids": [{"t": "text", "field": "label", "role": "body", "lines": 1}]}, {"t": "stack", "dir": "col", "gap": 0.3, "align": "auto", "kids": [{"t": "text", "field": "headline", "role": "headline", "lines": 3}, {"t": "text", "field": "subline", "role": "hook", "lines": 2}]}, {"t": "text", "field": "body", "role": "body", "ink": "soft", "lines": 3}, {"t": "stack", "dir": "col", "r": "circle", "fill": "crimson", "pad": [0.6, 1.1, 0.6, 1.1], "float": "tr", "off": [1.85, 0], "kids": [{"t": "text", "field": "figure", "role": "hero", "lines": 1}, {"t": "text", "field": "figure_label", "role": "body", "lines": 2}]}]}}, {"key": "frost", "label": "Light glass", "desc": "A cream frost with navy copy; the figure closes it on a rule", "root": {"t": "stack", "dir": "col", "gap": 1.1, "pad": [1.8, 1.8, 1.8, 1.8], "align": "auto", "fill": "frost", "r": 1.05, "kids": [{"t": "stack", "dir": "row", "hug": true, "stroke": "chip", "r": "pill", "pad": [0.42, 1.1, 0.42, 1.1], "kids": [{"t": "text", "field": "label", "role": "body", "lines": 1}]}, {"t": "stack", "dir": "col", "gap": 0.3, "align": "auto", "kids": [{"t": "text", "field": "headline", "role": "headline", "lines": 3}, {"t": "text", "field": "subline", "role": "hook", "lines": 2}]}, {"t": "text", "field": "body", "role": "body", "ink": "soft", "lines": 3}, {"t": "rule", "len": "fill", "weight": 1}, {"t": "stack", "dir": "row", "gap": 0.7, "align": "center", "hug": true, "kids": [{"t": "text", "field": "figure", "role": "headline", "lines": 1}, {"t": "text", "field": "figure_label", "role": "body", "ink": "soft", "lines": 1}]}]}}]}
+    {"v": 1, "id": "cglasscard", "name": "Glass card", "desc": "A liquid-glass card: label pill, headline, subline and body, with a round glass lens badge", "fields": [{"key": "label", "label": "Label", "kind": "line", "sample": "10% rental yield"}, {"key": "headline", "label": "Headline", "kind": "line", "sample": "Waterfront living, measured returns"}, {"key": "subline", "label": "Subline", "kind": "line", "sample": "1–3 BR residences from AED1.9M"}, {"key": "body", "label": "Body", "kind": "area", "sample": "Two-bedroom residences from AED 2.6M, steps from the beach."}, {"key": "figure", "label": "Badge figure", "kind": "line", "sample": "0%"}, {"key": "figure_label", "label": "Badge label", "kind": "line", "sample": "Property Tax"}], "iconHints": [], "variants": [{"key": "navy", "label": "Navy glass", "desc": "A navy glass card; the crimson lens badge hangs off its lower corner", "root": {"t": "stack", "dir": "col", "gap": 1.25, "pad": [1.8, 1.8, 1.9, 1.8], "align": "auto", "fill": "navy", "r": 1.05, "kids": [{"t": "stack", "dir": "row", "hug": true, "stroke": "chip", "r": "pill", "pad": [0.42, 1.1, 0.42, 1.1], "kids": [{"t": "text", "field": "label", "role": "body", "lines": 1}]}, {"t": "stack", "dir": "col", "gap": 0.3, "align": "auto", "kids": [{"t": "text", "field": "headline", "role": "headline", "lines": 3}, {"t": "text", "field": "subline", "role": "hook", "lines": 2}]}, {"t": "stack", "dir": "col", "pad": [0.2, 9, 0, 0], "align": "auto", "kids": [{"t": "text", "field": "body", "role": "body", "ink": "soft", "lines": 3}]}, {"t": "stack", "dir": "col", "r": "circle", "fill": "crimson", "pad": [0.6, 1.1, 0.6, 1.1], "float": "br", "off": [1.85, 0], "kids": [{"t": "text", "field": "figure", "role": "hero", "lines": 1}, {"t": "text", "field": "figure_label", "role": "body", "lines": 2}]}]}}, {"key": "clear", "label": "Clear glass", "desc": "A clear glass card; the badge sits across its top corner", "root": {"t": "stack", "dir": "col", "gap": 1.25, "pad": [1.8, 1.8, 1.9, 1.8], "align": "auto", "fill": "clear", "r": 1.05, "kids": [{"t": "stack", "dir": "row", "hug": true, "stroke": "chip", "r": "pill", "pad": [0.42, 1.1, 0.42, 1.1], "kids": [{"t": "text", "field": "label", "role": "body", "lines": 1}]}, {"t": "stack", "dir": "col", "gap": 0.3, "align": "auto", "kids": [{"t": "text", "field": "headline", "role": "headline", "lines": 3}, {"t": "text", "field": "subline", "role": "hook", "lines": 2}]}, {"t": "text", "field": "body", "role": "body", "ink": "soft", "lines": 3}, {"t": "stack", "dir": "col", "r": "circle", "fill": "crimson", "pad": [0.6, 1.1, 0.6, 1.1], "float": "tr", "off": [1.85, 0], "kids": [{"t": "text", "field": "figure", "role": "hero", "lines": 1}, {"t": "text", "field": "figure_label", "role": "body", "lines": 2}]}]}}, {"key": "frost", "label": "Light glass", "desc": "A cream frost with navy copy; the figure closes it on a rule", "root": {"t": "stack", "dir": "col", "gap": 1.1, "pad": [1.8, 1.8, 1.8, 1.8], "align": "auto", "fill": "frost", "r": 1.05, "kids": [{"t": "stack", "dir": "row", "hug": true, "stroke": "chip", "r": "pill", "pad": [0.42, 1.1, 0.42, 1.1], "kids": [{"t": "text", "field": "label", "role": "body", "lines": 1}]}, {"t": "stack", "dir": "col", "gap": 0.3, "align": "auto", "kids": [{"t": "text", "field": "headline", "role": "headline", "lines": 3}, {"t": "text", "field": "subline", "role": "hook", "lines": 2}]}, {"t": "text", "field": "body", "role": "body", "ink": "soft", "lines": 3}, {"t": "rule", "len": "fill", "weight": 1}, {"t": "stack", "dir": "row", "gap": 0.7, "align": "center", "hug": true, "kids": [{"t": "text", "field": "figure", "role": "headline", "lines": 1}, {"t": "text", "field": "figure_label", "role": "body", "ink": "soft", "lines": 1}]}]}}]}
   ];
   static CUST_STROKE = ['rule', 'chip', 'strong', 'brass'];
   static CUST_MAXF = 8;        // fields per component
@@ -9661,8 +9825,8 @@ class CampaignStudio extends StudioBase {
     if (!L) return els;
     const R = L.rad >= CampaignStudio.RAD_PILL ? 1e9 : Math.max(0, +L.rad || 0) * K;
     els.forEach(e => {
-      if (e.k !== 'box') return;
-      if (e.blur) e.bla = Math.max(0, +L.blur || 0);
+      if (e.k !== 'box' && e.k !== 'lens' && e.k !== 'sheen') return;
+      if (e.blur || e.k === 'lens') e.bla = Math.max(0, +L.blur || 0);
       const circ = e.r && Math.abs(e.w - e.h) < .5 && e.r >= e.w / 2 - .5;
       if (circ || Math.min(e.w, e.h) < 8 * K) return;
       e.r = Math.min(R, e.h / 2, e.w / 2);
@@ -11090,6 +11254,15 @@ class CampaignStudio extends StudioBase {
       const box = (x, y, w, h) => {
         if (!surf) return;
         const r = n.r === 'pill' || n.r === 'circle' ? h / 2 : Math.min(h / 2, n.r * u);
+        // a LENS material: the bent backdrop, then the tint, then the lit rim and sheen — three
+        // elements with one geometry, so the look's corners (lookEls) move all three together
+        if (mat && mat.lens) {
+          const ln = { bez: mat.lens.bez * u, ref: mat.lens.ref * u, ca: mat.lens.ca, mag: mat.lens.mag || 0 };
+          els.push({ k: 'lens', x, y, w, h, r, bla: mat.bla * K, lens: ln });
+          els.push({ k: 'box', x, y, w, h, r, fill: fillOf(n.fill), stroke: strokeOf(n.stroke, n.fill || onFill), sw: hair, blur: false });
+          els.push({ k: 'sheen', x, y, w, h, r, sw: 1.5 * hair, rim: mat.rim, gl: mat.gl });
+          return;
+        }
         const e = { k: 'box', x, y, w, h, r, fill: fillOf(n.fill), stroke: strokeOf(n.stroke, n.fill || onFill) || (mat ? mat.edge : n.fill === 'glass' ? pal.glassStroke : null), sw: hair, blur: n.fill === 'glass' || !!mat };
         if (mat) e.bla = mat.bla * K;
         els.push(e);
@@ -11681,6 +11854,8 @@ class CampaignStudio extends StudioBase {
         if (sw) ops.push({ op: 'rrect', x: x + sw / 2, y: y + sw / 2, w: e.w - sw, h: e.h - sw, r: Math.max(0, (e.r || 0) - sw / 2), fill: null, stroke: e.stroke, sw });
       } else if (e.k === 'poly') ops.push({ op: 'poly', pts: e.pts.map(p => [ox + p[0], oy + p[1]]), stroke: e.stroke, sw: e.sw });
       else if (e.k === 'grad') ops.push({ op: 'grad', x, y, w: e.w, h: e.h, horiz: true, stops: e.stops });
+      else if (e.k === 'lens') ops.push({ op: 'blur', x, y, w: e.w, h: e.h, r: e.r || 0, amount: e.bla, lens: e.lens });
+      else if (e.k === 'sheen') ops.push({ op: 'sheen', x, y, w: e.w, h: e.h, r: e.r || 0, sw: e.sw, rim: e.rim, gl: e.gl });
       else if (e.k === 'icon') {
         const a = assets && assets['ic' + m.id + '_' + e.slot];
         if (!a || !a.img) return;
@@ -11695,6 +11870,7 @@ class CampaignStudio extends StudioBase {
   elsView(els, m, cq) {
     const mir = CampaignStudio.mirrored();
     return els.map(e => {
+      if (e.k === 'lens' || e.k === 'sheen') return { t: '', style: CampaignStudio.glassView(e, cq) };
       if (e.k === 'text') {
         const at = { position: 'absolute', left: cq(e.x), top: cq(e.y - e.px) };
         // a headline-face run takes that face, and the line-height that puts ITS baseline px below the top
@@ -12694,7 +12870,9 @@ class CampaignStudio extends StudioBase {
           else if (e.k === 'box') {
             if (e.blur) ops.push({ op: 'blur', x: ex, y: ey, w: e.w, h: e.h, r: e.r, amount: e.bla != null ? e.bla : 14 });
             ops.push({ op: 'rrect', x: ex, y: ey, w: e.w, h: e.h, r: e.r, fill: e.fill || null, stroke: e.stroke || null, sw: e.sw });
-          } else if (e.k === 'icon') {
+          }
+          else if (e.k === 'lens') ops.push({ op: 'blur', x: ex, y: ey, w: e.w, h: e.h, r: e.r, amount: e.bla, lens: e.lens });
+          else if (e.k === 'sheen') ops.push({ op: 'sheen', x: ex, y: ey, w: e.w, h: e.h, r: e.r, sw: e.sw, rim: e.rim, gl: e.gl }); else if (e.k === 'icon') {
             const a = assets['ic' + m.id + '_' + e.slot];
             if (!a || !a.img) return;
             const aw = a.img.naturalWidth || 1, ah = a.img.naturalHeight || 1, k = Math.min(e.w / aw, e.h / ah);
@@ -12973,7 +13151,9 @@ class CampaignStudio extends StudioBase {
     ctx.scale(scale, scale);
     const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r || 0); };
     built.ops.forEach(o => {
-      if (o.op === 'blur') {
+      if (o.op === 'blur' && o.lens) CampaignStudio.lensPaint(ctx, c, o, scale);
+      else if (o.op === 'sheen') CampaignStudio.sheenPaint(ctx, o);
+      else if (o.op === 'blur') {
         // Glass: blur what is already painted under the rounded rect, which is how
         // backdrop-filter behaves. Three things a LARGE radius exposed — 235 was tried on the
         // ranking panel and rejected as too blurry, and the fixes are kept because they are
@@ -13172,7 +13352,17 @@ class CampaignStudio extends StudioBase {
     // made Campaign's own glass export flat, so it is kept identical.
     const bdIds = [];
     built.ops.forEach(o => {
-      if (o.op === 'blur') {
+      if (o.op === 'blur' && o.lens) {
+        // LIQUID GLASS: the same map lensPaint reads, decoded by feDisplacementMap. The map
+        // is grown by the reach of the bend, so it covers every pixel the clip lets through.
+        gi++;
+        const P = Math.ceil(o.lens.ref * (1 + o.lens.ca)) + 2, M = CampaignStudio.lensMap(o.w, o.h, o.r || 0, o.lens, P);
+        const bp = Math.ceil((o.amount || 0) * 3 + P);
+        defs += `<filter id="bl${gi}" filterUnits="userSpaceOnUse" x="${-bp}" y="${-bp}" width="${built.W + bp * 2}" height="${built.H + bp * 2}" color-interpolation-filters="sRGB">${CampaignStudio.lensPrims(o, M, o.x - P, o.y - P)}</filter><clipPath id="blc${gi}"><rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" rx="${o.r || 0}"/></clipPath>`;
+        body += `<g clip-path="url(#blc${gi})"><g filter="url(#bl${gi})">${bdIds.map(id => `<use href="#${id}"/>`).join('')}</g></g>`;
+      }
+      else if (o.op === 'sheen') { gi++; const S = CampaignStudio.sheenSvg(o, 'sh' + gi); defs += S.defs; body += S.body; }
+      else if (o.op === 'blur') {
         gi++;
         // The filter region is derived from `amount` rather than left at a percentage,
         // because a percentage of the filtered element's bbox cannot state a radius: at
@@ -16455,6 +16645,7 @@ class CampaignStudio extends StudioBase {
           view.isCust = true;
           view.tStyle = { position: 'relative', width: cq(gW), height: cq(L.h) };
           view.custEls = L.els.map(e => {
+            if (e.k === 'lens' || e.k === 'sheen') return { t: '', style: CampaignStudio.glassView(e, cq) };
             const at = { position: 'absolute', left: cq(e.x), top: cq(e.k === 'text' ? e.y - e.px : e.y) };
             if (e.k === 'text') return { t: CampaignStudio.aed(e.text), style: Object.assign(at, { fontSize: cq(e.px), lineHeight: cq(StudioBase.baseLH(e.px)), fontWeight: e.weight, color: e.fill, letterSpacing: e.ls ? cq(e.ls) : 'normal', whiteSpace: 'pre' }) };
             if (e.k === 'icon') return { t: '', isIcon: '1', slot: 'adstudio-ic-' + m.id + '-' + e.slot,
@@ -19942,7 +20133,7 @@ class Component extends DCLogic {
     const cells = new Uint8Array(cw * ch);
     const meas = (t, px, w, serif, ls) => this.eng.meas(t, px, w, serif, ls);
     built.ops.forEach(o => {
-      if (o.op === 'image' || o.op === 'grad' || o.op === 'blur') return;
+      if (o.op === 'image' || o.op === 'grad' || o.op === 'blur' || o.op === 'sheen') return;
       if ((o.op === 'rect' || o.op === 'rrect') && o.w * o.h > W * H * .6) return;
       const b = CampaignStudio.opBox(o, meas); if (!b) return;
       const x0 = Math.max(0, Math.floor(b[0] / g)), x1 = Math.min(cw, Math.ceil(b[2] / g));

@@ -4448,5 +4448,39 @@ styles × sq/pt/st/ls × left/centre × dark/light: **400 cases, 6,350 ops, 0 di
 rendered on 3:4, 1:1, 9:16 by the export; the editor preview draws the same els (backdrop-filter blur
 at the same radius). The 1:1 at M reads Copy 64% with a CTA — step to S there.
 
-**Not reproduced:** the reference card's faint diagonal sheen (no gradient in the grammar; the edge
-carries the glass read).
+**Not reproduced (first pass):** the reference card's faint diagonal sheen. Superseded the same day —
+see the next section.
+
+## SECOND PASS — the glass bends (2026-12-22, same day)
+The user, on the first pass: "thats not glass what you did". It was a blur plus a tint plus an edge
+line, which reads as frosted plastic. Real glass REFRACTS. Rebuilt:
+
+- **`lens` on each material** (`GLASS_MAT.*.lens`: `bez` bezel width and `ref` reach in body units,
+  `ca` channel split, `mag` magnification). `CampaignStudio.lensAt(x, y, w, h, r, L)` is the ONE
+  source: inside the bezel the backdrop is read from further OUT along the edge normal on a circular
+  profile (0 inside → `ref` at the edge), so the photo past the rim curves in; `mag` (crimson only)
+  reads toward the centre, so the badge magnifies and folds at its rim. Red bends ×(1−ca), blue
+  ×(1+ca). The frost blur dropped to 0–8 px (`bla`): a heavy blur hides the bend.
+- **Elements:** a lens material lays out THREE els with one geometry: `lens` → `box` (tint, no blur,
+  no edge) → `sheen`. `lookEls` moves corners on all three.
+- **Ops:** `lens` → a `blur` op carrying `lens` (old blur ops have none, so they take the old path
+  untouched); `sheen` → a new `sheen` op (fill sheen + a wide 0.22 inner glow band + the 1.5 hair rim,
+  white alpha stops along CSS "to bottom right", `sheenVec`). copyRatio skips `sheen`.
+- **Canvas:** `lensPaint` — edge-clamped tile padded by the reach, ctx-filter blur, then per device
+  pixel and channel a bilinear read at p + lensAt·k, clipped to the rrect. `sheenPaint`.
+- **SVG:** the same map as a PNG (`lensMap`: R/G = 127.5 + d/S·255, grown by the reach `P`) into
+  `lensPrims` (feGaussianBlur → three feDisplacementMap at S·k → channel masks → arithmetic add),
+  sRGB, over the named backdrop layers grouped, then clipped. Known gap (old, shared with every SVG
+  blur): the backdrop is the named photo layers only, so a badge over the card shows the photo, not
+  the card, in the SVG.
+- **Editor:** `glassView` — a div grown by `P` with `backdrop-filter: url(#caslens-…)` (that same
+  `lensPrims` on that same map, defs in `#cas-lens-defs`) and `clip-path: inset(P round r)`. A
+  backdrop-filter only sees the backdrop inside its own box, hence the growth. The editor canvas is
+  1080 CSS px scaled by a transform, so filter px are canvas px. Sheen: sheenSvg as a base64
+  background. Chrome-only (url() backdrop filters), which the studio is.
+- **Materials:** navy .6 tint / blur 4.5, clear (new, `rgba(14,22,48,.26)` / 8; the built-in Clear
+  glass now uses it, not `glass`), frost .62 / 8, crimson .46 / 0 with mag .3.
+
+**Verified:** census vs the pre-change file (HEAD c1adcbd), both warm: 400 cases, 6,350 ops, 0 differ.
+Canvas export, SVG export and the editor show the same bend (tower and arch curving in at the card's
+edges, the badge lensing).
