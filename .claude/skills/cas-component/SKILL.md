@@ -67,8 +67,9 @@ The user presses **⌘V in the CAS editor** to add it to the canvas (temporary, 
 ```json
 {"t":"stack","dir":"col"|"row","gap":u,"pad":[top,right,bottom,left],
  "align":"auto"|"start"|"center"|"end","justify":"start"|"center"|"end"|"between",
- "hug":bool,"fill":null|"glass"|"solid"|"label"|"brass"|"tint",
- "stroke":null|"rule"|"chip"|"strong"|"brass","r":u|"pill","kids":[...]}
+ "hug":bool,"fill":null|"glass"|"solid"|"label"|"brass"|"tint"|"navy"|"frost"|"crimson",
+ "stroke":null|"rule"|"chip"|"strong"|"brass","r":u|"pill"|"circle",
+ "float":null|"bl"|"br"|"tl"|"tr","off":[u,u],"kids":[...]}
 ```
 
 - `align: "auto"` follows the ad's own alignment (left or centred). Use it for the root and for
@@ -76,8 +77,19 @@ The user presses **⌘V in the CAS editor** to add it to the canvas (temporary, 
 - `hug: true` shrinks the stack to its content: pills, chips, badges.
 - `fill`: `glass` is a frosted panel, `solid` a button chip, `label` a small solid label chip,
   `brass` a brass chip, `tint` a faint panel with no blur.
+- The liquid-glass materials blur harder and keep their own colour on either canvas: `navy` (a
+  navy frosted card, cream copy), `frost` (a cream frost, navy copy) and `crimson` (a badge disc
+  only: a recorded brand exemption, so the checker warns on it).
+- `r: "circle"` makes a stack a disc as wide as it is tall, its kids centred.
+- `float` takes a stack out of its column and pins its centre on one corner's edge of that
+  column's surface (`br` bottom right …), `off[0]` u in from the side and `off[1]` u past the
+  edge. What hangs past the edge is reserved. The root cannot float. Give the copy beside it a
+  right pad so it never runs under the disc.
+- The built-in **Glass card** (`CUST_BUILTIN` in the CAS file) uses all three: read it as the
+  worked example for a card with a badge.
 - `stroke`: `rule` is a hairline, `chip` a light pill outline, `strong` a firmer outline, `brass`
   a brass outline.
+- `pad` goes up to 12 u.
 - A row centres its kids vertically unless `align` says otherwise.
 
 **`text`**:

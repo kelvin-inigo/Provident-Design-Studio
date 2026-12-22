@@ -23,7 +23,8 @@ OUT = os.path.join(ROOT, "custom-components")
 
 ROLES = {"eyebrow", "body", "hook", "headline", "hero", "stat", "cta"}
 INK = {"auto", "ink", "soft", "mute", "brass"}
-FILL = {"glass", "solid", "label", "brass", "tint", None}
+FILL = {"glass", "solid", "label", "brass", "tint", "navy", "frost", "crimson", None}
+FLOAT = {"bl", "br", "tl", "tr", None}
 STROKE = {"rule", "chip", "strong", "brass", None}
 ALIGN = {"auto", "start", "center", "end"}
 JUSTIFY = {"start", "center", "end", "between"}
@@ -77,7 +78,16 @@ def node(n, keys, where, depth, count):
         if n.get("justify", "start") not in JUSTIFY:
             errors.append(f"{where}: justify {n.get('justify')!r}")
         if n.get("fill") not in FILL:
-            errors.append(f"{where}: fill {n.get('fill')!r} is not one of glass/solid/label/brass/tint/null")
+            errors.append(f"{where}: fill {n.get('fill')!r} is not one of glass/solid/label/brass/tint/navy/frost/crimson/null")
+        if n.get("float") not in FLOAT:
+            errors.append(f"{where}: float {n.get('float')!r} is not one of bl/br/tl/tr")
+        if n.get("float") and depth == 0:
+            errors.append(f"{where}: the root cannot float")
+        if n.get("float") and isinstance(n.get("off"), list):
+            num(n["off"][0] if n["off"] else 0, -8, 20, where + ".off[0]")
+            num(n["off"][1] if len(n["off"]) > 1 else 0, -8, 8, where + ".off[1]")
+        if n.get("fill") == "crimson":
+            warns.append(f"{where}: crimson is a recorded exemption for a badge only (docs/notes/brand-rules.md)")
         if n.get("stroke") not in STROKE:
             errors.append(f"{where}: stroke {n.get('stroke')!r} is not one of rule/chip/strong/brass/null")
         num(n.get("gap", 0), 0, 8, where + ".gap")
@@ -86,10 +96,10 @@ def node(n, keys, where, depth, count):
             if len(pad) != 4:
                 errors.append(f"{where}.pad: give four numbers [top, right, bottom, left]")
             for i, p in enumerate(pad):
-                num(p, 0, 8, f"{where}.pad[{i}]")
+                num(p, 0, 12, f"{where}.pad[{i}]")
         else:
-            num(pad, 0, 8, where + ".pad")
-        if n.get("r", 0) != "pill":
+            num(pad, 0, 12, where + ".pad")
+        if n.get("r", 0) not in ("pill", "circle"):
             num(n.get("r", 0), 0, 4, where + ".r")
         kids = n.get("kids", [])
         if not isinstance(kids, list) or (not kids and not n.get("fill") and not n.get("stroke")):

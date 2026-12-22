@@ -4414,3 +4414,39 @@ bottom cluster never reserved the QR's space, so a Left code on the 9:16 printed
 
 Proven: 2,304 builds (EN/AR, corners, QR/ADM, look, logo, align, free tags, all sizes) against the
 pre-change file, fonts loaded first: only the 9:16 QR ops differ. Preview = export on every size.
+
+# THE GLASS CARD — a built-in spec on the recreated-component engine, with liquid-glass materials (2026-12-22)
+
+By request: "can you build liquid glass design component like this?" with a reference ad (a 3:4 night
+photo, a big navy frosted card holding an outline label pill, headline, subline and body, and a round
+crimson glass badge across the card's lower right corner).
+
+**Why on the `cust` engine and not a twelfth built-in type:** a built-in type has to join a dozen
+per-type tables (labels, COPY_*, the rail's field markup, the copy view, palette groups …) for six
+text fields. The `cust` engine already gives fields, Hide/Show, S/M/L/XL, Align and real-render style
+tiles, and its one `custLayout` already feeds modPx, the export and the preview. What it lacked was
+added to the GRAMMAR, so /cas-component can use it too:
+
+- **Materials** `navy` / `frost` / `crimson` (`CampaignStudio.GLASS_MAT`): fill, edge, the palette its
+  copy reads in (`on`: dark or light, whatever the canvas) and a blur of 24 × K (`e.bla`, which the
+  cust export now passes as the blur op's `amount`; the preview already read it). The white `glass`
+  stays at 14.
+- **`r: 'circle'`**: a disc, as wide as tall, kids centred both ways; always hugs.
+- **`float` + `off`**: a stack out of its column's flow, its centre pinned on a corner's edge of the
+  column's surface, `off[0]` u in, `off[1]` u past; the overhang is added to the column's height so
+  the component reserves it. Rows ignore floats; the root cannot float.
+- `pad` is capped at 12 u (was 8), so copy can clear a badge.
+- **`CUST_BUILTIN`**: specs that ship in the file. `custPalette` lists them first, flagged `builtIn`
+  (no Remove, "· built in"); a library copy with the same id is hidden behind it.
+
+**Decisions the user made:** the badge is CRIMSON (a recorded exemption, brand-rules.md), and at M the
+card HUGS its copy rather than keeping the reference's open gap (the reference card + badge was ~41%
+of the canvas height). The reference headline fits one line at S on the 3:4; at M it wraps to two.
+
+**Verified:** op census against the pre-change file, both warm, 4 templates + 21 existing custom
+styles × sq/pt/st/ls × left/centre × dark/light: **400 cases, 6,350 ops, 0 differ.** All three styles
+rendered on 3:4, 1:1, 9:16 by the export; the editor preview draws the same els (backdrop-filter blur
+at the same radius). The 1:1 at M reads Copy 64% with a CTA — step to S there.
+
+**Not reproduced:** the reference card's faint diagonal sheen (no gradient in the grammar; the edge
+carries the glass read).

@@ -7695,7 +7695,26 @@ class CampaignStudio extends StudioBase {
     headline: ['headline', 1.1, 400], hero: ['hero', 1.08, 400], stat: ['stat', 1.15, 400], cta: ['ctaF', 1.2, 300]
   };
   static CUST_INK = ['auto', 'ink', 'soft', 'mute', 'brass'];
-  static CUST_FILL = ['glass', 'solid', 'label', 'brass', 'tint'];
+  static CUST_FILL = ['glass', 'solid', 'label', 'brass', 'tint', 'navy', 'frost', 'crimson'];
+  // THE LIQUID-GLASS MATERIALS (2026-12-22, the Glass card): three frosted surfaces whose colour
+  // is the material's own, not an ink that flips with the canvas — so each names the palette its
+  // copy reads in (`on`) and blurs harder than the white glass (`bla`, canvas px). A navy card
+  // over a night photo, a cream frost that carries navy copy, and the badge's CRIMSON, which is
+  // a recorded brand exemption (docs/notes/brand-rules.md): the user chose it for the Glass
+  // card's badge, and it is not a palette colour for anything else.
+  static GLASS_MAT = {
+    navy: { fill: 'rgba(14,24,56,.72)', edge: 'rgba(255,255,255,.26)', on: 'dark', bla: 24 },
+    frost: { fill: 'rgba(250,248,244,.74)', edge: 'rgba(255,255,255,.62)', on: 'light', bla: 24 },
+    crimson: { fill: 'rgba(158,36,74,.68)', edge: 'rgba(255,214,226,.42)', on: 'dark', bla: 24 }
+  };
+  static CUST_FLOAT = ['bl', 'br', 'tl', 'tr'];
+  // THE BUILT-IN SPECS: components drawn on the recreated-component engine that ship with the
+  // studio, so every computer's palette offers them and they cannot be removed from it. The
+  // Glass card (2026-12-22) was rebuilt from a reference ad: the liquid-glass card, its label
+  // pill, headline, subline and body, and the round crimson badge.
+  static CUST_BUILTIN = [
+    {"v": 1, "id": "cglasscard", "name": "Glass card", "desc": "A frosted card: label pill, headline, subline and body, with a round glass badge", "fields": [{"key": "label", "label": "Label", "kind": "line", "sample": "10% rental yield"}, {"key": "headline", "label": "Headline", "kind": "line", "sample": "Waterfront living, measured returns"}, {"key": "subline", "label": "Subline", "kind": "line", "sample": "1–3 BR residences from AED1.9M"}, {"key": "body", "label": "Body", "kind": "area", "sample": "Two-bedroom residences from AED 2.6M, steps from the beach."}, {"key": "figure", "label": "Badge figure", "kind": "line", "sample": "0%"}, {"key": "figure_label", "label": "Badge label", "kind": "line", "sample": "Property Tax"}], "iconHints": [], "variants": [{"key": "navy", "label": "Navy glass", "desc": "A navy frosted card; the crimson badge hangs off its lower corner", "root": {"t": "stack", "dir": "col", "gap": 1.25, "pad": [1.8, 1.8, 1.9, 1.8], "align": "auto", "fill": "navy", "r": 1.05, "kids": [{"t": "stack", "dir": "row", "hug": true, "stroke": "chip", "r": "pill", "pad": [0.42, 1.1, 0.42, 1.1], "kids": [{"t": "text", "field": "label", "role": "body", "lines": 1}]}, {"t": "stack", "dir": "col", "gap": 0.3, "align": "auto", "kids": [{"t": "text", "field": "headline", "role": "headline", "lines": 3}, {"t": "text", "field": "subline", "role": "hook", "lines": 2}]}, {"t": "stack", "dir": "col", "pad": [0.2, 9, 0, 0], "align": "auto", "kids": [{"t": "text", "field": "body", "role": "body", "ink": "soft", "lines": 3}]}, {"t": "stack", "dir": "col", "r": "circle", "fill": "crimson", "pad": [0.6, 1.1, 0.6, 1.1], "float": "br", "off": [1.85, 0], "kids": [{"t": "text", "field": "figure", "role": "hero", "lines": 1}, {"t": "text", "field": "figure_label", "role": "body", "lines": 2}]}]}}, {"key": "clear", "label": "Clear glass", "desc": "A clear frosted card; the badge sits across its top corner", "root": {"t": "stack", "dir": "col", "gap": 1.25, "pad": [1.8, 1.8, 1.9, 1.8], "align": "auto", "fill": "glass", "r": 1.05, "kids": [{"t": "stack", "dir": "row", "hug": true, "stroke": "chip", "r": "pill", "pad": [0.42, 1.1, 0.42, 1.1], "kids": [{"t": "text", "field": "label", "role": "body", "lines": 1}]}, {"t": "stack", "dir": "col", "gap": 0.3, "align": "auto", "kids": [{"t": "text", "field": "headline", "role": "headline", "lines": 3}, {"t": "text", "field": "subline", "role": "hook", "lines": 2}]}, {"t": "text", "field": "body", "role": "body", "ink": "soft", "lines": 3}, {"t": "stack", "dir": "col", "r": "circle", "fill": "crimson", "pad": [0.6, 1.1, 0.6, 1.1], "float": "tr", "off": [1.85, 0], "kids": [{"t": "text", "field": "figure", "role": "hero", "lines": 1}, {"t": "text", "field": "figure_label", "role": "body", "lines": 2}]}]}}, {"key": "frost", "label": "Light glass", "desc": "A cream frost with navy copy; the figure closes it on a rule", "root": {"t": "stack", "dir": "col", "gap": 1.1, "pad": [1.8, 1.8, 1.8, 1.8], "align": "auto", "fill": "frost", "r": 1.05, "kids": [{"t": "stack", "dir": "row", "hug": true, "stroke": "chip", "r": "pill", "pad": [0.42, 1.1, 0.42, 1.1], "kids": [{"t": "text", "field": "label", "role": "body", "lines": 1}]}, {"t": "stack", "dir": "col", "gap": 0.3, "align": "auto", "kids": [{"t": "text", "field": "headline", "role": "headline", "lines": 3}, {"t": "text", "field": "subline", "role": "hook", "lines": 2}]}, {"t": "text", "field": "body", "role": "body", "ink": "soft", "lines": 3}, {"t": "rule", "len": "fill", "weight": 1}, {"t": "stack", "dir": "row", "gap": 0.7, "align": "center", "hug": true, "kids": [{"t": "text", "field": "figure", "role": "headline", "lines": 1}, {"t": "text", "field": "figure_label", "role": "body", "ink": "soft", "lines": 1}]}]}}]}
+  ];
   static CUST_STROKE = ['rule', 'chip', 'strong', 'brass'];
   static CUST_MAXF = 8;        // fields per component
   static CUST_MAXN = 60;       // nodes per variant tree
@@ -7747,13 +7766,18 @@ class CampaignStudio extends StudioBase {
       if (n.t === 'vrule') return { t: 'vrule', weight: num(n.weight, 1, 4, 1), ink };
       if (n.t === 'stack') {
         const kids = (Array.isArray(n.kids) ? n.kids : []).map(k => node(k, depth + 1)).filter(Boolean);
-        const pad = Array.isArray(n.pad) ? [0, 1, 2, 3].map(i => num(n.pad[i], 0, 8, 0)) : [0, 0, 0, 0].map(() => num(n.pad, 0, 8, 0));
+        const pad = Array.isArray(n.pad) ? [0, 1, 2, 3].map(i => num(n.pad[i], 0, 12, 0)) : [0, 0, 0, 0].map(() => num(n.pad, 0, 12, 0));
         return {
           t: 'stack', dir: n.dir === 'row' ? 'row' : 'col', gap: num(n.gap, 0, 8, 0), pad,
           align: one(n.align, ['auto', 'start', 'center', 'end'], 'auto'),
           justify: one(n.justify, ['start', 'center', 'end', 'between'], 'start'),
-          hug: !!n.hug, fill: one(n.fill, C.CUST_FILL, null), stroke: one(n.stroke, C.CUST_STROKE, null),
-          r: n.r === 'pill' ? 'pill' : num(n.r, 0, 4, 0), kids
+          hug: !!n.hug || n.r === 'circle', fill: one(n.fill, C.CUST_FILL, null), stroke: one(n.stroke, C.CUST_STROKE, null),
+          r: n.r === 'pill' || n.r === 'circle' ? n.r : num(n.r, 0, 4, 0), kids,
+          // a FLOAT is taken out of its column's flow and pinned across one corner of the
+          // column's surface: its centre on that edge, `off[0]` in from the side and `off[1]`
+          // past the edge — the Glass card's badge
+          float: depth > 0 ? one(n.float, C.CUST_FLOAT, null) : null,
+          off: Array.isArray(n.off) ? [num(n.off[0], -8, 20, 0), num(n.off[1], -8, 8, 0)] : [0, 0]
         };
       }
       return null;
@@ -7804,11 +7828,12 @@ class CampaignStudio extends StudioBase {
   // The palette's list: this computer's library, plus any spec a project carries that the
   // library has not seen — so a session opened on another computer offers its components.
   static custPalette(state) {
-    const lib = CampaignStudio.custLibRead(), seen = new Set(lib.map(x => x.id)), extra = [];
+    const C0 = CampaignStudio, built = C0.CUST_BUILTIN.map(C0.custSan).filter(Boolean).map(c => Object.assign(c, { builtIn: true }));
+    const lib = C0.custLibRead().filter(x => !built.some(b => b.id === x.id)), seen = new Set(lib.concat(built).map(x => x.id)), extra = [];
     CampaignStudio.allMods(state).forEach(m => {
       if (m.type === 'cust' && m.spec && !seen.has(m.spec.id)) { seen.add(m.spec.id); const c = CampaignStudio.custSan(m.spec); if (c) extra.push(Object.assign(c, { fromProject: true })); }
     });
-    return lib.concat(extra);
+    return built.concat(lib, extra);
   }
   // The variant list a component offers: a recreated one carries its own, every other type
   // reads the static table. Every reader of VOPT for a MODULE goes through this.
@@ -10999,19 +11024,23 @@ class CampaignStudio extends StudioBase {
     // the component's own alignment, when it has one, over the ad's
     if (m.align === 'left') center = false; else if (m.align === 'center') center = true;
     const u = tk.bodyG || tk.body, K = C.kOf(tk), fa = StudioBase.fontAsc();
-    const hair = Math.max(1, K), f = m.f || {}, els = [];
+    const hair = Math.max(1, K), f = m.f || {}, els = [], MAT = C.GLASS_MAT;
+    // on a glass MATERIAL (navy, frost, crimson) the copy and lines read in that material's own
+    // palette, whatever the canvas's; everywhere else in the canvas's
+    const palOn = s => (MAT[s] ? C.PAL[MAT[s].on] : pal);
     const inkOf = (role, onFill) => {
-      if (role === 'soft') return pal.inkSoft;
-      if (role === 'mute') return pal.inkMute;
+      const q = palOn(onFill);
+      if (role === 'soft') return q.inkSoft;
+      if (role === 'mute') return q.inkMute;
       if (role === 'brass') return pal.brass;
-      if (role === 'ink') return pal.ink;
+      if (role === 'ink') return q.ink;
       // auto: the ink that reads on the nearest filled ancestor
       if (onFill === 'solid') return pal.ctaInk;
       if (onFill === 'label' || onFill === 'brass') return pal.eyeInk;
-      return pal.ink;
+      return q.ink;
     };
-    const fillOf = r => r === 'glass' || r === 'tint' ? pal.glassFill : r === 'solid' ? pal.ctaFill : r === 'label' ? pal.eyeFill : r === 'brass' ? pal.brass : null;
-    const strokeOf = r => r === 'rule' ? pal.rule : r === 'chip' ? pal.chip : r === 'strong' ? pal.chipGold : r === 'brass' ? pal.brass : null;
+    const fillOf = r => MAT[r] ? MAT[r].fill : r === 'glass' || r === 'tint' ? pal.glassFill : r === 'solid' ? pal.ctaFill : r === 'label' ? pal.eyeFill : r === 'brass' ? pal.brass : null;
+    const strokeOf = (r, on) => { const q = palOn(on); return r === 'rule' ? q.rule : r === 'chip' ? q.chip : r === 'strong' ? q.chipGold : r === 'brass' ? pal.brass : null; };
     // Each node measures itself against the width it may take and returns
     //   { w, h, fixed (keeps its own width), grow (takes the leftover), draw(x, y, aw, al, ah) }
     // or null when it has nothing to draw — an empty item takes no space, gaps included.
@@ -11044,45 +11073,66 @@ class CampaignStudio extends StudioBase {
         return { w: d, h: d, fixed: true, draw: (x, y) => els.push({ k: 'box', x, y, w: d, h: d, r: d / 2, fill }) };
       }
       if (n.t === 'rule') {
-        const t = hair * n.weight, fill = n.ink === 'auto' ? pal.rule : inkOf(n.ink, onFill);
+        const t = hair * n.weight, fill = n.ink === 'auto' ? palOn(onFill).rule : inkOf(n.ink, onFill);
         const grow = n.len === 'fill';
         return { w: grow ? 0 : Math.min(maxW, n.len * u), h: t, fixed: !grow, grow,
           draw: (x, y, aw, al, ah) => els.push({ k: 'box', x, y: y + ((ah || t) - t) / 2, w: grow ? aw : Math.min(aw, n.len * u), h: t, r: 0, fill }) };
       }
       if (n.t === 'vrule') {
-        const t = hair * n.weight, fill = n.ink === 'auto' ? pal.rule : inkOf(n.ink, onFill);
+        const t = hair * n.weight, fill = n.ink === 'auto' ? palOn(onFill).rule : inkOf(n.ink, onFill);
         return { w: t, h: 0, fixed: true, draw: (x, y, aw, al, ah) => els.push({ k: 'box', x, y, w: t, h: ah || 0, r: 0, fill }) };
       }
       // a stack: a column or a row of nodes, optionally on its own surface
       const p = n.pad.map(v => v * u), gap = n.gap * u, padX = p[1] + p[3], padY = p[0] + p[2];
       const inner = Math.max(0, maxW - padX), kidFill = n.fill || onFill;
       const surf = !!(n.fill || n.stroke);
+      const mat = MAT[n.fill];
       const box = (x, y, w, h) => {
         if (!surf) return;
-        const r = n.r === 'pill' ? h / 2 : Math.min(h / 2, n.r * u);
-        els.push({ k: 'box', x, y, w, h, r, fill: fillOf(n.fill), stroke: strokeOf(n.stroke) || (n.fill === 'glass' ? pal.glassStroke : null), sw: hair, blur: n.fill === 'glass' });
+        const r = n.r === 'pill' || n.r === 'circle' ? h / 2 : Math.min(h / 2, n.r * u);
+        const e = { k: 'box', x, y, w, h, r, fill: fillOf(n.fill), stroke: strokeOf(n.stroke, n.fill || onFill) || (mat ? mat.edge : n.fill === 'glass' ? pal.glassStroke : null), sw: hair, blur: n.fill === 'glass' || !!mat };
+        if (mat) e.bla = mat.bla * K;
+        els.push(e);
       };
       if (n.dir === 'col') {
-        const ks = n.kids.map(k => M(k, inner, kidFill)).filter(Boolean);
+        const ks = n.kids.filter(k => !k.float).map(k => M(k, inner, kidFill)).filter(Boolean);
+        // floats: measured like any kid, drawn across a corner of this column's surface, and
+        // what hangs past its edge is added to the height so the component reserves it
+        const fs = n.kids.filter(k => k.float).map(k => ({ n: k, g: M(k, inner, kidFill) })).filter(x => x.g);
         if (!ks.length && !surf) return null;
         const cw = ks.reduce((a, k) => Math.max(a, k.grow ? 0 : k.w), 0);
-        const w = n.hug ? Math.min(maxW, cw + padX) : maxW;
-        const h = ks.reduce((a, k) => a + k.h, 0) + gap * Math.max(0, ks.length - 1) + padY;
-        return { w, h, fixed: n.hug, draw: (x, y, aw, al) => {
-          box(x, y, aw, h);
-          const a2 = n.align === 'auto' ? (al || 'start') : n.align, iw2 = aw - padX;
-          let yy = y + p[0];
+        const ch = ks.reduce((a, k) => a + k.h, 0) + gap * Math.max(0, ks.length - 1);
+        // a circle is as wide as it is tall, its kids centred both ways
+        const disc = n.r === 'circle', dd = disc ? Math.min(maxW, Math.max(cw + padX, ch + padY)) : 0;
+        const w = disc ? dd : (n.hug ? Math.min(maxW, cw + padX) : maxW);
+        const bh = disc ? dd : ch + padY;
+        let et = 0, eb = 0;
+        fs.forEach(o => {
+          const top = o.n.float[0] === 't', past = o.g.h / 2 + o.n.off[1] * u;
+          if (top) et = Math.max(et, past); else eb = Math.max(eb, past);
+        });
+        return { w, h: bh + et + eb, fixed: n.hug || disc, draw: (x, y, aw, al) => {
+          const y0 = y + et;
+          box(x, y0, aw, bh);
+          const a2 = disc ? 'center' : (n.align === 'auto' ? (al || 'start') : n.align), iw2 = aw - padX;
+          let yy = disc ? y0 + (bh - ch) / 2 : y0 + p[0];
           ks.forEach(k => {
             const kw = k.fixed ? Math.min(iw2, k.w) : iw2;
             const kx = x + p[3] + (a2 === 'center' ? (iw2 - kw) / 2 : (a2 === 'end' ? iw2 - kw : 0));
             k.draw(kx, yy, kw, a2, k.h);
             yy += k.h + gap;
           });
+          fs.forEach(o => {
+            const g = o.g, ins = o.n.off[0] * u, top = o.n.float[0] === 't', right = o.n.float[1] === 'r';
+            const fx = right ? x + aw - ins - g.w : x + ins;
+            const fy = (top ? y0 : y0 + bh) + (top ? -1 : 1) * o.n.off[1] * u - g.h / 2;
+            g.draw(fx, fy, g.w, 'center', g.h);
+          });
         } };
       }
       // row: fixed items first, then the flexible ones share what is left, then anything
-      // that grows takes the leftover
-      const slots = n.kids.map(k => ({ n: k, g: null }));
+      // that grows takes the leftover (a float belongs to a column; in a row it is not drawn)
+      const slots = n.kids.filter(k => !k.float).map(k => ({ n: k, g: null }));
       slots.forEach(s => { if (['icon', 'dot', 'vrule'].indexOf(s.n.t) >= 0 || (s.n.t === 'rule' && s.n.len !== 'fill')) s.g = M(s.n, inner, kidFill); });
       const flex = slots.filter(s => s.n.t === 'text' || s.n.t === 'stack');
       let live = slots.filter(s => s.g || flex.indexOf(s) >= 0 || (s.n.t === 'rule' && s.n.len === 'fill'));
@@ -12642,7 +12692,7 @@ class CampaignStudio extends StudioBase {
           const ex = px0 + e.x, ey = y + e.y;
           if (e.k === 'text') ops.push({ op: 'text', x: ex, y: ey, px: e.px, weight: e.weight, fill: e.fill, text: e.text, ls: e.ls });
           else if (e.k === 'box') {
-            if (e.blur) ops.push({ op: 'blur', x: ex, y: ey, w: e.w, h: e.h, r: e.r, amount: 14 });
+            if (e.blur) ops.push({ op: 'blur', x: ex, y: ey, w: e.w, h: e.h, r: e.r, amount: e.bla != null ? e.bla : 14 });
             ops.push({ op: 'rrect', x: ex, y: ey, w: e.w, h: e.h, r: e.r, fill: e.fill || null, stroke: e.stroke || null, sw: e.sw });
           } else if (e.k === 'icon') {
             const a = assets['ic' + m.id + '_' + e.slot];
@@ -17726,11 +17776,11 @@ class CampaignStudio extends StudioBase {
       // palette card cannot hold a second button (a button in a button), so Remove sits
       // beside it in the row.
       custPal: CampaignStudio.custPalette(s).map(sp => ({
-        label: sp.name, desc: sp.variants.length + ' style' + (sp.variants.length > 1 ? 's' : '') + (sp.fromProject ? ' · in this project' : ''),
+        label: sp.name, desc: sp.variants.length + ' style' + (sp.variants.length > 1 ? 's' : '') + (sp.fromProject ? ' · in this project' : (sp.builtIn ? ' · built in' : '')),
         sampleText: (sp.fields[0] && sp.fields[0].sample) || sp.name,
         add: () => this.custAdd(sp),
         addTip: 'Add "' + sp.name + '" to the canvas' + (sp.desc ? ' — ' + sp.desc : ''),
-        delOn: sp.fromProject ? undefined : '1',
+        delOn: sp.fromProject || sp.builtIn ? undefined : '1',
         del: () => this.custForget(sp)
       })),
       custPalOn: CampaignStudio.custPalette(s).length > 0,

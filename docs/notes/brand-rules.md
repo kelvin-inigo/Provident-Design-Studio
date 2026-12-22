@@ -10,6 +10,11 @@
 - **No second typeface and no highlight feature.** Source Serif 4 and the single-word serif emphasis are removed: `heroLines` emits one run, and the emphasis span renders as plain 400 copy so old sessions carrying a `serif` word still lay out correctly.
 - **Gold and brass are minimised.** No gold in canvas output at all — `PAL.accent` and `PAL.ruleGold` resolve to cream on dark and slate on light, so rules, bullets and chips are neutral. Gold survives only as UI chrome: the primary action button and active states. Brass #B0905C is retired as the panel caption colour (now a neutral grey).
 - Orange #F3793C never appears on navy/dark backgrounds — light backgrounds only.
+- **Exemption (2026-12-22, by request): CRIMSON on the CAS Glass card's badge.** The user chose the
+  reference ad's crimson glass disc for the Glass card's round badge ("0% Property Tax") over a
+  palette colour. It is `CampaignStudio.GLASS_MAT.crimson` (rgba(158,36,74,.68), blurred, cream copy)
+  and is for a badge disc only, not a palette colour for anything else; the /cas-component checker
+  warns whenever a spec uses it.
 - 9:16 reels/stories: campaign canvas margins in px at 1080×1920 — **left 100, top 260, right 100, bottom 460** — so platform UI never covers copy. Retraced off live Facebook Reels ads that WERE being overlapped, then confirmed by a supplied UI-mockup SVG (which puts the bottom at 466 against this 460). The like/comment/share rail is reserved separately, as **`railR: 170` on the BOTTOM CLUSTER only** — not as a margin, because the rail covers only the lower two-thirds and a margin would narrow the top cluster and shift the whole design off centre. See *The 9:16 margins ARE the Reels safe area*. 1:1 ads: 80px margin all sides.
 - All ads run a full-bleed background image; modules cluster top/bottom leaving a clear image window (centre, top, or bottom).
 - Logo: main "provident." wordmark only (no sub-brand lockups); placed left or centre, never right.
