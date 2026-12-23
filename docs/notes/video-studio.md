@@ -2148,3 +2148,23 @@ files follows the free disk, and the open video's whole library was held at once
 - **Measured** on a 74-file video (8799, a copy): 20 files, 168 MB, 0.65 s; before, 72 files, 478 MB, 4.6 s. Three
   quick reloads, no message. Checked: library, Media page, listen, add, rename, pack, export, a used and an unused file
   made unreadable. An export in a covered Browser pane runs long (2 frames a second), with the old code too.
+
+## Drag to a place on the canvas (2026-12-23, Revision 1.159)
+
+By request: "i need to move around objects from the canvas, much like how in CAS components work that you can drag them to
+which placement". Before, only items with `auto` could be dragged, up and down to a free height; the script's texts in
+the user's own video had no `auto`, so a drag did nothing.
+
+- **CAS's drag, on CASV's layout:** `LIFT` draws the item under the pointer (`lifted()` round every text and component
+  paint), `alDropAt()` decides the place from the pointer: the item it is over (its top or bottom half), else the third
+  of the picture; within the item's own box it stays in its zone, so a nudge changes nothing. `alDrop()` writes `pos`,
+  `align`, `ord` (`alSeat`, shared with Move up / down) and clears `hand`, one undo step, only on release.
+- **Sideways:** 16% of the width left = left, right = centred. There is no right alignment.
+- **Option** = the old free height (`hand`, per size). **Esc** cancels any canvas drag.
+- **Older items:** dragging one gives `auto` to it and to the older ones on screen with it, not to the whole video.
+- **Also draggable now:** callouts (`callBox`, locks on the centre) and captions (`capY`). `cvHit` picks the smallest box under the
+  pointer; a mograph used to win over the words on it.
+- The line is `.vs-g-drop` in `.vs-guide` (chrome, never exported); `.vs-drop` is the upload box. `data-lift` hides the
+  safe-area and Reel guides for this drag, unless they are switched on or Option is held.
+- **Proof** (8799): 42 frames, both sizes, every kind of item, no drag: the same pixels as the code before. Real mouse
+  drag and undo on 1:1; scripted pointer drags for the rest.

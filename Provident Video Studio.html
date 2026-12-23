@@ -699,6 +699,11 @@ body[data-ldrag],body[data-ldrag] *{cursor:grabbing!important;user-select:none;-
 .vs-g-cx,.vs-g-cy{background:rgba(255,255,255,.28)}
 .vs-g-cx{left:50%;top:0;bottom:0;width:1px;margin-left:-.5px}
 .vs-g-cy{top:50%;left:0;right:0;height:1px;margin-top:-.5px}
+.vs-guide .vs-g-drop{height:3px;margin-top:-1.5px;border-radius:2px;background:var(--ps-focus);box-shadow:0 0 0 1px var(--ps-card)}
+.vs-guide .vs-g-drop[hidden]{display:none}
+.vs-g-drop b{position:absolute;left:0;bottom:7px;padding:4px 9px;border-radius:var(--ps-pill);background:var(--ps-ink);color:var(--ps-card);font:500 12px/1.2 var(--ps-font);white-space:nowrap}
+.vs-g-drop[data-al=centre] b{left:50%;transform:translateX(-50%)}
+.vs-guide[data-lift] i:not(.vs-g-drop){display:none}
 .vs-g-cx[data-on],.vs-g-cy[data-on]{background:#F3793C;box-shadow:0 0 0 .5px #F3793C}
 
 /* placement preview: the kit's rules come from video-preview.css; these are the page's own */

@@ -2114,7 +2114,7 @@
       const on = a.capHi !== false && a.capHi !== 'false' && t >= grp.ws[i].t0 && (i === words.length - 1 || t < grp.ws[i + 1].t0);
       cx.fillStyle = on && words.length > 1 ? ART.brass : ART.ink; cx.fillText(w, x, cy + px * .04); x += ww[i] + gap;
     });
-    cx.restore(); try { cx.letterSpacing = '0px'; } catch (e) {}
+    cx.restore(); hits[a.id] = { kind: 'audio', x: x0, y: cy - px * CAP.lead / 2, w: W, h: px * CAP.lead }; try { cx.letterSpacing = '0px'; } catch (e) {}
   }
   // what a clip shows right now, if it can be drawn: { src, w, h, c }
   function picOf(c) {
@@ -2221,7 +2221,7 @@
       cx.setLineDash([per * p, per]); cx.beginPath(); cx.roundRect(x0, y0, W, H, r); cx.stroke(); cx.setLineDash([]);
       if (label) { cx.globalAlpha = out * ease((rel - .45) / .4); cx.textAlign = 'center'; cx.textBaseline = 'middle'; setFont(lab * 1.25, CALL.wtLab, CALL.trLab); cx.fillText(label, X, Y + 2); }
     }
-    cx.restore(); try { cx.letterSpacing = '0px'; } catch (e) {} cx.textAlign = 'left';
+    cx.restore(); hits[t.id] = Object.assign({ kind: 'text' }, callBox(t)); try { cx.letterSpacing = '0px'; } catch (e) {} cx.textAlign = 'left';
   }
   // ── end card: OPS's CTA page as a video overlay ───────────────────────────────────────
   // A frosted panel in the middle of the frame: the brass overline (a recorded exemption, as on
@@ -2451,9 +2451,9 @@
         if (pos === 'top') { gr = cx.createLinearGradient(0, 0, 0, y1 + f); gr.addColorStop(0, 'rgba(' + WC + ',' + a + ')'); gr.addColorStop(y1 / (y1 + f), 'rgba(' + WC + ',' + a * .8 + ')'); gr.addColorStop(1, 'rgba(' + WC + ',0)'); cx.fillStyle = gr; cx.fillRect(0, 0, g.w, y1 + f); }
         else { gr = cx.createLinearGradient(0, y0 - f, 0, g.h); gr.addColorStop(0, 'rgba(' + WC + ',0)'); gr.addColorStop(f / (g.h - y0 + f), 'rgba(' + WC + ',' + a * .8 + ')'); gr.addColorStop(1, 'rgba(' + WC + ',' + a + ')'); cx.fillStyle = gr; cx.fillRect(0, y0 - f, g.w, g.h - y0 + f); }
       }
-      ls.forEach(r => compPaint(r.x, r.y));
+      ls.forEach(r => lifted(r.x.t, () => compPaint(r.x, r.y)));
     });
-    P.texts.forEach(t => { if (!t.comp || !t.auto || T < t.at || T >= t.at + t.dur) return; const e = alOf(t); if (e) compPaint(e.L, e.y); });
+    P.texts.forEach(t => { if (!t.comp || !t.auto || T < t.at || T >= t.at + t.dur) return; const e = alOf(t); if (e) lifted(t, () => compPaint(e.L, e.y)); });
   }
   // a style tile is the component drawn in that variant, like CAS's
   const compThumbs = new Map();
@@ -2595,6 +2595,13 @@
     }
     o.cy = o.y + h / 2; return o;
   }
+  function callBox(t) {
+    const g = G(), k = (g.k || 1) * (t.scale || 100) / 100, X = g.w * t.x / 100, Y = g.h * t.y / 100, num = CALL.num * k, lab = CALL.label * k; let w, h;
+    if (t.call === 'box') { w = g.w * (t.w || 60) / 100; h = g.h * (t.h || 12) / 100; return { x: X - w / 2, y: Y - h / 2, w, h }; }
+    setFont(num * (t.call === 'count' ? 1.4 : 1), CALL.wtNum, -.02); w = cx.measureText(t.value || '').width; setFont(lab, CALL.wtLab, CALL.trLab); w = Math.max(w, cx.measureText(String(t.label || '').toUpperCase()).width);
+    if (t.call === 'count') return { x: X - w / 2, y: Y - num * 1.1, w, h: num * 1.1 + lab * 2 };
+    const s = t.side === 'left' ? 1 : -1, W = w + CALL.tick + 22; h = g.h * (t.h || 40) / 100; return { x: s < 0 ? X - W : X, y: Y - h, w: W, h };
+  }
   // what is already in place and does not move: older items at their old geometry, callouts, mographs put by hand
   function alFixed() {
     const g = G(), out = [], add = (t, b, kind) => out.push(Object.assign({ id: t.id, t, kind, at: t.at, end: t.at + t.dur }, b));
@@ -2602,11 +2609,7 @@
       if (t.auto) return;
       if (t.call === 'cta') { const L = ctaLay(t, 1); add(t, { x: (g.w - L.W) / 2, y: ctaTop(t, L.H), w: L.W, h: L.H }, 'card'); return; }
       if (t.call) {
-        const k = (g.k || 1) * (t.scale || 100) / 100, X = g.w * t.x / 100, Y = g.h * t.y / 100, num = CALL.num * k, lab = CALL.label * k; let w, h;
-        if (t.call === 'box') { w = g.w * (t.w || 60) / 100; h = g.h * (t.h || 12) / 100; add(t, { x: X - w / 2, y: Y - h / 2, w, h }, 'call'); return; }
-        setFont(num * (t.call === 'count' ? 1.4 : 1), CALL.wtNum, -.02); w = cx.measureText(t.value || '').width; setFont(lab, CALL.wtLab, CALL.trLab); w = Math.max(w, cx.measureText(String(t.label || '').toUpperCase()).width);
-        if (t.call === 'count') add(t, { x: X - w / 2, y: Y - num * 1.1, w, h: num * 1.1 + lab * 2 }, 'call');
-        else { const s = t.side === 'left' ? 1 : -1, W = w + CALL.tick + 22; h = g.h * (t.h || 40) / 100; add(t, { x: s < 0 ? X - W : X, y: Y - h, w: W, h }, 'call'); }
+        add(t, callBox(t), 'call');
         return;
       }
       if (t.comp) {                                             // the old components' stack, over every moment of this one's life
@@ -2778,9 +2781,45 @@
   const alPeers = t => { const p = alPlan(), z = t.pos || 'bottom', me = { at: t.at, end: t.at + t.dur }; return P.texts.filter(o => o.auto && !o.call && (o.pos || 'bottom') === z && p.at[o.id] && !p.at[o.id].hand && (o === t || alCo(me, { at: o.at, end: o.at + o.dur }))).sort((a, b) => p.at[a.id].y - p.at[b.id].y); };
   function alMove(t, d) {
     const L = alPeers(t), i = L.indexOf(t), j = i + d; if (i < 0 || j < 0 || j >= L.length) return;
-    mark(); L.splice(i, 1); L.splice(j, 0, t); const a = j ? alRank(L[j - 1]) : null, b = j < L.length - 1 ? alRank(L[j + 1]) : null;
+    mark(); L.splice(i, 1); alSeat(L, t, j); renderAll();
+  }
+  // give `t` place j among `L` (its peers top to bottom, without it)
+  function alSeat(L, t, j) {
+    L.splice(j, 0, t); if (L.length < 2) return; const a = j ? alRank(L[j - 1]) : null, b = j < L.length - 1 ? alRank(L[j + 1]) : null;
     if (a != null && b != null && a < b) t.ord = (a + b) / 2; else if (a == null) t.ord = b - 1; else if (b == null) t.ord = a + 1; else L.forEach((o, k) => { o.ord = 10 + k; });
-    renderAll();
+  }
+  // DRAG TO A PLACE (2026-12-23, by request: "much like how in CAS components work"). A text or component picked up on
+  // the picture follows the pointer (LIFT), and a line says where it will land: under or over the item the pointer is
+  // on, else the top, middle or bottom third. A clear move sideways sets it left or centred. Nothing changes until it
+  // is let go: one undo step. With Option held it stays at the very height it is let go at (`hand`).
+  let LIFT = null;                          // { id, dx, dy }
+  const alZone = t => t.pos === 'top' || t.pos === 'centre' ? t.pos : 'bottom';
+  const lifted = (t, fn) => { if (!LIFT || LIFT.id !== t.id) return fn(); cx.save(); cx.translate(LIFT.dx, LIFT.dy); try { fn(); } finally { cx.restore(); } };
+  function alDropAt(t, p, d) {
+    const g = G(), B = alBounds(), gap = alGap(), at = o => hits[o.id], on = (h, m) => p.y >= h.y - m && p.y <= h.y + h.h + m;
+    const ws = P.texts.filter(o => o !== t && !o.call && at(o) && T >= o.at && T < o.at + o.dur && !(o.auto && alHandOf(o) != null)).sort((a, b) => at(a).y - at(b).y);
+    const over = ws.find(o => on(at(o), gap / 2)), free = t.auto && alHandOf(t) != null;
+    const zone = over ? alZone(over) : !free && on(d.box, 0) ? alZone(t) : p.y < g.h * .37 ? 'top' : p.y > g.h * .61 ? 'bottom' : 'centre';
+    const dx = p.x - d.p.x, was = t.align === 'centre' ? 'centre' : 'left', align = dx < -g.w * .16 ? 'left' : dx > g.w * .16 ? 'centre' : was;
+    let to = over, bd = 1e9; if (!to) ws.forEach(o => { const k = Math.abs(p.y - at(o).y - at(o).h / 2); if (alZone(o) === zone && k < bd) { bd = k; to = o; } });
+    const after = !!to && p.y > at(to).y + at(to).h / 2;
+    return { zone, align, turn: align !== was, tid: to && to.id, after, y: to ? (after ? at(to).y + at(to).h + gap / 2 : at(to).y - gap / 2) : zone === 'top' ? B.t : zone === 'bottom' ? B.b : g.h / 2 };
+  }
+  // an item from before the shared layout joins it when it is moved, with the older ones on screen with it (they were
+  // placed one against the other, so they go together)
+  function alJoinOn(t) {
+    const S = new Set([t]), sp = o => ({ at: o.at, end: o.at + o.dur });
+    S.forEach(a => P.texts.forEach(o => { if (!o.call && !o.auto && alCo(sp(a), sp(o))) S.add(o); })); S.forEach(o => { o.auto = 1; });
+  }
+  function alDrop(t, d, y) {                // y: the middle of its box in canvas px, for Option
+    if (d) {
+      const L0 = alPeers(t), i0 = L0.indexOf(t), k = L0.filter(o => o !== t), j = d.tid ? k.findIndex(o => o.id === d.tid) + (d.after ? 1 : 0) : i0;
+      if (t.auto && alHandOf(t) == null && d.zone === alZone(t) && d.align === (t.align === 'centre' ? 'centre' : 'left') && i0 >= 0 && j === i0) return;   // back where it was
+    }
+    mark(); alJoinOn(t);
+    if (!d) { t.hand = Object.assign({}, t.hand, { [P.size]: Math.round(y / G().h * 1000) / 10 }); return; }
+    delete t.hand; t.pos = d.zone; t.align = d.align; if (!d.tid) return;
+    const L = alPeers(t).filter(o => o !== t), i = L.findIndex(o => o.id === d.tid); if (i >= 0) alSeat(L, t, i + (d.after ? 1 : 0));
   }
   // what an item's panel says about its place
   function alLine(t) {
@@ -2789,7 +2828,7 @@
     if (p.held[t.id]) return { bad: 1, s: 'Not shown: there is no room for it with what is on screen at the same time. Shorten or remove something, or move it in time.' };
     if (e && e.hand) return { s: 'Placed by hand in ' + (P.size === '1x1' ? '1:1' : '9:16') + '. The rest is laid out around it.', b: ['auto', 'Back to automatic'] };
     const st = e && e.step ? 'Shown ' + (e.step === 1 ? 'a size' : e.step + ' sizes') + ' smaller so everything fits. ' : '', rs = (p.rest[t.id] || []).length ? 'Rests while the end card shows. ' : '';
-    return { s: st + rs || 'Placed automatically. Drag it on the picture to put it elsewhere.' };
+    return { s: st + rs || 'Placed automatically. Drag it on the picture to move it, or hold ⌥ to put it at an exact height.' };
   }
   function alNoteLine() { const el = $('#alNote'), t = find(sel); if (!el || !t) return; const l = alLine(t); el.textContent = l.s; if (l.bad) el.dataset.bad = '1'; else delete el.dataset.bad; }
   function alHtml(t) {
@@ -2846,7 +2885,7 @@
     // a parallax text goes first and the photo's cut-out foreground over it (not while a transition runs)
     // (through a transition each foreground fades with its own clip)
     const pzT = pzs.filter(z => z.on).map(z => z.t);
-    const pzD = new Set(); pzs.forEach(z => { if (z.on && !pzD.has(z.t)) { pzD.add(z.t); drawText.pz = z; drawText(z.t); } });   // a text over both clips is drawn once
+    const pzD = new Set(); pzs.forEach(z => { if (z.on && !pzD.has(z.t)) { pzD.add(z.t); drawText.pz = z; lifted(z.t, () => drawText(z.t)); } });   // a text over both clips is drawn once
     drawText.pz = null;
     pzs.forEach(z => {
       if (!z.fg) return;
@@ -2858,7 +2897,7 @@
       if (fa > 0) { cx.save(); cx.globalAlpha = fa; fgd(); cx.restore(); }
     });
     alWash(pzT);
-    P.texts.forEach(t => { if (T >= t.at && T < t.at + t.dur && t.call !== 'cta' && !t.comp && pzT.indexOf(t) < 0) (t.call ? drawCallout : drawText)(t); });
+    P.texts.forEach(t => { if (T >= t.at && T < t.at + t.dur && t.call !== 'cta' && !t.comp && pzT.indexOf(t) < 0) lifted(t, () => (t.call ? drawCallout : drawText)(t)); });
     drawComps();
     P.logos.forEach(l => { if (T >= l.at && T < l.at + l.dur) drawLogo(l); });
     // the end card goes over everything and carries the wordmark itself, so the corner lockup rests
@@ -3381,18 +3420,34 @@
     e.preventDefault(); pps = clamp(pps * (e.deltaY < 0 ? 1.12 : .89), 8, 240); $('#zoom').value = pps; renderTimeline();
   }, { passive: false });
 
-  // ── canvas gestures: click selects, a logo drags ─────────────────────────────────────
+  // ── canvas gestures: click selects, everything on the picture drags ───────────────────
   let cdrag = null;
   const cvPt = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; };
   cv.addEventListener('pointerdown', e => {
-    const p = cvPt(e); let hit = null;
-    Object.keys(hits).forEach(id => { const h = hits[id]; if (p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h && (!hit || h.kind === 'logo')) hit = { id, kind: h.kind }; });
+    if (e.button) return; const p = cvPt(e), hit = cvHit(p);
     if (!hit) { if (sel) { sel = null; renderAll(); } return; }
-    sel = { kind: hit.kind, id: hit.id }; renderAll();
-    if (hit.kind === 'logo') { const l = find(sel), h = hits[hit.id], g = G(), q = l.auto ? { x: (h.x + h.w / 2) / g.w * 100, y: (h.y + h.h / 2) / g.h * 100 } : lgeo(l); cdrag = { p, x: q.x, y: q.y, w: l.auto ? h.w / g.w * 100 : 0, snap: JSON.stringify(P), moved: false }; cv.setPointerCapture(e.pointerId); }
-    else { const t = find(sel), h = hits[hit.id]; if (t && t.call === 'cta') { cdrag = { p, cta: true, y: (h.y + h.h / 2) / G().h * 100, snap: JSON.stringify(P), moved: false }; cv.setPointerCapture(e.pointerId); }
-      else if (t && t.auto && !t.call) { cdrag = { p, hand: true, y: h.y + h.h / 2, h: h.h, snap: JSON.stringify(P), moved: false }; cv.setPointerCapture(e.pointerId); } }
+    if (playing) pause();
+    const h = Object.assign({}, hits[hit.id]), g = G(); sel = { kind: hit.kind, id: hit.id }; renderAll();
+    const it = find(sel); if (!it) return; cdrag = { p, box: h, snap: JSON.stringify(P), moved: false };
+    if (hit.kind === 'logo') { const q = it.auto ? { x: (h.x + h.w / 2) / g.w * 100, y: (h.y + h.h / 2) / g.h * 100 } : lgeo(it); Object.assign(cdrag, { x: q.x, y: q.y, w: it.auto ? h.w / g.w * 100 : 0 }); }
+    else if (hit.kind === 'audio') cdrag.cap = it.capY == null ? 90 : +it.capY;
+    else if (it.call === 'cta') { cdrag.cta = true; cdrag.y = (h.y + h.h / 2) / g.h * 100; }
+    else if (it.call) { cdrag.call = true; cdrag.x = +it.x; cdrag.y = +it.y; }
+    else cdrag.lift = true;
+    cv.setPointerCapture(e.pointerId);
   });
+  // the smallest thing under the pointer, so a big mograph does not cover the words on it
+  function cvHit(p) {
+    let hit = null; Object.keys(hits).forEach(id => { const h = hits[id], a = h.w * h.h; if (p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h && (!hit || a < hit.a)) hit = { id, kind: h.kind, a }; });
+    return hit;
+  }
+  const dropEl = document.createElement('i'); dropEl.className = 'vs-g-drop'; dropEl.hidden = true;
+  function dropShow(d) {
+    dropEl.hidden = !d; if (!d) return; const g = G(), c = alCol({ pos: d.zone, align: d.align }), w = c.w * .7, x = d.align === 'centre' ? c.x + (c.w - w) / 2 : c.x;
+    if (dropEl.parentNode !== guide) guide.appendChild(dropEl);
+    dropEl.style.cssText = 'left:' + x / g.w * 100 + '%;width:' + w / g.w * 100 + '%;top:' + d.y / g.h * 100 + '%'; dropEl.dataset.al = d.align;
+    dropEl.innerHTML = '<b>' + { top: 'Top', centre: 'Centre', bottom: 'Bottom' }[d.zone] + (d.turn ? d.align === 'centre' ? ' · aligned centre' : ' · aligned left' : '') + '</b>';
+  }
   // ── drag guides (chrome only, never painted on the canvas, so never exported) ────────
   // While a graphic is dragged: the safe area, the Reel interface in x-ray over the 9:16,
   // and a centre line each way that lights when the graphic locks onto it.
@@ -3430,15 +3485,23 @@
   let showSafe = false;
   const guideHide = () => { if (showSafe) guideLock(false, false); else delete guide.dataset.on; };
   cv.addEventListener('pointermove', e => {
-    if (!cdrag) return; const l = find(sel); if (!l) return;
-    const p = cvPt(e);
+    const p = cvPt(e); if (!cdrag) { if (e.pointerType !== 'touch') cv.style.cursor = cvHit(p) ? 'grab' : ''; return; }
+    const l = find(sel); if (!l) return;
     if (!cdrag.moved) {
       if (Math.abs(p.x - cdrag.p.x) + Math.abs(p.y - cdrag.p.y) < 4) return;
-      cdrag.moved = true; undo.push(cdrag.snap); redo.length = 0; guideShow();
+      cdrag.moved = true; cv.style.cursor = 'grabbing'; if (!cdrag.lift) { undo.push(cdrag.snap); redo.length = 0; } guideShow();
       if (l.auto && sel.kind === 'logo') { delete l.auto; const q = lgeoW(l); q.x = cdrag.x; q.y = cdrag.y; q.w = Math.round(cdrag.w * 10) / 10; }   // put by hand from here on
     }
-    if (cdrag.hand) {                         // a text moves up and down: kept inside the margins and off the QR (alMake), the rest reflows
-      l.hand = Object.assign({}, l.hand, { [P.size]: Math.round((cdrag.y + p.y - cdrag.p.y) / G().h * 1000) / 10 }); dirty = true; return;
+    if (cdrag.lift) {                         // a text or a component: carried, with a line where it will land
+      LIFT = { id: l.id, dx: p.x - cdrag.p.x, dy: p.y - cdrag.p.y }; cdrag.free = e.altKey; cdrag.drop = e.altKey ? null : alDropAt(l, p, cdrag); dropShow(cdrag.drop); guide.toggleAttribute('data-lift', !e.altKey && !showSafe); dirty = true; return;
+    }
+    if (cdrag.cap != null) {                  // a voiceover's captions: up and down, one height for all of them
+      const g = G(); l.capY = Math.round(clamp(cdrag.cap + (p.y - cdrag.p.y) / (g.h - g.b - g.t) * 100, 0, 100)); dirty = true; return;
+    }
+    if (cdrag.call) {                         // a callout goes anywhere, its box kept on the picture; its middle locks on the centre
+      const g = G(), b = cdrag.box, pull = 9 * cv.width / (cv.getBoundingClientRect().width || cv.width); let dx = clamp(p.x - cdrag.p.x, Math.min(0, -b.x), Math.max(0, g.w - b.x - b.w)), dy = clamp(p.y - cdrag.p.y, Math.min(0, -b.y), Math.max(0, g.h - b.y - b.h)), lx = false, ly = false;
+      if (!e.altKey) { const ox = g.w / 2 - b.x - b.w / 2, oy = g.h / 2 - b.y - b.h / 2; if (Math.abs(dx - ox) < pull) { dx = ox; lx = true; } if (Math.abs(dy - oy) < pull) { dy = oy; ly = true; } }
+      l.x = Math.round((cdrag.x + dx / g.w * 100) * 10) / 10; l.y = Math.round((cdrag.y + dy / g.h * 100) * 10) / 10; guideLock(lx, ly); dirty = true; return;
     }
     if (cdrag.cta) {                          // the end card moves up and down only, inside the safe area
       const g = G(), hb = hits[l.id] || { h: 0 }, half = hb.h / g.h * 50, lo = g.t / g.h * 100 + half, hi = (g.h - g.b) / g.h * 100 - half;
@@ -3462,8 +3525,14 @@
     const q = lgeoW(l); q.x = clamp(x, 0, 100); q.y = clamp(y, 0, 100);
     guideLock(lx, ly); dirty = true;
   });
-  const cEnd = () => { const m = cdrag && cdrag.moved; cdrag = null; guideHide(); if (m) renderAll(); };
-  cv.addEventListener('pointerup', cEnd); cv.addEventListener('pointercancel', cEnd);
+  function cEnd(keep) {
+    const d = cdrag, m = d && d.moved, t = m && find(sel); cdrag = null; dropShow(null); guide.removeAttribute('data-lift'); guideHide(); cv.style.cursor = ''; const L = LIFT; LIFT = null; if (!m) return;
+    if (d.lift) { if (keep && t && L) alDrop(t, d.free ? null : d.drop, d.box.y + d.box.h / 2 + L.dy); }
+    else if (!keep) { P = JSON.parse(d.snap); undo.pop(); }
+    if (keep) save(); dirty = true; renderAll();
+  }
+  cv.addEventListener('pointerup', () => cEnd(true)); cv.addEventListener('pointercancel', () => cEnd(false));
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && cdrag && cdrag.moved) { e.stopPropagation(); e.preventDefault(); cEnd(false); } }, true);
 
   // ── left rail ────────────────────────────────────────────────────────────────────────
   function devLib() {

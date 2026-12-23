@@ -1137,6 +1137,10 @@ On **Script** and **Edit** the play bar has two companions: **Provident | Unbran
 and **Assistant** on its right. **Brand** opens its options just above the button;
 press it again, or Esc, to close them. In a smaller window they shrink to icons; in the smallest the look is in
 the top bar, Brand is a tab on the right and Assistant is in the corner.
+**Moving things on the picture (Edit):** drag a text or a component and a line shows where it will land: top,
+centre, bottom, or above or below another item. The others make room. Move it clearly to the left or right to
+align it left or centred. Hold **⌥** (Option) to put it at an exact height, and press **Esc** to cancel. A callout or a
+graphic goes anywhere; the end card and captions move up and down. ⌘Z undoes a move.
 **Voiceover:** write the script, add a **Pause**, a **Long pause** or a **Tone** where the cursor is, choose
 the **Voice** (the play button beside it plays a sample) and the **Length** in seconds. **Delivery** and
 **Say it as** (fix how a name is said) open when you need them. Every voice is a Higgsfield voice: the
