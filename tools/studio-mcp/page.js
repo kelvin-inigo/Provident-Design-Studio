@@ -357,6 +357,13 @@
     return log;
   };
 
+  // ── the photo store (image-slot.js). It loads on its own, apart from the engine `ready` asks about,
+  // and until it has read what is already stored putUrl answers false and keeps nothing ──
+  ps.photos = async () => {
+    for (let i = 0; i < 100; i++) { const IS = customElements.get('image-slot'); if (IS && IS.ready()) return IS; await ps.sleep(100); }
+    throw new Error('The studio\'s photo store did not load, so no picture was changed. Please try again.');
+  };
+
   // ── an image into a slot, through the studio's own encoder (and background removal) ──
   ps.image = async (slot, b64, name, type, cut) => {
     const bin = atob(b64), u8 = new Uint8Array(bin.length);
@@ -376,15 +383,15 @@
       }
     }
     const url = await window.providentEncodeFile(file);
-    const IS = customElements.get('image-slot');
-    IS.putUrl(slot, url);
-    for (let i = 0; i < 40; i++) { const own = await ps.own(); if (own[slot] && (own[slot].u || own[slot]) === url) break; await ps.sleep(100); }
-    return note;
+    const IS = await ps.photos();
+    // never "stored" on trust: it counts once the store itself hands the picture back
+    if (IS.putUrl(slot, url)) for (let i = 0; i < 80; i++) { const own = await ps.own(); if (own[slot] && (own[slot].u || own[slot]) === url) return note; await ps.sleep(100); }
+    throw new Error('The picture was not saved in the project. Please try again.');
   };
   ps.clear = async (slot) => {
-    customElements.get('image-slot').clearSlot(slot);
-    for (let i = 0; i < 30; i++) { const own = await ps.own(); if (!own[slot]) break; await ps.sleep(100); }
-    return true;
+    (await ps.photos()).clearSlot(slot);
+    for (let i = 0; i < 80; i++) { const own = await ps.own(); if (!own[slot]) return true; await ps.sleep(100); }
+    throw new Error('The picture was not removed from the project. Please try again.');
   };
 
   const b64of = async (data) => {

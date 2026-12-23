@@ -65,9 +65,15 @@ class _Quiet(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 
+class _Server(http.server.ThreadingHTTPServer):
+    # a studio page opens more connections at once than the default queue of 5 holds: the rest were
+    # dropped, so scripts went missing at random and the studio, or its photo store, never started
+    request_queue_size = 128
+
+
 def _serve():
     h = functools.partial(_Quiet, directory=ROOT)
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), h)
+    srv = _Server(("127.0.0.1", 0), h)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv
 
@@ -326,6 +332,16 @@ def t_edit(a):
     return out
 
 
+def _photo(expr, timeout):
+    """A change to the page's photo store. If it fails, the next call loads the project afresh:
+    the page that failed would only fail again."""
+    try:
+        return S.ev(expr, timeout)
+    except ToolError:
+        S.loaded = None
+        raise
+
+
 def t_image(a):
     path, studio = _load(a.get("path"))
     slot = a.get("slot")
@@ -336,7 +352,7 @@ def t_image(a):
     if slot not in known:
         raise ToolError("This project has no slot %r. It has: %s" % (slot, ", ".join(known)))
     if a.get("remove"):
-        S.ev("__ps.clear(%s)" % json.dumps(slot))
+        _photo("__ps.clear(%s)" % json.dumps(slot), 60)
         _save(path)
         return {"slot": slot, "cleared": True, "project_file": path}
     url = str(a.get("url") or "").strip()
@@ -353,7 +369,7 @@ def t_image(a):
     cut = a.get("remove_background")
     if cut is None:
         cut = bool(known[slot].get("remove_background"))
-    note = S.ev("__ps.image(%s,%s,%s,%s,%s)" % (
+    note = _photo("__ps.image(%s,%s,%s,%s,%s)" % (
         json.dumps(slot), json.dumps(base64.b64encode(data).decode()), json.dumps(os.path.basename(src)),
         json.dumps(mime), "true" if cut else "false"), 400)
     _save(path)

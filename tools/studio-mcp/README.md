@@ -77,6 +77,9 @@ tunnel. One Mac in the office runs it as a login item, with ngrok or Cloudflare 
 
 - **"The studio did not finish loading"** — a studio change threw on boot. Open the studio in
   Chrome and read the console.
+- **"The studio's photo store did not load"** or **"The picture was not saved"** — nothing was
+  written; ask again, and the page is loaded afresh. If it keeps happening, `image-slot.js` is not
+  reaching the page.
 - **A field name changed** — the tools read `OrganicStudio.FIELDS`, `CampaignStudio.VOPT` and the
   rest live, so they follow; but `page.js` names a handful of engine methods (`applyProject`,
   `exportBlockers`, `modList`, `dropMod`, `csConvert`, `sLabel`, `renderVals().addVariant` …). Renaming

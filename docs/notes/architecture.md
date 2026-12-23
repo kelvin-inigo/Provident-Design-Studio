@@ -1143,6 +1143,23 @@ CAS Event (edit, size, add component, add variant, banner on, PNG export into `V
 banners exactly 1880x940 and 758x380); and the stdio protocol (initialize, tools/list, a text
 result, an image result, an error result).
 
+**`studio_set_image` failed at random, and sometimes said "stored" when it was not (2026-12-23).** Seen as
+*Cannot read properties of undefined (reading 'putUrl')* on a new CAS project; OPS had it too. The
+server that hands the page its files kept Python's default queue of 5 connections, and a studio asks for
+about twenty files at once: the rest were dropped, a different few each time. Of 20 page loads, 6 never
+started the studio, 3 more lost files, and 2 of the 20 had no `image-slot.js`. `_Server` in `server.py` sets
+`request_queue_size = 128`, as the CASV and share-dev servers already did: 0 of 88 lost. Two things in
+`page.js` hid it, both changed:
+- `ready` asks about the engine only. The photo store loads apart from it, so `ps.photos()` waits for
+  `ImageSlot.ready()`, and says the photo store did not load if it never comes.
+- `putUrl` answers false and keeps nothing until the store has read what is there, and nobody looked.
+  `ps.image` and `ps.clear` now return only once the store shows the change, and otherwise throw; the project
+  file is left alone and the next call loads the page afresh (`_photo` in `server.py`).
+Checked on all 13 templates (set, remove, read back from the file), with the slot script 4.5 s late and
+with it never arriving, and by previewing a CAS and an OPS project from their files in a new browser.
+**A running copy keeps the old code**: Claude's connector until Claude is reopened, and the bot's service until
+`install-remote.sh` copies the repository again.
+
 # EDIT IN PHOTOSHOP — a round trip owned by image-slot, with an optional helper
 
 By request (2026-10-01): extend or retouch a picture in Photoshop and have the save come back into
