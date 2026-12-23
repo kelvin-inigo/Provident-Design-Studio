@@ -17,6 +17,8 @@
     keyboard: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.3 10h.01M13.7 10h.01M17 10h.01M7 14h.01M17 14h.01M10 14h4"/>',
     add_box: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>',
     folder: '<path d="M3.5 8V6.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2V17.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 10h17"/>',
+    up: '<path d="m6.5 14.5 5.5-5.5 5.5 5.5"/>',
+    down: '<path d="m6.5 9.5 5.5 5.5 5.5-5.5"/>',
     flag: '<path d="M6 20.5V4.5"/><path d="M6 5.5h11l-2.2 3.5 2.2 3.5H6"/>',
     timer: '<circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.5l2.2 2.2"/><path d="M9.5 3.5h5"/>',
     search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
@@ -1018,7 +1020,9 @@
       })().catch(() => toast('The extended photo could not be added.'));
     } });
   }
-  function addText(preset) {
+  // a new text or component joins the stack of the text it is added after (its edge and alignment)
+  const alBeside = () => { const s0 = find(sel); return s0 && sel.kind === 'text' && !s0.call && T >= s0.at && T < s0.at + s0.dur ? s0 : null; };
+  function addText(preset, near) {
     mark();
     const base = { id: uid(), at: T, dur: 3, eyebrow: '', text: 'Your Headline Here', sub: '', size: 'Medium', pos: 'bottom', align: 'left', anim: 'rise', washOn: true, wash: 55 };
     const pre = {
@@ -1029,7 +1033,8 @@
       number: { eyebrow: 'Starting from', text: 'AED 2.4M', size: 'Jumbo', anim: 'words' }
     }[preset] || {};
     const t = Object.assign(base, pre);
-    P.texts.push(t); sel = { kind: 'text', id: t.id }; renderAll();
+    if (near && preset !== 'centre') { const by = alBeside(); if (by) { t.pos = by.pos || 'bottom'; t.align = by.align || 'left'; } }
+    t.pre = preset; alJoin(t); P.texts.push(t); sel = { kind: 'text', id: t.id }; renderAll();
   }
   function addLogo(mid, quiet) {
     if (!media[mid]) return;
@@ -1041,6 +1046,7 @@
     const frameLike = vid && mm.w && mm.h && Math.abs(mm.w / mm.h - G().w / G().h) < .04;
     const l = { id: uid(), mid, at, dur, x: 50, y: 50, w: vid ? (frameLike ? 100 : 60) : 30, op: 100, fade: !vid, tint: vid ? 'orig' : P.brand.tint === 'match' ? 'match' : 'orig' };
     if (vid) l.in = 0;
+    if (!frameLike) alJoin(l); else if (!P.texts.length && !P.logos.length) P.lay = 1;   // a full-frame one is a background, not an item of the layout
     P.logos.push(l); sel = { kind: 'logo', id: l.id };
     if (at !== T) T = at;
     if (!quiet) renderAll();
@@ -1392,13 +1398,16 @@
   }
   // The copy block: eyebrow (tracked caps 500), headline (Regular 400 on the thumbnail scale),
   // sub line (Light 300). The headline steps DOWN the scale to fit; it never shrinks off it.
-  function layoutText(tx) {
-    const g = G(), maxW = g.w - g.l - g.r, k = g.k;
-    let idx = Math.max(0, ART.order.indexOf(tx.size)), L = null;
+  // An item of the shared layout (tx.auto) comes from alPlan(), at the size and place it was given; `step` is the
+  // plan asking for the block some sizes down.
+  function layoutText(tx, step) {
+    const au = !!tx.auto; if (au && step == null) { const e = alOf(tx); return e ? e.L : { rows: [], h: 0, top: 0, x: 0, maxW: 0 }; }
+    const g = G(), maxW = au ? alCol(tx).w : g.w - g.l - g.r, k = g.k;
+    let idx = Math.max(0, ART.order.indexOf(tx.size) - (step || 0)), L = null, sc = 1;
     for (; idx >= 0; idx--) {
       const rows = []; let y = 0;
-      const px = ART.sizes[ART.order[idx]] * k, eb = Math.max(24, ART.eyebrow * (k < 1 ? .85 : 1)), sb = Math.max(24, ART.sub * (k < 1 ? .8 : 1));
-      if (tx.eyebrow) { setFont(eb, 500, ART.eyeTrack); y += eb; rows.push({ s: plain(tx.eyebrow).toUpperCase(), px: eb, wt: 500, tr: ART.eyeTrack, y }); y += Math.max(px * .2, eb * .8); }   // 2026-11-13: was px * .16, which closed up at the smaller sizes
+      const px = ART.sizes[ART.order[idx]] * k * sc, eb = Math.max(24, ART.eyebrow * (k < 1 ? .85 : 1)), sb = Math.max(24, ART.sub * (k < 1 ? .8 : 1) * sc);
+      if (tx.eyebrow) { setFont(eb, 500, ART.eyeTrack); const es = plain(tx.eyebrow).toUpperCase(); (au ? wrap(es, maxW) : [es]).forEach((e1, i) => { y += i ? eb * 1.3 : eb; rows.push({ s: e1, px: eb, wt: 500, tr: ART.eyeTrack, y }); }); y += Math.max(px * .2, eb * .8); }   // 2026-11-13: was px * .16, which closed up at the smaller sizes
       if (tx.text) {
         setFont(px, 400, ART.headTrack, 1);
         wrapHi(tx.text, maxW).forEach((ln, i) => { y += i ? px * ART.leads[leadOf(tx)] : px * .8; rows.push(Object.assign(ln, { px, wt: 400, tr: ART.headTrack, y, head: 1 })); });
@@ -1409,7 +1418,9 @@
       }
       const last = rows[rows.length - 1];
       L = { rows, h: last ? y + last.px * .22 : 0 };
-      if (L.h <= g.h * ART.maxBlock) break;
+      const wide = au ? Math.max(0, ...rows.map(q => { setFont(q.px, q.wt, q.tr, q.head); return cx.measureText(q.s).width; })) : 0;
+      if (wide > maxW + 1 && !idx && sc === 1) { sc = Math.max(.3, maxW / wide * .99); idx++; continue; }   // one long word (a web address) at the smallest size: shrunk to the column
+      if (L.h <= g.h * ART.maxBlock && !(idx && wide > maxW + 1)) break;   // a word wider than the column steps down too
     }
     const b = P.brand, lg = ART.logoPx * (b.scale / 100) * 2.4, bon = brandOn();
     let top;
@@ -1650,7 +1661,7 @@
     if (P3.some(p => f + p[2] < f * .05)) return null;
     return P3.map(p => [V[0] + (p[0] - V[0]) * f / (f + p[2]), V[1] + (p[1] - V[1]) * f / (f + p[2])]);
   }
-  function d3Draw(tx, L, rel, still) {
+  function d3Draw(tx, L, rel, still, vis) {
     const g = G(), main = cx, pad = 6, f = D3.f * g.w, byW = tx.by3 === 'word';
     const pc = d3Draw.pc || (d3Draw.pc = document.createElement('canvas'));
     // the pieces as they rest: [x, baseline, w, row, word | null]
@@ -1674,7 +1685,7 @@
       if (p[4]) putWord(p[4], lx, ly, 0); else putRow(r, lx, ly);
       cx = main;
       const d = a < 1e-4 && !dr ? null : d3Corners(tx.anim, rect, a, dr, V, f);
-      cx.save(); cx.globalAlpha = al;
+      cx.save(); cx.globalAlpha = al * (vis == null ? 1 : vis);
       if (!d) { if (a < 1e-4 && !dr) cx.drawImage(pc, rect[0], rect[1]); cx.restore(); return; }
       const H = homog([[0, 0], [pw, 0], [pw, ph], [0, ph]], d);
       const xs = d.map(v => v[0]), ys = d.map(v => v[1]), cl = [Math.max(0, Math.floor(Math.min(...xs)) - 2), Math.max(0, Math.floor(Math.min(...ys)) - 2)];
@@ -1688,16 +1699,16 @@
   }
   function drawText(tx) {
     // paused on the selected item: show it finished, so what is being edited is never mid-effect
-    const still = !playing && sel && sel.id === tx.id;
-    const g = G(), rel = still ? 99 : T - tx.at, L = layoutText(tx);
-    if (!L.rows.length) return;
-    const out = tx.anim === 'none' || still ? 1 : ease((tx.dur - rel) / .3), inn = tx.anim === 'none' ? 1 : ease(rel / .45);
-    const fo = focusAt(tx, rel, still), env = fo ? fo.a : Math.min(inn, out);
+    const still = alStill(tx);
+    const g = G(), rel = still ? 99 : T - tx.at, L = layoutText(tx), vis = alVis(tx), rise = tx.auto ? AL.rise : 46;
+    if (!L.rows.length || !vis) return;
+    const out = (tx.anim === 'none' || still ? 1 : ease((tx.dur - rel) / .3)) * vis, inn = tx.anim === 'none' ? 1 : ease(rel / .45);
+    const fo = focusAt(tx, rel, still), env = (fo ? fo.a : Math.min(inn, out)) * (fo ? vis : 1);
     // THE WASH BEHIND A TEXT (2026-11-27, by request): the mograph's controls (on/off, CAS's scrim
     // colours or a hex, intensity). Centred copy gets an overlay over the whole picture; copy at the
     // top or bottom gets a scrim that runs from that edge to just past the text and fades out.
     const wo = washOf(tx);
-    if (wo.on) {
+    if (wo.on && (!tx.auto || (drawText.pz && drawText.pz.t === tx))) {   // the shared layout paints one wash per edge (alWash)
       const WC = washRgb(tx.washHex);
       const a = wo.a / 100 * env, y0 = L.top - 20, y1 = L.top + L.h + 20, f = 320;
       let gr;
@@ -1715,7 +1726,7 @@
     } else if (tk) { const b = tk.box, cxy = [b[0] + b[2] / 2, b[1] + b[3] / 2], to = ap3(tk.M, cxy[0], cxy[1]); pin = [to[0] - cxy[0], to[1] - cxy[1]]; }
     cx.fillStyle = ART.ink; cx.textBaseline = 'alphabetic';
     let wi = 0;
-    if (is3d(tx)) d3Draw(tx, L, rel, still);
+    if (is3d(tx)) d3Draw(tx, L, rel, still, vis);
     else L.rows.forEach((r, i) => {
       setFont(r.px, r.wt, r.tr, r.head);
       const y = L.top + r.y, w = cx.measureText(r.s).width, x0 = tx.align === 'centre' ? L.x - w / 2 : L.x;
@@ -1724,7 +1735,7 @@
       cx.save();
       if (drawText.pz && drawText.pz.t === tx) parCam(drawText.pz, PAR.txt);
       if (pin) cx.translate(pin[0], pin[1]);
-      if (tx.anim === 'rise') { cx.globalAlpha = p * out; putRow(r, x0, y + (1 - p) * 46); }
+      if (tx.anim === 'rise') { cx.globalAlpha = p * out; putRow(r, x0, y + (1 - p) * rise); }
       else if (tx.anim === 'lines') {
         cx.globalAlpha = out; cx.beginPath(); cx.rect(0, y - r.px * .95, g.w, r.px * 1.25); cx.clip();
         putRow(r, x0, y + (1 - p) * r.px * 1.25);
@@ -1735,7 +1746,7 @@
           cx.globalAlpha = q * out; x = putWord(wd, x, y + (1 - q) * 18, sp);
         });
       } else if (fo) {
-        cx.globalAlpha = fo.a; const b = fo.tb * FPULL.text * g.w / 1080;
+        cx.globalAlpha = fo.a * vis; const b = fo.tb * FPULL.text * g.w / 1080;
         if (b > .3) cx.filter = blurPx(b);
         putRow(r, x0, y);
       } else { cx.globalAlpha = env; putRow(r, x0, y); }
@@ -1748,7 +1759,7 @@
       cx.drawImage(wc || oc, 0, 0);                             // no WebGL: flat, where it was set
     }
     try { cx.letterSpacing = '0px'; } catch (e) {}
-    hits[tx.id] = { kind: 'text', x: g.l, y: L.top, w: L.maxW, h: L.h };
+    { const e = tx.auto && alOf(tx); hits[tx.id] = e ? { kind: 'text', x: e.x, y: e.y, w: e.w, h: e.h } : { kind: 'text', x: g.l, y: L.top, w: L.maxW, h: L.h }; }
   }
   // A graphic has its own place and size in each size. x / y / w are the 9:16's; the Square's live in
   // `sq` once it is moved or resized there. Until then the Square derives them: the same place, at
@@ -1771,28 +1782,25 @@
   const washOf = t => t.washOn === undefined ? { on: (+t.scrim || 0) > 0, a: +t.scrim || 0 } : { on: !!t.washOn, a: t.wash == null ? 55 : +t.wash };
   function drawWash(l) {
     if (!l.washOn) return;
-    const g = G(), rel = T - l.at, k = (l.fade && !(!playing && sel && sel.id === l.id) ? Math.min(ease(rel / .35), ease((l.dur - rel) / .3)) : 1);
+    const g = G(), rel = T - l.at, k = (l.fade && !alStill(l) ? Math.min(ease(rel / .35), ease((l.dur - rel) / .3)) : 1);
     cx.save(); cx.globalAlpha = 1; cx.fillStyle = 'rgba(' + washRgb(l.washHex) + ',' + ((l.wash == null ? 40 : l.wash) / 100 * k * (l.op / 100)).toFixed(3) + ')'; cx.fillRect(0, 0, g.w, g.h); cx.restore();
   }
   function drawLogo(l) {
     const m = media[l.mid]; if (!m) return;
     if (m.kind === 'video') {                 // a motion graphic: its own frame, its own colours
       const el = gvel[l.id]; if (!el || !el.videoWidth || (el.readyState < 2 && !el._shown)) return; el._shown = 1;
-      const g = G(), q = lgeo(l), rel = T - l.at, vw = el.videoWidth, vh = el.videoHeight;
+      const rel = T - l.at, vw = el.videoWidth, vh = el.videoHeight;
       // A FULL-FRAME MOTION GRAPHIC COVERS EVERY SIZE (2026-11-26, by request: "overlay mograph should
       // crop on 1:1"): one made for the Reel (9:16, at full width there) fills the Square too,
       // centred and cropped top and bottom, instead of standing in it as a narrow column
-      const full = Math.abs(vw / vh - 1080 / 1920) < .03 && l.w >= 99;
-      let w = g.w * q.w / 100, h = w * vh / vw, x = g.w * q.x / 100 - w / 2, y = g.h * q.y / 100 - h / 2;
-      if (full) { const sc = Math.max(g.w / vw, g.h / vh); w = vw * sc; h = vh * sc; x = (g.w - w) / 2; y = (g.h - h) / 2; }
-      cx.save(); cx.globalAlpha = (l.op / 100) * (l.fade && !(!playing && sel && sel.id === l.id) ? Math.min(ease(rel / .35), ease((l.dur - rel) / .3)) : 1);
+      const { x, y, w, h } = logoBox(l, vw, vh), vis = alVis(l); if (!vis) return;
+      cx.save(); cx.globalAlpha = vis * (l.op / 100) * (l.fade && !alStill(l) ? Math.min(ease(rel / .35), ease((l.dur - rel) / .3)) : 1);
       cx.drawImage(el, x, y, w, h); cx.restore();
       hits[l.id] = { kind: 'logo', x, y, w, h }; return;
     }
     const im = imgFor(m); if (!im.complete || !im.naturalWidth) return;
-    const g = G(), q = lgeo(l), rel = T - l.at, w = g.w * q.w / 100, h = w * im.naturalHeight / im.naturalWidth;
-    const x = g.w * q.x / 100 - w / 2, y = g.h * q.y / 100 - h / 2;
-    cx.save(); cx.globalAlpha = (l.op / 100) * (l.fade && !(!playing && sel && sel.id === l.id) ? Math.min(ease(rel / .35), ease((l.dur - rel) / .3)) : 1);
+    const rel = T - l.at, { x, y, w, h } = logoBox(l, im.naturalWidth, im.naturalHeight), vis = alVis(l); if (!vis) return;
+    cx.save(); cx.globalAlpha = vis * (l.op / 100) * (l.fade && !alStill(l) ? Math.min(ease(rel / .35), ease((l.dur - rel) / .3)) : 1);
     const tint = l.tint === 'match' ? (P.brand.ink === 'navy' ? ART.navy : ART.ink) : l.tint === 'navy' ? ART.navy : l.tint === 'white' ? ART.ink : null;
     cx.drawImage(tint ? flat(im, m.id, tint) : im, x, y, w, h); cx.restore();
     hits[l.id] = { kind: 'logo', x, y, w, h };
@@ -1884,6 +1892,11 @@
   const CN_NO = '6323926';
   const admOn = () => P.brand.qrMode === 'adm';
   const admDigits = v => String(v == null ? '' : v).replace(/\D/g, '').slice(0, 24);
+  function admBox() {                   // the lines' own box: what the shared layout keeps clear
+    const g = G(), b = P.brand, k = qrBox(), px = Math.max(24, ART.eyebrow * (g.k < 1 ? .85 : 1)), lh = px * 1.25, a = admDigits(b.adm), ls = (a ? ['ADM: ' + a] : []).concat('CN: ' + CN_NO);
+    setFont(px, 300, .1); const w = Math.max(...ls.map(t => cx.measureText(t).width - px * .1)), h = ls.length * lh, pos = b.qrPos === 'tr' && !qrTopOk() ? 'bl' : b.qrPos || 'bl'; try { cx.letterSpacing = '0px'; } catch (e) {}
+    return { x: pos === 'bl' ? k.x : k.x + k.S - w, y: pos === 'tr' ? k.y : k.y + k.S - h, w, h };
+  }
   function drawAdm() {
     const b = P.brand, g = G(), k = qrBox(), px = Math.max(24, ART.eyebrow * (g.k < 1 ? .85 : 1)), lh = px * 1.25, tr = .1;
     const a = admDigits(b.adm), lines = (a ? ['ADM: ' + a] : []).concat('CN: ' + CN_NO);
@@ -1904,18 +1917,22 @@
   }
   function drawBrand() {
     const b = P.brand; if (!brandOn()) return;
-    const g = G(), L = ART.logoPx * (b.scale / 100), innerW = g.w - g.l - g.r;
+    const g = G(), full = g.w - g.l - g.r, qt = P.lay && b.qrPos === 'tr' && qrTopOk() ? alQr() : null, innerW = qt ? Math.max(200, qt.x - 36 - g.l) : full;   // a top right QR shares the row: the lockup stops short of it
+    let L = ART.logoPx * (b.scale / 100);
     setFont(L, 300, ART.logoTrack);
-    const wm = cx.measureText('provident.').width - L * ART.logoTrack;
+    let wm = cx.measureText('provident.').width - L * ART.logoTrack;
+    if (qt && wm > innerW) { L *= innerW / wm; wm = innerW; }
     const has = pImg && pInk && pImg.complete && pImg.naturalWidth;
     // Match wordmark on a file with a flat background paints the keyed mark, measured by its own ink
     const useK = b.tint === 'match' && pKey && pKeyInk, pSrc = useK ? pKey : pImg, I = useK ? pKeyInk : pInk;
     const gap = L * CO.gap, rw = Math.max(1, L * CO.rule), rh = L * CO.ruleH;
     let th = L * CO.h * (b.pScale / 100), tw = has ? th * I.aspect : 0;
     if (has && tw > innerW * CO.maxW) { tw = innerW * CO.maxW; th = tw / I.aspect; }
+    if (qt && has) { const room = innerW - wm - gap * 2 - rw; if (tw > room) { tw = Math.max(1, room); th = tw / I.aspect; } }
     const totalW = wm + (has ? gap + rw + gap + tw : 0);
     const x0 = b.align === 'centre' ? (g.w - totalW) / 2 : g.l;
     const base = b.vpos === 'top' ? g.t + L * .8 : g.h - g.b - L * .35;
+    drawBrand.box = { x: x0, y: base - Math.max(L * .8, th / 2), w: totalW, h: Math.max(L, th) };
     if (b.wash > 0) {                         // a short wash behind the lockup only
       const a = b.wash / 100, reach = L * 4.2; let gr;
       if (b.vpos === 'top') { gr = cx.createLinearGradient(0, 0, 0, base + reach); gr.addColorStop(0, 'rgba(' + ART.wash + ',' + a + ')'); gr.addColorStop(1, 'rgba(' + ART.wash + ',0)'); cx.fillStyle = gr; cx.fillRect(0, 0, g.w, base + reach); }
@@ -2035,7 +2052,7 @@
     setFont(px, CAP.wt, CAP.tr); const sp = () => cx.measureText(' ').width;
     let ww = words.map(w => cx.measureText(w).width), W = ww.reduce((x, y) => x + y, 0) + sp() * (words.length - 1);
     if (W > maxW) { px = px * maxW / W; setFont(px, CAP.wt, CAP.tr); ww = words.map(w => cx.measureText(w).width); W = ww.reduce((x, y) => x + y, 0) + sp() * (words.length - 1); }
-    const y0 = g.t, y1 = g.h - g.b, cy = y0 + (y1 - y0) * (a.capY == null ? 90 : +a.capY) / 100, x0 = (g.w - W) / 2;
+    const y0 = g.t, y1 = g.h - g.b, cy0 = y0 + (y1 - y0) * (a.capY == null ? 90 : +a.capY) / 100, x0 = (g.w - W) / 2, cy = P.lay && alPlan().cap[a.id] ? alPlan().cap[a.id].cy : cy0;   // off the QR and the wordmark, one height for the whole voice
     cx.save(); cx.textBaseline = 'middle'; cx.textAlign = 'left';
     if (a.capStyle === 'pill') {
       const h = px * CAP.lead + CAP.padY * 2; cx.fillStyle = 'rgba(' + ART.wash + ',' + CAP.pill + ')';
@@ -2127,7 +2144,7 @@
   const CALL = { line: 3, tick: 14, num: 86, label: 28.8, wtNum: 300, wtLab: 500, trLab: .16 };
   function drawCallout(t) {
     const g = G(), still = !playing && sel && sel.id === t.id, rel = still ? 99 : T - t.at;
-    const out = still ? 1 : ease((t.dur - rel) / .3), k = g.k || 1;
+    const out = (still ? 1 : ease((t.dur - rel) / .3)) * alVis(t), k = g.k || 1; if (!out && T < t.at + t.dur - .01) return;
     const X = g.w * t.x / 100, Y = g.h * t.y / 100, num = CALL.num * k * (t.scale || 100) / 100, lab = CALL.label * k * (t.scale || 100) / 100;
     cx.save(); cx.globalAlpha = out; cx.strokeStyle = ART.ink; cx.fillStyle = ART.ink; cx.lineWidth = CALL.line; cx.lineCap = 'round';
     cx.shadowColor = 'rgba(' + ART.wash + ',.55)'; cx.shadowBlur = 14;
@@ -2168,21 +2185,29 @@
     const env = Math.min(ease(rel / .5), still ? 1 : ease((t.dur - rel) / .3)), a = clamp((t.wash == null ? 45 : +t.wash) / 100, 0, 1) * env;
     if (a > 0) { cx.fillStyle = 'rgba(' + ART.wash + ',' + a + ')'; cx.fillRect(0, 0, g.w, g.h); }
   }
-  function drawCta(t) {
-    const g = G(), k = g.k < 1 ? .86 : 1, still = !playing && sel && sel.id === t.id, rel = still ? 99 : T - t.at;
-    const env = Math.min(ease(rel / .5), still ? 1 : ease((t.dur - rel) / .3)), rise = (1 - ease(rel / .6)) * 40;
-    const W = g.w * CTA.w, maxW = W - CTA.pad * 2, cxm = g.w / 2;
-    // measure first: rows are [kind, height, lines/px]
+  // the card's rows and size, `f` a step of the shared layout down from its drawn size (no type under 24)
+  function ctaLay(t, f) {
+    const g = G(), k = (g.k < 1 ? .86 : 1) * (f || 1), pad = CTA.pad * (f || 1), fl = f && f < 1 ? v => Math.max(24, v) : v => v;
+    const W = g.w * CTA.w, maxW = W - pad * 2;
+    // rows are [kind, height, lines/px]
     const rows = []; let px;
     rows.push(['rule', CTA.rule[1], 0, 64 * k]);
-    if (t.line) { px = CTA.line * k; setFont(px, 300, 0); const ls = wrap(t.line, maxW); rows.push(['line', ls.length * px * 1.3, { ls, px }, 30 * k]); }
+    if (t.line) { px = fl(CTA.line * k); setFont(px, 300, 0); const ls = wrap(t.line, maxW); rows.push(['line', ls.length * px * 1.3, { ls, px }, 30 * k]); }
     if (t.head) { px = CTA.head * k; setFont(px, 400, -.02, 1); let ls = wrap(t.head, maxW); while (ls.length > 2 && px > 50) { px *= .9; setFont(px, 400, -.02, 1); ls = wrap(t.head, maxW); } rows.push(['head', ls.length * px * 1.12, { ls, px }, 54 * k]); }
-    if (t.btn) { px = CTA.btn * k; setFont(px, 400, 0); rows.push(['btn', px * 2.7, { px, w: cx.measureText(t.btn).width + px * 2.6 }, 0]); }
+    if (t.btn) { px = fl(CTA.btn * k); setFont(px, 400, 0); rows.push(['btn', px * 2.7, { px, w: cx.measureText(t.btn).width + px * 2.6 }, 0]); }
     if (!lookOn() && t.mark !== false && t.mark !== 'false') rows.push(['mark', CTA.mark * k, 0, 0]);
     const markGap = 96 * k;
-    let H = CTA.pad * 2; rows.forEach((r, i) => { H += r[1] + (i < rows.length - 1 ? (rows[i + 1][0] === 'mark' ? markGap : r[3]) : 0); });
-    // kept inside the safe area wherever it is put; the box is a hit target so it can be dragged up and down
-    const x0 = cxm - W / 2, yTop = clamp(g.h * (t.y == null ? 50 : t.y) / 100 - H / 2, g.t, Math.max(g.t, g.h - g.b - H)), y0 = yTop + rise;
+    let H = pad * 2; rows.forEach((r, i) => { H += r[1] + (i < rows.length - 1 ? (rows[i + 1][0] === 'mark' ? markGap : r[3]) : 0); });
+    return { rows, W, H, pad, markGap };
+  }
+  // kept inside the safe area wherever it is put
+  const ctaTop = (t, H) => { const g = G(); return clamp(g.h * (t.y == null ? 50 : t.y) / 100 - H / 2, g.t, Math.max(g.t, g.h - g.b - H)); };
+  function drawCta(t) {
+    const g = G(), au = alOf(t), still = alStill(t), rel = still ? 99 : T - t.at;
+    const env = Math.min(ease(rel / .5), still ? 1 : ease((t.dur - rel) / .3)), rise = (1 - ease(rel / .6)) * (au ? AL.rise : 40);
+    const { rows, W, H, pad, markGap } = au ? au.L : ctaLay(t, 1), cxm = g.w / 2; let px;
+    // the box is a hit target so it can be dragged up and down
+    const x0 = cxm - W / 2, yTop = au ? au.y : ctaTop(t, H), y0 = yTop + rise;
     hits[t.id] = { kind: 'text', x: x0, y: yTop, w: W, h: H };
     cx.save(); cx.globalAlpha = env;
     // the glass: the picture already on the canvas, blurred inside the panel, under a navy veil
@@ -2193,7 +2218,7 @@
     cx.restore();
     cx.strokeStyle = 'rgba(255,255,255,.28)'; cx.lineWidth = 1.5; cx.beginPath(); cx.roundRect(x0, y0, W, H, CTA.r); cx.stroke();
     cx.textAlign = 'center'; cx.textBaseline = 'alphabetic'; cx.fillStyle = ART.ink;
-    let y = y0 + CTA.pad;
+    let y = y0 + pad;
     rows.forEach((r, i) => {
       const d = r[2];
       if (r[0] === 'rule') { cx.fillStyle = ART.brass; cx.fillRect(cxm - CTA.rule[0] / 2, y, CTA.rule[0], CTA.rule[1]); cx.fillStyle = ART.ink; }
@@ -2209,7 +2234,7 @@
     mark();
     const end = total(), dur = Math.min(4, Math.max(2, end || 4));
     const t = { id: uid(), at: Math.max(0, (videoEnd() || end) - dur), dur, call: 'cta', line: 'What this means for properties around DIFC?', head: 'Read the full story', btn: 'Link in bio', mark: true, glass: 'glass', y: 50 };
-    P.texts.push(t); sel = { kind: 'text', id: t.id }; seek(t.at + 1); renderAll();
+    alJoin(t); P.texts.push(t); sel = { kind: 'text', id: t.id }; seek(t.at + 1); renderAll();
   }
 
   // ── CAS COMPONENTS (2026-11-27, by request: "import all the design components from CAS to CASV, as
@@ -2318,45 +2343,55 @@
     return A;
   }
   const compKey = () => P.size === '1x1' ? 'sq' : 'st';
-  const compVar = (t, vr) => Object.assign(CK.newVariant('CASV'), { mvar: { [t.m.id]: vr || t.vr }, msize: { [t.m.id]: t.size || 'm' }, align: t.align === 'centre' ? 'center' : 'left' });
-  function compLay(t, vr) {
-    const v = compVar(t, vr), tk0 = CK.tkFor(compKey(), v), tk = CK.tkMod(tk0, v, t.m), pal = CK.palOf(v), center = v.align === 'center';
+  const compVar = (t, vr, size) => Object.assign(CK.newVariant('CASV'), { mvar: { [t.m.id]: vr || t.vr }, msize: { [t.m.id]: size || t.size || 'm' }, align: t.align === 'centre' ? 'center' : 'left' });
+  function compLay(t, vr, size) {
+    const v = compVar(t, vr, size), tk0 = CK.tkFor(compKey(), v), tk = CK.tkMod(tk0, v, t.m), pal = CK.palOf(v), center = v.align === 'center';
     const pL = tk0.pad[3], innerW = tk0.W - pL - tk0.pad[1];
-    const box = (t.pos || 'bottom') === 'top' ? { x0: pL, w: innerW } : CK.railBox(tk0, center, innerW, pL);
+    const box = (t.pos || 'bottom') !== 'bottom' ? { x0: pL, w: innerW } : CK.railBox(tk0, center, innerW, pL);
     const L = t.m.type === 'spacer' ? { els: [], h: (+t.m.h || 60) * CK.kOf(tk) } : CKI.modLayout(t.m, v, tk, box.w, pal, center);
     return { t, L, tk0, box, pal, v };
   }
   function compPaint(x, y) {
-    const t = x.t, g = G(), still = !playing && sel && sel.id === t.id, rel = still ? 99 : T - t.at, anim = t.anim || 'rise';
-    const out = anim === 'none' || still ? 1 : ease((t.dur - rel) / .3), h = Math.max(1, x.L.h), A = compAssets(t);
+    const t = x.t, g = G(), still = alStill(t), rel = still ? 99 : T - t.at, anim = t.anim || 'rise', vis = alVis(t), rise = t.auto ? AL.rise : 40, e0 = t.auto && alOf(t), fit = () => { if (x.k < 1 || x.ox) { cx.translate(x.box.x0 + x.ox, y); cx.scale(x.k, x.k); cx.translate(-x.box.x0, -y); } };
+    const hit = e0 ? { kind: 'text', x: e0.x, y: e0.y, w: e0.w, h: e0.h } : null; if (!vis) return;
+    const out = (anim === 'none' || still ? 1 : ease((t.dur - rel) / .3)) * vis, h = Math.max(1, x.L.h), A = compAssets(t);
     const each = anim === 'lines' || anim === 'words', fo = focusAt(t, rel, still);
     if (fo) {   // a focus pull: the whole component comes out of (or goes into) the blur, in place
       if (fo.a <= 0) return;
       const ops = [], b = fo.tb * FPULL.text * g.w / 1080; CKI.emitEls(ops, x.L.els, x.box.x0, y, t.m, A);
-      cx.save(); cx.globalAlpha = fo.a; if (b > .3) cx.filter = blurPx(b); CKI.paintOps(cx, cv, { W: g.w, H: g.h, ops }, 1); cx.restore();
-      hits[t.id] = { kind: 'text', x: x.box.x0, y, w: x.box.w, h }; return;
+      cx.save(); cx.globalAlpha = fo.a * vis; if (b > .3) cx.filter = blurPx(b); fit(); CKI.paintOps(cx, cv, { W: g.w, H: g.h, ops }, 1); cx.restore();
+      hits[t.id] = hit || { kind: 'text', x: x.box.x0, y, w: x.box.w, h }; return;
     }
     // line by line / word by word: each piece of the component arrives in turn, top to bottom
     (each ? x.L.els.map(e => [e]) : [x.L.els]).forEach(gr => {
       const d = each ? clamp((gr[0].y || 0) / h, 0, 1) * (anim === 'words' ? .8 : .5) : 0;
       const inn = anim === 'none' || still ? 1 : ease((rel - d) / .45), a = Math.min(inn, out); if (a <= 0) return;
-      const ops = []; CKI.emitEls(ops, gr, x.box.x0, y + (anim === 'rise' || anim === 'lines' || anim === 'words' ? (1 - inn) * 40 : 0), t.m, A);
-      cx.save(); cx.globalAlpha = a; CKI.paintOps(cx, cv, { W: g.w, H: g.h, ops }, 1); cx.restore();
+      const ops = []; CKI.emitEls(ops, gr, x.box.x0, y + (anim === 'rise' || anim === 'lines' || anim === 'words' ? (1 - inn) * rise : 0), t.m, A);
+      cx.save(); cx.globalAlpha = a; fit(); CKI.paintOps(cx, cv, { W: g.w, H: g.h, ops }, 1); cx.restore();
     });
-    hits[t.id] = { kind: 'text', x: x.box.x0, y, w: x.box.w, h };
+    hits[t.id] = hit || { kind: 'text', x: x.box.x0, y, w: x.box.w, h };
   }
-  function drawComps() {
-    if (!CK) return;
-    const on = P.texts.filter(t => t.comp && t.m && T >= t.at && T < t.at + t.dur); if (!on.length) return;
-    ['top', 'bottom'].forEach(pos => {
+  // the stack of components from before the shared layout (no `auto`), as it was: [{ x, y, pos, top, total }] at time `at`
+  function compStack(at) {
+    const out = [], on = P.texts.filter(t => t.comp && t.m && !t.auto && at >= t.at && at < t.at + t.dur);
+    if (on.length) ['top', 'bottom'].forEach(pos => {
       const ls = on.filter(t => (t.pos || 'bottom') === pos).map(t => compLay(t)); if (!ls.length) return;
       const tk0 = ls[0].tk0, gap = tk0.gapS * CK.gapOf(ls[0].v), H = tk0.H;
       const total = ls.reduce((s, x, i) => s + x.L.h + (i ? gap : 0), 0);
       // the wordmark's band is kept clear on its own edge (CAS's 80 of clear space under / over it)
       const wm = P.brand && brandOn() && (P.brand.vpos || 'top') === pos ? tk0.logo + 80 : 0;
-      let y = pos === 'top' ? tk0.pad[0] + wm : H - tk0.pad[2] - wm - total;
+      let y = pos === 'top' ? tk0.pad[0] + wm : H - tk0.pad[2] - wm - total; const top = y;
+      ls.forEach(x => { out.push({ x, y, pos, top, total }); y += x.L.h + gap; });
+    });
+    return out;
+  }
+  function drawComps() {
+    if (!CK) return;
+    const st = compStack(T);
+    ['top', 'bottom'].forEach(pos => {
+      const ls = st.filter(r => r.pos === pos); if (!ls.length) return; const y = ls[0].top, total = ls[0].total;
       // one scrim for the edge's group: the first component there with its wash on sets it
-      const w = ls.find(x => washOf(x.t).on);
+      const w = ls.map(r => r.x).find(x => washOf(x.t).on);
       if (w) {
         const t = w.t, still = !playing && sel && sel.id === t.id, rel = still ? 99 : T - t.at;
         const fo = focusAt(t, rel, still), env = fo ? fo.a : t.anim === 'none' || still ? 1 : Math.min(ease(rel / .45), ease((t.dur - rel) / .3));
@@ -2365,8 +2400,9 @@
         if (pos === 'top') { gr = cx.createLinearGradient(0, 0, 0, y1 + f); gr.addColorStop(0, 'rgba(' + WC + ',' + a + ')'); gr.addColorStop(y1 / (y1 + f), 'rgba(' + WC + ',' + a * .8 + ')'); gr.addColorStop(1, 'rgba(' + WC + ',0)'); cx.fillStyle = gr; cx.fillRect(0, 0, g.w, y1 + f); }
         else { gr = cx.createLinearGradient(0, y0 - f, 0, g.h); gr.addColorStop(0, 'rgba(' + WC + ',0)'); gr.addColorStop(f / (g.h - y0 + f), 'rgba(' + WC + ',' + a * .8 + ')'); gr.addColorStop(1, 'rgba(' + WC + ',' + a + ')'); cx.fillStyle = gr; cx.fillRect(0, y0 - f, g.w, g.h - y0 + f); }
       }
-      ls.forEach(x => { compPaint(x, y); y += x.L.h + gap; });
+      ls.forEach(r => compPaint(r.x, r.y));
     });
+    P.texts.forEach(t => { if (!t.comp || !t.auto || T < t.at || T >= t.at + t.dur) return; const e = alOf(t); if (e) compPaint(e.L, e.y); });
   }
   // a style tile is the component drawn in that variant, like CAS's
   const compThumbs = new Map();
@@ -2390,7 +2426,10 @@
     mark(); const id = uid();
     const t = { id, at: T, dur: 4, comp: ty, m: Object.assign({ id: 'c' + id, type: ty }, JSON.parse(JSON.stringify(COMP_SEED[ty] || {}))),
       vr: CK.VOPT[ty][0][0], size: 'm', pos: 'bottom', align: 'left', anim: 'rise', washOn: true, wash: 55 };
-    P.texts.push(t); sel = { kind: 'text', id }; renderAll();
+    // it lands with the text it is added after: a divider or a space goes right under that text, or above the button
+    { const by = alBeside();
+      if (by) { t.pos = by.pos || 'bottom'; t.align = by.align || 'left'; if (ty === 'divider' || ty === 'spacer') t.ord = alRank(by) + .5; } }
+    alJoin(t); P.texts.push(t); sel = { kind: 'text', id }; renderAll();
   }
   const compWords = t => { const m = t.m || {}; return plain(m.text || m.sub || (m.chips || [])[0] || ((m.cols || [])[0] || {}).v || '').split('\n')[0]; };
   function addCallout(kind) {
@@ -2403,8 +2442,328 @@
     P.texts.push(t); sel = { kind: 'text', id: t.id }; renderAll();
   }
 
+  // ── ONE LAYOUT FOR EVERYTHING ON THE PICTURE (2026-12-23, by request: "make these text work altogether … i want
+  // them recognize each other, so when placed on canvas the layout is automatic, nothing overlaps, also the qr code
+  // should not overlap with other graphics"). Until now each kind placed itself: a text against its own edge, the CAS
+  // components as a stack of their own, the end card in the middle, the QR in its corner, captions at a height.
+  // alPlan() lays out everything that carries `auto` (every item added from now on) and is the one geometry the
+  // preview, the export, the canvas gestures and the inspector read.
+  //  · ORDER: each edge's stack reads top to bottom by AL.rank (label, headline, hook, body, figures, button), then by
+  //    the order added; `ord` (Move up / Move down) overrides it. One gap between items: the components' own.
+  //  · TIME: only items on screen together see each other, and an item keeps ONE place for its whole life, so nothing
+  //    jumps when a neighbour comes or goes. Two texts one after the other share a place.
+  //  · RESERVED: the QR (or ADM & CN) and the wordmark's band. Also laid around: anything placed by hand (`hand`, a
+  //    dragged end card or mograph), captions, callouts and items from before this change (no `auto`).
+  //  · NO ROOM: sizes step down first (S / Small at the least), then the last one added is left out (`held`) and said
+  //    so on the picture, the timeline, in Selected and before an export. Never drawn over something else.
+  //  · THE END CARD goes in the middle; what does not fit beside it rests while it shows, as the wordmark and QR do.
+  //  · A video from before this is drawn exactly as it was until Tidy layout: `P.lay` is on for a new one only, and
+  //    items without `auto` keep their old geometry.
+  const AL = { rank: { eyebrow: 10, hero: 20, caption: 30, hook: 35, body: 40, number: 50, price: 50, spec: 60, tags: 70, list: 80, steps: 90, cta: 110, divider: 65, spacer: 65 },
+    csz: ['s', 'm', 'l', 'xl'], card: [1, .88, .76], logo: [1, .85, .7, .55], rise: 24, eps: .02, big: .45, drift: .14, rest: .25 };
+  const alRank = t => t.ord != null ? +t.ord : t.comp ? AL.rank[t.comp] || 60 : AL.rank[t.pre] || 20;
+  const alCo = (a, b) => a.at < b.end - AL.eps && b.at < a.end - AL.eps;
+  const alHit = (a, b, p) => a.x < b.x + b.w + p && b.x < a.x + a.w + p && a.y < b.y + b.h + p - .01 && b.y < a.y + a.h + p - .01;
+  const alGap = () => P.size === '1x1' ? 36 : 45;             // CAS's own component gap (gapS x 1.5) at each size
+  // a new item takes part; the first one on an empty video turns the layout on for the whole of it
+  function alJoin(t) { if (!P.lay && !P.texts.length && !P.logos.length && !P.audio.some(a => a.capOn)) P.lay = 1; t.auto = 1; return t; }
+  // the column: the safe area, less the Reels buttons for the bottom stack (9:16), as CAS's railBox
+  function alCol(t) {
+    const g = G(), c = t.align === 'centre';
+    if ((t.pos || 'bottom') !== 'bottom' || P.size !== '9x16') return { x: g.l, w: g.w - g.l - g.r };
+    return c ? { x: QR.rail, w: g.w - QR.rail * 2 } : { x: g.l, w: g.w - QR.rail - g.l };
+  }
+  // the QR's (or ADM & CN's) own box, whatever is drawn in it; null when neither is
+  function alQr() {
+    if (lookOn()) return null;
+    if (admOn()) return admBox();
+    if (!P.brand.qr) return null; const k = qrBox(); return { x: k.x, y: k.y, w: k.S, h: k.S };
+  }
+  // the lockup's band and 80 of clear space on its edge (CAS's)
+  function alBounds() {
+    const g = G(), b = P.brand, band = brandOn() ? ART.logoPx * (b.scale / 100) + 80 : 0;
+    return { t: g.t + ((b.vpos || 'top') === 'top' ? band : 0), b: g.h - g.b - (b.vpos === 'bottom' ? band : 0) };
+  }
+  // where a component's ink starts and ends in its column
+  function alInk(x) {
+    let a = 1e9, z = -1e9;
+    x.L.els.forEach(e => {
+      let l = e.x, r = e.x + (e.w || 0);
+      if (e.k === 'text') r = l + CKI.meas(e.text, e.px, e.weight, false, e.ls || 0);
+      else if (e.k === 'poly') { l = Math.min(...e.pts.map(p => p[0])); r = Math.max(...e.pts.map(p => p[0])); }
+      if (l < a) a = l; if (r > z) z = r;
+    });
+    return z > a ? [a, z] : [0, x.box.w];
+  }
+  // one item at a step: its box (y comes later) and what draws it
+  function alLay(it, step) {
+    const t = it.t, g = G();
+    if (it.kind === 'logo') { const q = lgeo(t), m = media[t.mid], w = g.w * q.w / 100 * AL.logo[step], h = w * m.h / m.w; return { x: clamp(g.w * q.x / 100 - w / 2, 0, Math.max(0, g.w - w)), w, h, k: AL.logo[step] }; }
+    if (t.call === 'cta') { const L = ctaLay(t, AL.card[step]); return { x: (g.w - L.W) / 2, w: L.W, h: L.H, L }; }
+    if (t.comp) {
+      let i = Math.max(0, AL.csz.indexOf(t.size || 'm') - step), x, k;
+      do { x = compLay(t, null, AL.csz[i]); k = alInk(x); } while (k[1] - k[0] > x.box.w + 1 && i-- > 0);   // a long price or word: a size down
+      const f = x.k = Math.min(1, x.box.w / Math.max(1, k[1] - k[0]) * (k[1] - k[0] > x.box.w + 1 ? .99 : 1)), w = (k[1] - k[0]) * f;   // still too wide at the smallest: shrunk to the column
+      x.ox = f < 1 ? (t.align === 'centre' ? (x.box.w - w) / 2 : 0) - k[0] * f : Math.max(0, -k[0]) - Math.max(0, k[1] - x.box.w);
+      return { x: x.box.x0 + x.ox + k[0] * f, w, h: Math.max(1, x.L.h) * f, L: x };
+    }
+    const L = layoutText(t, step), b = L.rows.length ? textBox(t, L) : [g.l, 0, 0, 0];
+    return { x: b[0], w: b[2], h: L.h, L };
+  }
+  const alSteps = (it) => it.kind === 'logo' ? AL.logo.length - 1 : it.t.call === 'cta' ? AL.card.length - 1 : it.t.comp ? Math.max(0, AL.csz.indexOf(it.t.size || 'm')) : Math.max(0, ART.order.indexOf(it.t.size));
+  const alHandOf = t => t.call === 'cta' ? (t.y == null || +t.y === 50 ? null : +t.y) : t.hand && t.hand[P.size] != null ? +t.hand[P.size] : null;   // the middle of the box, % of the height
+  // a mograph's box: its place, or the layout's; one put by hand is kept off the QR (never moved in an older video)
+  const alFrame = (t, vw, vh) => (media[t.mid] || {}).kind === 'video' && Math.abs(vw / vh - 1080 / 1920) < .03 && t.w >= 99;
+  function logoBox(t, vw, vh) {
+    const g = G(), q = lgeo(t);
+    if (alFrame(t, vw, vh)) { const sc = Math.max(g.w / vw, g.h / vh), w = vw * sc, h = vh * sc; return { x: (g.w - w) / 2, y: (g.h - h) / 2, w, h, full: 1 }; }
+    const e = t.auto ? alPlan().at[t.id] : null; if (e) return { x: e.x, y: e.y, w: e.w, h: e.h };
+    const w = g.w * q.w / 100, h = w * vh / vw, b = { x: g.w * q.x / 100 - w / 2, y: g.h * q.y / 100 - h / 2, w, h };
+    return P.lay ? alPush(b) : b;
+  }
+  // out of the QR by the shortest way that stays on the picture; a graphic too big to move stays under it
+  function alPush(b) {
+    const g = G(), q = alQr(), p = 24; if (!q || !alHit(b, q, p) || b.w * b.h > g.w * g.h * AL.big) return b;
+    const to = [{ y: q.y - p - b.h }, { y: q.y + q.h + p }, { x: q.x + q.w + p }, { x: q.x - p - b.w }].map(o => Object.assign({}, b, o))
+      .filter(o => o.x >= 0 && o.y >= 0 && o.x + o.w <= g.w && o.y + o.h <= g.h).sort((m, n) => Math.abs(m.x - b.x) + Math.abs(m.y - b.y) - Math.abs(n.x - b.x) - Math.abs(n.y - b.y));
+    return to[0] || b;
+  }
+  // a voiceover's captions as one band for the whole of it: as wide as its widest group, at one height
+  function alCap(a, lay, others) {
+    const c = capTiming(a); if (!c) return null;
+    const g = G(), px0 = CAP.sizes[a.capSize] || CAP.sizes.M, pill = a.capStyle === 'pill', maxW = g.w - g.l - g.r - (pill ? CAP.padX * 2 : 0);
+    setFont(px0, CAP.wt, CAP.tr); let w = 0;
+    c.groups.forEach(q => { const s = q.ws.map(k => k.w).join(' '); w = Math.max(w, cx.measureText(a.capCase !== 'as' ? s.toUpperCase() : s).width); });
+    w = Math.min(w, maxW) + (pill ? CAP.padX * 2 : 0);
+    const h = px0 * CAP.lead + (pill ? CAP.padY * 2 : 0), y0 = g.t, y1 = g.h - g.b; let cy = y0 + (y1 - y0) * (a.capY == null ? 90 : +a.capY) / 100;
+    const o = { id: a.id, kind: 'cap', at: a.at, end: a.at + a.dur, x: (g.w - w) / 2, w, h, y: cy - h / 2 };
+    if (lay) {                                                  // clear of the wordmark's band, the QR and another voice's captions
+      const B = alBounds(), q = alQr(), p = 24; o.y = clamp(o.y, Math.min(B.t, B.b - h), B.b - h);
+      const ob = (q ? [q] : []).concat(others.filter(k => alCo(k, o)));
+      for (let n = 0; n < 4; n++) { const k = ob.find(k2 => alHit(o, k2, p)); if (!k) break; o.y = k.y + k.h / 2 > g.h / 2 ? k.y - p - h : k.y + k.h + p; }
+    }
+    o.cy = o.y + h / 2; return o;
+  }
+  // what is already in place and does not move: older items at their old geometry, callouts, mographs put by hand
+  function alFixed() {
+    const g = G(), out = [], add = (t, b, kind) => out.push(Object.assign({ id: t.id, t, kind, at: t.at, end: t.at + t.dur }, b));
+    P.texts.forEach(t => {
+      if (t.auto) return;
+      if (t.call === 'cta') { const L = ctaLay(t, 1); add(t, { x: (g.w - L.W) / 2, y: ctaTop(t, L.H), w: L.W, h: L.H }, 'card'); return; }
+      if (t.call) {
+        const k = (g.k || 1) * (t.scale || 100) / 100, X = g.w * t.x / 100, Y = g.h * t.y / 100, num = CALL.num * k, lab = CALL.label * k; let w, h;
+        if (t.call === 'box') { w = g.w * (t.w || 60) / 100; h = g.h * (t.h || 12) / 100; add(t, { x: X - w / 2, y: Y - h / 2, w, h }, 'call'); return; }
+        setFont(num * (t.call === 'count' ? 1.4 : 1), CALL.wtNum, -.02); w = cx.measureText(t.value || '').width; setFont(lab, CALL.wtLab, CALL.trLab); w = Math.max(w, cx.measureText(String(t.label || '').toUpperCase()).width);
+        if (t.call === 'count') add(t, { x: X - w / 2, y: Y - num * 1.1, w, h: num * 1.1 + lab * 2 }, 'call');
+        else { const s = t.side === 'left' ? 1 : -1, W = w + CALL.tick + 22; h = g.h * (t.h || 40) / 100; add(t, { x: s < 0 ? X - W : X, y: Y - h, w: W, h }, 'call'); }
+        return;
+      }
+      if (t.comp) {                                             // the old components' stack, over every moment of this one's life
+        if (!CK || !t.m) return; let y0 = 1e9, y1 = -1e9, b = null;
+        P.texts.filter(o => o.comp && !o.auto && o.at < t.at + t.dur && o.at + o.dur > t.at).forEach(o => compStack(Math.max(o.at, t.at) + 1e-4).forEach(r => { if (r.x.t === t) { b = r.x.box; y0 = Math.min(y0, r.y); y1 = Math.max(y1, r.y + r.x.L.h); } }));
+        if (b) add(t, { x: b.x0, y: y0, w: b.w, h: Math.max(1, y1 - y0) }, 'comp'); return;
+      }
+      const L = layoutText(t); if (!L.rows.length) return; const b = textBox(t, L); add(t, { x: b[0], y: b[1], w: b[2], h: b[3] }, 'text');
+    });
+    P.logos.forEach(l => { const m = media[l.mid]; if (l.auto || !m || !m.w || !m.h) return; const b = logoBox(l, m.w, m.h); if (!b.full && b.w * b.h < g.w * g.h * AL.big) add(l, b, 'logo'); });
+    return out;
+  }
+  // everything the layout depends on, as one string: the plan is made again only when it changes
+  function alSig() {
+    const b = P.brand, fr = media;
+    return JSON.stringify([P.size, P.lay, alSig.fonts || 0, lookSync.k, b.on, b.vpos, b.align, b.scale, !!b.qr, b.qrPos, b.qrScale, b.qrMode, b.adm,
+      P.texts.map(t => [t.id, t.at, t.dur, t.auto, t.pos, t.align, t.size, t.lead, t.hand, t.ord, t.pre, t.eyebrow, t.text, t.sub, t.comp, t.vr, t.m, t.call, t.line, t.head, t.btn, t.mark, t.x, t.y, t.w, t.h, t.scale, t.side, t.value, t.label]),
+      P.logos.map(l => { const m = fr[l.mid] || {}; return [l.id, l.mid, l.at, l.dur, l.auto, l.x, l.y, l.w, l.sq, m.w, m.h]; }),
+      P.audio.map(a => a.capOn ? [a.id, a.mid, a.at, a.dur, a.cap, a.capN, a.capY, a.capSize, a.capStyle, a.capCase, ((fr[a.mid] || {}).peaks || []).length] : 0)]);
+  }
+  try { document.fonts.addEventListener('loadingdone', () => { alSig.fonts = (alSig.fonts || 0) + 1; dirty = true; }); } catch (e) {}
+  const alMemo = {};                                            // one plan per size: the Feed preview paints the Square beside the Reel
+  function alPlan() {
+    const sig = alSig(), c = alMemo[P.size]; if (c && c.sig === sig) return c;
+    if (alPlan.busy) return { at: {}, held: {}, rest: {}, cap: {}, notes: [] };   // a box asked for while the plan is being made
+    alPlan.busy = 1; let p; const f = cx.font; try { p = alMake(); } finally { alPlan.busy = 0; cx.font = f; try { cx.letterSpacing = '0px'; } catch (e) {} }
+    p.sig = sig; return (alMemo[P.size] = p);
+  }
+  function alMake() {
+    const g = G(), gap = alGap(), B = alBounds(), q = alQr(), plan = { at: {}, held: {}, rest: {}, cap: {}, notes: [] };
+    const caps = []; P.audio.forEach(a => { if (!a.capOn) return; const o = alCap(a, P.lay, caps); if (o) { caps.push(o); plan.cap[a.id] = o; } });
+    const fixed = alFixed(), hand = [];
+    const all = []; let n = 0;
+    P.texts.forEach(t => { n++; if (!t.auto || (t.call && t.call !== 'cta') || (t.comp && (!CK || !t.m)) || (!t.comp && !t.call && !plain((t.eyebrow || '') + (t.text || '') + (t.sub || '')).trim())) return; all.push({ id: t.id, t, kind: t.call === 'cta' ? 'card' : t.comp ? 'comp' : 'text', at: t.at, end: t.at + t.dur, zone: t.pos === 'top' || t.pos === 'centre' ? t.pos : 'bottom', rank: alRank(t), n }); });
+    P.logos.forEach(l => { n++; const m = media[l.mid]; if (l.auto && m && m.w && m.h && !alFrame(l, m.w, m.h)) all.push({ id: l.id, t: l, kind: 'logo', at: l.at, end: l.at + l.dur, zone: 'centre', rank: 5, n }); });
+    all.forEach(i => { i.max = alSteps(i); i.memo = []; i.lay = s => i.memo[s] || (i.memo[s] = alLay(i, s)); });
+    const cards = all.filter(i => i.kind === 'card'), flow = [];
+    // put by hand: kept there, inside the margins and off the QR; everything else is laid around it
+    all.forEach(i => {
+      if (i.kind === 'card') return; const p = alHandOf(i.t); if (p == null) { flow.push(i); return; }
+      i.step = 0; const L = i.lay(0), r = Object.assign(i, { x: L.x, w: L.w, h: L.h, hand: 1 }); r.y = clamp(g.h * p / 100 - L.h / 2, Math.min(B.t, B.b - L.h), Math.max(B.t, B.b - L.h));
+      if (q && alHit(r, q, 24)) r.y = q.y > g.h / 2 ? q.y - 24 - r.h : q.y + q.h + 24; hand.push(r);
+    });
+    const qo = q ? [Object.assign({ kind: 'qr', at: -1e9, end: 1e9 }, q)] : [], solid = qo.concat(caps, hand, fixed.filter(o => o.kind !== 'card'));
+    const live = () => flow.filter(i => !plan.held[i.id]);
+    // one pass at the current steps: a stack per edge, then the middle. Returns the item that found no room
+    const place = its => {
+      const put = [];
+      for (const zone of ['top', 'bottom', 'centre']) {
+        const Z = its.filter(i => i.zone === zone).sort((a, b) => a.rank - b.rank || a.n - b.n); if (zone === 'bottom') Z.reverse();
+        const seen = new Set();
+        for (const z of Z) {
+          if (seen.has(z)) continue;
+          const chain = new Set([z]); chain.forEach(a => Z.forEach(b => { if (!chain.has(b) && alCo(a, b)) chain.add(b); }));   // on screen together, directly or through a neighbour
+          const C = Z.filter(i => chain.has(i)); C.forEach(i => seen.add(i));
+          C.forEach((i, k) => { i.off = 0; for (let j = 0; j < k; j++) if (alCo(C[j], i)) i.off = Math.max(i.off, C[j].off + C[j].h + gap + ((C[j].kind === 'text') + (i.kind === 'text')) * 9); });   // a text's box ends at its letters, a component's at its line: 9 evens them
+          const H = Math.max(...C.map(i => i.off + i.h)), y0 = (g.h - H) / 2, yOf = zone === 'bottom' ? (i, s) => B.b - i.off - i.h - s : (i, s) => (zone === 'top' ? B.t : y0) + i.off + s;
+          const obs = i => solid.concat(put).filter(o => alCo(i, o)), S = [0];
+          C.forEach(i => { i.obs = obs(i); i.obs.forEach(o => { if (i.x >= o.x + o.w + gap || o.x >= i.x + i.w + gap) return; const a = o.y - gap - i.h, b = o.y + o.h + gap, base = yOf(i, 0);
+            if (zone === 'bottom') S.push(base - a); else if (zone === 'top') S.push(b - base); else S.push(a - base, b - base); }); });
+          if (zone === 'centre') S.push(B.t - y0, B.b - H - y0);
+          let best = null;
+          S.filter(s => zone === 'centre' || s >= 0).sort((a, b) => Math.abs(a) - Math.abs(b)).some(s => {
+            const bad = C.filter(i => { const r = { x: i.x, w: i.w, h: i.h, y: yOf(i, s) }; return r.y < B.t - .5 || r.y + r.h > B.b + .5 || i.obs.some(o => alHit(r, o, gap)); });
+            if (!best || bad.length < best.bad.length) best = { s, bad }; return !bad.length;
+          });
+          if (best.bad.length) return best.bad[best.bad.length - 1];
+          C.forEach(i => { i.y = yOf(i, best.s); put.push(i); });
+        }
+      }
+      return null;
+    };
+    // copy covers at most ~40% of the height: the moment that is over it, or null
+    const over = its => { for (const m of its) { const on = its.filter(i => i.kind !== 'logo' && i.at <= m.at + AL.eps && i.end > m.at + AL.eps), h = on.reduce((s, i) => s + i.h, 0) + gap * Math.max(0, on.length - 1); if (h > g.h * ART.maxBlock && on.length > 1) return on; } return null; };
+    let much = null;
+    for (let turn = 0; turn < 60; turn++) {
+      const its = live(); its.forEach(i => { i.step = 0; Object.assign(i, (({ x, w, h }) => ({ x, w, h }))(i.lay(0))); }); much = null;
+      const down = set => { let any = 0; set.forEach(i => { if (i.step < i.max) { i.step++; const L = i.lay(i.step); i.x = L.x; i.w = L.w; i.h = L.h; any = 1; } }); return any; };
+      const full = []; let stuck = null;
+      for (let k = 0; k < 40; k++) {
+        const o = over(its.filter(i => full.indexOf(i) < 0)); if (o) { if (!down(o)) { much = much || o; full.push(...o); } continue; }
+        const v = place(its); if (!v) break;
+        const set = its.filter(i => i === v || alCo(i, v)); if (!down(set)) { stuck = set; break; }
+      }
+      if (!stuck) break;
+      const last = stuck.sort((a, b) => b.n - a.n)[0]; plan.held[last.id] = 1;   // the one added last gives way
+    }
+    const placed = live().concat(hand);
+    placed.forEach(i => { const e = plan.at[i.id] = { x: i.x, y: i.y, w: i.w, h: i.h, step: i.step, hand: i.hand, zone: i.zone, L: i.lay(i.step).L, k: i.lay(i.step).k }; if (e.L && i.kind === 'text') e.L.top = i.y; });
+    // the end card, last: the wordmark and QR rest while it shows, so the whole safe area is its own
+    cards.forEach(c => {
+      const near = placed.filter(i => alCo(i, c)), wall = caps.filter(o => (c.t.capHide || 'show') !== 'hide' && alCo(o, c)).concat(fixed.filter(o => alCo(o, c)), cards.filter(o => o !== c && o.y != null && alCo(o, c))), p = alHandOf(c.t), rest = [];
+      const T0 = g.t, B0 = g.h - g.b;
+      const fit = (L, obs) => {
+        const base = p == null ? (g.h - L.h) / 2 : clamp(g.h * p / 100 - L.h / 2, T0, Math.max(T0, B0 - L.h)), S = [base];
+        if (p == null) { obs.forEach(o => S.push(o.y - gap - L.h, o.y + o.h + gap)); S.push(T0, B0 - L.h); }
+        return S.filter(y => y >= T0 - .5 && y + L.h <= B0 + .5 && (p != null || Math.abs(y - base) <= g.h * AL.drift)).sort((a, b) => Math.abs(a - base) - Math.abs(b - base)).find(y => obs.every(o => !alHit({ x: L.x, w: L.w, h: L.h, y }, o, gap * .6)));
+      };
+      let y, s = 0;
+      const try1 = () => { const stay = near.filter(i => rest.indexOf(i) < 0); y = fit(c.lay(s), wall.concat(stay)); return y != null; };
+      const big = near.slice().sort((a, b) => b.h * b.w - a.h * a.w);
+      while (!try1() && big.length) { rest.push(big.shift()); }
+      while (y == null && s < c.max) { s++; try1(); }
+      const L = c.lay(s); if (y == null) { y = p == null ? clamp((g.h - L.h) / 2, T0, Math.max(T0, B0 - L.h)) : clamp(g.h * p / 100 - L.h / 2, T0, Math.max(T0, B0 - L.h)); }
+      // what the card would not touch after all need not rest
+      rest.forEach(i => { if (alHit(i, { x: L.x, y, w: L.w, h: L.h }, gap * .6)) (plan.rest[i.id] = plan.rest[i.id] || []).push(c.t); });
+      Object.assign(c, { x: L.x, y, w: L.w, h: L.h }); plan.at[c.id] = { x: L.x, y, w: L.w, h: L.h, step: s, L: L.L, hand: p != null ? 1 : 0 };
+    });
+    fixed.filter(o => o.kind === 'card').forEach(c => placed.forEach(i => { if (alCo(i, c) && alHit(i, c, gap * .6)) (plan.rest[i.id] = plan.rest[i.id] || []).push(c.t); }));
+    // WHAT IS SAID: left out, resting, too much copy, and anything that still meets (older items, two put by hand)
+    Object.keys(plan.held).forEach(id => { const i = all.find(x => x.id === id); plan.notes.push({ k: 'held', ids: [id], at: i.at, end: i.end }); });
+    if (much) plan.notes.push({ k: 'much', ids: much.map(i => i.id), at: Math.max(...much.map(i => i.at)), end: Math.min(...much.map(i => i.end)) });
+    const solidAll = placed.concat(cards, fixed, caps, qo);
+    for (let i = 0; i < solidAll.length; i++) for (let j = i + 1; j < solidAll.length; j++) {
+      const a = solidAll[i], b = solidAll[j]; if (!alCo(a, b) || !alHit(a, b, 0)) continue;
+      if ((a.kind === 'card' && b.kind === 'qr') || (a.kind === 'qr' && b.kind === 'card')) continue;
+      if ([[a, b], [b, a]].some(([m, o]) => o.kind === 'card' && (plan.rest[m.id] || []).indexOf(o.t) >= 0)) continue;
+      if ((a.kind === 'cap' && b.kind === 'card' && b.t.capHide === 'hide') || (b.kind === 'cap' && a.kind === 'card' && a.t.capHide === 'hide')) continue;
+      plan.notes.push({ k: 'clash', ids: [a.id, b.id].filter(Boolean), qr: a.kind === 'qr' || b.kind === 'qr', at: Math.max(a.at, b.at, 0), end: Math.min(a.end, b.end) });
+    }
+    return plan;
+  }
+  const alOf = t => t.auto ? alPlan().at[t.id] || null : null;
+  // 1 on screen, 0 left out or resting under an end card; it leaves just before the card comes and returns just after
+  function alVis(t) {
+    if (!t.auto) return 1; const p = alPlan(); if (p.held[t.id]) return 0;
+    let v = 1; (p.rest[t.id] || []).forEach(c => { v = Math.min(v, T < c.at ? clamp((c.at - T) / AL.rest, 0, 1) : T >= c.at + c.dur ? clamp((T - c.at - c.dur) / AL.rest, 0, 1) : 0); });
+    return v;
+  }
+  // paused with something selected: it is drawn settled, and so is what arrives with it (else a stack being built at the
+  // playhead shows only the last one added). Playing and exporting draw every arrival as it is
+  function alStill(t) {
+    if (playing || !sel) return false; if (sel.id === t.id) return true; if (!t.auto || T - t.at > .6) return false;
+    const s = find(sel); return !!(s && s.auto && T >= s.at && T < s.at + s.dur);
+  }
+  const alName = id => { const t = P.texts.find(x => x.id === id), l = !t && P.logos.find(x => x.id === id); if (l) return nmOf(media[l.mid]) || 'Mograph'; if (!t) return 'The captions';
+    if (t.comp) return (compWords(t) || COMP_TL[t.comp]).slice(0, 28); return t.call === 'cta' ? 'the end card' : plain(t.text || t.eyebrow || t.sub || t.label || t.value || 'Text').split('\n')[0].slice(0, 28); };
+  // the stacks' washes: one scrim per edge and one overlay for the middle, however many items share it. Its reach and
+  // strength follow each item's own fade, so nothing steps when one comes or goes
+  function alWash(skip) {
+    const g = G(), Z = {};
+    P.texts.forEach(t => {
+      if (!t.auto || t.call || T < t.at || T >= t.at + t.dur || skip.indexOf(t) >= 0) return; const e = alOf(t), w = washOf(t), v = alVis(t); if (!e || !w.on || !v) return;
+      const still = alStill(t), rel = still ? 99 : T - t.at, fo = focusAt(t, rel, still);
+      const env = (fo ? fo.a : t.anim === 'none' || still ? 1 : Math.min(ease(rel / .45), ease((t.dur - rel) / .3))) * v; if (env <= 0) return;
+      const zn = e.hand ? (e.y + e.h / 2 < g.h / 2 ? 'top' : 'bottom') : e.zone, z = Z[zn] = Z[zn] || { a: 0, r: 0 }, a = w.a / 100 * env;
+      if (a > z.a) { z.a = a; z.c = washRgb(t.washHex); }
+      z.r = Math.max(z.r, (zn === 'top' ? e.y + e.h + 20 : g.h - e.y + 20) * env);
+    });
+    const f = 320;
+    ['top', 'bottom', 'centre'].forEach(k => {
+      const z = Z[k]; if (!z) return; const c = o => 'rgba(' + z.c + ',' + (z.a * o).toFixed(3) + ')'; let gr;
+      if (k === 'centre') { cx.fillStyle = c(.85); cx.fillRect(0, 0, g.w, g.h); return; }
+      const R = z.r + f, y0 = k === 'top' ? 0 : g.h, y1 = k === 'top' ? R : g.h - R;
+      gr = cx.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, c(1)); gr.addColorStop(z.r / R, c(.8)); gr.addColorStop(1, c(0)); cx.fillStyle = gr; cx.fillRect(0, Math.min(y0, y1), g.w, R);
+    });
+  }
+  // TIDY LAYOUT: an older video's items join the layout, and texts put by hand go back to it. Mographs, callouts and
+  // an end card that was moved stay where they were put.
+  const alOld = () => P.texts.some(t => !t.call && !t.auto) || P.texts.some(t => t.call === 'cta' && !t.auto) || (!P.lay && (P.logos.length || P.audio.some(a => a.capOn)));
+  const alHands = () => P.texts.some(t => t.hand);
+  function alTidy() {
+    mark(); P.lay = 1; let n = 0;
+    P.texts.forEach(t => { if (t.call && t.call !== 'cta') return; t.auto = 1; delete t.hand; n++; });
+    P.logos.forEach(l => { if (!l.auto && !l.sq && +l.x === 50 && +l.y === 50) l.auto = 1; });
+    save(); renderAll(); toast((n === 1 ? '1 item is' : n + ' items are') + ' laid out. ⌘Z undoes it.');
+  }
+  // up or down one place among what is on screen with it on the same edge
+  const alPeers = t => { const p = alPlan(), z = t.pos || 'bottom', me = { at: t.at, end: t.at + t.dur }; return P.texts.filter(o => o.auto && !o.call && (o.pos || 'bottom') === z && p.at[o.id] && !p.at[o.id].hand && (o === t || alCo(me, { at: o.at, end: o.at + o.dur }))).sort((a, b) => p.at[a.id].y - p.at[b.id].y); };
+  function alMove(t, d) {
+    const L = alPeers(t), i = L.indexOf(t), j = i + d; if (i < 0 || j < 0 || j >= L.length) return;
+    mark(); L.splice(i, 1); L.splice(j, 0, t); const a = j ? alRank(L[j - 1]) : null, b = j < L.length - 1 ? alRank(L[j + 1]) : null;
+    if (a != null && b != null && a < b) t.ord = (a + b) / 2; else if (a == null) t.ord = b - 1; else if (b == null) t.ord = a + 1; else L.forEach((o, k) => { o.ord = 10 + k; });
+    renderAll();
+  }
+  // what an item's panel says about its place
+  function alLine(t) {
+    if (!t.auto) return { s: 'Placed the old way: it does not see the other items.', b: ['join', 'Lay it out'] };
+    const p = alPlan(), e = p.at[t.id];
+    if (p.held[t.id]) return { bad: 1, s: 'Not shown: there is no room for it with what is on screen at the same time. Shorten or remove something, or move it in time.' };
+    if (e && e.hand) return { s: 'Placed by hand in ' + (P.size === '1x1' ? '1:1' : '9:16') + '. The rest is laid out around it.', b: ['auto', 'Back to automatic'] };
+    const st = e && e.step ? 'Shown ' + (e.step === 1 ? 'a size' : e.step + ' sizes') + ' smaller so everything fits. ' : '', rs = (p.rest[t.id] || []).length ? 'Rests while the end card shows. ' : '';
+    return { s: st + rs || 'Placed automatically. Drag it on the picture to put it elsewhere.' };
+  }
+  function alNoteLine() { const el = $('#alNote'), t = find(sel); if (!el || !t) return; const l = alLine(t); el.textContent = l.s; if (l.bad) el.dataset.bad = '1'; else delete el.dataset.bad; }
+  function alHtml(t) {
+    const l = alLine(t), pe = t.auto && !t.call ? alPeers(t) : [], i = pe.indexOf(t);
+    return (pe.length > 1 && i >= 0 ? '<div class="vs-row"><span>Order</span><div class="vs-al-o"><button class="vs-sq" data-almv="-1" title="Move up" aria-label="Move up"' + (i ? '' : ' disabled') + '>' + sico('up') + '</button><button class="vs-sq" data-almv="1" title="Move down" aria-label="Move down"' + (i < pe.length - 1 ? '' : ' disabled') + '>' + sico('down') + '</button></div></div>' : '') +
+      '<div class="vs-wn" id="alNote"' + (l.bad ? ' data-bad="1"' : '') + '>' + l.s + '</div>' + (l.b ? '<div class="vs-acts"><button class="p-ghost p-sm" data-al="' + l.b[0] + '">' + l.b[1] + '</button></div>' : '');
+  }
+  // the note over the picture (chrome, never painted on the canvas): only while something at the playhead is wrong
+  function alNote() {
+    const el = $('#alFit'); if (!el) return; const p = !playing && !exporting && !pvBusy && total() ? alPlan() : null;
+    const on = p ? p.notes.filter(n => T >= n.at - AL.eps && T < n.end) : [], held = on.filter(n => n.k === 'held'), cl = on.filter(n => n.k === 'clash'), wm = p && P.lay && drawBrand.box && alFixed().some(o => (o.kind === 'logo' || o.kind === 'call') && T >= o.at && T < o.end && alHit(o, drawBrand.box, 0)), mu = on.filter(n => n.k === 'much');
+    const old = cl.some(n => n.ids.some(id => { const t = P.texts.concat(P.logos).find(x => x.id === id); return t && !t.auto; })) && alOld();
+    const s = held.length ? (held.length === 1 ? '“' + alName(held[0].ids[0]) + '” is not shown: no room' : held.length + ' items are not shown: no room') : cl.length ? (cl.some(n => n.qr) ? 'Something is over the QR code' : 'Two items overlap') : wm ? 'Something is over the wordmark' : mu.length ? 'Copy covers over 40% of the picture' : '';
+    const k = s + (old ? '|t' : '') + (held.length ? held[0].ids[0] : ''); if (alNote.k === k) return; alNote.k = k;
+    el.hidden = !s; el.innerHTML = s ? '<span>' + esc(s) + '</span>' + (old ? '<button data-altidy="1">Tidy layout</button>' : held.length ? '<button data-alsel="' + held[0].ids[0] + '">' + (held.length === 1 ? 'Select it' : 'Select one') + '</button>' : '') : '';
+  }
+  // before an export or a send: what will not be on the video, per size. '' when all of it will
+  function alMissing(sizes) {
+    const keep = P.size, out = [];
+    sizes.forEach(z => { P.size = z; try { const p = alPlan(), h = Object.keys(p.held), c = P.lay ? p.notes.filter(n => n.k === 'clash') : []; if (h.length) out.push((h.length === 1 ? '“' + alName(h[0]) + '” does' : h.length + ' items do') + ' not fit in the ' + (z === '1x1' ? 'Square 1:1' : 'Reel 9:16') + ' and will not show.'); if (c.length) out.push('Items overlap in the ' + (z === '1x1' ? 'Square 1:1' : 'Reel 9:16') + ' at ' + fmt(c[0].at) + '.'); } finally { P.size = keep; } });
+    return out.join(' ');
+  }
+
   function draw() {
-    dirty = false; lookSync();
+    dirty = false; lookSync(); drawBrand.box = null;
     const g = G();
     for (const k in hits) delete hits[k];
     const a = clipAt(T) || (T > 0 && T >= videoEnd() - 1e-6 && P.clips.length ? { c: P.clips[P.clips.length - 1] } : null);
@@ -2447,6 +2806,7 @@
       const e = X0 ? X0.p * X0.p * (3 - 2 * X0.p) : 1, fa = !X0 ? 1 : X0.to === z.c ? e : 1 - e;
       if (fa > 0) { cx.save(); cx.globalAlpha = fa; fgd(); cx.restore(); }
     });
+    alWash(pzT);
     P.texts.forEach(t => { if (T >= t.at && T < t.at + t.dur && t.call !== 'cta' && !t.comp && pzT.indexOf(t) < 0) (t.call ? drawCallout : drawText)(t); });
     drawComps();
     P.logos.forEach(l => { if (T >= l.at && T < l.at + l.dur) drawLogo(l); });
@@ -2455,7 +2815,7 @@
     ctas.forEach(ctaWash);
     if (!ctas.some(t => t.capHide === 'hide')) P.audio.forEach(drawCaption);
     if (ctas.length) ctas.forEach(drawCta); else { drawBrand(); drawQr(); }
-    pvMirror();
+    pvMirror(); alNote();
   }
   function fitCanvas() {
     const g = G(), box = $('#cvw');
@@ -2550,7 +2910,7 @@
         items.forEach(it => {
           const m = media[it.mid] || {};
           const name = kind === 'text' ? (it.comp ? (COMP_TL[it.comp] || 'Component') + ' · ' + compWords(it) : it.call ? ({ ruler: 'Measure', count: 'Count', box: 'Box', cta: 'End card' }[it.call] + ' · ' + (it.value || it.label || it.head || '')) : plain(it.text || it.eyebrow || it.sub || 'Text').split('\n')[0]) : (m.name || kind);
-          body += '<div class="vs-it" data-kind="' + kind + '" data-id="' + it.id + '" tabindex="0" role="button" aria-label="' + esc(name + ', ' + (kind === 'audio' ? 'sound' : kind === 'text' ? 'text' : 'graphic')) + '"' + on(kind, it.id) + (it.track === 'sfx' ? ' data-sfx="1"' : '') +
+          body += '<div class="vs-it" data-kind="' + kind + '" data-id="' + it.id + '" tabindex="0" role="button"' + (kind !== 'audio' && it.auto && alPlan().held[it.id] ? ' data-held="1" title="Not shown: no room with what is on screen at the same time"' : '') + ' aria-label="' + esc(name + ', ' + (kind === 'audio' ? 'sound' : kind === 'text' ? 'text' : 'graphic') + (kind !== 'audio' && it.auto && alPlan().held[it.id] ? ', not shown: no room' : '')) + '"' + on(kind, it.id) + (it.track === 'sfx' ? ' data-sfx="1"' : '') +
             ' style="left:' + (LBL + it.at * pps) + 'px;width:' + Math.max(6, it.dur * pps - 1) + 'px;top:' + (4 + ln.map[it.id] * (ih + 4)) + 'px">' +
             (kind === 'audio' ? '<canvas data-wave="' + it.id + '"></canvas>' + audKnobs(it) : '') + hd + '<span class="n">' + esc(name) + (kind === 'audio' || kind === 'logo' ? spdTag(it) : '') + '</span>' + lenTag(it.id, it.dur) + '</div>';
         });
@@ -2978,13 +3338,17 @@
     Object.keys(hits).forEach(id => { const h = hits[id]; if (p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h && (!hit || h.kind === 'logo')) hit = { id, kind: h.kind }; });
     if (!hit) { if (sel) { sel = null; renderAll(); } return; }
     sel = { kind: hit.kind, id: hit.id }; renderAll();
-    if (hit.kind === 'logo') { const l = find(sel), q = lgeo(l); cdrag = { p, x: q.x, y: q.y, snap: JSON.stringify(P), moved: false }; cv.setPointerCapture(e.pointerId); }
-    else { const t = find(sel), h = hits[hit.id]; if (t && t.call === 'cta') { cdrag = { p, cta: true, y: (h.y + h.h / 2) / G().h * 100, snap: JSON.stringify(P), moved: false }; cv.setPointerCapture(e.pointerId); } }
+    if (hit.kind === 'logo') { const l = find(sel), h = hits[hit.id], g = G(), q = l.auto ? { x: (h.x + h.w / 2) / g.w * 100, y: (h.y + h.h / 2) / g.h * 100 } : lgeo(l); cdrag = { p, x: q.x, y: q.y, w: l.auto ? h.w / g.w * 100 : 0, snap: JSON.stringify(P), moved: false }; cv.setPointerCapture(e.pointerId); }
+    else { const t = find(sel), h = hits[hit.id]; if (t && t.call === 'cta') { cdrag = { p, cta: true, y: (h.y + h.h / 2) / G().h * 100, snap: JSON.stringify(P), moved: false }; cv.setPointerCapture(e.pointerId); }
+      else if (t && t.auto && !t.call) { cdrag = { p, hand: true, y: h.y + h.h / 2, h: h.h, snap: JSON.stringify(P), moved: false }; cv.setPointerCapture(e.pointerId); } }
   });
   // ── drag guides (chrome only, never painted on the canvas, so never exported) ────────
   // While a graphic is dragged: the safe area, the Reel interface in x-ray over the 9:16,
   // and a centre line each way that lights when the graphic locks onto it.
   const guide = document.createElement('div'); guide.className = 'vs-guide'; $('#cvw').appendChild(guide);
+  { const n = document.createElement('div'); n.id = 'alFit'; n.className = 'vs-fit'; n.hidden = true; n.setAttribute('role', 'status'); $('#cvw').appendChild(n);
+    n.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.altidy) return alTidy();
+      const id = b.dataset.alsel; sel = { kind: P.texts.some(t => t.id === id) ? 'text' : 'logo', id }; renderAll(); }); }
   function guideShow() {
     const g = G(), pc = (v, of) => (v / of * 100).toFixed(3) + '%';
     let h = '<i class="vs-g-band" style="left:0;right:0;top:0;height:' + pc(g.t, g.h) + '"></i>' +
@@ -3020,6 +3384,10 @@
     if (!cdrag.moved) {
       if (Math.abs(p.x - cdrag.p.x) + Math.abs(p.y - cdrag.p.y) < 4) return;
       cdrag.moved = true; undo.push(cdrag.snap); redo.length = 0; guideShow();
+      if (l.auto && sel.kind === 'logo') { delete l.auto; const q = lgeoW(l); q.x = cdrag.x; q.y = cdrag.y; q.w = Math.round(cdrag.w * 10) / 10; }   // put by hand from here on
+    }
+    if (cdrag.hand) {                         // a text moves up and down: kept inside the margins and off the QR (alMake), the rest reflows
+      l.hand = Object.assign({}, l.hand, { [P.size]: Math.round((cdrag.y + p.y - cdrag.p.y) / G().h * 1000) / 10 }); dirty = true; return;
     }
     if (cdrag.cta) {                          // the end card moves up and down only, inside the safe area
       const g = G(), hb = hits[l.id] || { h: 0 }, half = hb.h / g.h * 50, lo = g.t / g.h * 100 + half, hi = (g.h - g.b) / g.h * 100 - half;
@@ -3433,21 +3801,21 @@
     } else if (tab === 'text') {
       // each tile is a specimen of what it adds, in the chrome's ink; the full description is its tooltip
       const tile = (attr, o) => '<button class="vs-t" ' + attr + '="' + o[0] + '" title="' + o[2] + '"><i>' + o[3] + '</i><b>' + o[1] + '</b></button>';
+      // ONE LIBRARY (2026-12-23, by request: "they look like theyre from different library"): texts, the end card and
+      // the CAS components under one head, one tile, one specimen style. The Headline text preset left the tiles (the
+      // component is the one Headline); videos and the Assistant that use it keep it.
       const pre = [
-        ['headline', 'Headline', 'Headline: Regular 400, bottom left, rises in', '<span class="vs-m"><em>Skyline</em></span>'],
-        ['full', 'Three lines', 'Eyebrow, headline and line: tracked caps over the headline, a Light line under', '<span class="vs-m"><small>LAUNCH</small><em style="font-size:11px">Skyline</em><u class="t" style="width:34px"></u></span>'],
-        ['caption', 'Caption', 'Caption: a small line at the bottom, fades', '<span class="vs-m" data-a="b"><q>Now selling</q></span>'],
-        ['centre', 'Centred', 'Centre stage: large, centred, revealed line by line', '<span class="vs-m" data-a="c"><u style="width:40px"></u><u style="width:26px"></u></span>'],
-        ['number', 'Big number', 'Big number: a Jumbo figure under an eyebrow, word by word', '<span class="vs-m"><small>HOMES</small><em style="font-size:16px">73</em></span>']
-      ];
-      const call = [
+        ['data-addtext', 'full', 'Three lines', 'Three lines: an eyebrow, a headline and a line under it', '<span class="vs-m"><small>LAUNCH</small><em>Skyline</em><u class="t" style="width:34px"></u></span>'],
+        ['data-addtext', 'centre', 'Centred', 'Centred: a large headline in the middle, revealed line by line', '<span class="vs-m" data-a="c"><u style="width:40px"></u><u style="width:26px"></u></span>'],
+        ['data-addtext', 'number', 'Big number', 'Big number: a large figure under an eyebrow, word by word', '<span class="vs-m"><small>HOMES</small><em>73</em></span>'],
+        ['data-addtext', 'caption', 'Caption', 'Caption: a small line that fades in', '<span class="vs-m"><q>Now selling</q></span>'],
         // Measure, Count up and Outline box left the library (2026-11-27, by request); ones already on a video still play
-        ['cta', 'End card', 'End card: a frosted panel at the end with your message, a button and the wordmark', '<span class="vs-m" data-a="c"><span class="k"><u style="width:26px"></u><u class="t" style="width:18px"></u><b></b></span></span>']
+        ['data-addcall', 'cta', 'End card', 'End card: a frosted panel at the end with your message, a button and the wordmark', '<span class="vs-m" data-a="c"><span class="k"><u style="width:26px"></u><u class="t" style="width:18px"></u><b></b></span></span>']
       ];
-      h += '<div class="vs-sec">' + H('Add text', 'at the playhead') + '<div class="vs-grid">' + pre.map(o => tile('data-addtext', o)).join('') + '</div></div>';
-      h += '<div class="vs-sec">' + H('End card', 'at the playhead') + '<div class="vs-grid">' + call.map(o => tile('data-addcall', o)).join('') + '</div></div>';
-      if (CK) h += '<div class="vs-sec">' + H('Add a component', 'from CAS') + COMP_GROUPS.map(gp => '<div class="vs-cg"><s>' + gp[0] + '</s><div class="vs-grid">' +
-        gp[1].map(ty => tile('data-addcomp', [ty, COMP_TL[ty], COMP_TL[ty] + ': ' + COMP_TIP[ty] + '. ' + CK.VOPT[ty].length + (CK.VOPT[ty].length === 1 ? ' style' : ' styles') + ', S to XL.', COMP_SPEC[ty]])).join('') + '</div></div>').join('') + '</div>';
+      const grp = (name, list) => '<div class="vs-cg"><s>' + name + '</s><div class="vs-grid">' + list.join('') + '</div></div>';
+      h += '<div class="vs-sec vs-tx">' + H('Add text', 'at the playhead') + (alOld() || alHands() ? '<div class="vs-tidy"><span>' + (alOld() ? 'Some items here do not see each other.' : 'Some texts are placed by hand.') + '</span><button class="p-ghost p-sm" data-altidy="1" title="Lay everything out automatically so nothing overlaps. ⌘Z undoes it.">Tidy layout</button></div>' : '') +
+        grp('Ready made', pre.map(o => tile(o[0], o.slice(1)))) +
+        (CK ? COMP_GROUPS.map(gp => grp(gp[0], gp[1].map(ty => tile('data-addcomp', [ty, COMP_TL[ty], COMP_TL[ty] + ': ' + COMP_TIP[ty] + '. ' + CK.VOPT[ty].length + (CK.VOPT[ty].length === 1 ? ' style' : ' styles') + ', S to XL.', COMP_SPEC[ty]])))).join('') : '') + '</div>';
     } else {
       h += '<div class="vs-sec">' + drop('logo', 'Drop a mograph or logo', 'Video, PNG or SVG · WebM keeps transparency') +
         (CMW ? cmWaitHtml() : '<button class="vs-link" data-cm="1" title="Paste a Claude Motion link; CASV adds its export by itself">Or bring one from Claude Motion</button>') + '</div>';
@@ -3574,7 +3942,8 @@
     else if ((el = q('data-addclip'))) addClip(el.dataset.addclip);
     else if ((el = q('data-hear'))) hearToggle(el.dataset.hear);
     else if ((el = q('data-addaudio'))) addAudio(el.dataset.addaudio, el.dataset.trk);
-    else if ((el = q('data-addtext'))) addText(el.dataset.addtext);
+    else if ((el = q('data-addtext'))) addText(el.dataset.addtext, 1);
+    else if (q('data-altidy')) alTidy();
     else if ((el = q('data-addcomp'))) addComp(el.dataset.addcomp);
     else if ((el = q('data-addcall'))) (el.dataset.addcall === 'cta' ? addCta() : addCallout(el.dataset.addcall));
     else if ((el = q('data-addlogo'))) addLogo(el.dataset.addlogo);
@@ -3661,6 +4030,7 @@
           rtPlan = null; setRamp(p2, it.ramp ? { k: it.ramp.k, lo: it.ramp.lo, hi: it.ramp.hi, at: it.ramp.at, a: undefined, b: undefined } : null); rtPlan = null; return;
         }
         if (it[k] === undefined) delete p2[k]; else p2[k] = it[k];
+        if (k === 'pos') delete p2.hand;
       });
     });
     pTint = null; dirty = true; save(); renderAll();
@@ -3775,9 +4145,9 @@
       const icons = ICON_VR[ty] === it.vr ? f('Icons <s>Material Symbols names</s>', compItems(it).slice(0, 6).map((x, i) => '<input class="p-in" data-ic="' + i + '" value="' + esc((it.icons || {})[i] || ICON_DEF[i]) + '" aria-label="Icon ' + (i + 1) + '" spellcheck="false">').join('')) : '';
       h = cap('Component', COMP_TL[ty]) + '<div class="vs-sec">' + (words || '<div class="vs-none">Nothing to type: it is drawn from the style below.</div>') + '</div>' +
         sec('Style', CK.VOPT[ty].length + (CK.VOPT[ty].length === 1 ? ' style' : ' styles'), tiles + row('Size', seg('size', [['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']])) + inkRow + icons) +
-        sec('Place and effect', '', row('Position', seg('pos', [['top', 'Top'], ['bottom', 'Bottom']])) + row('Alignment', seg('align', [['left', 'Left'], ['centre', 'Centre']])) +
+        sec('Place and effect', '', row('Position', seg('pos', it.auto ? [['top', 'Top'], ['centre', 'Centre'], ['bottom', 'Bottom']] : [['top', 'Top'], ['bottom', 'Bottom']])) + alHtml(it) + row('Alignment', seg('align', [['left', 'Left'], ['centre', 'Centre']])) +
           f('Effect <s>how it arrives</s>', '<select class="p-in" data-s="anim">' + ANIMS.map(a => '<option value="' + a[0] + '"' + ((it.anim || 'rise') === a[0] ? ' selected' : '') + '>' + a[1] + '</option>').join('') + '</select>') +
-          washCtl(55, 'A scrim from the ' + ((it.pos || 'bottom') === 'top' ? 'top' : 'bottom') + ' edge, past the components there.')) + timing();
+          washCtl(55, it.pos === 'centre' ? 'Centred: an overlay over the whole picture.' : 'A scrim from the ' + ((it.pos || 'bottom') === 'top' ? 'top' : 'bottom') + ' edge, past the items there.')) + timing();
     } else if (sel.kind === 'text' && it.call === 'cta') {
       h = cap('End card', esc(it.head || '')) + '<div class="vs-sec">' +
         f('Line above <s>optional</s>', '<textarea class="p-in" data-s="line" rows="2">' + esc(it.line || '') + '</textarea>') +
@@ -3788,7 +4158,7 @@
         rng('i', 'y', 'Up or down', it.y == null ? 50 : it.y, 15, 85, '%') +
         rng('i', 'wash', 'Background wash', it.wash == null ? 45 : it.wash, 0, 80, '%') +
         row('Captions under it', segv('capHide', it.capHide || 'show', [['show', 'Shown'], ['hide', 'Hidden']], 's')) +
-        '') + timing();
+        (it.auto && alLine(it).s.indexOf('Placed automatically') < 0 || !it.auto ? alHtml(it) : '')) + timing();
     } else if (sel.kind === 'text' && it.call) {
       const nm = { ruler: 'Measure line', count: 'Counting figure', box: 'Outline box' }[it.call];
       h = cap(nm, esc(it.value || it.label || '')) + '<div class="vs-sec">' +
@@ -3805,7 +4175,7 @@
         f('Line under it <s>optional</s>', '<textarea class="p-in" data-s="sub" rows="2">' + esc(it.sub) + '</textarea>') + '</div>' +
         sec('Layout', '', f('Size', seg('size', ART.order.map(s => [s, s]))) +
         row('Line spacing', segv('lead', leadOf(it), [['tight', 'Tight'], ['normal', 'Normal'], ['open', 'Open']])) +
-        row('Position', seg('pos', [['top', 'Top'], ['centre', 'Centre'], ['bottom', 'Bottom']])) + row('Alignment', seg('align', [['left', 'Left'], ['centre', 'Centre']])) +
+        row('Position', seg('pos', [['top', 'Top'], ['centre', 'Centre'], ['bottom', 'Bottom']])) + alHtml(it) + row('Alignment', seg('align', [['left', 'Left'], ['centre', 'Centre']])) +
         washCtl(55, it.pos === 'centre' ? 'Centred: an overlay over the whole picture.' : 'At the ' + (it.pos === 'top' ? 'top' : 'bottom') + ': a scrim from that edge, past the text.')) +
         sec('Effect', 'how it arrives', '<select class="p-in" data-s="anim">' + ANIMS.map(a => '<option value="' + a[0] + '"' + (it.anim === a[0] ? ' selected' : '') + '>' + a[1] + '</option>').join('') + '</select>' +
         (is3d(it) ? row('Moves by', segv('by3', it.by3 || 'line', [['line', 'Line'], ['word', 'Word']])) : '') +
@@ -3821,6 +4191,7 @@
         // the graphic is on screen, so a light graphic reads on a busy photo; intensity 10-90%
         washCtl(40, 'Over the whole picture while the mograph is on.') +
         '<div class="vs-acts"><button class="p-ghost p-sm" data-place="50,50">Centre it</button><button class="p-ghost p-sm" data-place="corner">Bottom corner</button></div>' +
+        (it.auto ? alHtml(it) : P.lay && m.w && !alFrame(it, m.w, m.h) ? '<div class="vs-acts"><button class="p-ghost p-sm" data-al="auto">Back to automatic</button></div>' : '') +
         '</div>' + (m.kind === 'video' ? sec('Speed', 'time stretch', speedSec(it, it.dur, VRATE)) : '') + (m.cm ? sec('Claude Motion', 'where it was made',
           '<div class="vs-acts"><button class="p-ghost p-sm" data-cmopen="' + it.mid + '" title="' + esc(m.cm) + '">Open in Claude Motion</button><button class="p-ghost p-sm" data-cmup="' + it.mid + '" title="Open the film, Export it again, and the new file replaces this one wherever it is on the timeline">Update from Claude Motion</button></div>') : '') + timing();
     }
@@ -4166,7 +4537,7 @@
       if (d.cf === '#text') { const a = String(it.m.text || '').split('\n'); a[+d.ci] = v.replace(/\n/g, ' '); it.m.text = a.join('\n'); }
       else if (d.ci != null) { const a = it.m[d.cf] = (it.m[d.cf] || []).slice(); if (d.cp) a[+d.ci] = Object.assign({}, a[+d.ci], { [d.cp]: v }); else a[+d.ci] = v; }
       else it.m[d.cf] = v;
-      dirty = true; save(); renderTimeline(); return;
+      dirty = true; save(); renderTimeline(); alNoteLine(); return;
     } else if (d.ic != null && it.m) { it.icons = Object.assign({}, it.icons, { [d.ic]: e.target.value.trim() }); dirty = true; save(); return; }
     else if (d.s) it[d.s] = e.target.value;
     else if (d.n) {
@@ -4181,7 +4552,7 @@
       }
       else if (d.n === 'out') it.out = clamp(v, .2, 120);
     } else return;
-    dirty = true; save(); renderTimeline();
+    dirty = true; save(); renderTimeline(); alNoteLine();
   });
   insp.addEventListener('change', e => {
     const d = e.target.dataset || {}; rtPlan = null;
@@ -4238,6 +4609,8 @@
       it[b.dataset.hi] = nv; ta.value = nv; ta.focus(); ta.setSelectionRange(na, nz);
       dirty = true; save(); renderTimeline(); return;
     }
+    if (b.dataset.almv) return alMove(it, +b.dataset.almv);
+    if (b.dataset.al) { mark(); if (sel.kind === 'logo') { it.x = it.y = 50; delete it.sq; } if (it.hand) { delete it.hand[P.size]; if (!Object.keys(it.hand).length) delete it.hand; } if (b.dataset.al === 'join' && it.call === 'cta') it.y = 50; it.auto = 1; renderAll(); return; }
     if (b.id === 'iDel') return del();
     if (b.id === 'iDup') return dup();
     if (b.id === 'trkAgain') { delete it.trk; delete it.trks; Object.keys(TRK).forEach(k => { if (k.split('|')[0] === it.id) delete TRK[k]; }); Object.keys(trkAsk.k).forEach(k => { if (k.split('|')[0] === it.id) trkAsk.k[k] = ''; }); dirty = true; trkNote(it); return; }
@@ -4255,13 +4628,15 @@
       renderAll(); return;
     }
     if (b.dataset.place) {
-      mark(); const g = G();
+      mark(); const g = G(); delete it.auto;
       const q = lgeoW(it);
       if (b.dataset.place === 'corner') { q.x = (g.w - g.r) / g.w * 100 - q.w / 2; q.y = (g.h - g.b) / g.h * 100 - 4; } else { q.x = 50; q.y = 50; }
       renderAll(); return;
     }
     if (b.dataset.k) {
       mark(); const v = b.dataset.v; it[b.dataset.k] = v === 'true' ? true : v === 'false' ? false : v;
+      if (b.dataset.k === 'pos') delete it.hand;               // a new edge: the layout places it there
+      if (b.dataset.k === 'capOn' && it.capOn && !P.texts.length && !P.logos.length && !P.audio.some(a => a !== it && a.capOn)) P.lay = 1;
       if (b.dataset.k === 'capOn' && it.capOn) { if (!it.capN) it.capN = '2'; if (!it.capStyle) it.capStyle = 'plain'; if (!it.capSize) it.capSize = 'M'; if (!it.capCase) it.capCase = 'caps'; if (it.capHi == null) it.capHi = true; }
       renderAll();
     }
@@ -5977,7 +6352,7 @@
   function spSetWords(n, v) {
     const x = spList().find(s => s.n === n); if (!x) return;
     let t = spText(x); const parts = String(v).split(/\s+\/\s+/).map(p => p.trim()).filter(Boolean);
-    if (!t) { if (!parts.length) return; t = { id: uid(), at: x.at, dur: x.end - x.at, size: 'Medium', pos: 'bottom', align: 'left', anim: 'rise', scrim: 55, sc: n }; P.texts.push(t); }
+    if (!t) { if (!parts.length) return; t = { id: uid(), at: x.at, dur: x.end - x.at, size: 'Medium', pos: 'bottom', align: 'left', anim: 'rise', scrim: 55, sc: n }; alJoin(t); P.texts.push(t); }
     Object.assign(t, parts.length >= 3 ? { eyebrow: parts[0], text: parts[1], sub: parts.slice(2).join(' · ') } : { eyebrow: '', text: parts[0] || '', sub: parts[1] || '' });
     dirty = true; save(); renderTimeline();
   }
@@ -6713,6 +7088,7 @@
       scriptProgEnd();
     }
     // the timeline: each scene's pages share its time equally; text and the end card ride on top
+    if (!P.texts.length && !P.logos.length) P.lay = 1;
     const last = S.scenes[S.scenes.length - 1], hasEnd = !!(S.end.head || S.end.btn);
     S.scenes.forEach(s => {
       const pages = s.pages.filter(p => pageMid[p]), len = s.end - s.at, each = len / Math.max(1, pages.length);
@@ -6728,14 +7104,14 @@
     S.scenes.forEach(s => {
       const len = s.end - s.at;
       if (s === last && hasEnd) {
-        P.texts.push({ id: uid(), at: s.at, dur: len, call: 'cta', line: S.end.line, head: S.end.head, btn: S.end.btn, mark: true, glass: 'glass', y: 50, sc: s.n });
-        if (S.end.legal) P.texts.push({ id: uid(), at: s.at, dur: len, eyebrow: '', text: S.end.legal, sub: '', size: 'Small', pos: 'bottom', align: 'centre', anim: 'fade', scrim: 0, sc: s.n });
+        P.texts.push({ id: uid(), at: s.at, dur: len, call: 'cta', line: S.end.line, head: S.end.head, btn: S.end.btn, mark: true, glass: 'glass', y: 50, sc: s.n, auto: 1 });
+        if (S.end.legal) P.texts.push({ id: uid(), at: s.at, dur: len, eyebrow: '', text: S.end.legal, sub: '', size: 'Small', pos: 'bottom', align: 'centre', anim: 'fade', scrim: 0, sc: s.n, pre: 'caption', auto: 1 });
         return;
       }
       const parts = s.screen.split(/\s+\/\s+/).map(x => x.trim()).filter(Boolean);
       if (!parts.length) return;
       const tx = parts.length >= 3 ? { eyebrow: parts[0], text: parts[1], sub: parts.slice(2).join(' · ') } : { eyebrow: '', text: parts[0], sub: parts[1] || '' };
-      P.texts.push(Object.assign({ id: uid(), at: s.at, dur: len, size: 'Medium', pos: 'bottom', align: 'left', anim: 'rise', scrim: 55, sc: s.n }, tx));
+      P.texts.push(Object.assign({ id: uid(), at: s.at, dur: len, size: 'Medium', pos: 'bottom', align: 'left', anim: 'rise', scrim: 55, sc: s.n, auto: 1 }, tx));
     });
     // the collaboration logo, when this computer has the developer's
     const dev = S.developer && devLib().find(l => l.name.toLowerCase() === S.developer.toLowerCase()) || (S.developer && devLib().find(l => l.name.toLowerCase().indexOf(S.developer.toLowerCase()) >= 0));
@@ -6795,6 +7171,8 @@
     return false;
   }
   async function needsOk() {
+    const miss = alMissing(needsOk.both ? ['9x16', '1x1'] : [P.size]);
+    if (miss && !(await ask('Not everything fits', miss + ' Fix it first, or record anyway.', 'Record anyway'))) return false;
     if (!leftNeeds()) return true;
     return !!(await ask('Some text still says [NEED: …]', 'The video has placeholders the script could not fill. Fill them in first, or record anyway for a draft.', 'Record anyway'));
   }
@@ -7103,7 +7481,7 @@
   $('#homeBtn').addEventListener('click', () => { seek(0); tl.scrollLeft = 0; });
   $('#playBtn').addEventListener('click', () => (playing ? pause() : play()));
   $('#previewBtn2').innerHTML = ico('visibility') + '<span class="vs-l">Preview</span>'; $('#previewBtn2').addEventListener('click', pvOpen);
-  $('#exportBtn').addEventListener('click', async () => { if (await needsOk()) exportVideo(); }); $('#sendBtn').innerHTML = ico('send') + '<span class="vs-l2">Send to CAS</span>'; $('#sendBtn').addEventListener('click', async () => { if (await needsOk()) (P.casBg ? sendBack() : sendToCas()); }); $('#frameBtn').addEventListener('click', saveFrame);
+  $('#exportBtn').addEventListener('click', async () => { needsOk.both = 0; if (await needsOk()) exportVideo(); }); $('#sendBtn').innerHTML = ico('send') + '<span class="vs-l2">Send to CAS</span>'; $('#sendBtn').addEventListener('click', async () => { needsOk.both = !P.casBg; if (await needsOk()) (P.casBg ? sendBack() : sendToCas()); }); $('#frameBtn').addEventListener('click', saveFrame);
   $('#zoom').addEventListener('input', e => { pps = +e.target.value; renderTimeline(); });
   // THE TIMELINE CAN BE PULLED TALLER (2026-11-13, by request): drag the top edge of its bar, or
   // focus it and use the arrow keys; double-click puts it back. Kept per computer.
@@ -7433,7 +7811,7 @@
       const used = JSON.stringify(P);
       return { name: P.name || '', size: P.size === '1x1' ? '1:1' : '9:16', seconds: +total().toFixed(2),
         clips: P.clips.map(c => { const m = media[c.mid] || {}; return { id: c.id, media: c.mid, name: m.name, kind: m.kind, from: +c.in.toFixed(2), to: +c.out.toFixed(2), speed: Math.round((c.rate || 1) * 100), ramp: c.ramp ? (RAMPS.find(r => r[0] === c.ramp.k) || RAMPS[1])[1] + ' ' + c.ramp.lo + '–' + c.ramp.hi + '%' : undefined, transitionIn: c.tr && c.tr !== 'cut' ? (TRANS.find(t => t[0] === c.tr) || [0, c.tr])[1] : undefined, seconds: +clipLen(c).toFixed(2), fit: c.fit, mute: !!c.mute }; }),
-        texts: P.texts.map(t => ({ id: t.id, at: t.at, seconds: t.dur, eyebrow: t.eyebrow, text: plain(t.text), sub: t.sub, size: t.size, pos: t.pos, align: t.align, anim: t.anim })),
+        texts: P.texts.map(t => ({ id: t.id, at: t.at, seconds: t.dur, eyebrow: t.eyebrow, text: plain(t.text), sub: t.sub, size: t.size, pos: t.pos, align: t.align, anim: t.anim, notShown: t.auto && alPlan().held[t.id] ? 'no room with the others on screen' : undefined })),
         audio: P.audio.map(a => ({ id: a.id, media: a.mid, name: (media[a.mid] || {}).name, track: a.track === 'sfx' ? 'sound' : 'music', at: a.at, seconds: a.dur, speed: Math.round((a.rate || 1) * 100), volume: a.vol, voice: voiceOf(a) })),
         wordmark: { on: P.brand.on, align: P.brand.align, vpos: P.brand.vpos, ink: P.brand.ink },
         media: Object.values(media).filter(m => !m.pv && (used.indexOf('"' + m.id + '"') >= 0 || m.bot)).map(m => ({ id: m.id, kind: m.kind, name: m.name, seconds: m.dur ? +m.dur.toFixed(2) : undefined, width: m.w, height: m.h })) };
@@ -7461,7 +7839,7 @@
       const SZ = ['Small', 'Medium', 'Large', 'Jumbo'], inList = (v, l, what) => { if (v != null && l.indexOf(v) < 0) throw new Error(what + ' must be one of: ' + l.join(', ') + '.'); };
       const textSet = (t, o) => {
         inList(o.size, SZ, 'size'); inList(o.pos, ['top', 'centre', 'bottom'], 'pos'); inList(o.align, ['left', 'centre'], 'align'); inList(o.anim, ANIMS.map(a => a[0]), 'anim');
-        bpick(t, o, ['size', 'pos', 'align', 'anim']); ['eyebrow', 'sub'].forEach(k => { if (o[k] != null) t[k] = String(o[k]).slice(0, 200); });
+        bpick(t, o, ['size', 'pos', 'align', 'anim']); if (o.pos != null) delete t.hand; ['eyebrow', 'sub'].forEach(k => { if (o[k] != null) t[k] = String(o[k]).slice(0, 200); });
         if (o.text != null) t.text = String(o.text).slice(0, 300); if (o.at != null) t.at = Math.max(0, bnum(o.at, t.at)); if (o.seconds != null) t.dur = clamp(bnum(o.seconds, t.dur), .2, 120);
       };
       const clipSet = (c, o) => {
@@ -7507,5 +7885,6 @@
     }
   };
   // a small handle for tests and the console
-  window.VideoStudio = { get project() { return P; }, get time() { return T; }, media, stats, bot, addFiles, cmDeliver, importScript, parseScript, seek, play, pause, split, total, srt: () => srtText(), draw: () => { sync(); draw(); } };
+  window.VideoStudio = { get project() { return P; }, get time() { return T; }, media, stats, bot, addFiles, cmDeliver, importScript, parseScript, seek, play, pause, split, total, srt: () => srtText(), draw: () => { sync(); draw(); },
+    tidy: alTidy, layout: () => { const p = alPlan(), q = alQr(), B = alBounds(); return { size: P.size, bounds: B, qr: q, at: Object.keys(p.at).reduce((o, k) => { const e = p.at[k]; o[k] = { x: e.x, y: e.y, w: e.w, h: e.h, step: e.step, hand: !!e.hand, zone: e.zone }; return o; }, {}), held: Object.keys(p.held), rest: Object.keys(p.rest), cap: p.cap, notes: p.notes }; } };
 })();
