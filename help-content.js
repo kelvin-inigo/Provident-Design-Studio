@@ -191,7 +191,7 @@
         { t: 'Then **Create next audience** opens the next planned audience with the copy already there: **Fill**, design, send.' },
         { t: 'Once an audience’s English is approved, **Make the Arabic** copies the design in the Arabic typeface, laid out right to left, with the words written in Arabic.' }
       ],
-      more: ['**Already approved** marks a design that was signed off before it came in. **Reopen copy check** undoes it.', 'Sending to copy check also posts to the **Paid Ads Hub** channel in Roam.'] },
+      more: ['Signed off before it came in? **Something else › Done** marks it approved and done in one step. Once approved, a design reads **Done** with nothing more to press.', 'Sending to copy check also posts to the **Paid Ads Hub** channel in Roam.'] },
 
     { id: 'cas-adset', area: 'cas', group: 'From ticket to package', who: ['design-cas'], min: 4,
       title: 'Run the ad set on Status',
@@ -200,7 +200,7 @@
         { t: 'Open the ad set on **Status**. At the top: its name, status, dates, **Drive folder** and **Ad set settings**.', f: 'item-cas', s: 'head' },
         { t: 'A tab per phase, and **Add phase**. Under it, **Waiting on** chips jump to each audience still open.', f: 'item-cas', s: 'phases' },
         { t: 'One card per market and audience. A project is a tile that opens it; a dashed slot says how it starts: **Start the English**, **Start the Arabic**, **Start the unbranded**.', f: 'item-cas', s: 'aud' },
-        { t: 'The **⋯** on a tile holds **Change audience**, **Already approved** and **Remove**. There are no team links: everyone opens the app and finds the campaign under **My work**.' }
+        { t: 'The **⋯** on a tile holds **Change audience**, **Mark as animated** and **Remove**. There are no team links: everyone opens the app and finds the campaign under **My work**.' }
       ],
       more: ['Reach is set per phase: press **Broad** on a phase for one Broad audience.', 'Drive follows Status: moving, renaming and removing change the Drive folder too.'] },
 

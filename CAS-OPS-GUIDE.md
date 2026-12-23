@@ -801,8 +801,8 @@ steps: **Design › ENG copy check › Translation › Done**.
    shape is flagged (**Meta may crop it**) but still uploads. Press **Upload design**. It becomes a
    tile tagged **Made outside CAS** and goes through the same steps as a CAS design: **Send to copy
    check**, approval, the package. The content team reads its words in the images. Click the tile
-   to see its files or **Save the files** after changing them; its **⋯** holds **Change audience**,
-   **Already approved** and **Remove** as usual. Its files sit in the audience's Drive folder.
+   to see its files or **Save the files** after changing them; its **⋯** holds **Change audience**
+   and **Remove** as usual. Its files sit in the audience's Drive folder.
    On the ad set page the **Brief** is at the top. Designs and unbranded versions nobody has
    started are folded under **n not started yet** at the foot of their audience; open it to
    start one. **Drive location** is under **Drive location, remove or delete** at the side.
@@ -810,7 +810,8 @@ steps: **Design › ENG copy check › Translation › Done**.
    phase you have not sent yet; it opens in a new tab.
    The list is grouped: **Next** (**Copy check**, or **Translation check** on an Arabic
    project, **Arabic**, **Animated**, **MVP video**), **Back** (**Design**) and **Finish**
-   (**Done**, which asks **Mark done?** before it goes). Any order works, and you can send it back.
+   (**Done**, which asks **Mark done?** before it goes; on a project the content team has not
+   approved, it says it skips their check, for an ad already signed off outside the review). Any order works, and you can send it back.
    Then pick who gets it, in the same dialog (the content team for a copy check, a designer for
    Arabic, Animated and MVP video); **Back** returns to the list. After the first hand-off,
    **Send to…** stays in the **Ad set** tab's header, and a line under the step says what was
@@ -846,10 +847,15 @@ steps: **Design › ENG copy check › Translation › Done**.
    audience needs no Arabic, the designer ticks **No Arabic for this audience** and the step is
    skipped.
 
-   **Already approved.** For an ad that was signed off before it came into the studio, the designer
-   can skip the content team: **Already approved** (in the Ad set tab's header, the review panel,
-   and in each project's **⋯** menu on Status) marks it designed and approved in one step, after asking once.
-   The activity log says who marked it. **Reopen copy check** undoes it.
+   **Signed off outside the review.** For an ad that was signed off before it came into the studio,
+   the designer skips the content team with **Send to… › Done** (**Something else › Done** from the
+   **Send to copy check** sheet). It asks once, **Mark … done without the content team?**, then marks
+   it designed, approved and done in one step: there is no separate **Already approved** any more.
+   The activity log says **Marked it done — signed off before the review**. **Undo** on the line
+   under it, or **Reopen copy check**, takes it back.
+   **Approved is done.** Once a project is approved (by the content team, or as above) and no task is
+   open on it, its tile reads **Done**; nothing more to press. **Mark done** is only for closing a
+   task the project was sent to (Arabic, Animated, MVP video).
 6. **Done.** An audience is done when its design, English copy and translation are signed off.
    The ad set is **Package ready** when every audience is.
 7. **Performance marketing** opens their link. Their home lists every ad set with an audience
@@ -892,8 +898,7 @@ on its own, then says what happened and for whom:
   Translation check**, **Reopen it**) posts **Translation check reopened**, with a **Check
   again:** line holding what was typed. The content team reopening their own check posts nothing.
 - **English ready to download for @Dennis** (or **Arabic**, or **English and Arabic**), when the
-  copy or translation is approved, the designer marks it **Already approved**, or sends it to
-  **Done**. Performance marketing does not wait for the whole package: an audience's English can
+  copy or translation is approved, or the designer sends it to **Done**. Performance marketing does not wait for the whole package: an audience's English can
   go on Meta while its Arabic is checked. The link opens that audience in **Open the package**.
   The next line says what is still to come in the audience (for example **Still to come: Arabic
   in translation check**) or **This audience is complete**, then how many audiences are complete,
@@ -991,7 +996,7 @@ its designs, each design's look (branded or unbranded) and its languages.
   audience has no Arabic, the place says **Not needed**.
   The **⋯** button at the end of a project's tile holds its actions:
   **Change audience** (its market, audience and language — **Set its audience** on a project that
-  has none, shown as "Project"), **Already approved**, and **Remove**, which takes it out of the ad set. Its folder in the ad
+  has none, shown as "Project"), **Mark as animated** and **Remove**, which takes it out of the ad set. Its folder in the ad
   set's Google Drive folder (the project, its pictures and exports) goes to Drive's trash, where it
   can be restored for 30 days, with the audience and market folders it leaves empty. **Change audience** also has an
   **Ad set** field: pick **Move to <another ad set>** (and its phase, when it has more than one),
@@ -1523,7 +1528,7 @@ The top bar's **Ad set | Design** switch. **Ad set** is this project's place in 
 them from their link):
 
 - **The header** names the audience and language and where it stands, with **Back to design**,
-  **Already approved**, **Carry design to Arabic** / **to English** (when the audience has both
+  **Carry design to Arabic** / **to English** (when the audience has both
   languages; see *Carrying a design to the other language*) and **Overview** (every audience and
   language of the campaign, rendered from the latest work). The next step itself (**Send to copy check**, **Create next audience**,
   **Make the Arabic**) is in the top bar, on both tabs.

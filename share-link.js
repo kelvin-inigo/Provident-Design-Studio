@@ -606,7 +606,7 @@
       }
       if (note) it.note = { t: note, by, at: now }; else delete it.note;
       R.rs.hist = (R.rs.hist || []).concat(Object.assign({ act: body.act, by, at: now, sid }, note ? { note } : {})).slice(-400);
-      const text = body.act === 'approved' ? (arb ? 'Marked the Arabic approved — signed off before the review' : 'Marked it approved — signed off before the review') : field === 'design' ? (done ? (arb ? 'Arabic laid out, ready for the translation check' : 'Marked the design done') : (arb ? 'Sent the Arabic back to design' : 'Sent it back to design'))
+      const text = body.act === 'approved' ? (arb ? 'Marked the Arabic done — signed off before the review' : 'Marked it done — signed off before the review') : field === 'design' ? (done ? (arb ? 'Arabic laid out, ready for the translation check' : 'Marked the design done') : (arb ? 'Sent the Arabic back to design' : 'Sent it back to design'))
         : (done ? (arb ? 'Approved the translation' : 'Approved the English copy') : (arb ? 'Reopened the translation check' : 'Reopened the copy check'));
       it.undo = { act: body.act, by, em, at: now, role: R.role, text: text + toLine, was };
       dsLog(R.rs, by, [{ kind: 'step', page: dsItemLabel(it, R.rs), text: text + toLine + (note ? ' — “' + note + '”' : '') }]);
@@ -3995,7 +3995,7 @@
   // the designer's bypass, asked once: it skips the content team, so it says so
   const POST_SEND_Q = 'Send this post to the social media manager?\n\nIt skips the copy check: the post is ready to download and publish. The log says you sent it.';
   const POST_DONE_Q = 'Mark this post done?\n\nIt skips the designer and the copy check and goes straight to Ready to publish. The log says you marked it.';
-  const APPROVE_Q = l => 'Mark ' + (l || 'this project') + ' approved without the content team?\n\nUse this for an ad that was already signed off outside the review. It goes straight to approved, and the log says you marked it.';
+  const APPROVE_Q = l => 'Mark ' + (l || 'this project') + ' done without the content team?\n\nUse this for an ad that was already signed off outside the review. It is saved as approved and done, and the log says you marked it.';
   // a project as the content team sees it: "Local · Family · English"
   const ctLabel = (it, rs) => (rs ? phPre(rs, it) : '') + ([it.market, it.aud, it.lang === 'ARB' ? 'Arabic' : it.lang ? 'English' : ''].filter(Boolean).join(' · ') || 'Project');
   // where one project stands for the content team: waiting for their check, approved, or still
@@ -4036,10 +4036,11 @@
   // view after the flash is gone, on the Ad set tab and on the ad set page alike
   function lastSend(rs, it) {
     if (!rs || !it) return null;
-    const h = (rs.hist || []).filter(x => x.sid === it.sid && (x.act === 'design-done' || x.act === 'design-open' || /^task-/.test(x.act))).sort((x, y) => (x.at || 0) - (y.at || 0)).pop();
+    const h = (rs.hist || []).filter(x => x.sid === it.sid && (x.act === 'design-done' || x.act === 'design-open' || x.act === 'approved' || /^task-/.test(x.act))).sort((x, y) => (x.at || 0) - (y.at || 0)).pop();
     if (!h) return null;
-    const k = h.act === 'design-done' ? 'copy' : h.act === 'design-open' ? 'design' : h.act.slice(5);
-    if (k !== 'copy' && k !== 'design' && taskOf(it) !== k) return null;
+    const k = h.act === 'design-done' ? 'copy' : h.act === 'design-open' ? 'design' : h.act === 'approved' ? 'done' : h.act.slice(5);
+    // Done without the content team (act 'approved') stands while the project is still approved
+    if (h.act === 'approved' ? !it.copy || taskOf(it) : k !== 'copy' && k !== 'design' && taskOf(it) !== k) return null;
     const t = new Date(h.at || 0), today = new Date().toDateString() === t.toDateString();
     const when = today ? t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : dayS(h.at) + ', ' + t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const what = k === 'copy' ? (it.lang === 'ARB' ? 'Translation check' : 'Copy check') : TASK_L[k] || 'the next step';
@@ -4146,7 +4147,8 @@
       : ['copy-done', arb ? 'Approve translation' : 'Approve English copy', 'p-btn']);
     if (role === 'dd' && it.copy) out.push(['copy-open', arb ? 'Reopen translation check' : 'Reopen copy check', 'p-ghost']);
     // the bypass: an ad already signed off outside the review
-    if (role === 'dd' && !it.copy) out.push(['approved', 'Already approved', 'p-ghost rs-byp']);
+    // ONE DONE (2026-12-23, by request): the bypass is Mark done, as in Send to…
+    if (role === 'dd' && !it.copy) out.push(['approved', 'Mark done', 'p-ghost rs-byp']);
     if (!out.length) return '<s class="rs-wait">' + (it.design ? withWho(it, 'content team') : arb ? 'Arabic being laid out' : 'Design in progress') + '</s>';
     return out.map(a => '<button type="button" class="' + a[2] + '" data-act="' + a[0] + ':' + esc(it.sid) + '"' + (busy ? ' disabled' : '') + '>' + (busy === a[0] + ':' + it.sid ? 'Saving…' : esc(a[1])) + '</button>').join('');
   }
@@ -4464,7 +4466,7 @@
       }
       const it = (now.items || []).find(x => x.sid === h.sid), lab = it ? itemLabel(it) : '';
       const what = { 'design-done': it && it.lang === 'ARB' ? 'laid out the Arabic' : 'marked the design done', 'design-open': 'sent it back to design',
-        'copy-done': it && it.lang === 'ARB' ? 'approved the translation' : 'approved the English copy', 'copy-open': 'reopened the copy check', approved: 'marked it approved (signed off before the review)', add: 'added a project', start: 'started the ad set' }[h.act]
+        'copy-done': it && it.lang === 'ARB' ? 'approved the translation' : 'approved the English copy', 'copy-open': 'reopened the copy check', approved: 'marked it done (signed off before the review)', add: 'added a project', start: 'started the ad set' }[h.act]
         || (/^task-/.test(h.act) && TASK_L[h.act.slice(5)] ? (h.act === 'task-done' ? 'marked it done' : 'sent it to ' + TASK_L[h.act.slice(5)]) : 'changed a step');
       const t = h.by + ' ' + what + (lab ? ' · ' + lab : '') + (h.note ? ' — “' + h.note + '”' : '');
       if (ui) ui.flash(t);
@@ -4545,12 +4547,12 @@
     const who = ho && ho.to ? ' · with ' + String(ho.to.name || ho.to.email || '').split(/[ @]/)[0] : '';
     if (tkk) return tkk === 'done' ? 'Marked done' : 'Sent to ' + TASK_L[tkk] + who;
     if (post) return POST_TEXT[a] || 'Saved';
-    return a === 'design-done' ? 'Sent to the content team' + who : a === 'copy-done' ? 'Approved' : a === 'approved' ? 'Marked approved' : a === 'design-open' ? 'Back to design' + who : 'Copy check reopened';
+    return a === 'design-done' ? 'Sent to the content team' + who : a === 'copy-done' ? 'Approved' : a === 'approved' ? 'Marked done' : a === 'design-open' ? 'Back to design' + who : 'Copy check reopened';
   }
   SP.rvStep = async function (act, pre) {
     const S = this._sh; if (!S || this._rvBusy) return;
     const [a, sid] = String(act).split(':'), tkk = /^task-/.test(a) ? a.slice(5) : '';
-    if (a === 'approved') { const it = ((S.rs || {}).items || []).find(x => x.sid === (sid || S.id)); if (!window.confirm(isPost(S.rs) ? (accRole() === 'smm' ? POST_DONE_Q : POST_SEND_Q) : APPROVE_Q(it && itemLabel(it)))) return; }
+    if (a === 'approved' && !pre) { const it = ((S.rs || {}).items || []).find(x => x.sid === (sid || S.id)); if (!window.confirm(isPost(S.rs) ? (accRole() === 'smm' ? POST_DONE_Q : POST_SEND_Q) : APPROVE_Q(it && itemLabel(it)))) return; }
     // A HAND-OFF CHECKS FIRST: what would make the content team send it straight back. It never
     // blocks — the designer can send anyway — it only says what is missing before it goes.
     if (!pre && a === 'design-done' && (!sid || sid === S.id) && this.rsPrecheck) {
@@ -4594,7 +4596,10 @@
   // step, so the button stays Send to… and opens the list.
   const usualTask = it => { const tk = taskOf(it); return !it ? '' : !it.design ? (it.copy ? '' : 'copy') : tk && tk !== 'done' && it.copy ? 'done' : ''; };
   const usualLabel = (it, k) => k === 'copy' ? (it.lang === 'ARB' ? 'Send for translation check' : 'Send to copy check') : k === 'done' ? 'Mark done' : 'Send to…';
-  const stoAct = (it, k) => k === 'copy' ? (it.copy ? 'copy-open' : 'design-done') : k === 'design' ? 'design-open' : 'task-' + k;
+  // ONE DONE (2026-12-23, by request: "im not sure why you need to press them both"): Done on a project
+  // the content team has not approved IS the old Already approved (act 'approved': design + copy, signed
+  // by the designer), so it is one press and one log line; on an approved project it closes the task
+  const stoAct = (it, k) => k === 'copy' ? (it.copy ? 'copy-open' : 'design-done') : k === 'design' ? 'design-open' : k === 'done' && !it.copy ? 'approved' : 'task-' + k;
   function dlgTrap(box, e) {
     if (e.key !== 'Tab') return;
     const f = [...box.querySelectorAll('button:not([disabled]),input:not([disabled]):not([type=hidden]),textarea,select,a[href],[tabindex="0"]')].filter(x => x.offsetParent !== null);
@@ -4615,14 +4620,14 @@
   window.providentVvFit = vvFit;
   function sendToDlg(rs, it, miss, opt) {
     injectCss();
-    const arb = it.lang === 'ARB', tk = taskOf(it), cur = tk || (!it.design ? 'design' : !it.copy ? 'copy' : ''), from = document.activeElement;
+    const arb = it.lang === 'ARB', tk = taskOf(it), cur = tk || (!it.design ? 'design' : !it.copy ? 'copy' : 'done'), from = document.activeElement;
     const R = {
       copy: [arb ? 'Translation check' : 'Copy check', it.copy ? 'Reopens it: the content team checks the words again' : 'The content team checks the words'],
       arabic: ['Arabic', 'A designer lays out the Arabic version'],
       animated: ['Animated', 'A designer makes the animated version in CAS: this design over a video background'],
       video: ['MVP video', 'A designer makes the MVP video in the Video Studio (CASV) and adds it to the ad set’s Video section'],
       design: ['Design', 'Back to design, to change the ad'],
-      done: ['Done', 'Nothing is left on this project']
+      done: ['Done', it.copy ? 'Nothing is left on this project' : 'Signed off outside the review: skips the content team’s check']
     };
     const groups = [['Next', ['copy', 'arabic', 'animated', 'video'].filter(k => !(arb && k === 'arabic'))], ['Back', ['design']], ['Finish', ['done']]];
     miss = miss || [];
@@ -4636,7 +4641,7 @@
           '<textarea id="sto-nt" rows="2" maxlength="300" placeholder="' + (k === 'design' ? 'The headline is too long on the 9:16' : 'The price changed to AED 1.2M') + '">' + esc(noteV) + '</textarea>' +
           '<div><button type="button" class="p-ghost" data-ask="no">Cancel</button><button type="button" class="p-btn" data-ask="go">' + (k === 'design' ? 'Send back' : 'Reopen it') + '</button></div></div>'
         : k === 'done'
-        ? '<div class="sto-ask" role="group" aria-label="Mark it done?"><p>Mark it done? Nothing will be left to do on ' + esc(itemLabel(it)) + '.</p><div><button type="button" class="p-ghost" data-ask="no">Not yet</button><button type="button" class="p-btn" data-ask="go">Mark done</button></div></div>'
+        ? '<div class="sto-ask" role="group" aria-label="Mark it done?"><p>' + (it.copy ? 'Mark it done? Nothing will be left to do on ' + esc(itemLabel(it)) + '.' : 'Mark ' + esc(itemLabel(it)) + ' done without the content team? Use this for an ad already signed off outside the review. It is saved as approved, and the log says you marked it.') + '</p><div><button type="button" class="p-ghost" data-ask="no">Not yet</button><button type="button" class="p-btn" data-ask="go">Mark done</button></div></div>'
         : '<div class="sto-ask" data-warn="1" role="group" aria-label="Before it goes to the content team"><p>' + (miss.every(m => /^it looks \d+% like /.test(m) || /^Meta shows ads/.test(m)) ? 'Before it goes to the content team:' : 'Before it goes to the content team, this is missing:') + '</p><ul>' + miss.map(m => '<li>' + esc(m) + '</li>').join('') +
           '</ul><div><button type="button" class="p-ghost" data-ask="no">Fix it first</button><button type="button" class="p-btn" data-ask="go">Send anyway</button></div></div>';
       const draw = () => {
@@ -4882,7 +4887,7 @@
             (rc.undo && !busy ? ' <button type="button" class="adt-undo" data-undo="' + esc(it.sid) + '" data-at="' + rc.undo + '">Undo</button>' : '') + '</p>' +
             (rc.note ? '<p class="adt-nt"><q>' + esc(rc.note) + '</q></p>' : '');
         })() + '</div>' +
-        '<div class="adt-acts">' + (rs.tok && rs.tok.dd && !it.copy ? '<button type="button" class="adt-q" data-act="approved:' + esc(it.sid) + '" title="For an ad already signed off outside the review: marks it approved without the content team"' + (busy ? ' disabled' : '') + '>Already approved</button>' : '') +
+        '<div class="adt-acts">' +
         (back ? '<button type="button" class="adt-q" data-act="' + back.act + ':' + esc(it.sid) + '"' + (busy ? ' disabled' : '') + '>' + esc(back.label) + '</button>' : '') +
         (rs.tok && rs.tok.dd && !(nx && nx.send) ? '<button type="button" class="adt-q" data-send="' + esc(it.sid) + '" title="Pick the task this project goes to next, and who gets it"' + (busy ? ' disabled' : '') + '>Send to…</button>' : '') +
         (() => { const tw = this.carryOn(); if (!tw) return ''; const tl = (tw.lang || 'ENG') === 'ARB' ? 'Arabic' : 'English';
@@ -6761,16 +6766,6 @@
       const f = this.el.querySelector('.rvd-snd[data-sid="' + CSS.escape(sid) + '"]') || this.el.querySelector('.rvd-sent'); if (f) f.focus();
       return;
     }
-    if (a === 'approve' && window.confirm(APPROVE_Q(t.dataset.lab))) {
-      t.disabled = true; t.textContent = 'Saving…';
-      try {
-        const out = await api('rsstep', { id: this.sel }, { act: 'approved', p: t.dataset.sid, by, em: myEmail() || undefined });
-        roamNote(out.rs || (this.det && this.det.rs), t.dataset.sid, null, null, undefined, 'approved', out.links);
-        again();
-      }
-      catch (er) { t.disabled = false; t.textContent = 'Already approved'; window.alert(er.message || String(er)); }
-      return;
-    }
     if (a === 'relab') { this.edit = t.dataset.sid; this.draw(); }
     if (a === 'relabx') { this.edit = null; this.draw(); }
     if (a === 'relabsave') {
@@ -7962,7 +7957,7 @@
     // A HAND-OFF'S NOTE (2026-11-21, by request) under the tile's state, until the next step moves it
     const itNote = it => it.note && it.note.t ? '<q class="rvd-nt" title="' + esc('Note from ' + (it.note.by || 'the sender') + ': ' + it.note.t) + '">' + esc(it.note.t) + '</q>' : '';
     const itState = it => { const tk = taskOf(it), w = it.to ? ' · with ' + (it.to.email === myEmail() ? 'you' : toName(it)) : '';
-      return tk ? (tk === 'done' ? 'Done' : TASK_L[tk] + w) : !it.design ? 'In design' + w : it.copy ? 'Copy approved' : it.design ? (it.lang === 'ARB' ? 'Translation check' : 'Copy check') + w : 'In design' + w; };
+      return tk ? (tk === 'done' ? 'Done' : TASK_L[tk] + w) : !it.design ? 'In design' + w : it.copy ? 'Done' : it.design ? (it.lang === 'ARB' ? 'Translation check' : 'Copy check') + w : 'In design' + w; };
     const cells = rsCellsIn(rs, tab);
     // (a view-only role sees a slot nothing fills yet as a plain "Not made yet", never a way to start it)
     const roSlot = (lab, why) => '<div class="rva-lt" data-empty="1"><span class="rva-lt-th"></span><span class="rva-lt-t"><b>' + lab + '</b><s>' + (why || 'Not made yet') + '</s></span></div>';
@@ -7998,8 +7993,8 @@
         '<span class="rva-lt-t"><b>' + lang + '</b><s>' + esc((pj.sum || {}).campaign || (d.part ? '' : 'Untitled')) + '</s><u><i></i>' + itState(it) + '</u>' + itNote(it) +
         (it.ext ? EXT_TAG : '') + anBadge(a, it, pj) + '</span>' + (it.ext ? '' : ico('ext')) + '</button>' +
         (this.edit === it.sid ? this.relabHtml(it, rs)
-          : '<details class="rvd-mn" name="rvd-mn"><summary title="Change its audience, mark it approved, or remove it" aria-label="' + esc('Actions for ' + itemLabel(it)) + '">' + MORE + '</summary><span class="rvd-mnl"><button type="button" data-a="relab" data-sid="' + esc(it.sid) + '">' + (it.market && it.aud ? 'Change audience' : 'Set its audience') + '</button>' +
-            (it.copy ? '' : '<button type="button" data-a="approve" data-sid="' + esc(it.sid) + '" data-lab="' + esc(itemLabel(it)) + '" title="For an ad already signed off outside the review: marks it approved without the content team">Already approved</button>') + anMark(a, it, pj) +
+          : '<details class="rvd-mn" name="rvd-mn"><summary title="Change its audience, or remove it" aria-label="' + esc('Actions for ' + itemLabel(it)) + '">' + MORE + '</summary><span class="rvd-mnl"><button type="button" data-a="relab" data-sid="' + esc(it.sid) + '">' + (it.market && it.aud ? 'Change audience' : 'Set its audience') + '</button>' +
+            anMark(a, it, pj) +
             '<span class="rvd-mnd" role="separator"></span><button type="button" class="rva-dng" data-a="rmproj" data-sid="' + esc(it.sid) + '" data-lab="' + esc(itemLabel(it)) + '">Remove</button></span></details>') +
         // SEND TO… IN VIEW (2026-11-21, second critique): the step that moves the work on is a button on
         // the tile, not the first line of its ⋯ menu beside Remove

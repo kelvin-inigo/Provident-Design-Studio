@@ -164,7 +164,8 @@ Engine, Help and the theme are in More), and a studio opens in Ad set (CAS) or G
   sheet with the person, anything missing and the note; **Something else** opens the list.
 - **Send to…** lists, grouped **Next** / **Back** / **Finish**: **Copy check** (**Translation
   check** on an Arabic project), **Arabic**, **Animated**, **MVP video**, then **Design**, then
-  **Done** (which asks **Mark done?** first). Then, in the same dialog, it asks who gets it: the
+  **Done** (which asks **Mark done?** first; on a project the content team has not approved it
+  skips their check, for an ad already signed off outside the review). Then, in the same dialog, it asks who gets it: the
   content team for a check, a designer for Arabic, Animated and MVP video, nobody for Done;
   **Back** returns to the list. After the first hand-off it stays in the **Ad set** tab's header,
   with a line saying what was sent, when and who has it. Each project on the ad set page
@@ -267,8 +268,10 @@ Engine, Help and the theme are in More), and a studio opens in Ad set (CAS) or G
   marketing's list ends on **MVP video**: a row opens the player with **Download Reel 9:16**,
   **Download Square 1:1** and **Download both**; **Download package** includes every animated ad and every MVP video, and an audience's **Download** its animated ads and the MVP video made for it (or for All audiences); a file that cannot be read is left out and named in a note after the download. On
   the home's Tracker their ad set page shows the designs as previews (name, EN/AR, Static/Animated).
-- **Already approved** skips the content team for an ad signed off before it came in. On Status it
-  is in the project's **⋯** menu, with **Change audience** and **Remove**.
+- **An ad signed off before it came in**: **Send to… › Done** skips the content team in one step
+  (there is no **Already approved** button any more). Once a project is approved and no task is open
+  on it, its tile reads **Done**; **Mark done** only closes a task (Arabic, Animated, MVP video).
+  The project's **⋯** menu on Status holds **Change audience**, **Mark as animated** and **Remove**.
 - **An ad set's Status page** reads top down: the campaign, the phase tabs, then a card per
   audience holding its designs; each design has a row per look (Branded, Unbranded) with English and
   Arabic side by side. A dashed slot is a version not started yet.
