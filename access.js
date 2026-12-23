@@ -732,16 +732,20 @@
   async function handOff(rs, it, act, opt) {
     opt = opt || {};
     const out = { em: me() || undefined };
-    const k = teamFor(rs, it, act);
+    // A POST SENT BACK (2026-12-23, by request: the post's page): it goes to whoever did that step last,
+    // named here with room for what to change. opt.ret is only passed for posts.
+    const ret = opt.ret ? { 'draft-open': 'draft', 'design-open': 'design' }[act] : '', did = ret && it && it[ret] && it[ret].em || '';
+    const k = teamFor(rs, it, act) || (ret === 'draft' ? 'smm' : ret === 'design' ? 'designer-ops' : null);
     if (!k || A.on !== true && !(A.quiet && A.quiet.status === 'active')) return out;
     let people = null, err = '';
     try { people = await team(); } catch (e) { err = e.message || String(e); }
     const T = TEAMS[k], mine = me();
     let list = (people || []).filter(p => T.roles.indexOf(p.role) >= 0);
     if (list.length > 1) list = list.filter(p => p.email !== mine).concat(list.filter(p => p.email === mine));
+    if (did && !list.some(p => p.email === did)) list = (people || []).filter(p => p.email === did).concat(list);
     // a finished post goes back to whoever drafted it, unless someone else is picked
-    const pre = k === 'smm' && it && it.draft && it.draft.em ? it.draft.em : '';
-    const o = { T, list, err, k, pre, title: opt.title || T.head, lead: opt.lead || '', go: opt.go || 'Send', back: !!opt.back, note: !!opt.note, noteV: opt.noteV || '',
+    const pre = ret ? did : k === 'smm' && it && it.draft && it.draft.em ? it.draft.em : '';
+    const o = { T, list, err, k, pre, title: opt.title || (ret ? 'Who takes it back?' : T.head), lead: opt.lead || '', go: opt.go || 'Send', back: !!opt.back, note: !!opt.note, noteV: opt.noteV || '',
       // ONE SHEET FOR THE USUAL STEP (2026-11-27): what is missing shows above the people, and Back can be named
       warn: (opt.warn || []).filter(Boolean), warnHead: opt.warnHead || 'Before it goes:', backLabel: opt.backLabel || 'Back' };
     const to = await pickDlg(o);

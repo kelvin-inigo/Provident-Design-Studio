@@ -147,7 +147,8 @@ def cap(fid, spots):
     ev("document.getAnimations && document.getAnimations().forEach(a=>{try{a.finish()}catch(e){}});"); time.sleep(0.5)
     sp = {}
     for k, q in spots.items():
-        r = ev(FIND + "const e=F(%s); if(!e) return null; const b=e.getBoundingClientRect(); return [b.x,b.y,b.width,b.height];" % json.dumps(q))
+        # 'js:…' measures for itself: a part inside a frame
+        r = ev(q[3:]) if q.startswith('js:') else ev(FIND + "const e=F(%s); if(!e) return null; const b=e.getBoundingClientRect(); return [b.x,b.y,b.width,b.height];" % json.dumps(q))
         if isinstance(r, list) and r[2] > 2 and r[3] > 2:
             x, y = max(0, r[0]), max(0, r[1]); w, h = min(r[2], W - x), min(r[3], H - y)
             if h > 2: sp[k] = [round(x / W * 1000) / 10, round(y / H * 1000) / 10, round(w / W * 1000) / 10, round(h / H * 1000) / 10]
@@ -165,7 +166,7 @@ try:
     if want('gate'):
         signin('designer'); click('.uh-me', .6); click('#mn-x', 3); go(B + '/index.html#/', 5)
         cap('gate', {'signin': 'text:Sign in with Google'})
-    if want('home', 'home-list', 'home-desk', 'status', 'status-filter', 'status-list', 'item-cas', 'item-cas-aud', 'item-cas-start', 'item-cas-vid', 'item-ticket', 'new', 'new-cas', 'projects', 'menu'):
+    if want('home', 'home-list', 'home-desk', 'status', 'status-filter', 'status-list', 'item-cas', 'item-cas-aud', 'item-cas-start', 'item-cas-vid', 'item-ticket', 'item-post', 'new', 'new-cas', 'projects', 'menu'):
         signin('designer'); time.sleep(2)
         cap('home', {'next': 'article.nx', 'flip': 'span.pgr', 'where': 'aside.hm-side section.pan', 'new': '#newbtn', 'nav': 'nav.uh-nav'})
         scroll('section.ib'); cap('home-list', {'also': 'section.ib'})
@@ -183,6 +184,9 @@ try:
             scroll('.adp-vid'); cap('item-cas-vid', {'vid': '.adp-vid'})
         h = card('Emaar Beachfront')
         if h: hash_to(h, 4500); cap('item-ticket', {'pick': 'text:Pick up'})
+        # a post's page; its pages are drawn from the design, so a post saved from OPS shows more than a seeded one
+        h = card('Top Agents')
+        if h: hash_to(h, 6000); cap('item-post', {'head': '.po-open', 'now': '.po-now', 'pages': '.po-art'})
         hash_to('#/new', 2500); cap('new', {'ops': '.doors > a.door:last-child'})
         hash_to('#/new/cas'); cap('new-cas', {'form': '.nc-wide'})
         # who it is for sits below the fold: a frame of its own, on the per-audience choice
@@ -194,6 +198,9 @@ try:
         cap('access', {'req': 'ul.ac-reqs > li', 'pv': '.ac-pv'})
         click('[data-ac=tab][data-v=roles]', 1.5); cap('access-roles', {'table': '.ac-rl-wrap'})
         hash_to('#/engine', 6000); cap('engine', {'prod': '#eg-now'})
+    if want('item-post-check'):
+        signin('cten'); h = card('Golden Visa')
+        if h: hash_to(h, 14000); fr = "const D=document.querySelector('.po-cc iframe'),o=D&&D.getBoundingClientRect(),e=D&&D.contentDocument.querySelector('%s'),b=e&&e.getBoundingClientRect(); return b?[b.x+o.x,b.y+o.y,b.width,b.height]:null;"; cap('item-post-check', {'words': 'js:' + fr % '.gd-askwrap', 'acts': 'js:' + fr % '.gd-ccban'})
     if want('home-ct', 'ct-link', 'pm-link'):
         signin('designer')
         h = card('Palm Springs by Nakheel'); hash_to(h, 5000)

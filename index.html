@@ -85,9 +85,9 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
 <script src="help-content.js"></script>
 <script src="help.js"></script>
 
-<link rel="stylesheet" href="design-system/pds.css?v=2026122307">
-<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026122307">
-<link rel="stylesheet" href="design-system/skins/home.css?v=2026122307">
+<link rel="stylesheet" href="design-system/pds.css?v=2026122308">
+<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026122308">
+<link rel="stylesheet" href="design-system/skins/home.css?v=2026122308">
 <script src="design-system/pds.js"></script>
 <script>(function(){var r=document.documentElement;function f(){if(!r.hasAttribute("data-theme"))r.setAttribute("data-theme","dark")}f();new MutationObserver(f).observe(r,{attributes:true,attributeFilter:["data-theme"]})})()</script>
 </head>
@@ -603,11 +603,11 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
     if (!L && F && F.files) { L = FL[id] = { busy: true }; F.files(id).then(function(r){ FL[id] = { files: r.files, folder: r.rs.folder }; redraw(); }).catch(function(e){ FL[id] = { err: (e && e.message) || 'Google Drive refused.' }; redraw(); }); }
     L = L || {};
     var fs = L.files || [];
-    var h = open + '<section class="hm-hero is-two"><div class="hm-hero-main"><p class="pds-label">Organic posts · Ready to publish' + (x.from ? ' · from ' + esc(x.from) : '') + (x.at ? ', ' + esc(ago(x.at)) : '') + (fs.length ? ' · ' + fs.length + (fs.some(vidOf) ? ' file' : ' image') + (fs.length === 1 ? '' : 's') : '') + '</p>' +
+    var h = open + '<section class="hm-hero is-two"><div class="hm-hero-main"><p class="pds-label">Organic posts · ' + (x.live ? 'Posted' : 'Ready to publish') + (x.from ? ' · from ' + esc(x.from) : '') + (x.at ? ', ' + esc(ago(x.at)) : '') + (fs.length ? ' · ' + fs.length + (fs.some(vidOf) ? ' file' : ' image') + (fs.length === 1 ? '' : 's') : '') + '</p>' +
       '<h1 class="pds-display">' + esc(x.name) + '</h1>' +
       '<div class="pds-cluster hm-acts">' + (fs.length ? '<button class="pds-btn is-solid" type="button" data-dl="' + esc(id) + '">' + ico('down') + '<span>' + (fs.length > 1 ? 'Download all' : 'Download') + '</span></button>' : '') +
       (L.folder ? '<a class="pds-btn" href="https://drive.google.com/drive/folders/' + esc(L.folder) + '" target="_blank" rel="noopener">' + ico('folder') + 'Drive folder</a>' : '') +
-      postedBtn(x, 'pds-btn') + '<a class="pds-btn is-quiet" href="' + itemLink(x) + '">Details</a></div></div></section>';
+      (dlOf(x) && !x.live ? postedBtn(x, 'pds-btn') : '') + '<a class="pds-btn is-quiet" href="' + itemLink(x) + '">Details</a></div></div></section>';
     if (L.busy) return h + '<p class="pds-label hm-fresh">Reading the files from Google Drive…</p></div>';
     if (L.err) return h + '<p class="pds-label hm-fresh" role="alert">' + esc(L.err) + '</p></div>';
     if (!fs.length) return h + none('Nothing exported yet', 'The images appear here once the designer exports the post. They go into its Drive folder.') + '</div>';
@@ -1303,7 +1303,7 @@ namePushed(host);
   function namePushed(host){
     if (pushT) { pushT.disconnect(); pushT = null; }
     var el = host && host !== 'plan' && $(host + '-host'); if (!el) return;
-    var put = function(){ var t = el.querySelector('.adp-h1,.psd-t h2'), n = t && t.textContent.trim(); if (n && $('uh-ttl').textContent !== n) $('uh-ttl').textContent = n; };
+    var put = function(){ var t = el.querySelector('.adp-h1,.po-h1'), n = t && t.textContent.trim(); if (n && $('uh-ttl').textContent !== n) $('uh-ttl').textContent = n; };
     put(); pushT = new MutationObserver(put); pushT.observe(el, { childList: true, subtree: true });
   }
   window.addEventListener('hashchange', function(){ route(true); });
@@ -1429,10 +1429,6 @@ namePushed(host);
     { s: '#cas-host .adp-vid', h: '.adp-sech', n: 'MVP video', sum: function(b){ return b.querySelector('[data-a="vid"]') ? 'Added' : 'Not added yet'; } },
     { s: '#cas-host .adp-can', h: '.adp-sech', n: 'Let in', sum: function(b){ return String(b.querySelectorAll('li').length); } },
     { s: '#cas-host .adp-act', h: '.adp-sech', n: 'Activity', sum: function(b){ return foldT(b.querySelector('.adp-day')); } },
-    { s: '#ops-host .psd-cols > div > .psd-card', h: 'h3', n: 'Brief', sum: function(b){ var f = b.querySelectorAll('.psd-files li').length; return f ? f + (f === 1 ? ' file' : ' files') : foldT(b.querySelector('.psd-brief')); } },
-    { s: '#ops-host .psd-cols > aside > .psd-card', h: 'h3', n: 'Activity', sum: function(b){ return foldT(b.querySelector('.psd-log s')); } },
-    { s: '#ops-host .psd-or', h: 'span', n: 'Other steps', sum: function(b){ return [].map.call(b.querySelectorAll('.pf-a'), foldT).join(', '); } },
-    { s: '#ops-host .psd-foot', h: '', n: 'Folder and removal', sum: function(){ return ''; } },
     { s: '#pg [aria-labelledby="h-oth"]', h: '.hm-sec', n: function(b){ return foldT(b.querySelector('h2')).replace(/\s*\d+$/, ''); }, sum: function(b){ return foldT(b.querySelector('h2 .pds-badge')); } },
     { s: '#pg .hm-groups > .hm-pjg', h: '.pds-kv', n: function(b){ return b.getAttribute('aria-label'); }, sum: function(b){ return String(b.querySelectorAll('.ph-wk').length); }, open: function(b){ return !b.previousElementSibling || sxQ || sxMine || sxF !== 'all'; } },
     { s: '#pj .hm-pjg', h: '.pds-kv', n: function(b){ return foldT(b.querySelector('.pds-title')); }, sum: function(b){ return String(b.querySelectorAll('.hm-pjs > li').length); }, open: function(b){ return pjQ || b === document.querySelector('#pj .hm-pjg'); } },
@@ -1876,7 +1872,7 @@ namePushed(host);
   // ONE DESK (2026-11-27): the ad set and post pages load after the route is painted, so the bar's
   // title takes their name when it arrives
   ['cas-host', 'ops-host'].forEach(function(id){ var el = document.getElementById(id); if (!el || !window.MutationObserver) return;
-    new MutationObserver(function(){ if (el.hidden) return; var h = el.querySelector('.adp-h1,h2'), t = document.getElementById('uh-ttl'); if (h && h.textContent && t && t.textContent !== h.textContent) t.textContent = h.textContent; }).observe(el, { childList: true, subtree: true }); });
+    new MutationObserver(function(){ if (el.hidden) return; var h = el.querySelector('.adp-h1,.po-h1'), t = document.getElementById('uh-ttl'); if (h && h.textContent && t && t.textContent !== h.textContent) t.textContent = h.textContent; }).observe(el, { childList: true, subtree: true }); });
   // PDS AS A CHROME APP (2026-11-27): Chrome installs it from manifest.json into its own window
   // and Dock icon, apart from CASV (its own app, on the designer's localhost). The account menu
   // offers it once Chrome says the page qualifies, and never inside the installed window.

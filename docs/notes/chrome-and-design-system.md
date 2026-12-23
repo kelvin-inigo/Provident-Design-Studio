@@ -4128,3 +4128,32 @@ on the Drive stand-in as the admin, and the page measured as designer, performan
 and view only (a forced delete refused). Every other
 Home page, CAS's Ad set tab with its dialogs, and OPS: every element measured with the old and the new
 styles, none moved. Not run: real Drive, a real Roam message.
+
+## THE POST PAGE, REBUILT (2026-12-23, Revision 1.163)
+
+By request ("Yes, post page", then "Build it live" on the mock-up, kept out of the repo).
+`StatusView.detHtml` in `post-flow.js` writes the page and `THE POST PAGE` in `home.css` styles it, every
+class `po-*`. The old `.ps-det` / `.psd-*` rules are gone from both files and Home's fold rows.
+
+- **Order: which post, whose turn it is, the post itself.** Name alone in the biggest type, one line under
+  it (step, template and pages, due), then the panel, the only colour. Brief and Activity are ruled
+  sections under it. The pages stand beside all of that and stay in view on a computer.
+- **The panel answers one question** (`nowOf`): who, what they do, who sent it and when, and their note in
+  quotes. At most two worded buttons; every move that skips or reverses a step is behind ⋯ with a line
+  saying what it skips (`saySkip`). At Ready social media has **Open the files** and **Posted** in it.
+- **The pages are real pictures** (`pagesFor`, `SP.postPics`; see `ops-posts-and-hub.md`). Until they are
+  there the 300 px thumbnail stands in, so nothing moves when they arrive.
+- **`drawDet` leaves the page alone when nothing changed**, waits while ⋯ is open, keeps the focus, the page
+  you scrolled to and the copy check's frame (moving an iframe reloads it and loses the typing), and
+  shows the reveal once per post.
+- **A title never starts a line with "·"**: the space before it does not break. The ad set page too.
+- **`.po button.po-x` strips borders**, so a part that is both (`.po-start`, the dashed place) needs
+  `:is(button,div)` to keep its own.
+- **The content team's copy check** stays OPS in a frame. `ops-skin.css` (`data-cc-embed`) hides its own
+  name head and the phone's arrow and ⋯, which repeated the page around it.
+
+Checked in Chrome on the Drive stand-in: every seeded post as admin, designer, social media and content
+team; a post sent the whole way and back with notes; Posted; no design yet; a post that is gone; a photo
+post drawn by Home. Eleven widths 320 to 1920, both themes: no overflow, lowest contrast 4.92 on flat
+grounds and 5.8 over the glow; 44px taps; layout shift 0; no motion under reduced motion. **Not run: real
+Drive.**

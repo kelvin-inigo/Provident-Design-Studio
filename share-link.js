@@ -489,10 +489,11 @@
   // back what the earlier one replaced.
   let dsQueue = Promise.resolve();
   const field0 = act => (DS_STEP[act] || [])[1];
+  const PG_FILE = 'Page pictures.json', PG_V = 1;   // op 'pages'
   // what a step can put back (it.undo.was), how long Undo stays offered, and a note's length
   const UNDO_MS = 30 * 60 * 1000, NOTE_MAX = 300;
   const undoWas = it => ({ design: it.design || null, copy: it.copy || null, task: it.task || null, to: it.to || null, note: it.note || null });
-  const DS_WRITES = { save: 1, rsstep: 1, rsset: 1, rsdel: 1, thumb: 1, relink: 1, rslaunch: 1, rsposted: 1, rsdl: 1, rsvideo: 1, rsreq: 1, rsgrant: 1, rsdup: 1, rsext: 1 };
+  const DS_WRITES = { save: 1, rsstep: 1, rsset: 1, rsdel: 1, thumb: 1, pages: 1, relink: 1, rslaunch: 1, rsposted: 1, rsdl: 1, rsvideo: 1, rsreq: 1, rsgrant: 1, rsdup: 1, rsext: 1 };
   function dsApi(op, q, body) {
     if (!DS_WRITES[op]) return dsApi1(op, q, body);
     const run = dsQueue.then(() => dsApi1(op, q, body));
@@ -597,7 +598,8 @@
         if (done) ord.slice(0, k).forEach(f => { if (!it[f]) it[f] = { by, at: now }; });
         else ord.slice(k + 1).forEach(f => { it[f] = null; });
         if (body.act === 'approved') it.draft = it.draft || { by, at: now };
-        R.rs.hist = (R.rs.hist || []).concat({ act: body.act, by, at: now, sid }).slice(-400);
+        if (note) it.note = { t: note, by, at: now }; else delete it.note;   // quoted on the post's page and on Home
+        R.rs.hist = (R.rs.hist || []).concat(Object.assign({ act: body.act, by, at: now, sid }, note ? { note } : {})).slice(-400);
         delete R.rs.pending;   // a step is a save: the post is on Status from now on
         dsLog(R.rs, by, [{ kind: 'step', page: 'Post', text: (POST_TEXT[body.act] || 'Changed a step') + toLine }]);
         if (typeof body.thumb === 'string' && body.thumb.indexOf('data:image/') === 0 && body.thumb.length < 120000) R.rs.thumb = body.thumb;
@@ -1150,6 +1152,28 @@
       return { ok: true };
       }
     }
+    // A POST'S PAGES AS PICTURES (2026-12-23, by request: the post page rebuilt). One small file
+    // beside the post's photos, Assets/Page pictures.json: { v, rev, at, w, h, pics }, every page as
+    // a WebP (post-flow.js SP.postPics draws them). The project keeps only the file's id (review.pg),
+    // written once, so the project file and every list that reads it stay as light as they were.
+    // `rev` is the design they were drawn from: another one, and the post page draws them again.
+    if (op === 'pages') {
+      const pics = body.pics;
+      if (!Array.isArray(pics) || !pics.length || pics.length > 40 || !pics.every(u => typeof u === 'string' && u.indexOf('data:image/') === 0 && u.length < 900000)) throw dsFail(400, 'No pictures.');
+      const d0 = await dsRead(fid, true), rv0 = d0.review || {};
+      if (body.rev != null && (rv0.rev || 0) !== Number(body.rev)) return { ok: true, skipped: true };
+      const f = await dsUpsert(await dsAssets(R.sid), PG_FILE, dsJson({ v: PG_V, rev: rv0.rev || 0, at: dsNow(), w: Number(body.w) || 3, h: Number(body.h) || 4, pics }));
+      delete DSC[f.id];
+      for (let tries = 0; ; tries++) {
+        const was = DSC[fid] && DSC[fid].d && DSC[fid].d.review;
+        const d = dsKeepReview(JSON.parse(JSON.stringify(await dsRead(fid, true))), was, body.rid), rv = d.review, v = DSC[fid] && DSC[fid].v;
+        if (rv.pg === f.id) return { ok: true, pg: f.id };
+        rv.pg = f.id;
+        if (!(await dsStill(fid, v))) { if (tries < 3) continue; return { ok: true, skipped: true }; }
+        await dsWrite(fid, d);
+        return { ok: true, pg: f.id };
+      }
+    }
     throw dsFail(404, 'Unknown request.');
   }
   // the designer's archive: one summary per ad set, by its designer link
@@ -1173,7 +1197,7 @@
           try {
             const d = await dsRead(it.sid.slice(1), false, true), rv = d.review || {};
             e.live[it.sid] = true;
-            proj[it.sid] = { sum: rv.sum || {}, thumb: rv.thumb || '' };
+            proj[it.sid] = { sum: rv.sum || {}, thumb: rv.thumb || '', rev: rv.rev || 0, pg: rv.pg || '' };
             // LIKENESS for a design saved before it: the layout and headline from its own state, no write
             if (!proj[it.sid].sum.sim && d.state) { const sl = simLite(d.state); if (sl) proj[it.sid].sum = Object.assign({}, proj[it.sid].sum, { sim: sl }); }
             // the design's Animated badge (a video behind it), for the Tracker's Animated column (2026-11-21)
@@ -2279,7 +2303,7 @@
     if (cur !== S.lastS) { S.lastS = cur; S.lastT = Date.now(); }
     const pend = cur !== S.baseS || S.dirty.size > 0;
     S.pending = pend;
-    if (!pend) this.shThumb();
+    if (!pend) { this.shThumb(); if (this.postPagesTick) this.postPagesTick(); }
     if (S.ui) S.ui.status(pend ? 'saving' : (S.err ? 'error' : 'ok'));
     if (pend && Date.now() - S.lastT > DEBOUNCE) this.shSave();
     // while a photo is still a preview, look again now and then: someone may have restored it
@@ -4560,7 +4584,7 @@
       if (miss.length && !window.confirm('Before it goes to the content team:\n\n' + miss.map(m => '•  ' + m).join('\n') + '\n\nSend anyway?')) return;
     }
     // WHO PICKS IT UP (access.js): the person on the next team, chosen here
-    const ho = pre || await handOffFor(S.rs, ((S.rs || {}).items || []).find(x => x.sid === (sid || S.id)), a);
+    const ho = pre || await handOffFor(S.rs, ((S.rs || {}).items || []).find(x => x.sid === (sid || S.id)), a, isPost(S.rs) ? { note: true, ret: true } : undefined);
     if (!ho || ho === 'back') return;
     askNotify();
     this._rvBusy = act; this.rvRender(); this.forceUpdate();
@@ -4578,6 +4602,7 @@
       this.rsSet(r.rs);
       if (roamWorthy(a, ho)) roamNote(r.rs, sid || S.id, ho, m => S.ui.flash(m), pic, a, r.links);
       if (isPost(r.rs) && this.postAfterStep) this.postAfterStep(a);
+      if (isPost(r.rs) && this.postPagesSave && /-done$|^approved$/.test(a)) this.postPagesSave();   // whoever gets it sees every page
       S.ui.flash(stepFlash(a, tkk, ho, isPost(r.rs)));
     } catch (e) { S.ui.flash(e.message || String(e)); }
     finally { this._rvBusy = null; this.rvRender(); this.forceUpdate(); }
@@ -6090,7 +6115,7 @@
   // discipline the ad sets use — one place for every Drive read and write in the studios.
   window.providentDsKit = { api, dsFetch, dsList, dsQuery, dsFolder, dsCreate, dsRead, dsWrite, dsMeta, dsPutRec, dsRand, dsSafe, dsJson, dsGate,
     dsOn, dsLog, dsPub, dsWho, dsFlush, DSC, DS_FOLDER, get PICO() { return PICO; },   // PICO is declared further down: read it late
-    IS, esc, ago, clip, busyDlg, askNotify, sysNotify, copyText, injectCss, pool, lsGet, lsSet, ssSet, isDs, fnv };
+    fetchRec, healFrame, avIn, IS, esc, ago, clip, busyDlg, askNotify, sysNotify, copyText, injectCss, pool, lsGet, lsSet, ssSet, isDs, fnv };
 
   // ---- THE HOME PAGE'S CAMPAIGN SETUP: the ad set, defined before the first design ----
   // The draft is kept on this computer, so a half-set-up campaign survives a reload (its attached
@@ -6604,25 +6629,28 @@
   // without its video — stayed until the designer opened the design. The first time the Tracker
   // has one to redraw, it loads CAS out of sight (?headless=1: goHome stays put) and draws with
   // its engine (window.pdsStudioLast, set by StudioBase's constructor). One per page; 40 s to load, else nothing is redrawn.
-  let healEngP = null;
-  function healEng(own) {
-    if (own && own.rvThumb) return Promise.resolve(own);
-    if (healEngP) return healEngP;
-    healEngP = new Promise(res => {
+  // The post page does the same with OPS, for the pages of a post saved before OPS kept them
+  // (2026-12-23): healFrame(file) is the one loader, handing back the studio's engine and its frame.
+  function healFrame(file) {
+    return new Promise(res => {
       const fr = document.createElement('iframe');
       fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1; fr.title = '';
       fr.style.cssText = 'position:fixed;left:-4000px;top:0;width:1200px;height:800px;border:0;opacity:0;pointer-events:none';
-      fr.src = casFile() + '?ws=heal' + Math.random().toString(36).slice(2, 8) + '&headless=1';
+      fr.src = file + '?ws=heal' + Math.random().toString(36).slice(2, 8) + '&headless=1';
       document.body.appendChild(fr);
       const t0 = Date.now(), look = () => {
         let e = null; try { const W = fr.contentWindow; e = W && W.pdsStudioLast; } catch (er) {}
-        if (e && e.rvThumb && e.buildOps && e.renderOpsToCanvas && e.shNorm) return res(e);
-        if (Date.now() - t0 > 40000) { healEngP = null; fr.remove(); return res(null); }
+        if (e && e.rvThumb && e.buildOps && e.renderOpsToCanvas && e.shNorm) return res({ eng: e, fr });
+        if (Date.now() - t0 > 40000) { fr.remove(); return res(null); }
         setTimeout(look, 500);
       };
       look();
     });
-    return healEngP;
+  }
+  let healEngP = null;
+  function healEng(own) {
+    if (own && own.rvThumb) return Promise.resolve(own);
+    return healEngP || (healEngP = healFrame(casFile()).then(x => { if (!x) healEngP = null; return x && x.eng; }));
   }
   AV.heal = async function (list) {
     if (!dsOn()) return;
@@ -7924,7 +7952,7 @@
   const audShow = r => AUD_PL[r] || r;   // the words New campaign uses: Broad reach, Families, Investors
   const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   const adpBar = acts => '<div class="adp-bar adp-in" style="--i:0"><button type="button" class="adp-x adp-back" data-a="back">' + nico('l') + 'All work</button>' + (acts ? '<div class="adp-acts">' + acts + '</div>' : '') + '</div>';
-  const adpHead = (name, line) => '<header class="adp-open"><h1 class="adp-h1 adp-in" style="--i:1">' + esc(name) + '</h1>' + (line ? '<p class="adp-line adp-in" style="--i:2">' + line + '</p>' : '') + '</header>';
+  const adpHead = (name, line) => '<header class="adp-open"><h1 class="adp-h1 adp-in" style="--i:1">' + esc(name).replace(/ ([·|–—]) /g, '\u00a0$1 ') + '</h1>' + (line ? '<p class="adp-line adp-in" style="--i:2">' + line + '</p>' : '') + '</header>';
   const adpTag = (t, on) => '<span class="pds-tag' + (on ? ' is-accent' : '') + '">' + esc(t) + '</span>';
   const adpPic = (src, inner, tall) => '<span class="adp-pic' + (tall ? ' is-tall' : '') + '">' + (src ? '<img src="' + esc(src) + '" alt="">' : inner || '') + '</span>';
   const adpDrive = url => '<a class="pds-btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + nico('out') + 'Drive folder</a>';

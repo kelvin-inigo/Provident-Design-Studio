@@ -69,7 +69,7 @@ CASV as an app** (its file menu) give each its own window and Dock icon; they ar
 On a phone the home site has four tabs (Home, Tracker, Projects, More; Access (Your access for everyone but the admin),
 Engine, Help and the theme are in More), and a studio opens in Ad set (CAS) or Guided (OPS) with the other controls under
 **⋯** at the top right; the panels open as sheets from the foot of the screen. In OPS's Guided run **Save to Drive** (or the next step)
-is under **⋯**, and at the foot of the last page, **Finish**. On a post's page the menu bar gives way to the post's two buttons.
+is under **⋯**, and at the foot of the last page, **Finish**. A post's page shows its panel and buttons first, then its pages to swipe through.
 
 ### Roles
 
@@ -292,7 +292,12 @@ Steps: **Draft** (social media manager) › **Design** (designer) › **Copy che
 **Approve copy** or **Back to design**) › **Ready**. At Ready a picker asks **Which social media
 manager gets it?**; a post that needs no copy check goes there with the designer's **Send to SMM**.
 The social media manager opens **Open the files**, publishes, and presses **Posted**.
-**Delete for everyone** is on the post's page; it also sends the post's Drive folder to Drive's
+**A post's page** (click the post on My work or All work): a panel names who it waits on, with your
+buttons and, under **⋯**, the moves that skip or go back a step; every page of the post is beside it;
+then Brief and Activity. Sending a post on or back asks who gets it, with an optional **Note for them**
+that is quoted on the page and on their Home. If the pages are a little behind OPS, they catch up about
+20 seconds after the save.
+**Delete for everyone** is under **Hide or delete** at the foot of the post's page; it also sends the post's Drive folder to Drive's
 trash (restorable for 30 days).
 
 Filling a post: the **guided run** goes page by page (**Pages in this post**, **Layout**, **Words**,

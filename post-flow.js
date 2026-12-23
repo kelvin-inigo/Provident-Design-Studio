@@ -34,12 +34,10 @@
   // StudioBase is a top-level class: a global binding, not a window property
   if (!K || typeof StudioBase === 'undefined') return;
   const SP = StudioBase.prototype;
-  const { api, dsList, dsQuery, dsFolder, dsCreate, dsRead, dsWrite, dsPutRec, dsRand, dsSafe, dsJson, dsGate, dsOn, dsLog, dsPub, dsWho, DS_FOLDER, IS, esc, ago, clip, busyDlg, askNotify, copyText, injectCss, pool, lsGet, lsSet, ssSet, isDs } = K;
+  const { api, dsList, dsQuery, dsFolder, dsCreate, dsRead, dsWrite, dsPutRec, dsRand, dsSafe, dsJson, dsGate, dsOn, dsLog, dsPub, dsWho, DS_FOLDER, IS, esc, ago, clip, busyDlg, askNotify, injectCss, pool, lsGet, lsSet, ssSet, isDs, avIn } = K;
 
   // the studio's icons: Material Symbols Rounded at wght300, the same paths the archive uses
   const ADD_D = 'M450-450H250q-12.75 0-21.37-8.63-8.63-8.63-8.63-21.38 0-12.76 8.63-21.37Q237.25-510 250-510h200v-200q0-12.75 8.63-21.37 8.63-8.63 21.38-8.63 12.76 0 21.37 8.63Q510-722.75 510-710v200h200q12.75 0 21.37 8.63 8.63 8.63 8.63 21.38 0 12.76-8.63 21.37Q722.75-450 710-450H510v200q0 12.75-8.63 21.37-8.63 8.63-21.38 8.63-12.76 0-21.37-8.63Q450-237.25 450-250v-200Z';
-  // the back arrow of the ad set page's "All campaigns" (share-link.js), for the post page's own
-  const BACK_D = 'm294.92-450 206.77 206.77q8.92 8.92 8.81 20.88-.12 11.96-9.42 21.27-9.31 8.69-21.08 9-11.77.31-21.08-9L205.31-454.69q-5.62-5.62-7.92-11.85-2.31-6.23-2.31-13.46t2.31-13.46q2.3-6.23 7.92-11.85l253.61-253.61q8.31-8.31 20.58-8.5 12.27-.19 21.58 8.5 9.3 9.31 9.3 21.38 0 12.08-9.3 21.39L294.92-510H750q12.77 0 21.38 8.62Q780-492.77 780-480t-8.62 21.38Q762.77-450 750-450H294.92Z';
   const ico = k => k === 'add' ? '<svg class="pf-i" viewBox="0 -960 960 960" aria-hidden="true"><path d="' + ADD_D + '"/></svg>' : (K.PICO[k] || '').replace('<svg ', '<svg class="pf-i" ');
   const POST_TAIL = '_Post.json', POST_DIR = 'Organic posts';
   // the team's shared Drive folder that holds 'Offplan 2025' and 'Offplan 2026'; 'Organic posts'
@@ -173,7 +171,7 @@
         dl: st.k === 3 && rs.folder ? x.id : '', live: rs.posted ? rs.posted.at || 1 : 0,
         step: rs.posted ? 'Posted' : STEPS[st.k].t, sub: rs.posted ? 'Posted by ' + rs.posted.by : waitOf(rs, st.k),
         segs: segs(st.k).map(z => z.s === 'todo' ? 'pend' : z.s), steps: STEPS.map(z => z.t),
-        verb: VERB[st.k] || 'Open the post', due: t.deadline || '', from: last ? last.by : it.by || rs.by || '',
+        verb: VERB[st.k] || 'Open the post', due: t.deadline || '', note: !rs.posted && it.note && waitingOnMe(rs) ? { t: it.note.t, by: first(it.note.by) } : null, from: last ? last.by : it.by || rs.by || '',
         at: Math.max(x.mod || 0, rs.created || 0, last ? last.at : 0),
         thumb: x.thumb || '', ratio: .75, href: file + (it.sid ? '#share=' + encodeURIComponent(it.sid) : '#view=rev')
       };
@@ -185,7 +183,7 @@
     const it = ((rs && rs.items) || []).find(x => x.sid === sid) || stage(rs).it;
     if (act === 'approved' && !window.confirm(role() === 'smm' ? 'Mark this post done?\n\nIt skips the designer and the copy check and goes straight to Ready to publish. The log says you marked it.'
       : 'Send this post to the social media manager?\n\nIt skips the copy check: the post is ready to download and publish. The log says you sent it.')) return null;
-    const ho = window.providentHandOff ? await window.providentHandOff(rs, it, act) : {};
+    const ho = window.providentHandOff ? await window.providentHandOff(rs, it, act, { note: true, ret: true }) : {};
     if (!ho) return null;
     return Object.assign({ act, p: sid, by: StudioBase.shareName() || 'Someone' }, ho);
   }
@@ -329,6 +327,7 @@
     ssSet(eng.shKey('-base'), st);
     ssSet(eng.shKey('-log'), null);
     eng.shareStart(false);
+    if (eng._sh) eng._sh.savedAt = Date.now();   // its pages are drawn once it has settled (postPagesTick)
     Posts.add(rs, true);
     return rs;
   }
@@ -347,6 +346,37 @@
       const u = cv.toDataURL('image/webp', .8);
       return /^data:image\/webp/.test(u) && u.length < 110000 ? u : undefined;
     } catch (e) { return undefined; }
+  };
+  // EVERY PAGE, AS A PICTURE (2026-12-23, by request: the post's page on Home shows the whole post).
+  // The same render the export uses, at .6 (648 px wide). With `own` (Home drawing an older post in a
+  // hidden OPS) the photos come from there and not from this computer's own project.
+  SP.postPics = async function (st, own) {
+    st = st || this.state;
+    const C = this.constructor, sz = C.mainSize ? C.mainSize(st) : 'ft', sc = StudioBase.sidecar;
+    await Promise.all(['100 92px', '300 35px', '500 24px'].map(f => { try { return document.fonts.load(f + ' "Google Sans Flex"').catch(() => null); } catch (e) { return null; } }));
+    let p; if (own) StudioBase.sidecar = () => Promise.resolve(own);
+    try { p = this.loadAssets(st, sz); } finally { StudioBase.sidecar = sc; }   // loadAssets asks for the photos before its first await
+    const a = await p, pics = []; let w = 3, h = 4;
+    for (let i = 0; i < (st.slides || []).length; i++) {
+      const cv = this.renderOpsToCanvas(this.buildOps(st, i, sz, a), .6); w = cv.width; h = cv.height;
+      let u = cv.toDataURL('image/webp', .82); if (!/^data:image\/webp/.test(u)) u = cv.toDataURL('image/jpeg', .85);
+      pics.push(u);
+      await new Promise(r => setTimeout(r));   // the editor stays responsive between pages
+    }
+    return pics.length ? { pics, w, h } : null;
+  };
+  // SAVED when the post goes on a step (share-link.js rvStep) and once the editor has been quiet for
+  // 15 s after a save: never while someone types, and never twice for the same design
+  SP.postPagesSave = async function () {
+    const S = this._sh; if (!S || !isPost(S.rs) || S.pgBusy || S.pgRev === S.rev) return;
+    const rev = S.rev; S.pgBusy = true; S.pgAt = S.savedAt;
+    try { const p = await this.postPics(); if (p && this._sh === S && S.rev === rev && !S.pending) { await api('pages', { id: S.id }, Object.assign({}, p, { rev, rid: S.rs.rid })); S.pgRev = rev; } }
+    catch (e) { console.warn('[post] pages', e); }
+    S.pgBusy = false;
+  };
+  SP.postPagesTick = function () {
+    const S = this._sh;
+    if (S && isPost(S.rs) && S.savedAt && S.pgAt !== S.savedAt && !S.pgBusy && !S.busy && Date.now() - S.savedAt > 15000) this.postPagesSave();
   };
   SP.postRs = function () { const S = this._sh; return S && isPost(S.rs) ? S.rs : null; };
   // THE CONTENT TEAM'S COPY CHECK (2026-11-04, by request): a post at Copy check, opened by the
@@ -888,7 +918,20 @@
     this.el = el; this.eng = eng; this.items = null; this.err = ''; this.mine = lsGet('provident-posts-mine') === '1'; this.det = null;
     this.items = Feed.cached();
     el.addEventListener('click', e => this.click(e));
-    this.off = Feed.on(() => { if (!document.body.contains(el)) { this.off(); return; } this.items = Feed.items || this.items; this.sign = Feed.sign; this.err = Feed.err; this.at = Feed.at; this.draw(); });
+    // the post's page: the swipe, the fold, and the ⋯ menu (none of these events bubble)
+    el.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('po-pages')) this.pageAt(e.target); }, true);
+    el.addEventListener('toggle', e => { const t = e.target; if (t.dataset && t.dataset.ns === 'out') this.outOpen = t.open;
+      if (t.id === 'po-menu' && e.newState === 'closed' && this.due) this.draw(); if (t.id === 'po-menu' && e.newState === 'open') { const b = t.querySelector('button'); if (b) b.focus({ preventScroll: true }); } }, true);
+    el.addEventListener('beforetoggle', e => { if (e.target.id === 'po-menu' && e.newState === 'open') menuPlace(e.target); }, true);
+    el.addEventListener('keydown', e => { const m = e.target.closest('#po-menu'); if (!m || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return; e.preventDefault();
+      const l = [...m.querySelectorAll('button')], i = l.indexOf(document.activeElement); l[(i + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus(); });
+    const shut = () => { const m = el.querySelector('#po-menu'); if (m && m.matches(':popover-open')) m.hidePopover(); };
+    window.addEventListener('scroll', shut, { passive: true }); window.addEventListener('resize', shut);
+    this.off = Feed.on(() => { if (!document.body.contains(el)) { this.off(); return; } this.items = Feed.items || this.items; this.sign = Feed.sign; this.err = Feed.err; this.at = Feed.at;
+      // a step taken elsewhere on the page's own Home (Posted, the files window): its full read follows
+      const x = this.det && this.det.e, y = x && (this.items || []).find(z => z.id === x.id), w = z => JSON.stringify([z.rs.items, z.rs.posted || 0]);
+      if (y && !this.det.busy && w(y) !== w(x)) this.open(x.id, true);
+      this.draw(); });
     this.draw();
     this.load();
     this.t = setInterval(() => { if (!document.body.contains(el)) { clearInterval(this.t); return; } if (document.visibilityState === 'visible') this.load(true); }, 45000);
@@ -901,32 +944,37 @@
     this.draw();
   };
   StatusView.prototype.open = async function (id, quiet) {
+    if (!quiet) { this.entId = null; this.html = ''; this.pgAt = 0; this.outOpen = false; this.logAll = false; }
     this.det = { id, busy: !quiet, e: (this.det && this.det.id === id && this.det.e) || (this.items || []).find(x => x.id === id) || null };
     if (!quiet) this.draw();
-    try { const r = await api('rsinfo', { ids: id, full: '1' }); const e = (r.items || [])[0]; if (e && !e.gone && this.det && this.det.id === id) this.det.e = e; }
-    catch (e) { if (this.det) this.det.err = e.message || String(e); }
+    try { const r = await api('rsinfo', { ids: id, full: '1' }); const e = (r.items || [])[0]; if (this.det && this.det.id === id) { if (e && !e.gone) { this.det.e = e; this.det.err = ''; } else this.det.gone = true; } }
+    catch (e) { if (this.det && this.det.id === id) { this.det.err = e.message || String(e); this.det.auth = !!e.gdAuth; } }
     if (this.det) this.det.busy = false;
     this.draw();
+    // its pages as pictures, while its page is on show (the content team's copy check draws its own)
+    const x = this.det && this.det.id === id && this.det.e;
+    if (x && x.log && !this.el.closest('[hidden]') && !(isCt() && stage(x.rs).k === 2)) pagesFor(id, x, () => { if (this.det && this.det.id === id && document.body.contains(this.el)) this.draw(); });
   };
   StatusView.prototype.click = async function (ev) {
     const b = ev.target.closest('[data-ps]'); if (!b) return;
-    const a = b.dataset.ps, id = b.dataset.id;
+    const a = b.dataset.ps, id = b.dataset.id, mn = b.closest('#po-menu'); if (mn) mn.hidePopover();
     if (a === 'card') { this.open(id); this.el.scrollIntoView({ block: 'start' }); }
     else if (a === 'back') { this.det = null; this.draw(); }
     else if (a === 'refresh') this.load(false);
-    else if (a === 'logall') { this.logAll = !this.logAll; this.draw(); }
+    else if (a === 'logall') { this.logAll = !this.logAll; this.draw(); const m = this.el.querySelector('.po-more'); if (m) m.focus({ preventScroll: true }); }
+    else if (a === 'page') { const v = this.el.querySelector('.po-pages'), c = v && v.children; if (c) v.scrollTo({ left: c[b.dataset.i].offsetLeft - c[0].offsetLeft }); }
     else if (a === 'sign') { if (await dsGate('Read the posts on Google Drive')) this.load(false); }
     else if (a === 'mine') { this.mine = !this.mine; lsSet('provident-posts-mine', this.mine ? '1' : '0'); this.draw(); }
     else if (a === 'new') { const h = this.eng.host; if (h) h.setState({ splashView: 'all' }, () => setTimeout(() => { const n = document.querySelector('.pp3-name'); if (n) n.focus(); }, 60)); }
     else if (a === 'openp') openProject(this.eng, b.dataset.sid);
     else if (a === 'start') startDesign(this.eng, id);
-    else if (a === 'copy') { const ok = await copyText(b.dataset.link); b.textContent = ok ? 'Copied' : 'Select it'; setTimeout(() => { b.textContent = 'Copy link'; }, 1600); }
     else if (a === 'step') {
       const sid = b.dataset.sid, x0 = this.det && this.det.e;
       const body = await stepBody(x0 && x0.rs, b.dataset.act, sid); if (!body) return;
-      b.disabled = true; b.textContent = 'Saving…';
-      try { await api('rsstep', { id: sid }, body); askNotify(); await this.load(true); }
-      catch (e) { window.alert(e.message || String(e)); this.draw(); }
+      const say = this.el.querySelector('.po-what'); this.el.querySelectorAll('.po-acts > button').forEach(y => { y.disabled = true; });
+      if (mn) { if (say) say.textContent = 'Saving…'; } else b.lastChild.textContent = 'Saving…';
+      try { await api('rsstep', { id: sid }, body); askNotify(); await this.load(true); const n = this.el.querySelector('.po-now'); if (n) n.focus({ preventScroll: true }); }
+      catch (e) { window.alert(e.message || String(e)); this.html = ''; this.draw(); }
     }
     else if (a === 'delete') {
       // ASKED ON THE PAGE (2026-11-11): the first click arms the button, the second deletes. A
@@ -962,17 +1010,8 @@
         (me ? '<span class="ps-you">Your turn</span>' : '') + '</span></button>';
   }
   StatusView.prototype.draw = function () {
-    if (this.det) {
-      // the framed copy check must survive a redraw (every Drive read redraws the page): moving or
-      // re-creating an iframe reloads it and loses what is being typed, so only its siblings change
-      const html = this.detHtml(), keep = this.el.querySelector('.psd-cc[data-sid]'), root = this.el.firstElementChild;
-      if (keep && root && html.indexOf('class="psd-cc" data-sid="' + keep.dataset.sid + '"') >= 0) {
-        const t = document.createElement('div'); t.innerHTML = html;
-        const nk = [...t.firstElementChild.children], ok = [...root.children];
-        if (nk.length === ok.length) { nk.forEach((n, i) => { if (!n.classList.contains('psd-cc')) root.replaceChild(n, ok[i]); }); return; }
-      }
-      this.el.innerHTML = html; return;
-    }
+    if (this.det) { this.drawDet(); return; }
+    this.html = '';
     const items = (this.items || []).slice().sort((a, b) => Math.max(b.mod || 0, b.rs.created || 0) - Math.max(a.mod || 0, a.rs.created || 0));
     const mine = items.filter(x => waitingOnMe(x.rs)), r = role(), show = this.mine ? mine : items;
     const cols = STEPS.map((s, k) => ({ s, k, list: show.filter(x => stage(x.rs).k === k) }));
@@ -990,63 +1029,220 @@
       (c.list.length ? c.list.map(cardHtml).join('') : '<p class="ps-none">' + (this.mine ? 'Nothing here for you' : 'Nothing at this step') + '</p>') + '</section>').join('') + '</div>';
     this.el.innerHTML = h + '</div>';
   };
+  // ── THE POST'S PAGE (rebuilt 2026-12-23, by request, from an approved mock-up) ─────────────
+  // The post itself is the largest thing on the page and stays in view; everything about it runs
+  // down the left: the name alone, whose move it is with the one button that makes it, the brief,
+  // what happened, and the way to remove it. Drawn in the design system's own .pds-* parts; the
+  // layout (.po-*) is in design-system/skins/home.css. Only Home draws it: OPS has no Status.
+  const gl = n => '<svg class="pds-ico" aria-hidden="true"><use href="#g-' + n + '"/></svg>';
+  const first = n => String(n || '').trim().split(/\s+/)[0];
+  const isMe = y => !!y && (y.em ? String(y.em).toLowerCase() === myEm() : !!y.by && y.by === StudioBase.shareName());
+  const nameOf = y => isMe(y) ? 'You' : first(y && y.by) || 'Someone';
+  const longDay = t => new Date(t).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+  const hm = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const daysTo = t => { const a = new Date(t), b = new Date(); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0); return Math.round((a - b) / 864e5); };
+  // when a thing happened, as a stamp ("Yesterday, 4:07 PM") and inside a sentence ("2 days ago")
+  const stamp = t => { if (!t) return ''; const m = Math.round((Date.now() - t) / 6e4), d = daysTo(t);
+    return m < 1 ? 'Just now' : m < 60 ? m + ' min ago' : (d === 0 ? 'Today' : d === -1 ? 'Yesterday' : new Date(t).toLocaleDateString([], Object.assign({ day: 'numeric', month: 'short' }, new Date(t).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }))) + ', ' + hm(t); };
+  const since = t => { const m = Math.round((Date.now() - t) / 6e4), d = -daysTo(t);
+    return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : d < 1 ? 'today' : d === 1 ? 'yesterday' : d < 14 ? d + ' days ago' : 'on ' + day(t); };
+  const dueOf = (v, open) => { const t = v ? new Date(v + 'T00:00') : NaN; if (isNaN(t)) return null; const n = daysTo(t);
+    return { late: open && n < 0, t: (n < 0 ? 'Was due ' : 'Due ') + (n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : longDay(t)) }; };
+  const TPL_SAY = { listed: 'Just listed', weekly: 'Weekly listings', review: 'Google reviews', agents: 'Top agents', agentsolo: 'Top agent', award: 'Award', carousel: 'Carousel', rcover: 'Reel thumbnail' };
+  const TEAM = ['Social media', 'Designer', 'Content team', 'Social media'];
+  // THE MOVES THAT SKIP A STEP SAY WHAT THEY SKIP, in the ⋯ menu beside the usual one
+  const saySkip = (y, k) => y.act === 'design-done' ? 'Skips the designer. The content team checks the copy.'
+    : y.act === 'approved' ? (role() === 'smm' ? (k === 0 ? 'Skips the designer and the copy check.' : k === 1 ? 'Skips the rest of the design and the copy check.' : 'Skips the copy check.') + ' The post goes straight to Ready.' : 'Skips the copy check. The post is ready to download and publish.')
+    : y.act === 'draft-open' ? 'Returns it to the social media manager, with a note if you want one.'
+    : y.act === 'design-open' ? 'Returns it to the designer, with what to change.'
+    : y.act === 'copy-open' ? 'Takes it out of Ready and back to the content team.' : y.tip;
+  // one line of the activity, after the person's name: "changed the headline to “…”"
+  const lc = t => (/^[A-Z][a-z’]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t).replace(' → ', ', to ');
+  const didOf = e => { const c = e.changes || [], one = y => { const t = String(y.text || ''), w = y.label || y.page || '';
+      if (y.kind === 'step' || y.kind === 'note' || (t && !y.label)) return lc(t);
+      if (t) return lc(t) + ' ' + lc(w);
+      return w ? 'changed ' + lc(w) + (y.now ? ' to “' + clip(y.now, 60) + '”' : '') : ''; };
+    const l = c.map(one).filter(Boolean); return l.slice(0, 2).join(', ') + (l.length > 2 ? ' and ' + (l.length - 2) + ' more' : ''); };
+
+  // THE PAGES OF A POST (2026-12-23): OPS keeps every page as a picture beside the post's photos
+  // (share-link.js op 'pages', drawn by SP.postPics above). Read here once per change. A post whose
+  // pictures are missing or older than its design is drawn right here with OPS's own engine, loaded
+  // out of sight, and kept for the next person once nobody has touched the post for three minutes.
+  const PAGES = {}, QUIET = 3 * 60 * 1000;   // sid → { rev, urls, a, busy, tried }
+  let opsF = null, opsT = 0;
+  const opsFrame = () => { clearTimeout(opsT); return opsF || (opsF = K.healFrame('Provident%20Organic%20Studio.dc.html').then(f => { if (!f) opsF = null; return f; })); };
+  const opsRest = () => { clearTimeout(opsT); opsT = setTimeout(() => { const f = opsF; opsF = null; if (f) f.then(x => { if (x) x.fr.remove(); }); }, 45000); };
+  async function pagesPut(P, pics, a, rev) {
+    const urls = await Promise.all(pics.map(async u => URL.createObjectURL(await (await fetch(u)).blob())));
+    const old = P.urls || []; P.urls = urls; P.a = a; P.rev = rev;
+    setTimeout(() => old.forEach(u => URL.revokeObjectURL(u)), 4000);
+  }
+  async function pagesFor(id, x, again) {
+    const it = stage(x.rs).it, sid = it && it.sid, pr = sid && (x.proj || {})[sid]; if (!pr) return;
+    const P = PAGES[sid] || (PAGES[sid] = {}); if (P.busy || P.rev === pr.rev || P.tried === pr.rev) return;
+    P.busy = 'read';
+    try {
+      if (pr.pg) { const d = await dsRead(pr.pg, false, true); if (d && (d.pics || []).length && d.rev !== P.rev) { await pagesPut(P, d.pics, (d.w || 3) / (d.h || 4), d.rev); again(); } }
+      // changed a moment ago: OPS draws them itself on the designer's side, and the next read has them
+      if (P.rev === pr.rev || Date.now() - ((x.pmod || {})[sid] || 0) < 40000) return;
+      P.tried = pr.rev; P.busy = 'draw'; again();
+      const f = await opsFrame(); if (!f || !f.eng.postPics) return;
+      const d = await dsRead(sid.slice(1), true), rv = d.review || {}, imgs = rv.imgs || {}, own = {};
+      if (!d.state || !(d.state.slides || []).length) return;   // nothing designed yet
+      let miss = 0;
+      await pool(Object.keys(imgs), 3, async sl => { try { const r = await K.fetchRec(id, imgs[sl], sid); if (r) own[sl] = r; else miss++; } catch (e) { miss++; } });
+      if (miss) { P.tried = null; return; }   // a page without its photo is not the page: try again at the next read
+      const p = await f.eng.postPics(f.eng.shNorm(d.state), own); if (!p) return;
+      await pagesPut(P, p.pics, p.w / p.h, rv.rev || 0); again();
+      const last = Math.max(+((rv.sum || {}).updated) || 0, +(((rv.log || [])[(rv.log || []).length - 1] || {}).at) || 0);
+      if (Date.now() - last > QUIET) await api('pages', { id, p: sid }, Object.assign({}, p, { rev: rv.rev || 0 }));
+    } catch (e) { P.tried = null; console.warn('[post] pages', e); }
+    finally { P.busy = ''; opsRest(); again(); }
+  }
+
+  const poBar = drive => '<div class="po-bar po-in" style="--i:0"><button type="button" class="po-x po-back" data-ps="back">' + gl('l') + 'All work</button>' + (drive ? '<a class="pds-btn" href="' + esc(drive) + '" target="_blank" rel="noopener">' + gl('out') + 'Drive folder</a>' : '') + '</div>';
+  const poHead = (name, line) => '<header class="po-open"><h1 class="po-h1 po-in' + (name.length > 48 ? ' is-long' : '') + '" style="--i:1">' + esc(name).replace(/ ([·|–—]) /g, '\u00a0$1 ') + '</h1>' + (line ? '<p class="po-line po-in" style="--i:2">' + line + '</p>' : '') + '</header>';
+  const poWrap = (h, cls) => '<div class="pds po' + (cls ? ' ' + cls : '') + '">' + h + '</div>';
+  function poLoading() {
+    const k = (w, h, r) => '<span class="pds-skeleton" style="width:' + w + ';height:' + h + ';border-radius:var(--pds-r-' + (r || 'sm') + ')"></span>';
+    return '<div class="po-load" role="status"><span class="pds-sr">Reading the post</span>' + poBar() + '<div class="po-g"><div class="po-open">' + k('min(100%,var(--pds-rail-w))', 'var(--pds-sp-48)') + '</div><div class="po-lk">' + k('100%', 'calc(var(--pds-sp-64) * 4)', 'lg') + '</div><div class="po-art">' + k('100%', 'auto', 'md') + '</div></div></div>';
+  }
+  // whose move it is, in one line: who, what they do, and who sent it
+  function nowOf(rs, st, me) {
+    const it = st.it, k = st.k;
+    if (rs.posted) return { lab: 'Where it stands', who: 'Posted', what: nameOf(rs.posted) + ' marked it posted on ' + longDay(rs.posted.at) + '. The post is closed.' };
+    if (st.none) return me ? { who: 'You', what: 'Pick a template and start the design.' } : { who: first(rs.by) || 'Social media', what: 'No design yet. ' + (first(rs.by) || 'Social media') + ' started the post ' + since(rs.created || Date.now()) + '.' };
+    if (me) return { who: 'You', what: ['Finish the draft, then send it to a designer.', 'Design it, then send it for the copy check.', 'Check the words, then approve them.', 'Download the pages, publish them, then press Posted.'][k] };
+    const y = [null, it.draft, it.design, it.copy][k], own = k === 1 && y && Math.abs((y.at || 0) - (it.added || 0)) < 5000;   // a designer who started it sent it to nobody
+    // a step sent back names who sent it back: the hand-off (it.to) is newer than the step before this one
+    const bk = it.to && it.to.by && it.to.at && (!y || it.to.at - (y.at || 0) > 2000) ? it.to : null;
+    const sent = bk ? ' ' + nameOf(bk) + ' sent it back ' + since(bk.at) + '.' : y && !own ? ' ' + nameOf(y) + (k === 3 ? (it.design && it.design.at === y.at ? ' marked it done ' : ' approved the copy ') : ' sent it ') + since(y.at) + '.' : '';
+    if (it.to) { const w = toWho(it); return { who: w === 'you' ? 'You' : w, what: ['Finishing the draft.', 'Designing it.', 'Checking the copy.', 'Publishing it.'][k] + sent }; }
+    if (k === 0) return { who: first(it.by || rs.by) || 'Social media', what: 'Finishing the draft.' };
+    return { who: ['', 'A designer', 'The content team', 'Social media'][k], what: ['', 'Any designer can take it.', 'Any of them can check the copy.', 'Any of them can download and publish it.'][k] + sent };
+  }
+  function artHtml(x, st, can) {
+    const sid = st.it && st.it.sid;
+    if (!sid) return '<figure class="po-art po-in" style="--i:2" aria-label="The post">' + (can ? '<button type="button" class="po-x po-start" data-ps="start" data-id="' + esc(x.id) + '" tabindex="-1" aria-hidden="true">' + gl('plus') + 'The design shows here</button>' : '<div class="po-start">The design shows here</div>') + '</figure>';
+    const pr = (x.proj || {})[sid] || {}, sum = pr.sum || {}, P = PAGES[sid] || {}, th = pr.thumb || x.thumb;
+    const pics = (P.urls || []).length ? P.urls : th ? [th] : [], n = pics.length, all = Math.max(n > 1 || P.urls ? n : sum.slides || 0, n);
+    const a = P.urls ? P.a : sum.tpl === 'rcover' ? 9 / 16 : 3 / 4, tall = a < .7, note = P.busy === 'draw' ? (P.urls ? 'Drawing the latest…' : all > 1 ? 'Drawing every page…' : '') : '';
+    if (!n) return '<figure class="po-art po-in" style="--i:2" aria-label="The post"><div class="po-start">' + (P.busy ? 'Drawing the pages…' : 'The design shows here') + '</div></figure>';
+    return '<figure class="po-art po-in' + (tall ? ' is-tall' : '') + '" style="--i:2;--a:' + (tall ? '9/16' : '3/4') + '" aria-label="The post">' +
+      '<div class="po-pages' + (n < 2 ? ' is-one' : '') + '"' + (n > 1 ? ' tabindex="0" role="group" aria-label="Pages of the post, scroll to see each"' : '') + '>' + pics.map((u, i) => '<span><img src="' + esc(u) + '" alt="Page ' + (i + 1) + '" decoding="sync"></span>').join('') + '</div>' +
+      (all > 1 || note ? '<div class="po-pgs' + (n > 8 ? ' is-many' : '') + '">' + (n > 1 ? '<ol>' + pics.map((u, i) => '<li><button type="button" class="po-x" data-ps="page" data-i="' + i + '" aria-label="Page ' + (i + 1) + '"' + (i ? '' : ' aria-current="true"') + '><img src="' + esc(u) + '" alt=""></button></li>').join('') + '</ol>' : '') +
+        (all > 1 ? '<p>Page <span data-pgn>1</span> of ' + all + '</p>' : '') + (note ? '<p class="po-draw" role="status">' + note + '</p>' : '') + '</div>' : '') + '</figure>';
+  }
   StatusView.prototype.detHtml = function () {
     const d = this.det, x = d.e;
-    if (!x) return '<div class="ps"><button type="button" class="p-ghost ps-back" data-ps="back"><svg class="pf-i" viewBox="0 -960 960 960" aria-hidden="true"><path d="' + BACK_D + '"/></svg>All posts</button><div class="ps-load"><i></i><i></i></div></div>';
-    const rs = x.rs, st = stage(rs), it = st.it, t = rs.ticket || {}, a = acts(rs), sid = it && it.sid;
+    if (!x) {
+      if (this.sign || d.auth) return poWrap(poBar() + poHead('Sign in to open this post', 'It is stored on Google Drive. Use your Provident Google account.') + '<p class="po-acts"><button type="button" class="pds-btn is-solid is-lg" data-ps="sign">Sign in with Google</button></p>');
+      if (d.gone || d.err) return poWrap(poBar() + poHead('This post did not open', '') + '<p class="po-err" role="alert">' + esc(d.err || 'It was not found in Google Drive, or your account has no access to its folder.') + '</p><p class="po-acts"><button type="button" class="pds-btn" data-ps="refresh">Try again</button><button type="button" class="pds-btn is-quiet" data-ps="remove" data-id="' + esc(d.id) + '">Hide on this computer</button></p>');
+      return poWrap(poLoading());
+    }
+    const rs = x.rs, st = stage(rs), it = st.it, t = rs.ticket || {}, a = acts(rs), sid = it && it.sid, k = st.k, r = role(), id = esc(x.id), S = esc(sid || '');
     // the content team never opens the OPS editor; at Copy check the page carries the check itself
-    const ct = isCt(), cc = ct && st.k === 2 && !!sid;
-    const step = (s, i) => {
-      const f = FIELD[i], done = i < 3 ? !!(it && it[f]) : st.k === 3, cur = i === st.k && !done;
-      return '<li data-s="' + (done ? 'done' : cur ? 'cur' : 'todo') + '"><i></i><b>' + esc(s.t) + '</b><span>' + esc(done && i < 3 ? it[f].by + ' · ' + day(it[f].at) : done && rs.posted ? 'Posted · ' + rs.posted.by + ' · ' + day(rs.posted.at) : done ? waitOf(rs, 3) : cur ? waitOf(rs, i) : s.who) + '</span></li>';
-    };
-    const btn = (y, cls) => y && sid ? '<button type="button" class="' + cls + '" data-ps="step" data-act="' + y.act + '" data-sid="' + esc(sid) + '" title="' + esc(y.tip) + '">' + esc(y.label) + '</button>' : '';
-    // the post's log and its project's log both note the design's start: one line, not two
+    const ct = isCt(), cc = ct && k === 2 && !!sid && !rs.posted, can = !sid && !ct && r !== 'pm';
+    const me = st.none ? can && rs.by === StudioBase.shareName() : !!waitingOnMe(rs) && !rs.posted, now = nowOf(rs, st, me);
+    const step = y => 'data-ps="step" data-act="' + y.act + '" data-sid="' + S + '"', btn = (at, i, label, tip) => ({ at, i, label, tip });
+    const open = sid && r !== 'pm' && !ct ? btn('data-ps="openp" data-sid="' + S + '"', '', 'Open in the studio', 'Opens it in OPS') : null;
+    const files = k === 3 && rs.folder && !ct && r !== 'pm' ? { href: '#/files/' + encodeURIComponent(x.id), i: 'tray', label: 'Open the files', tip: 'Every page as an image, ready to download' } : null;
+    // THE BUTTONS: at most one solid, only when the move is yours. The usual moves are buttons; the
+    // ones that skip or undo a step wait behind ⋯, each saying what it does
+    let main = [], more = [];
+    if (cc) { /* Approve copy and Back to design are in the check itself */ }
+    else if (can) main = [btn('data-ps="start" data-id="' + id + '"', 'plus', 'Start the design', 'Opens the templates in OPS')];
+    else if (rs.posted) main = [files, open];
+    else {
+      const back = a.back && !rs.posted ? btn(step(a.back), '', a.back.label, saySkip(a.back, k)) : null;
+      if (k === 3) {
+        const smm = r === 'smm', put = btn('data-launch="' + id + '" data-op="rsposted" data-nm="' + esc(rs.name || 'this post') + '"', 'check', 'Posted', 'Closes the post, and it leaves everyone’s Home');
+        main = smm ? [files, put] : [open, files];
+        more = [smm && open ? Object.assign({}, open, { tip: 'Change something before it goes out.' }) : null, back];
+      } else {
+        main = [open, a.go ? btn(step(a.go), '', a.go.label, a.go.tip) : null];
+        more = [a.alt, a.fin].map(y => y && btn(step(y), '', y.label, saySkip(y, k))).concat(back);
+      }
+    }
+    main = main.filter(Boolean); more = more.filter(Boolean);
+    if (!main.length && more.length === 1) { main = more; more = []; }
+    const bt = (y, i) => { const cls = 'pds-btn' + (!i && me ? ' is-solid' : ''), in_ = (y.i ? gl(y.i) : '') + '<span>' + esc(y.label) + '</span>';
+      return y.href ? '<a class="' + cls + '" href="' + y.href + '" title="' + esc(y.tip) + '">' + in_ + '</a>' : '<button type="button" class="' + cls + '" ' + y.at + ' title="' + esc(y.tip) + '">' + in_ + '</button>'; };
+    const acx = main.map(bt).join('') + (more.length ? '<button type="button" class="pds-icon-btn" popovertarget="po-menu" aria-haspopup="menu" title="Other moves" aria-label="Other moves">' + gl('more') + '</button><div class="pds-menu po-menu" id="po-menu" popover role="menu" aria-label="Other moves">' +
+      more.map(y => '<button type="button" class="pds-menu-item" role="menuitem" ' + y.at + '><b>' + esc(y.label) + '</b><span>' + esc(y.tip) + '</span></button>').join('') + '</div>' : '');
+    // THE FOUR STEPS: who did each and when, who has it now, who comes next
+    const at = rs.posted ? 4 : k, by = i => { const y = i < 3 ? it && it[FIELD[i]] : rs.posted;
+      return i < at && y ? nameOf(y) + ', ' + day(y.at) : i === at ? (me ? 'With you' : it && it.to ? 'With ' + toWho(it) : i === 0 ? 'With ' + (first((it && it.by) || rs.by) || 'social media') : TEAM[i]) : TEAM[i]; };
+    const note = it && it.note && it.note.t && !rs.posted ? '<p class="po-note"><q>' + esc(it.note.t) + '</q> <span>' + (it.note.by && it.note.by === StudioBase.shareName() ? 'You' : esc(first(it.note.by))) + '</span></p>' : '';
+    const panel = '<section class="po-now pds-glow is-full po-in" style="--i:3" aria-label="Where it stands" tabindex="-1"><div><h2 class="po-lab">' + (now.lab || 'Waiting on') + '</h2><p class="po-who">' + esc(now.who) + '</p><p class="po-what">' + esc(now.what) + '</p>' + note + (acx ? '<div class="po-acts">' + acx + '</div>' : '') + '</div>' +
+      '<ol class="po-steps" aria-label="Steps">' + STEPS.map((s, i) => { const z = i < at ? 'done' : i === at ? 'cur' : 'todo'; return '<li data-s="' + z + '" style="--n:' + i + '"' + (z === 'cur' ? ' aria-current="step"' : '') + '><i aria-hidden="true"></i><b>' + s.t + '</b><span>' + esc(by(i)) + '</span></li>'; }).join('') + '</ol></section>';
+    // the line under the name: the step, what kind of post it is, when it is due
+    const sum = ((x.proj || {})[sid] || {}).sum || {}, kind = TPL_SAY[sum.tpl] || '', due = rs.posted ? null : dueOf(t.deadline, k < 3);
+    const line = '<span class="pds-tag' + (me ? ' is-accent' : '') + '">' + (rs.posted ? 'Posted' : STEPS[k].t) + '</span>' + (kind ? '<span>' + kind + (sum.slides > 1 ? ', ' + sum.slides + ' pages' : '') + '</span>' : '') +
+      (due ? (due.late ? '<span class="po-late"><i class="pds-dot is-bad"></i>' + esc(due.t) + '</span>' : '<span>' + esc(due.t) + '</span>') : '');
+    // the brief, and what happened: the post's log and its project's log both note the design's start, one line, not two
     const seen = new Set(), logs = (x.log || []).concat(x.plog || []).sort((p, q) => (q.at || 0) - (p.at || 0)).filter(e => {
-      const k = (e.by || '') + '|' + ((e.changes || [])[0] || {}).text + '|' + Math.round((e.at || 0) / 10000);
-      if (seen.has(k)) return false; seen.add(k); return true;
-    }).slice(0, 60);
-    const line = e => { const c = e.changes || []; return c.map(y => y.text || ((y.label || y.page || '') + (y.now ? ': ' + clip(y.now, 70) : ''))).filter(Boolean).slice(0, 3).join(' · ') + (c.length > 3 ? ' · +' + (c.length - 3) + ' more' : ''); };
-    // ONE SENTENCE, ONE MAIN BUTTON (2026-11-27, the streamlined home): the header says whose turn it
-    // is and what they do; the steps sit under it; the usual move is a button and the unusual ones
-    // are a quiet line; the brief leads the page; Copy link is gone (everyone opens it in the app)
-    const me = !!waitingOnMe(rs) && !rs.posted;
-    const now = rs.posted ? 'Posted by ' + rs.posted.by + ' · ' + day(rs.posted.at)
-      : st.none ? 'No design yet'
-      : st.k === 3 ? 'Ready to publish' + (it && it.to ? ' · ' + waitOf(rs, 3).toLowerCase() : '')
-      : me ? ['Your turn: finish the draft, then send it to the designer', 'Your turn: design it, then send it for the copy check', 'Your turn: check the copy, then approve it'][st.k]
-      : STEPS[st.k].t + ' · ' + waitOf(rs, st.k).replace(/^With /, 'with ');
-    const open = sid && role() !== 'pm' && !ct ? '<button type="button" class="' + (me || !a.go ? 'p-btn' : 'p-ghost') + '" data-ps="openp" data-sid="' + esc(sid) + '">Open in the studio</button>'
-      : (sid || role() === 'pm' || ct ? '' : '<button type="button" class="p-btn" data-ps="start" data-id="' + esc(x.id) + '">Start the design</button>');
-    const lnk = y => y && sid ? '<button type="button" class="pf-a" data-ps="step" data-act="' + y.act + '" data-sid="' + esc(sid) + '" title="' + esc(y.tip) + '">' + esc(y.label) + '</button>' : '';
-    const other = cc ? '' : [a.alt, a.fin, a.back].map(lnk).filter(Boolean).join('');
-    const shown = this.logAll ? logs : logs.slice(0, 3);
-    return '<div class="ps ps-det"' + (cc ? ' data-cc' : '') + '>' +
-      '<button type="button" class="p-ghost ps-back" data-ps="back"><svg class="pf-i" viewBox="0 -960 960 960" aria-hidden="true"><path d="' + BACK_D + '"/></svg>All posts</button>' +
-      '<header class="psd-h"><span class="psd-th">' + (x.thumb ? '<img src="' + esc(x.thumb) + '" alt="">' : '<i aria-hidden="true"></i>') + '</span>' +
-        '<div class="psd-t"><span class="pf-k">Organic post' + (t.deadline ? ' · due ' + esc(dueDay(t.deadline)) : '') + '</span><h2>' + esc(rs.name || 'Post') + '</h2>' +
-        '<p class="psd-now"' + (me ? ' data-me' : '') + '>' + esc(now) + '</p>' +
-        '<ol class="psd-steps">' + STEPS.map(step).join('') + '</ol>' +
-        '<div class="psd-acts">' + open + (cc ? '' : btn(a.go, open ? 'p-ghost' : 'p-btn')) + '</div>' +
-        (other ? '<p class="psd-or"><span>Or</span>' + other + '</p>' : '') + '</div></header>' +
-      // THE CONTENT TEAM'S COPY CHECK, IN THE PAGE (2026-11-04, by request): OPS framed with cc=1,
-      // the words beside every page; Approve copy and Back to design are inside it
-      (cc ? '<section class="psd-cc" data-sid="' + esc(sid) + '"><iframe class="psd-ccf" title="Copy check" src="' + esc(projLink(sid).replace('#', '?cc=1#')) + '"></iframe></section>' : '') +
-      '<div class="psd-cols"><div>' +
-        '<section class="psd-card"><h3>Brief</h3>' + (t.brief ? '<p class="psd-brief">' + esc(t.brief) + '</p>' : '<p class="ps-none">No brief</p>') +
-          ((t.files || []).length ? '<ul class="psd-files">' + t.files.map(f => '<li><a href="https://drive.google.com/file/d/' + esc(f.id) + '/view" target="_blank" rel="noopener">' + esc(f.name) + '</a></li>').join('') + '</ul>' : '') + '</section>' +
-      '</div><aside>' +
-        '<section class="psd-card"><h3>Activity</h3>' + (logs.length ? '<ul class="psd-log">' + shown.map(e => '<li><b>' + esc(e.by || '') + '</b><span>' + esc(line(e)) + '</span><s>' + esc(ago(e.at || 0)) + '</s></li>').join('') + '</ul>' +
-          (logs.length > 3 ? '<button type="button" class="pf-a psd-more" data-ps="logall">' + (this.logAll ? 'Show less' : 'Show all ' + logs.length) + '</button>' : '') : '<p class="ps-none">Nothing yet</p>') + '</section>' +
-      '</aside></div>' +
-      '<footer class="psd-foot">' +
-        (rs.drive ? '<a class="pf-a" href="' + esc(rs.drive) + '" target="_blank" rel="noopener">Drive folder</a>' : '') +
-        '<button type="button" class="pf-a psd-rm" data-ps="remove" data-id="' + esc(x.id) + '" title="It stays on Google Drive and for everyone else">Hide on this computer</button>' +
-        // DELETE FOR EVERYONE (2026-11-04, by request: clearing out empty "Untitled post" drafts):
-        // dsApi rsdel marks the post deleted, so discover() skips it, and sends its files to Drive's trash
-        (['admin', 'designer', 'smm'].indexOf(role()) >= 0 ? '<button type="button" class="pf-a psd-rm psd-del" data-ps="delete" data-id="' + esc(x.id) + '" data-nm="' + esc(rs.name || 'this post') + '">Delete for everyone</button>' : '') +
-      '</footer></div>';
+      const key = (e.by || '') + '|' + ((e.changes || [])[0] || {}).text + '|' + Math.round((e.at || 0) / 10000);
+      if (seen.has(key)) return false; seen.add(key); return !!didOf(e); }).slice(0, 60);
+    const drive = rs.drive || (rs.folder ? 'https://drive.google.com/drive/folders/' + rs.folder : '');
+    const brief = '<section class="po-sec po-in" data-sec="brief" style="--i:5"><div class="po-sech"><h2 class="po-h2">Brief</h2>' + (first(t.by || rs.by) ? '<p class="po-sub">From ' + esc(first(t.by || rs.by)) + '</p>' : '') + '</div><div>' + (t.brief ? '<p class="po-brief">' + esc(t.brief) + '</p>' : '<p class="po-none">No brief was written.</p>') +
+      ((t.files || []).length ? '<ul class="po-files">' + t.files.map(f => '<li><a href="https://drive.google.com/file/d/' + esc(f.id) + '/view" target="_blank" rel="noopener">' + gl('file') + '<span>' + esc(f.name) + '</span>' + gl('out') + '</a></li>').join('') + '</ul>' : '') + '</div></section>';
+    const act = '<section class="po-sec po-in" data-sec="log" style="--i:6"><div class="po-sech"><h2 class="po-h2">Activity</h2></div><div>' + (logs.length ? '<ol class="po-log">' + (this.logAll ? logs : logs.slice(0, 3)).map(e => '<li><span class="pds-avatar is-sm" aria-hidden="true">' + avIn(e.by, (e.by || '?').trim().charAt(0).toUpperCase()) + '</span><p><b>' + esc(e.by || 'Someone') + '</b> ' + esc(didOf(e)) + '</p><time datetime="' + new Date(e.at || 0).toISOString() + '" title="' + esc(new Date(e.at || 0).toLocaleString()) + '">' + esc(stamp(e.at)) + '</time></li>').join('') + '</ol>' +
+      (logs.length > 3 ? '<button type="button" class="pds-btn is-sm is-quiet po-more" data-ps="logall" aria-expanded="' + !!this.logAll + '">' + (this.logAll ? 'Show the latest 3' : 'Show all ' + logs.length) + '</button>' : '') : '<p class="po-none">' + (x.log ? 'Nothing yet.' : 'Reading…') + '</p>') + '</div></section>';
+    // DELETE FOR EVERYONE (2026-11-04, by request: clearing out empty "Untitled post" drafts): dsApi
+    // rsdel marks the post deleted, so discover() skips it, and sends its files to Drive's trash
+    const del = ['admin', 'designer', 'smm'].indexOf(r) >= 0;
+    const out = '<details class="po-out" data-ns="out"' + (this.outOpen ? ' open' : '') + '><summary>' + gl('chevd') + '<span class="po-dk">' + (del ? 'Hide or delete' : 'Hide this post') + '</span><span class="po-ph">' + (drive ? 'Drive folder, ' : '') + (del ? 'hide or delete' : 'hide') + '</span></summary><div>' + (drive ? '<a class="pds-btn po-ph" href="' + esc(drive) + '" target="_blank" rel="noopener">' + gl('out') + 'Drive folder</a>' : '') +
+      '<button type="button" class="pds-btn is-quiet" data-ps="remove" data-id="' + id + '" title="It stays on Google Drive and for everyone else">Hide on this computer</button>' +
+      (del ? '<button type="button" class="pds-btn is-quiet is-danger" data-ps="delete" data-id="' + id + '" data-nm="' + esc(rs.name || 'this post') + '">Delete for everyone</button>' : '') + '</div></details>';
+    // THE CONTENT TEAM'S COPY CHECK, IN THE PAGE (2026-11-04, by request): OPS framed with cc=1, the
+    // words beside every page; Approve copy and Back to design are inside it. Every section is the
+    // page's own child here, so a redraw can leave the frame alone (draw)
+    if (cc) return poWrap(poBar(drive) + poHead(rs.name || 'Post', line) + panel + '<section class="po-cc" data-sid="' + S + '" aria-label="Copy check"><iframe title="Copy check" src="' + esc(projLink(sid).replace('#', '?cc=1#')) + '"></iframe></section>' + brief + act + out, 'is-check');
+    return poWrap(poBar(drive) + '<div class="po-g">' + poHead(rs.name || 'Post', line) + panel + artHtml(x, st, can) + brief + act + '</div>' + out);
   };
+  // the page after a redraw is the page before it: the menu, the focus, the page of the post in view
+  const sigOf = b => b ? (b.getAttribute('popovertarget') || '') + '|' + JSON.stringify(b.dataset) + '|' + (b.getAttribute('href') || '') + '|' + (b.tagName === 'SUMMARY' ? 'S' : '') + '|' + (b.className === 'po-pages' ? 'P' : '') : '';
+  StatusView.prototype.drawDet = function () {
+    const el = this.el, menu = el.querySelector('#po-menu');
+    if (menu && menu.matches(':popover-open')) { this.due = true; return; }
+    this.due = false;
+    const html = this.detHtml(), root = el.firstElementChild, real = !!(this.det.e || this.det.err || this.det.gone);
+    if (html === this.html && root) return;
+    // ONE REVEAL, when the page arrives: a redraw in its first second carries it on, a later one shows none
+    if (real && this.entId !== this.det.id) { this.entId = this.det.id; this.entAt = Date.now(); }
+    const ent = real ? Date.now() - this.entAt : 0;
+    el.toggleAttribute('data-enter', real && ent < 1200); el.style.setProperty('--ent', -ent + 'ms');
+    const f = document.activeElement, was = f && f !== el && el.contains(f) && !(f.tagName === 'IFRAME') ? sigOf(f) : '', v0 = el.querySelector('.po-pages'), at = v0 && this.html ? this.pgAt || 0 : 0;
+    this.html = html;
+    // the framed copy check must survive a redraw (every Drive read redraws the page): moving or
+    // re-creating an iframe reloads it and loses what is being typed, so only its siblings change
+    const keep = el.querySelector('.po-cc[data-sid]');
+    let kept = false;
+    if (keep && root && html.indexOf('class="po-cc" data-sid="' + keep.dataset.sid + '"') >= 0) {
+      const t = document.createElement('div'); t.innerHTML = html;
+      const nk = [...t.firstElementChild.children], ok = [...root.children];
+      if (nk.length === ok.length) { nk.forEach((n, i) => { if (!n.classList.contains('po-cc') && n.outerHTML !== ok[i].outerHTML) root.replaceChild(n, ok[i]); }); kept = true; }
+    }
+    if (!kept) el.innerHTML = html;
+    const v = el.querySelector('.po-pages');
+    if (v && at && v.children[at]) { v.scrollTo({ left: v.children[at].offsetLeft - v.children[0].offsetLeft, behavior: 'instant' }); this.pageAt(v); }
+    if (was) { const b = [...el.querySelectorAll('button,a,summary,.po-pages')].find(z => sigOf(z) === was) || el.querySelector('.po-now'); if (b) b.focus({ preventScroll: true }); }
+  };
+  // which page of the post is in view: its number and its small picture follow the swipe
+  StatusView.prototype.pageAt = function (v) {
+    const c = v.children; if (c.length < 2) return;
+    const w = c[1].offsetLeft - c[0].offsetLeft, i = v.scrollLeft + v.clientWidth >= v.scrollWidth - 2 ? c.length - 1 : Math.min(c.length - 1, Math.round(v.scrollLeft / w));
+    const n = this.el.querySelector('[data-pgn]'); this.pgAt = i;
+    if (n && n.textContent !== String(i + 1)) n.textContent = i + 1;
+    this.el.querySelectorAll('[data-ps="page"]').forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  };
+  // the ⋯ menu lives in the top layer: put beside its button, above it near the foot of the window
+  function menuPlace(m) {
+    const b = m.previousElementSibling.getBoundingClientRect(); m.style.display = 'flex'; const w = m.offsetWidth, h = m.offsetHeight; m.style.display = '';
+    m.style.left = Math.max(12, Math.min(b.left, innerWidth - w - 12)) + 'px';
+    m.style.top = (b.bottom + 8 + h > innerHeight && b.top - h - 8 > 0 ? b.top - h - 8 : b.bottom + 8) + 'px';
+  }
 
   // ── markup hosts mount from the shell's render ──────────────────────────────────────────
   SP.postMount = function () { setTimeout(() => { Home.mount(this); Plan.mount(this); Status.mount(this); }, 0); };
@@ -1254,41 +1450,8 @@
 .ps-load{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.ps-load i{height:180px;border-radius:16px;background:var(--ps-fill);animation:psPulse 1.4s ease-in-out infinite}
 @keyframes psPulse{50%{opacity:.5}}
 @media (prefers-reduced-motion:reduce){.ps-load i{animation:none}}
-.ps-back{display:inline-flex;align-items:center;gap:6px;height:32px;margin:0 0 20px;padding:0 14px 0 10px}
-.psd-h{display:grid;grid-template-columns:132px minmax(0,1fr);gap:24px;align-items:start;margin:0 0 24px}
-.psd-th{display:block;width:132px;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:var(--ps-fill)}.psd-th img{width:100%;height:100%;object-fit:cover;display:block}
-.psd-t h2{margin:2px 0 6px;font:500 28px/1.2 var(--ps-font);letter-spacing:-.01em}
-.psd-t p{margin:0;font:400 13.5px/1.4 var(--ps-font);color:var(--ps-ink-2)}
-.psd-t .psd-now{margin:0 0 16px;font:400 15px/1.4 var(--ps-font);color:var(--ps-ink-2)}.psd-t .psd-now[data-me]{color:var(--ps-ink);font-weight:500}
-.psd-t .psd-steps{max-width:720px}
-.psd-or{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin:12px 0 0}
-.psd-more{margin-top:12px}
-.psd-foot{display:flex;flex-wrap:wrap;gap:8px 24px;margin:24px 0 0;padding-top:16px;border-top:1px solid var(--ps-hair)}.psd-foot a{color:var(--ps-ink-2)}.psd-foot .psd-del{margin-left:auto}
-.psd-acts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}.psd-acts a{text-decoration:none;display:inline-flex;align-items:center}
-.psd-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
-.psd-cc{margin:0 0 20px;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--ps-line);background:var(--ps-card)}
-.psd-ccf{display:block;width:100%;height:calc(100vh - 110px);min-height:560px;border:0}
-/* the copy check carries the post's name and its steps itself, as CAS's content-team window does */
-.ps-det[data-cc] > .psd-h{display:none}
-.ps-det[data-cc] .psd-cc{margin-top:8px;border-radius:0;box-shadow:none;background:transparent}
-.psd-cols>div,.psd-cols>aside{display:grid;gap:16px}
-.psd-card{padding:18px 20px;border-radius:16px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-hair)}
-.psd-card h3{margin:0 0 12px;font:600 14px/1.3 var(--ps-font)}
-.psd-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.psd-steps li{display:grid;gap:4px;padding-top:12px;position:relative}
-.psd-steps li i{position:absolute;top:0;left:0;right:0;height:4px;border-radius:9999px;background:var(--ps-line)}
-.psd-steps li[data-s=done] i{background:var(--ps-good)}.psd-steps li[data-s=cur] i{background:var(--ps-link)}
-.psd-steps b{font:500 13.5px/1.3 var(--ps-font)}.psd-steps li[data-s=todo] b{color:var(--ps-ink-2)}
-.psd-steps span{font:400 12.5px/1.35 var(--ps-font);color:var(--ps-ink-2)}
-.psd-log{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.psd-log li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;font:400 13px/1.4 var(--ps-font)}
-.psd-log b{font-weight:500}.psd-log span{color:var(--ps-ink-2)}.psd-log s{text-decoration:none;color:var(--ps-dim);font-size:12px;white-space:nowrap}
-.psd-brief{margin:0;white-space:pre-wrap;font:400 13.5px/1.55 var(--ps-font);color:var(--ps-ink-2)}
-.psd-files{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;font:400 13px/1.3 var(--ps-font)}.psd-files a{color:var(--ps-link)}
-.psd-rm{justify-self:start;color:var(--ps-ink-2)}
-.psd-del{color:var(--ps-bad)}
-@container (max-width:1000px){.ps-cols{grid-template-columns:repeat(2,minmax(0,1fr))}.psd-cols{grid-template-columns:1fr}}
-@container (max-width:560px){.ps-cols,.psd-steps{grid-template-columns:1fr}.psd-h{grid-template-columns:64px minmax(0,1fr)}.psd-th{width:64px}}
+@container (max-width:1000px){.ps-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:560px){.ps-cols{grid-template-columns:1fr}}
 [data-post-status]{container-type:inline-size}
 /* performance marketing in OPS: Status only */
 html[data-acc-lim] .p-br-sb .p-nav2:not(.p-nav2-rev),html[data-acc-lim] .p-br-sb .p-ws,html[data-acc-lim] .p-br-sb .p-sec-l0,html[data-acc-lim] .p-br-sb .p-sbn-sep,html[data-acc-lim] .p-br-sb .p-sbf,html[data-acc-lim] .p-br-new,html[data-acc-lim] .p-br-alt,html[data-acc-lim] .p-br-sep{display:none !important}

@@ -166,8 +166,8 @@ say so and point to the step above.
     **Organic posts**, and **Content Hub** when the hub has posts) and **Filter** (see *Organising
     Status* below). Click a card for its page — the same page the studios had:
     a campaign's ticket or ad set page (brief, audiences, **Pick up**, **Ticket settings**,
-    phases, Remove, Delete) or a post's page (progress, the step buttons such as **Send to
-    designer**, **Send to copy check** and **Approve copy**, Copy link, the brief, activity). A step
+    phases, Remove, Delete) or a post's page (who it waits on, the step buttons such as **Send to
+    designer** and **Send to copy check**, every page of the post, the brief, activity). A step
     that names who gets it next asks you to pick the person, as in the studios. **Pick up** and
     **Open in the studio** open the studio on that work.
   - **Content Hub posts on Status.** When the Content Hub sends a post to design, it shows on the
@@ -270,20 +270,18 @@ say so and point to the step above.
     item's page. Scrolling down leaves only the search row; scrolling up brings the rest back.
   - **An ad set** has **Drive folder** and **Settings** as two round buttons at the top right, then the
     phase with its counts, then folded rows: **Brief**, each audience, **MVP video**, **Activity**. The
-    **+** beside the audiences is **Add a project**. **A post** shows its step and its next action;
-    **Other steps**, **Brief**, **Activity** and **Folder and removal** are folded.
-  - **A post's page** keeps its two buttons (**Open in the studio** and the usual move, for
-    example **Send to copy check**) in a bar just above the menu. The other moves (**Send to
-    SMM**, **Back to draft**) and **Drive folder**, **Hide on this computer** and **Delete for
-    everyone** are rows you tap.
+    **+** beside the audiences is **Add a project**. **A post** opens in full: see below.
+  - **A post's page** opens with the name, then the panel saying who it waits on, with its buttons
+    (**Open in the studio** and the usual move, for example **Send to copy check**; **⋯** holds the
+    others) and the four steps. Swipe through its pages under that; then the **Brief** and **Activity**.
+    **Drive folder, hide or delete** at the foot opens the rest.
   - **Projects** has **Find by name** with a round button that opens **Open a file**, then
     **Everything | Campaign ads | Organic posts**; tap a group's name to fold or open it.
   - **Send to…**, the person picker and **Settings** open as sheets from the bottom, their
     buttons always in view. With the keyboard up, the field you are typing in stays above it.
     After a send, the line saying what was sent sits just above the menu bar, with **Undo** and
     a **×** to put it away.
-  On a post's page its two buttons (**Open in the studio** and the next step) take the menu's place;
-  **‹** goes back.
+  On an ad set's or a post's page **‹** goes back.
 - Keep both `.dc.html` files in this folder. They load their scripts and fonts from here, and the
   two studios link to each other.
 - People show with their Google account photo wherever their initials were (the account menu, Status cards, Access, the hand-off picker, the activity logs). Someone who hasn't signed in since 11 November 2026 still shows initials until they next sign in.
@@ -1807,6 +1805,22 @@ fewer than five saved projects the page says so — treat the verdicts as early 
 
 Every post goes through four steps:
 
+**A post's page** (click the post on My work or All work) says where it stands and shows the whole
+post:
+- **The panel** names who the post waits on, what they do and who sent it, with a note they left in
+  quotes. Your buttons are in it; the solid one is yours to press. **⋯** holds the moves that skip or
+  go back a step (**Send to SMM**, **Back to draft**, **Mark as done**, **Reopen copy check**), each
+  with a line saying what it skips. The four steps under it say who did each and when.
+- **Every page of the post** is beside it: click a small picture to jump to that page, or scroll the
+  big one sideways. The pictures follow the design about 20 seconds after it is saved in OPS. A post
+  from before this shows **Drawing every page…** for a second the first time it is opened.
+- **Sending a post on, or back, asks who gets it**, with room for a note (**Note for them**, optional).
+  Whoever did that step last is picked already. The note is quoted on the post's page and on their Home
+  until the next step.
+- At **Ready** the social media manager has **Open the files** and **Posted** here too.
+- **Brief** and **Activity** are under the panel (**Show all** for the whole log); **Drive folder** is at
+  the top right, **Hide or delete** at the foot.
+
 1. **Draft** — the **social media manager** makes the post.
 2. **Design** — a **designer** refines it and makes the final design.
 3. **Copy check** — the **content team** checks the words, right on the post's page: every line of
@@ -1830,14 +1844,14 @@ site?"). Leave anyway and the post never shows on Status. Picked with neither a 
 it opens on this computer only ("Not on Drive"), and **Send to designer** puts it on Drive under
 the project's name, so looking at a template no longer leaves an "Untitled post".
 
-**Delete for everyone** (a post's page, under the brief; the admin, designers and the social media
+**Delete for everyone** (a post's page, **Hide or delete** at the foot; the admin, designers and the social media
 manager) takes the post off Status and Home on every computer. Click it once, then click again
 (**Click again to delete …**) within a few seconds. Its Google Drive folder goes to Drive's trash,
 where it can be restored for 30 days. **Hide on this computer** only hides it here.
 
 **What waits on you is on the home page** (`index.html`): the posts **Waiting on you**, most
 urgent first, with their step, who handed them over and when they're due. A post's page there has
-its next step as a button (**Send to designer**, **Send to copy check**, **Approve copy**), so you
+its next step as a button (**Send to designer**, **Send to copy check**, **Posted**), so you
 can move it on without opening it; **Open in the studio** opens it in OPS. A draft is waiting
 only on whoever started it.
 
@@ -1891,7 +1905,7 @@ button for what you do next:
 | Ready | none (Share is the main button again) | |
 
 **The social media manager can finish a post alone.** Until it is Ready, the top bar (and the
-post's panel and its Status page) also shows **Mark as done**: it asks once, then moves the post
+post's panel, and **⋯** on its page) also shows **Mark as done**: it asks once, then moves the post
 straight to **Ready**, with no designer and no copy check. The activity log says who marked it.
 
 Click the step itself to open the post's panel: its steps with who did each and when, **Back to

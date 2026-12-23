@@ -216,77 +216,7 @@ html[data-pds-host]{text-size-adjust:100%}
     scroll-padding-top:calc(var(--pds-sp-48) + var(--pds-safe-t) + var(--pds-sp-64) + var(--pds-sp-8))}
 }
 
-@keyframes hm-host-in{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#cas-host > div{animation:none !important}}
-
-/* the post page's frame, hero and phone layout, as the old Home sheet set them (2026-12-11): the same
-   move as the ad set page above, for #ops-host (post-flow.js draws it). Generated from the old rules,
-   every size restated as a sum of tokens so nothing moved; the redesign further down still wins
-   where it speaks. black in a color-mix is the old shadow's own ink, kept to the value. */
-#ops-host{width:100%;margin:0 auto;box-sizing:border-box;padding:var(--pds-sp-8) var(--pds-sp-32) var(--pds-sp-48)}
-#ops-host{max-width:calc(calc(var(--pds-rail-w) * 3.5) + var(--pds-sp-64))}
-#ops-host{padding-top:calc(var(--pds-sp-24) + var(--pds-sp-4))}
-#ops-host .psd-card{border-radius:var(--pds-sp-16);background:var(--pds-panel);box-shadow:0 0 0 var(--pds-bw) var(--pds-hair)}
-#ops-host .ps-back{height:calc(var(--pds-sp-32) + var(--pds-sp-4));margin:0 0 var(--pds-sp-24);padding:0 var(--pds-sp-16) 0 var(--pds-sp-12)}
-#ops-host .psd-th{border-radius:var(--pds-sp-12);background:var(--pds-fill);box-shadow:0 0 0 var(--pds-bw) var(--pds-hair)}
-#ops-host .psd-h{grid-template-columns:calc(var(--pds-sp-64) + var(--pds-sp-32)) minmax(0,1fr);gap:var(--pds-sp-24);margin:0 0 var(--pds-sp-32)}
-#ops-host .psd-th{width:calc(var(--pds-sp-64) + var(--pds-sp-32))}
-#ops-host .psd-t{display:flex;flex-direction:column;align-items:flex-start}
-#ops-host .psd-t > *{order:3}
-#ops-host .psd-t h2{order:0;margin:0;font:var(--pds-fw-regular) clamp(calc(var(--pds-sp-24) + var(--pds-sp-2)),2.5vw,var(--pds-fs-34))/1.15 var(--pds-font);letter-spacing:-.022em;color:var(--pds-ink);text-wrap:balance}
-#ops-host .psd-t > .pf-k{order:1;margin:0;font:var(--pds-fw-regular) calc(var(--pds-sp-12) + 1.5px)/1.4 var(--pds-font);color:var(--pds-ink-2)}
-#ops-host .psd-t > .pf-k{margin-top:var(--pds-sp-8)}
-#ops-host .psd-t > .psd-now{order:2;margin:calc(var(--pds-sp-12) + var(--pds-sp-2)) 0 calc(var(--pds-sp-16) + var(--pds-sp-2));font-size:calc(var(--pds-sp-12) + var(--pds-sp-2) + 1px)}
-#ops-host .psd-t > .psd-steps{width:100%;max-width:calc(var(--pds-sp-64) * 10)}
-#ops-host .psd-acts{margin-top:var(--pds-sp-20)}
-#ops-host .psd-acts .p-ghost,#ops-host .psd-acts .p-btn{height:calc(var(--pds-sp-32) + var(--pds-sp-4))}
-#ops-host .psd-acts .p-ghost{padding:0 var(--pds-sp-16)}
-#ops-host .psd-cols{gap:var(--pds-sp-16)}
-#ops-host .psd-card{padding:var(--pds-sp-20)}
-#ops-host .psd-brief{font-size:calc(var(--pds-sp-12) + var(--pds-sp-2) + 0.5px);line-height:1.55;color:var(--pds-ink);max-width:68ch}
-#ops-host .psd-foot{margin-top:var(--pds-sp-32)}
-#ops-host{font-variant-numeric:tabular-nums}
-@media (max-width:760px){
-  #ops-host{padding:var(--pds-sp-12) var(--pds-sp-16) calc(calc(var(--pds-sp-24) + var(--pds-sp-4)) + var(--tabbar-h))}
-  #ops-host .ps-back{display:none}
-  #ops-host:not([hidden]) > div{animation:hm-host-in 260ms cubic-bezier(.16,1,.3,1)}
-  #ops-host .psd-h{grid-template-columns:calc(var(--pds-sp-48) + var(--pds-sp-12)) minmax(0,1fr);gap:0 calc(var(--pds-sp-12) + var(--pds-sp-2));align-items:center;margin:0 0 var(--pds-sp-20)}
-  #ops-host .psd-th{width:calc(var(--pds-sp-48) + var(--pds-sp-12));grid-row:1 / span 2;align-self:start;border-radius:var(--pds-sp-8)}
-  #ops-host .psd-t{display:contents}
-  #ops-host .psd-t h2{grid-column:2;font-size:var(--pds-sp-24);line-height:1.18;align-self:end}
-  #ops-host .psd-t > .pf-k{grid-column:2;margin-top:var(--pds-sp-4);align-self:start}
-  #ops-host .psd-t > .psd-now,#ops-host .psd-t > .psd-steps,#ops-host .psd-t > .psd-or{grid-column:1 / -1}
-  #ops-host .psd-t > .psd-now{margin:calc(var(--pds-sp-16) + var(--pds-sp-2)) 0 calc(var(--pds-sp-12) + var(--pds-sp-2));font-size:var(--pds-fs-16);line-height:1.4}
-  #ops-host .psd-steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--pds-sp-6)}
-  #ops-host .psd-steps li{padding-top:calc(var(--pds-sp-8) + var(--pds-sp-2))}
-  #ops-host .psd-steps b{font-size:var(--pds-fs-12);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #ops-host .psd-steps span{display:none}
-  #ops-host .psd-acts{position:fixed;z-index:55;left:max(var(--pds-sp-16), var(--pds-safe-l));right:max(var(--pds-sp-16), var(--pds-safe-r));bottom:var(--tabbar-h);flex-wrap:nowrap;gap:calc(var(--pds-sp-4) + 1px);margin:0;padding:calc(var(--pds-sp-4) + 1px);border-radius:calc(var(--pds-sp-24) + var(--pds-sp-4));background:color-mix(in srgb, var(--pds-bg) 72%, transparent);-webkit-backdrop-filter:saturate(180%) blur(var(--pds-sp-24));backdrop-filter:saturate(180%) blur(var(--pds-sp-24));box-shadow:inset 0 0 0 1px var(--pds-hair), 0 var(--pds-sp-8) calc(var(--pds-sp-24) + var(--pds-sp-4)) color-mix(in srgb,black 14%,transparent), 0 1px calc(var(--pds-sp-2) + 1px) color-mix(in srgb,black 08%,transparent)}
-  :root:not([data-theme="light"]) #ops-host .psd-acts{box-shadow:inset 0 0 0 1px var(--pds-line), 0 var(--pds-sp-8) calc(var(--pds-sp-24) + var(--pds-sp-4)) color-mix(in srgb,black 45%,transparent)}
-  #ops-host .psd-acts:empty,:root[data-kb] #ops-host .psd-acts{display:none}
-  #ops-host .psd-acts .p-btn,#ops-host .psd-acts .p-ghost{flex:1 1 0;min-width:0;height:calc(var(--pds-sp-40) + var(--pds-sp-6));padding:0 calc(var(--pds-sp-8) + var(--pds-sp-2));justify-content:center;border-radius:calc(var(--pds-sp-20) + var(--pds-sp-2) + 1px);font-size:calc(var(--pds-sp-12) + var(--pds-sp-2) + 1px);white-space:nowrap}
-  #ops-host .ps-det:has(.psd-acts:not(:empty)){padding-bottom:calc(var(--pds-sp-64) + var(--pds-sp-4))}
-  #ops-host .psd-or,#ops-host .psd-foot{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;margin:var(--pds-sp-20) 0 0;padding:0;border:0;border-radius:calc(var(--pds-sp-12) + var(--pds-sp-2));background:var(--pds-fill);overflow:hidden}
-  #ops-host .psd-or > span{display:none}
-  #ops-host .psd-or .pf-a,#ops-host .psd-foot .pf-a{position:relative;display:flex;align-items:center;justify-content:space-between;gap:var(--pds-sp-12);min-height:calc(var(--pds-sp-48) + var(--pds-sp-2));box-sizing:border-box;margin:0;padding:0 calc(var(--pds-sp-12) + var(--pds-sp-2));font:var(--pds-fw-regular) var(--pds-fs-16)/1.25 var(--pds-font);color:var(--pds-ink);text-decoration:none;text-align:left}
-  #ops-host .psd-or .pf-a + .pf-a::before,#ops-host .psd-foot .pf-a + .pf-a::before{content:"";position:absolute;top:0;left:calc(var(--pds-sp-12) + var(--pds-sp-2));right:0;height:1px;background:var(--pds-line)}
-  #ops-host .psd-or .pf-a::after,#ops-host .psd-foot a.pf-a::after{content:"";flex:none;width:calc(var(--pds-sp-6) + 1px);height:calc(var(--pds-sp-6) + 1px);box-sizing:border-box;border-right:1.75px solid var(--pds-ink-3);border-bottom:1.75px solid var(--pds-ink-3);transform:rotate(-45deg)}
-  #ops-host .psd-foot .psd-del{margin:0;color:var(--pds-bad)}
-  #ops-host .psd-cols{gap:var(--pds-sp-12)}
-  #ops-host .psd-card{padding:var(--pds-sp-16);border-radius:calc(var(--pds-sp-12) + var(--pds-sp-2))}
-  #ops-host .psd-log li{grid-template-columns:minmax(0,1fr) auto;gap:2px calc(var(--pds-sp-8) + var(--pds-sp-2));font-size:var(--pds-fs-14)}
-  #ops-host .psd-log li span{grid-column:1 / -1;grid-row:2}
-  #ops-host .psd-brief{font-size:var(--pds-fs-16)}
-}
-@media (pointer:coarse){
-  #ops-host .pf-a,#ops-host .psd-th{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-  #ops-host .psd-or .pf-a:active,#ops-host .psd-foot .pf-a:active{background:var(--pds-fill-hover)}
-  #ops-host .psd-acts .p-btn,#ops-host .psd-acts .p-ghost{transition:transform 90ms var(--pds-ease), opacity 90ms var(--pds-ease)}
-  #ops-host .psd-acts .p-btn:active,#ops-host .psd-acts .p-ghost:active{transform:scale(.97);opacity:.85}
-}
-@media (prefers-reduced-motion:reduce){
-  #ops-host > div{animation:none !important}
-}
 
 :where(html[data-pds-host]) [hidden]{display:none !important}
 
@@ -799,61 +729,174 @@ button.adp-wd:hover > .pds-preview{transform:translateY(calc(var(--pds-sp-2) * -
   .adp-t:has(.adp-th:active)::before{opacity:1}
 }
 
-/* ═════ THE POST PAGE ═════
-   post-flow.js draws it; redesigned from here the same way as the ad set page, under #ops-host only.
-   Hero on the left (artwork whole, name, where it stands, its moves), the four steps as the one glow
-   panel on the right, then Brief and Activity as groups. */
-#ops-host .ps-det{max-width:calc(var(--pds-rail-w) * 4 + var(--pds-gutter) * 2);width:100%;background:none;font-family:var(--pds-font);color:var(--pds-ink)}
-#ops-host .ps-det .ps-back{margin-bottom:var(--pds-sp-32)}
-#ops-host .ps-det .psd-h{display:grid;grid-template-columns:auto minmax(0,1fr) calc(var(--pds-rail-w) * 1.5);grid-template-rows:auto auto auto auto 1fr;
-  gap:var(--pds-sp-8) var(--pds-sp-32);align-items:start;margin-bottom:var(--pds-sp-40)}
-#ops-host .ps-det .psd-t{display:contents}
-#ops-host .ps-det .psd-th{grid-column:1;grid-row:1 / -1;width:auto;height:calc(var(--pds-sp-64) * 3);background:none;box-shadow:none;border-radius:0;overflow:visible}
-#ops-host .ps-det .psd-th > img{display:block;width:auto;height:100%;object-fit:contain;border-radius:var(--pds-r-sm);
-  box-shadow:0 0 0 var(--pds-bw) var(--pds-line),var(--pds-shadow-pop)}
-#ops-host .ps-det .psd-t > *{grid-column:2;margin:0}
-#ops-host .ps-det .psd-t > .pf-k{font:var(--pds-t-label);color:var(--pds-ink-3)}
-#ops-host .ps-det .psd-t > h2{font:var(--pds-t-display);letter-spacing:-0.02em;color:var(--pds-ink)}
-#ops-host .ps-det .psd-now{justify-self:start;display:inline-flex;align-items:center;height:var(--pds-sp-20);padding:0 var(--pds-sp-8);margin-top:var(--pds-sp-4);
-  border-radius:var(--pds-r-full);background:var(--pds-accent-wash);font:var(--pds-t-micro);color:var(--pds-accent-strong)}
-#ops-host .ps-det .psd-acts{align-self:end;margin-top:var(--pds-sp-24);gap:var(--pds-sp-8);flex-wrap:wrap}
-/* the move that takes the post forward is the one solid button */
-#ops-host .ps-det .psd-acts > [data-ps="step"]{background-color:var(--pds-solid) !important;box-shadow:none !important;border-color:transparent;color:var(--pds-on-solid)}
-#ops-host .ps-det .psd-acts > [data-ps="step"]:hover{background-color:var(--pds-solid-hover) !important}
-#ops-host .ps-det .psd-or{font:var(--pds-t-label);color:var(--pds-ink-3)}
-/* the steps: a line of four, top to bottom, on the page's one glow */
-#ops-host .ps-det .psd-steps{grid-column:3;grid-row:1 / -1;align-self:stretch;position:relative;isolation:isolate;overflow:hidden;
-  display:flex;flex-direction:column;justify-content:center;gap:var(--pds-sp-20);width:auto;max-width:none;margin:0;
-  padding:var(--pds-sp-24) var(--pds-sp-32);border-radius:var(--pds-r-lg);background:var(--pds-panel);list-style:none}
-#ops-host .ps-det .psd-steps::before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-30%;
-  background:radial-gradient(closest-side at 32% 36%,oklch(from var(--pds-accent) l c h / var(--pds-glow-full)),transparent),
-    radial-gradient(closest-side at 68% 64%,oklch(from var(--pds-accent) calc(l + .08) c calc(h + 50) / var(--pds-glow-full)),transparent);
-  -webkit-filter:var(--pds-glow-blur);filter:var(--pds-glow-blur)}
-#ops-host .ps-det .psd-steps > li{position:relative;display:grid;grid-template-columns:var(--pds-sp-12) minmax(0,1fr);gap:0 var(--pds-sp-16);align-items:center}
-#ops-host .ps-det .psd-steps > li > i{grid-row:1 / span 2;align-self:start;width:var(--pds-sp-12);height:var(--pds-sp-12);margin-top:var(--pds-sp-4);
-  border-radius:var(--pds-r-full);background:var(--pds-ink)}
-#ops-host .ps-det .psd-steps > li[data-s="cur"] > i{background:var(--pds-accent);box-shadow:0 0 0 var(--pds-sp-4) var(--pds-accent-wash)}
-#ops-host .ps-det .psd-steps > li[data-s="todo"] > i{background:none;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-ink-2)}
-#ops-host .ps-det .psd-steps > li + li::before{content:"";position:absolute;left:calc(var(--pds-sp-6) - var(--pds-bw) / 2);bottom:calc(100% - var(--pds-sp-2));
-  width:var(--pds-bw);height:var(--pds-sp-20);background:var(--pds-ink-2);opacity:var(--pds-fade)}
-#ops-host .ps-det .psd-steps > li > b{grid-column:2;font:var(--pds-t-heading);color:var(--pds-ink)}
-#ops-host .ps-det .psd-steps > li > span{grid-column:2;font:var(--pds-t-label);color:var(--pds-ink-2)}
-#ops-host .ps-det .psd-steps > li[data-s="todo"] > b{color:var(--pds-ink-2)}
-/* Brief and Activity: groups, as on the ad set page */
-#ops-host .ps-det .psd-cols{display:flex;flex-direction:column;align-items:stretch;gap:var(--pds-sp-40);width:100%;max-width:none}
-#ops-host .ps-det .psd-card{width:100%;max-width:none;box-sizing:border-box}
-#ops-host .ps-det .psd-cols > *{display:contents}
-#ops-host .ps-det .psd-card{display:grid;grid-template-columns:var(--pds-card-w) minmax(0,1fr);column-gap:var(--pds-sp-24);align-items:start;
-  padding:var(--pds-sp-20) var(--pds-sp-4) 0;border-top:var(--pds-bw) solid var(--pds-line);border-radius:0;background:none;box-shadow:none}
-#ops-host .ps-det .psd-card > h3{grid-column:1;grid-row:1 / span 6;margin:0;font:var(--pds-t-title);color:var(--pds-ink)}
-#ops-host .ps-det .psd-card > :not(h3){grid-column:2;min-width:0}
-#ops-host .ps-det .psd-brief{max-width:var(--pds-measure);margin:0;font:var(--pds-t-body);color:var(--pds-ink-2)}
-#ops-host .ps-det .psd-log{gap:var(--pds-sp-12)}
-#ops-host .ps-det .psd-log > li{font:var(--pds-t-body);color:var(--pds-ink-2)}
-#ops-host .ps-det .psd-log > li > b{font-weight:var(--pds-fw-medium);color:var(--pds-ink)}
-#ops-host .ps-det .psd-log > li > s{font:var(--pds-t-label);color:var(--pds-ink-3);text-decoration:none}
-#ops-host .ps-det .psd-more{justify-self:start;margin-top:var(--pds-sp-12)}
-#ops-host .ps-det .psd-foot{margin-top:var(--pds-sp-40);padding:var(--pds-sp-16) var(--pds-sp-4) 0;border-top:var(--pds-bw) solid var(--pds-line)}
+/* ═════ THE POST PAGE (#ops-host, rebuilt 2026-12-23, by request, from an approved mock-up) ═════
+   post-flow.js draws it (StatusView detHtml) in the system's own .pds-* parts; .po-* below is its
+   layout. The post itself is the largest thing on the page and stays in view; everything about it
+   runs down the left:
+     1 open   the name alone, one line under it
+     2 now    whose move it is, the one button that makes it, and the four steps
+     3 brief  what was asked, beside the picture that answers it
+     4 rest   what happened, then the way to remove it */
+#ops-host{width:100%;max-width:calc(var(--pds-rail-w) * 4);margin-inline:auto;padding:0 var(--pds-gutter) var(--pds-sp-64);box-sizing:border-box}
+.po{display:flex;flex-direction:column;font-family:var(--pds-font);color:var(--pds-ink)}
+.po :is(ul,ol){list-style:none;margin:0;padding:0}
+.po :is(h1,h2,h3,p,figure){margin:0}
+.po button.po-x{appearance:none;border:0;background:none;padding:0;color:inherit;font:inherit;text-align:inherit;cursor:pointer}
+.po-h2{font:var(--pds-t-title);color:var(--pds-ink)}
+.po-sub{font:var(--pds-t-label);color:var(--pds-ink-3)}
+.po-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--pds-sp-16);min-height:var(--pds-tap);margin-top:var(--pds-sp-8)}
+.po button.po-back{display:inline-flex;align-items:center;gap:var(--pds-sp-8);min-height:var(--pds-tap);font:var(--pds-t-label);color:var(--pds-ink-2);transition:var(--pds-tr)}
+.po button.po-back:hover{color:var(--pds-ink)}
+
+/* two columns, and the last row takes whatever the picture needs, so the left keeps its rhythm.
+   The picture is never taller than the window: its width follows the height it may have */
+.po-g{--po-art:clamp(calc(var(--pds-rail-w) * .8),31vw,calc(var(--pds-rail-w) * 1.25));display:grid;grid-template-columns:minmax(0,1fr) min(var(--po-art),calc((100dvh - var(--pds-nav-h) - var(--pds-sp-64) * 2) * .75));grid-template-rows:auto auto auto 1fr;gap:0 clamp(var(--pds-sp-32),5vw,var(--pds-sp-64));padding-top:var(--pds-sp-40)}
+.po-g > *{grid-column:1;min-width:0}
+
+/* 1 · OPEN */
+.po-h1{max-width:20ch;font:var(--pds-t-display);letter-spacing:-0.02em;color:var(--pds-ink);text-wrap:balance;overflow-wrap:anywhere}
+.po-h1.is-long{max-width:32ch;font-size:var(--pds-fs-34);line-height:1.18;letter-spacing:-0.015em}
+.po .po-line{display:flex;flex-wrap:wrap;align-items:center;gap:var(--pds-sp-8) var(--pds-sp-12);margin-top:var(--pds-sp-16);font:var(--pds-t-body);color:var(--pds-ink-2)}
+.po-late{display:inline-flex;align-items:center;gap:var(--pds-sp-6);color:var(--pds-bad)}
+.po .po-err{max-width:62ch;margin-top:var(--pds-sp-16);font:var(--pds-t-body);color:var(--pds-ink-2)}
+.po > .po-open:has(+ .po-acts),.po > .po-open:has(+ .po-err){padding-top:var(--pds-sp-40)}
+
+/* 2 · NOW: the one glow, and at most one solid button, only when the move is yours */
+.po-now{margin-top:var(--pds-sp-40);padding:var(--pds-sp-32);border-radius:var(--pds-r-lg);background:var(--pds-panel)}
+.po-now:focus{outline:none}
+.po-lab{font:var(--pds-t-label);color:var(--pds-ink-2)}
+.po .po-who{margin-top:var(--pds-sp-4);font:var(--pds-t-value);letter-spacing:-0.01em;color:var(--pds-ink);overflow-wrap:anywhere}
+.po .po-what{margin-top:var(--pds-sp-6);max-width:52ch;font:var(--pds-t-body);color:var(--pds-ink-2);text-wrap:pretty}
+.po .po-note{margin-top:var(--pds-sp-16);max-width:52ch;font:var(--pds-t-body);color:var(--pds-ink);white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:pretty}
+.po-note > span{color:var(--pds-ink-2);white-space:nowrap}
+.po .po-acts{display:flex;flex-wrap:wrap;gap:var(--pds-sp-8);margin-top:var(--pds-sp-24)}
+.po-acts > * > .pds-ico{width:var(--pds-sp-16);height:var(--pds-sp-16)}
+.po .po-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--pds-sp-8);margin-top:var(--pds-sp-40)}
+.po-steps > li{display:flex;flex-direction:column;min-width:0}
+.po-steps i{height:var(--pds-bar);margin-bottom:var(--pds-sp-12);border-radius:var(--pds-r-full);background:var(--pds-line)}
+.po-steps [data-s="done"] > i{background:var(--pds-ink)}
+.po-steps [data-s="cur"] > i{background:linear-gradient(90deg,var(--pds-accent) 50%,var(--pds-line) 50%)}
+.po-steps b{font:var(--pds-t-heading);color:var(--pds-ink)}
+.po-steps [data-s="todo"] > b{color:var(--pds-ink-2)}
+.po-steps span{margin-top:var(--pds-sp-2);font:var(--pds-t-label);color:var(--pds-ink-2);overflow-wrap:anywhere}
+
+/* THE POST: every page of it, one at a time, in view while you read */
+.po-g > .po-art{grid-column:2;grid-row:1 / -1;align-self:start;position:sticky;top:calc(var(--pds-nav-h) + var(--pds-sp-16))}
+.po-pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:var(--pds-r-md);background:var(--pds-fill)}
+.po-pages::-webkit-scrollbar{display:none}
+.po :is(.po-pages,.po-pgs button):focus-visible{outline:2px solid var(--pds-focus);outline-offset:2px}
+.po-pages > *{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:block;aspect-ratio:var(--a,3/4)}
+/* a pale page keeps its edge on the pale page behind it */
+.po-pages > *{border-radius:inherit;outline:var(--pds-bw) solid var(--pds-hair);outline-offset:calc(var(--pds-bw) * -1)}
+.po-pages img{display:block;width:100%;height:100%;object-fit:cover}
+.po-art.is-tall > *{width:75%;margin-inline:auto}
+.po-pgs{display:flex;flex-wrap:wrap;align-items:center;gap:var(--pds-sp-8) var(--pds-sp-12);margin-top:var(--pds-sp-12)}
+.po-pgs > ol{display:flex;flex:1;min-width:0;gap:var(--pds-sp-6)}
+.po-pgs.is-many > ol{gap:var(--pds-sp-4)}
+.po-pgs li{flex:0 1 calc(var(--pds-h) - var(--pds-sp-4));min-width:0}
+.po .po-pgs button{display:block;width:100%;border-radius:var(--pds-r-xs);opacity:.55;transition:var(--pds-tr)}
+.po-pgs button > img{display:block;width:100%;aspect-ratio:var(--a,3/4);object-fit:cover;border-radius:inherit}
+.po .po-pgs button:is(:hover,:focus-visible){opacity:1}
+.po .po-pgs button[aria-current="true"]{opacity:1;box-shadow:0 0 0 2px var(--pds-bg),0 0 0 calc(2px + var(--pds-bw)) var(--pds-ink)}
+.po-pgs > p{flex:none;font:var(--pds-t-label);color:var(--pds-ink-2);font-variant-numeric:tabular-nums}
+.po :is(button,div).po-start{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--pds-sp-8);width:100%;box-sizing:border-box;aspect-ratio:3/4;border:var(--pds-bw) dashed var(--pds-line-strong);border-radius:var(--pds-r-md);font:var(--pds-t-body);color:var(--pds-ink-2);transition:var(--pds-tr)}
+.po button.po-start:hover{border-color:var(--pds-ink);color:var(--pds-ink)}
+
+/* 3 · BRIEF, and 4 · REST: one label column down the page */
+.po-sec{display:grid;grid-template-columns:calc(var(--pds-sp-64) * 2) minmax(0,1fr);gap:var(--pds-sp-24);margin-top:var(--pds-sp-48);padding-top:var(--pds-sp-24);border-top:var(--pds-bw) solid var(--pds-line-strong)}
+.po-sech > .po-sub{margin-top:var(--pds-sp-4)}
+.po-brief{max-width:62ch;font:var(--pds-t-body);font-size:var(--pds-fs-16);line-height:1.6;color:var(--pds-ink);white-space:pre-wrap;overflow-wrap:anywhere;text-wrap:pretty}
+.po-none{font:var(--pds-t-body);color:var(--pds-ink-2)}
+.po .po-files{margin-top:var(--pds-sp-20)}
+.po-files a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--pds-sp-12);min-height:var(--pds-h-lg);box-sizing:border-box;margin-inline:calc(var(--pds-sp-12) * -1);padding:var(--pds-sp-8) var(--pds-sp-12);border-radius:var(--pds-r-md);font:var(--pds-t-body);color:var(--pds-ink);text-decoration:none;overflow-wrap:anywhere;transition:var(--pds-tr)}
+.po-files a:hover{background:var(--pds-fill)}
+.po-files .pds-ico{color:var(--pds-ink-2)}
+.po-log > li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:var(--pds-sp-12);padding:var(--pds-sp-8) 0}
+.po-log > li:first-child{padding-top:0}
+.po-log p{padding-top:var(--pds-sp-6);font:var(--pds-t-body);color:var(--pds-ink-2);overflow-wrap:anywhere;text-wrap:pretty}
+.po-log p > b{font-weight:var(--pds-fw-regular);color:var(--pds-ink)}
+.po-log time{padding-top:var(--pds-sp-8);font:var(--pds-t-label);color:var(--pds-ink-3);font-variant-numeric:tabular-nums}
+.po-more{margin:var(--pds-sp-4) 0 0 calc(var(--pds-px-sm) * -1)}
+.po-out{margin-top:var(--pds-sp-64);border-top:var(--pds-bw) solid var(--pds-line)}
+.po-out > summary{display:flex;align-items:center;gap:var(--pds-sp-8);min-height:var(--pds-h-lg);font:var(--pds-t-label);color:var(--pds-ink-2);cursor:pointer;list-style:none}
+.po-out > summary::-webkit-details-marker{display:none}
+.po-out > summary > .pds-ico{width:var(--pds-sp-16);height:var(--pds-sp-16);transition:transform var(--pds-dur-base) var(--pds-ease-spring)}
+.po-out[open] > summary > .pds-ico{transform:rotate(180deg)}
+.po-out > div{display:flex;flex-wrap:wrap;align-items:center;gap:var(--pds-sp-8);padding:var(--pds-sp-8) 0 var(--pds-sp-16)}
+
+/* THE COPY CHECK: the words are the page, so the name and the steps give them the room */
+.po.is-check > .po-open{padding-top:var(--pds-sp-24)}
+.po.is-check .po-h1{max-width:none}
+.po.is-check > .po-now{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:var(--pds-sp-24) var(--pds-sp-48);margin-top:var(--pds-sp-32);padding:var(--pds-sp-24) var(--pds-sp-32)}
+.po.is-check .po-who{font:var(--pds-t-title);font-size:var(--pds-fs-22)}
+.po.is-check .po-steps{margin-top:0}
+.po-cc{margin-top:var(--pds-sp-32)}
+.po-cc > iframe{display:block;width:100%;height:calc(100dvh - var(--pds-nav-h) - var(--pds-sp-32));min-height:calc(var(--pds-rail-w) * 1.75);border:0}
+
+/* the moves that skip a step say what they skip */
+.po-menu{box-sizing:border-box;width:calc(var(--pds-rail-w) + var(--pds-sp-20));max-width:calc(100vw - var(--pds-sp-24))}
+.po-menu .pds-menu-item{display:block;height:auto;padding:var(--pds-sp-12);text-align:left;white-space:normal}
+.po-menu .pds-menu-item > b{display:block;font:var(--pds-t-heading);color:var(--pds-ink)}
+.po-menu .pds-menu-item > span{display:block;margin-top:var(--pds-sp-2);font:var(--pds-t-label);line-height:1.4;color:var(--pds-ink-2)}
+.po-load .pds-skeleton{display:block}
+.po-lk{margin-top:var(--pds-sp-40)}
+.po-load .po-art > .pds-skeleton{aspect-ratio:3/4}
+.po-ph{display:none !important}
+
+/* ONE REVEAL, on arrival only (post-flow.js takes data-enter off after it; a redraw in its middle
+   carries on from where it was, --ent). Opacity and transform; with reduced motion it does not run. */
+@media (prefers-reduced-motion:no-preference){
+  [data-enter] .po-in{animation:nc-rise var(--pds-dur-sheet) var(--pds-ease-spring) backwards;animation-delay:calc(var(--pds-dur-press) / 2 * var(--i,0) + var(--ent,0ms))}
+  [data-enter] .po-steps [data-s]:not([data-s="todo"]) > i{animation:nc-draw var(--pds-dur-sheet) var(--pds-ease-spring) backwards;animation-delay:calc(var(--pds-dur-press) * 3 + var(--pds-dur-press) * var(--n,0) + var(--ent,0ms));transform-origin:0 50%}
+  .po-pages{scroll-behavior:smooth}
+}
+@media (max-width:1024px){
+  .po.is-check > .po-now{grid-template-columns:minmax(0,1fr)}
+  .po-g .po-sec{grid-template-columns:minmax(0,1fr);gap:var(--pds-sp-16)}
+  .po-g > .po-now{padding:var(--pds-sp-24)}
+  .po-g .po-steps{grid-template-columns:minmax(0,1fr)}
+  .po-g .po-steps > li{display:grid;grid-template-columns:var(--pds-sp-24) minmax(0,1fr) auto;align-items:center;gap:var(--pds-sp-12)}
+  .po-g .po-steps i{margin:0}
+  .po-g .po-steps span{margin:0;text-align:right}
+}
+/* PHONE: whose move, then the post, swiped page by page with the next one showing, then the brief */
+@media (max-width:760px){
+  #ops-host{padding:0 var(--pds-gutter) calc(var(--pds-sp-32) + var(--tabbar-h))}
+  .po-bar{display:none}
+  .po-g{display:flex;flex-direction:column;padding-top:var(--pds-sp-20)}
+  .po > .po-open,.po.is-check > .po-open{padding-top:var(--pds-sp-20)}
+  .po-h1{font-size:var(--pds-fs-34);line-height:1.12}
+  .po-h1.is-long{font-size:var(--pds-fs-22);line-height:1.25}
+  .po .po-line{margin-top:var(--pds-sp-12)}
+  .po > .po-now,.po-g > .po-now{margin-top:var(--pds-sp-20);padding:var(--pds-sp-20)}
+  .po .po-who{font-size:var(--pds-fs-22)}
+  .po .po-acts{margin-top:var(--pds-sp-20)}
+  .po-acts > .pds-btn{flex:1 1 auto;height:var(--pds-tap);padding:0 var(--pds-sp-12)}
+  .po-acts > .pds-btn:first-child{flex-basis:100%}
+  .po-acts > .pds-icon-btn{width:var(--pds-tap);height:var(--pds-tap)}
+  .po .po-steps{margin-top:var(--pds-sp-24);padding-top:var(--pds-sp-20);border-top:var(--pds-bw) solid var(--pds-line)}
+  .po.is-check .po-steps{grid-template-columns:repeat(4,minmax(max-content,1fr));margin-top:0}
+  .po.is-check .po-steps span{display:none}
+  .po.is-check .po-steps b{font:var(--pds-t-label);white-space:nowrap}
+  .po-g > .po-art{position:relative;top:auto;align-self:stretch;margin-top:var(--pds-sp-24)}
+  .po-pages{gap:var(--pds-sp-8);margin-inline:calc(var(--pds-gutter) * -1);padding-inline:var(--pds-gutter);scroll-padding-inline:var(--pds-gutter);border-radius:0;background:none}
+  .po-pages > *{flex-basis:78%;border-radius:var(--pds-r-md);overflow:hidden}
+  .po-pages.is-one > *{flex-basis:100%}
+  .po-art.is-tall > *{width:auto}
+  .po-art.is-tall > .po-pages{margin-inline:calc(var(--pds-gutter) * -1)}
+  .po-art.is-tall .po-pages.is-one > *{flex-basis:64%}
+  .po-pgs > ol{display:none}
+  .po :is(button,div).po-start{aspect-ratio:4/3}
+  .po-sec,.po-g .po-sec{grid-template-columns:minmax(0,1fr);gap:var(--pds-sp-16);margin-top:var(--pds-sp-40);padding-top:var(--pds-sp-20)}
+  .po-sech{display:flex;align-items:baseline;justify-content:space-between;gap:var(--pds-sp-12)}
+  .po-log > li{grid-template-columns:auto minmax(0,1fr);row-gap:0}
+  .po-log time{grid-column:2;padding-top:var(--pds-sp-2)}
+  .po .po-more{height:var(--pds-tap)}
+  .po-dk{display:none}
+  .po .po-ph{display:inline-flex !important}
+  .po-out > div > *{flex:1 1 100%;height:var(--pds-tap)}
+}
+
 /* ═════ NEW CAMPAIGN (#plan-host, rebuilt 2026-12-23, by request, from an approved mock-up) ═════
    share-link.js draws the form (PlanView) in the system's own .pds-* parts; .nc-* below is its
    layout. It stays a host page only for the token bridge: the designer picker it opens is still
@@ -1044,9 +1087,6 @@ html[data-acc-lim] #plan-host .rsp-tk:hover{background:var(--pds-solid-hover)}
   .nc-got{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:1024px){
-  #ops-host .ps-det .psd-h{grid-template-columns:auto minmax(0,1fr);grid-template-rows:none}
-  #ops-host .ps-det .psd-steps{grid-column:1 / -1;grid-row:auto;margin-top:var(--pds-sp-24)}
-  #ops-host .ps-det .psd-th{grid-row:1 / span 5}
   .hm-wk-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .hm-hero{grid-template-columns:minmax(0,1fr) var(--pds-rail-w)}
   .hm-hero > .pds-timeline{display:none}
@@ -1055,12 +1095,6 @@ html[data-acc-lim] #plan-host .rsp-tk:hover{background:var(--pds-solid-hover)}
   .hm-top #newlbl{display:none}
 }
 @media (max-width:760px){
-  #ops-host .ps-det .psd-h{grid-template-columns:minmax(0,1fr)}
-  #ops-host .ps-det .psd-th{grid-row:auto;height:calc(var(--pds-sp-64) * 2.5);margin-bottom:var(--pds-sp-12)}
-  #ops-host .ps-det .psd-t > *,#ops-host .ps-det .psd-steps{grid-column:1}
-  #ops-host .ps-det .psd-card{grid-template-columns:minmax(0,1fr);row-gap:var(--pds-sp-12)}
-  #ops-host .ps-det .psd-card > h3{grid-row:auto}
-  #ops-host .ps-det .psd-card > :not(h3){grid-column:1}
   /* the page clears the floating tab bar */
   .hm-page{padding-bottom:calc(var(--pds-tab-h) + var(--pds-sp-32) + var(--pds-safe-b))}
   .hm-doors{grid-template-columns:minmax(0,1fr)}
@@ -1783,13 +1817,12 @@ body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !importa
   /* ── reach ── */
   body .pds-segment > :is(button,a),body .pds-swatch,body .pds-btn.is-sm,body .hm-wk-id a,body .hm-queue .pds-row b a,
   #cas-host .rva :is(.rva-gd-b,.rva-gd-sw,.p-ghost,summary),
-  #ops-host :is(summary,.pf-a),
   section.acc-adm .ac .ac-tabs button,#pg .hp :is(.hp-sw button,summary,.flt button),
-  #pg .eg :is(.eg-seg button,.eg-f button,.sh button),.hm-page :is(.pds-heading a,.hm-fresh a),#ops-host .psd-more{position:relative}
+  #pg .eg :is(.eg-seg button,.eg-f button,.sh button),.hm-page :is(.pds-heading a,.hm-fresh a){position:relative}
   body .pds-segment > :is(button,a)::after,body .pds-swatch::after,body .pds-btn.is-sm::after,body .hm-wk-id a::after,
   #cas-host .rva :is(.rva-gd-b,.rva-gd-sw,summary)::after,
   section.acc-adm .ac .ac-tabs button::after,#pg .hp :is(.hp-sw button,.flt button)::after,
-  #pg .eg :is(.eg-seg button,.eg-f button,.sh button)::after,.hm-page :is(.pds-heading a,.hm-fresh a)::after,#ops-host .psd-more::after{content:"";position:absolute;left:0;right:0;top:50%;height:var(--pds-tap);transform:translateY(-50%)}
+  #pg .eg :is(.eg-seg button,.eg-f button,.sh button)::after,.hm-page :is(.pds-heading a,.hm-fresh a)::after{content:"";position:absolute;left:0;right:0;top:50%;height:var(--pds-tap);transform:translateY(-50%)}
 
   #pg .hp summary,.hm-page .pds-user{min-height:var(--pds-tap)}
   /* a commit's link: the row's height is the target */
@@ -1841,29 +1874,7 @@ body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !importa
   [id="sht-p"] .pds-swatch{flex:none;width:calc(var(--pds-sp-24) + var(--pds-sp-2));height:calc(var(--pds-sp-24) + var(--pds-sp-2))}
   [id="sht-p"] .pds-sheet-head .pds-btn{min-height:var(--pds-tap)}
 
-  /* ── an ad set ── the brief runs the width of the page; the picture stands beside the name */
-  /* every child, the attached files too: one left in column 2 squeezes the brief to a word a line */
-  /* a pasted link breaks instead of widening the page; a file is a full-height row to tap */
-  #ops-host .ps-det .psd-brief{min-width:0;overflow-wrap:anywhere}
-  #ops-host .ps-det .psd-cols > *,#ops-host .ps-det .psd-card{min-width:0}
-  #ops-host .ps-det .psd-files{gap:var(--pds-sp-8);margin-top:var(--pds-sp-16)}
-  #ops-host .ps-det .psd-files a{display:block;box-sizing:border-box;height:var(--pds-tap);padding:0 var(--pds-sp-16);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-radius:var(--pds-r-full);background:var(--pds-fill);color:var(--pds-ink);font:var(--pds-t-label);line-height:var(--pds-tap);text-decoration:none}
-
-  /* ── a ticket ── one surface a section, not a box in a box in a box */
-
-  /* ── a post ── its two actions are the page's bar: the tabs give way (Back is at the top), and
-     the move the page asks for is the one solid */
-  html[data-pds-host="ops"]:has([id="ops-host"] .psd-acts:not(:empty)) .pds-tabbar{display:none}
-  #ops-host .ps-det .psd-acts:not(:empty){bottom:max(var(--pds-sp-12),var(--pds-safe-b))}
-  #ops-host .ps-det .psd-acts > .p-btn:not([data-ps="step"]) ~ [data-ps="step"]{background-color:transparent !important;color:var(--pds-ink);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
-  #ops-host .ps-det .psd-h{grid-template-columns:calc(var(--pds-sp-64) + var(--pds-sp-8)) minmax(0,1fr);gap:0 var(--pds-sp-16)}
-  #ops-host .ps-det .psd-th{grid-row:1 / span 2;width:calc(var(--pds-sp-64) + var(--pds-sp-8));height:calc(var(--pds-sp-64) + var(--pds-sp-32));margin:0;overflow:hidden}
-  #ops-host .ps-det .psd-t > :is(h2,.pf-k){grid-column:2}
-  #ops-host .ps-det .psd-t > .psd-or{margin-top:var(--pds-sp-12)}
   html:is([data-pds-host="cas"],[data-pds-host="ops"]) .pds-navbar:not(.is-scrolled) .pds-navbar-title{opacity:0}
-  #ops-host .ps-det .psd-t > h2{font:var(--pds-fw-regular) var(--pds-fs-22)/1.2 var(--pds-font);letter-spacing:-.01em}
-  #ops-host .ps-det .psd-t > :is(.psd-now,.psd-steps,.psd-or){grid-column:1 / -1}
-  #ops-host .ps-det .psd-t > .psd-now{height:auto;min-height:var(--pds-sp-24);margin:var(--pds-sp-16) 0 var(--pds-sp-12);padding:var(--pds-sp-4) var(--pds-sp-12);border-radius:var(--pds-r-sm);font-size:var(--pds-fs-14);line-height:1.35;text-wrap:pretty}
 
   /* ── Access ── */
   section.acc-adm .ac .ac-tabs{border-radius:var(--pds-r-full)}
@@ -1949,19 +1960,6 @@ body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !importa
   #pj .hm-sec{min-height:0}
   #pj .pj-s{gap:var(--pds-sp-4)}
 
-  /* ── an ad set ── its name and state, the phase in one card, then rows */
-
-  /* ── a post ── where it stands is one line and four marks */
-  #ops-host .ps-det .psd-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--pds-sp-8);margin:var(--pds-sp-12) 0 var(--pds-sp-8);padding:0;background:none;box-shadow:none;border-radius:0;overflow:visible}
-  #ops-host .ps-det .psd-steps::before,#ops-host .ps-det .psd-steps > li + li::before{content:none}
-  #ops-host .ps-det .psd-steps > li{display:block;padding:var(--pds-sp-8) 0 0;border-top:var(--pds-sp-4) solid var(--pds-line)}
-  #ops-host .ps-det .psd-steps > li[data-s="done"]{border-color:var(--pds-ink)}
-  #ops-host .ps-det .psd-steps > li[data-s="cur"]{border-color:var(--pds-accent)}
-  #ops-host .ps-det .psd-steps > li > :is(i,span){display:none}
-  #ops-host .ps-det .psd-steps > li > b{font:var(--pds-t-label)}
-  #ops-host .ps-det .psd-t > .psd-now{margin:var(--pds-sp-20) 0 0;padding:0;background:none;color:var(--pds-ink);font:var(--pds-t-body)}
-  #ops-host .ps-det .psd-cols{gap:0}
-
   /* ── Help ── a guide is a row, the first ones too */
   #pg .hp .hp-start .hp-rows{display:block}
   #pg .hp .hp-start .hp-row .hp-ra{display:grid;grid-template-columns:calc(var(--pds-sp-64) + var(--pds-sp-32)) minmax(0,1fr);grid-template-rows:auto;gap:var(--pds-sp-16);padding:var(--pds-sp-12) 0;border-radius:0;background:none;box-shadow:none}
@@ -1992,7 +1990,6 @@ body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !importa
   /* ── one size for each kind of small text the pages still set themselves ── */
   #cas-host .rva :is(.rva-gd *){font-size:var(--pds-fs-13)}
   #cas-host .rva :is(.p-btn,.p-ghost:not(.rvd-ic)){font-size:var(--pds-fs-16)}
-  #ops-host .ps-det .psd-acts > *{font-size:var(--pds-fs-16)}
   body .pds-badge,body .pds-tag{font-size:var(--pds-fs-13)}
   .hm-page > .pds-segment[id="pj-f"] > button{font-size:var(--pds-fs-16)}
 }

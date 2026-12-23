@@ -360,7 +360,9 @@
       sum: 'The top bar shows the post’s step and the one button for what you do next.',
       steps: [
         { t: 'Beside **Guided | All controls** is the step and its button: **Send to designer** at Draft, **Send to copy check** at Design.', f: 'ops-guided', s: 'step' },
-        { t: 'A step that names who gets it asks you to pick the person. The post then reads **With Sara** and waits on her Home.' },
+        { t: 'Or do it from the post’s page: the panel names who it waits on, and your buttons are in it. **⋯** holds the moves that skip or go back a step.', f: 'item-post', s: 'now' },
+        { t: 'A step that names who gets it asks you to pick the person, with room for a note. The note is quoted on the post’s page and on their Home.' },
+        { t: 'Every page of the post is beside the panel. Click a small picture to jump to that page.', f: 'item-post', s: 'pages' },
         { t: 'Click the step for the post’s panel: who did each step and when, **Back to draft** / **Back to design**, **Open on Status**, **Drive folder**.' },
         { t: 'A social media manager can press **Mark as done** to move a post straight to **Ready**.' }
       ] },
@@ -370,8 +372,8 @@
       sum: 'The words sit beside every page, right on the post’s page.',
       steps: [
         { t: 'A post waiting on your check is on your Home. Open it.', f: 'home-ct', s: 'next' },
-        { t: 'Every line of copy is on the left, headed by its page; every page renders on the right and updates as you type.' },
-        { t: '**Approve copy** moves it to Ready. **Back to design** sends it back to the designer.' }
+        { t: 'Every line of copy is on the left, headed by its page; every page renders on the right and updates as you type.', f: 'item-post-check', s: 'words' },
+        { t: '**Approve copy** moves it to Ready. **Back to design** sends it back to the designer, with a note if you want one.', f: 'item-post-check', s: 'acts' }
       ] },
 
     { id: 'ops-publish', area: 'ops', group: 'Hand-offs', who: ['smm'], min: 2,
@@ -380,7 +382,7 @@
       steps: [
         { t: 'A Ready post is on your Home: **Open the files** shows every exported image.', f: 'home-smm', s: 'next' },
         { t: '**Download** each, or **Download all**, or open the **Drive folder**.' },
-        { t: 'Publish it, then press **Posted**: the post closes and moves to **Closed** on Status.' }
+        { t: 'Publish it, then press **Posted** (on your Home, the files or the post’s page): the post closes and moves to **Closed** on Status.' }
       ] },
 
     { id: 'ops-export', area: 'ops', group: 'Export', who: ['posts', 'design-ops'], min: 2,
@@ -420,6 +422,10 @@
       ['aud', 'An audience', 'A row per design and look, English and Arabic side by side.'],
       ['send', 'The next step', 'Hands the design on; an arrow when nothing is due.'],
       ['brief', 'The brief', 'As it was filed, then the files and details.']] },
+    { id: 'v-post', area: 'ops', n: 'A post’s page', who: ['posts', 'design-ops'], f: 'item-post', pins: [
+      ['head', 'The post', 'Name, step, template and pages, due date.'],
+      ['now', 'Who it waits on', 'Your buttons, a note if there is one, and the four steps.'],
+      ['pages', 'Every page', 'Click a small picture to jump to it.']] },
     { id: 'v-cas', area: 'cas', n: 'The CAS editor', who: ['design-cas'], f: 'cas-design', pins: [
       ['rail', 'On this ad', 'What is on the canvas, in reading order.'],
       ['plates', 'The canvases', 'One row per variant: 1:1, 3:4, 9:16, 1.91:1.'],

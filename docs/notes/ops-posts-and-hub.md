@@ -808,3 +808,24 @@ Not yet seen on real Drive. Delete the `(1)` copies already there: they are the 
 
 The earlier "exports twice" report (2026-12-04) was the designed `_3x4` + `_9x16` pair with the
 story canvas on; no change was made for it.
+
+## Every page of a post as a picture, notes, and going back (2026-12-23, Revision 1.163)
+
+Built for the new post page (`chrome-and-design-system.md`, THE POST PAGE, REBUILT). The `psd-*`, `ps-det`
+and `ps-back` names above are gone.
+- **`SP.postPics(st, own)`** draws every page with the live `loadAssets` / `buildOps` / `renderOpsToCanvas`
+  at 0.6, WebP. It changes no artwork code. `own` is a map of photos used in place of the browser's store
+  (Home has none): `loadAssets` asks for the sidecar before its first await, so the swap is put back at once.
+- **`api('pages')`** (share-link.js) writes `Assets/Page pictures.json` and, once, `review.pg`. It refuses
+  quietly when the design moved on (`rev`), and checks Drive's version before writing the project
+  (`dsStill`), as `save` and `thumb` do.
+- **When**: after a step is sent on, and by `postPagesTick` 15 s after a save. A post changed under 40 s ago
+  is left to OPS; an older one with no or old pictures is drawn by Home (`pagesFor`, OPS out of sight, taken
+  away 45 s later) and kept only after three quiet minutes, so two people never write over each other.
+  A missing photo stops it: the next read tries again.
+- **A note goes with every hand-off of a post** (`it.note`), kept until the next step, quoted on the page and
+  on the recipient's Home row (`inboxOps`). `rsstep` ignored `note` for posts before this.
+- **Back to draft / Back to design open the picker** (`handOff` `opt.ret`, posts only) with whoever did the
+  step last picked. Before, the post went to them without asking, or to nobody when no email was on record.
+- **Trap**: social media's Home queue is finished posts only (2026-11-04), so a draft sent back to them
+  shows on All work and on its page, not under Next up.
