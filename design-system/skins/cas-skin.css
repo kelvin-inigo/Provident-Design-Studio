@@ -941,3 +941,82 @@
   :root:root[data-pds-app="cas"] .p-shell .p-body .p-dock{bottom:calc(var(--pds-pt-deck) + var(--pds-sp-12) + 62px) !important;padding:0 0 0 28px !important;justify-content:flex-start !important}
   :root:root[data-pds-app="cas"] .p-shell .p-body .p-lkdock{bottom:calc(var(--pds-pt-deck) + var(--pds-sp-12) + 106px) !important;padding:0 0 0 var(--pds-sp-16) !important}
 }
+
+/* ── 10. THE PHONE, POLISHED (2026-12-23, by request: "every single button, every single page") ─────
+   CAS and OPS share this block. One bar at a time at the foot, sheets that are one surface, labels at
+   12px or more, and every control answers a 44px touch: a control that looks smaller keeps its look
+   and is widened by an invisible ::after. Chrome only: nothing here reaches the artwork. */
+@media (max-width:760px){
+  /* reach */
+  :root:root .p-shell :is(.p-seg-mode > button,.p-tgrp-h > button,.p-szb,.p-tabs:not(.cas-tgl) > button,.lm-seg > button,.lw-o,.rt-b,.p-opt,.p-lkseg > button,.p-dock-t,.fr-rec,.fr-row .p-ghost,.gd-blocked-r,.gd-page-x,.gd-pt-add,.gd-addpage,.p-flow-go,.p-flow-at,.p-sw,.lk-act,.up-a),
+  .mk-ov > .mk-bar :is(.p-seg > button,.p-ghost),.php-seg > button{position:relative}
+  :root:root .p-shell .ol-eye{overflow:visible}
+  :root:root .p-shell :is(.p-seg-mode > button,.p-tgrp-h > button,.p-szb,.p-tabs:not(.cas-tgl) > button,.lm-seg > button,.lw-o,.rt-b,.p-opt,.p-lkseg > button,.p-dock-t,.fr-rec,.fr-row .p-ghost,.gd-blocked-r,.gd-page-x,.gd-pt-add,.gd-addpage,.p-flow-go,.p-flow-at,.p-sw,.lk-act,.up-a,.ol-eye,.lk-lk)::after,
+  .mk-ov > .mk-bar :is(.p-seg > button,.p-ghost)::after,.php-seg > button::after{content:"" !important;display:block !important;position:absolute !important;inset:auto !important;left:50% !important;top:50% !important;width:max(100%,var(--pds-tap)) !important;height:max(100%,var(--pds-tap)) !important;transform:translate(-50%,-50%) !important;background:none !important;border:0 !important;box-shadow:none !important;opacity:1 !important}
+  :root:root .p-shell .p-tgrp-h{overflow:visible !important}
+  :root:root .p-shell .p-szh > .p-szx{gap:var(--pds-sp-12) !important}
+  :root:root .p-shell :is(.gd-big,.p-share-m .p-in,.p-hexin){min-height:var(--pds-tap) !important}
+  :root:root .p-shell input[type="range"]{min-height:var(--pds-tap)}
+  /* the switch's knob is its own ::after: its two invisible halves carry the reach */
+  :root:root .p-shell .cas-tgl > button::after{content:"";position:absolute;inset:-12px -4px}
+
+  /* the top bar: Undo and Redo stand clear of More, the mode switch takes what is left */
+  .p-shell.p-shell.p-shell > .p-top{gap:var(--pds-sp-4) !important;padding-inline:max(48px,calc(var(--pds-safe-l) + 48px)) max(52px,calc(var(--pds-safe-r) + 52px)) !important}
+  .p-shell.p-shell.p-shell > .p-top > .p-spring{display:none !important}
+  .p-shell.p-shell.p-shell > .p-top > .p-seg-mode{flex:1 1 0 !important;min-width:0 !important}
+  .p-shell.p-shell.p-shell > .p-top > .p-seg-mode > button{flex:1 1 auto !important;padding:0 var(--pds-sp-8) !important}
+  .p-shell.p-shell.p-shell > .p-top > .p-tgrp-h{flex:none !important;gap:0 !important}
+  .p-shell.p-shell.p-shell > .p-top > .p-tgrp-h > button{width:40px !important}
+
+  .php-back,.php-more{top:6px !important}
+
+  /* the panel bar: equal tabs, one baseline, 12px words */
+  :root{--php-tabs:4}
+  :root[data-pds-app="ops"]{--php-tabs:3}
+  :root:root .p-shell .p-panelbar button,:root:root .php-dockbtn{height:48px !important;padding:0 !important;gap:var(--pds-sp-4) !important;justify-content:center !important;font:var(--pds-t-label) !important;font-weight:var(--pds-fw-medium) !important;line-height:1 !important}
+  :root:root .p-shell .p-panelbar button > span{font-size:var(--pds-fs-12) !important;line-height:1 !important}
+  :root:root[data-phdock] .p-shell .p-panelbar{padding-right:calc((100vw - 20px) / var(--php-tabs) + 10px)}
+  :root:root[data-phs][data-phdock] .php-dockbtn{width:calc((100vw - 20px) / var(--php-tabs))}
+
+  /* a sheet is one surface: its grabber, its pinned heads and its rows share the raised ground */
+  :root:root .p-shell :is(.p-rail[data-open],.gd[data-mode="editor"] .gd-in-zone[data-open]){background:var(--pds-raised) !important;border-radius:var(--pds-r-lg) var(--pds-r-lg) 0 0 !important;box-shadow:var(--pds-shadow-sheet) !important}
+  :root:root .p-shell :is(.p-rail,.gd[data-mode="editor"] .gd-in-zone)::before{margin-inline:0 !important;width:100% !important;background:linear-gradient(var(--pds-line-strong),var(--pds-line-strong)) center 8px / 36px 5px no-repeat,var(--pds-raised) !important;border-radius:var(--pds-r-lg) var(--pds-r-lg) 0 0 !important}
+  :root:root .p-shell .p-rail summary.p-acc-hs{background:var(--pds-raised) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+  /* one scroller: the list of components is as long as it is, the sheet scrolls */
+  :root:root .p-shell .p-rail .ol{flex:none !important}
+  :root:root .p-shell .p-rail .ol-list{max-height:none !important;height:auto !important;overflow:visible !important;flex:none !important}
+  /* a slash command is a desk's tool */
+  :root:root .p-shell .p-rail .lt-hint{display:none !important}
+  :root:root .p-shell :is(.p-rail .p-grp .p-lab.p-lab > s,.p-rail .p-grp .p-lab.p-lab > s *,.p-cov,.p-cov span,.gd-hint,.gd-hint span,.gd-qcap,.rt-b,.p-opt-l span,.gd-blocked-m,.gd-blocked-m span){font-size:var(--pds-fs-12) !important}
+
+  /* the fourth tab's sheet: full-width, 44px, on the same ground */
+  :root:root[data-phs][data-phdock-on] .php-dsheet{background-color:var(--pds-raised);background-image:linear-gradient(var(--pds-line-strong),var(--pds-line-strong));border-radius:var(--pds-r-lg) var(--pds-r-lg) 0 0;box-shadow:var(--pds-shadow-sheet)}
+  :root:root[data-phdock-on][data-pds-app="cas"]{--php-dh:152px}
+  :root:root[data-phdock-on][data-pds-app="ops"]{--php-dh:96px}
+  :root:root .p-shell .p-dock-r{width:100% !important}
+  :root:root .p-shell .p-dock-r > .p-dock-t{flex:1 1 0 !important;height:var(--pds-tap) !important;justify-content:center !important;background:var(--pds-fill) !important;box-shadow:none !important}
+  :root:root[data-phdock-on] .p-shell .p-lkdock{bottom:calc(var(--ps-pbh) + 20px + var(--pds-tap) + var(--pds-sp-8))}
+  :root:root .p-shell .p-lkseg{height:var(--pds-tap) !important;box-sizing:border-box;background:var(--pds-fill) !important;box-shadow:none !important}
+
+  /* a panel opened from that sheet keeps to the screen, and the brand switch steps aside for All variants */
+  :root:root[data-phdock-on] .p-shell .p-lkdock .lk-pop{left:0 !important;right:0 !important;width:auto !important;max-width:none !important;translate:none !important}
+  :root:root[data-phdock-on] .p-shell:has(.p-dock-b) .p-lkdock{display:none !important}
+  :root:root .p-shell .lk-pop button{min-height:var(--pds-sp-32)}
+
+  /* More, and Share and export */
+  .php-sht .php-h{font:var(--pds-t-title);letter-spacing:0;color:var(--pds-ink)}
+  .php-sht .php-l{border-radius:var(--pds-r-md)}
+  .php-sht .php-r-p,.php-sht .php-r-p:active{background:var(--pds-solid);color:var(--pds-on-solid)}
+  .php-sht .php-r-p small{color:var(--pds-on-solid);opacity:.8}
+  .php-sht .php-r-p > svg,.php-sht .php-r-p > svg:last-child{stroke:var(--pds-on-solid) !important}
+  .php-sht .php-name input{height:48px;border-radius:var(--pds-r-md)}
+  .php-sht .php-seg,.php-sht .php-seg button{border-radius:var(--pds-r-full)}
+  /* the page behind Share steps back, as it does behind every other sheet */
+  :root:root .p-shell .p-top .p-share-m{box-shadow:var(--pds-shadow-sheet),0 0 0 100vmax color-mix(in srgb,black 34%,transparent) !important}
+
+  /* the placement preview: title and Close on one row, the two switches on the next */
+  .mk-ov > .mk-bar{display:grid !important;grid-template-columns:auto auto;justify-content:space-between;align-items:center;gap:var(--pds-sp-8) !important;padding:max(var(--pds-sp-8),var(--pds-safe-t)) var(--pds-sp-16) var(--pds-sp-12) !important}
+  .mk-ov > .mk-bar > b{grid-area:1 / 1;margin:0 !important}
+  .mk-ov > .mk-bar > .p-ghost:last-of-type{grid-area:1 / 2;justify-self:end;margin:0 !important;padding-inline:var(--pds-sp-16) !important}
+  .mk-ov > .mk-bar > s,.mk-ov > .mk-bar > .p-spring{display:none !important}
+}

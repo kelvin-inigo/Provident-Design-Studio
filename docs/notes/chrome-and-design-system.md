@@ -3976,3 +3976,34 @@ layout". Replaces CASV's part of the section above (stage on top, panels in a de
 - **Checked:** no page overflow at 1080×1920, 1200×1920, 1440×2560, 1440×900 and 1280×800; no new contrast
   findings at 1080×1920 and 1440×900 in both themes. Real pointer trim, undo, timeline resize, menus, Focus,
   Previz, and an empty new video.
+
+## THE PHONE, POLISHED PAGE BY PAGE (2026-12-23)
+
+By request: "go through the mobile view and polish the UI design, every single button, every single page".
+Home (23 views), CAS and OPS (27 states) at 375px, most of them in both themes, a few at 390px. CASV was
+not part of it.
+
+- **Where it lives:** the last block of `skins/home.css` (Home), section 10 of `skins/cas-skin.css` (both
+  studios), the last block of `skins/ops-skin.css` (OPS's guided foot). All inside `max-width:760px`.
+- **Reach, not size:** a control under 44px keeps its look and gets an invisible, centred `::after` of 44px.
+  A control whose `::after` is taken needs another carrier: the switch's knob IS its `::after`, so its two
+  hidden buttons carry the reach. Overriding it moved the knob off the track. Left small on purpose: the
+  accent dots (26px wide), Help's step marks and pins, the Engine chart's day bars.
+- **One bar at a time.** A post's actions take the tab bar's place (Back is at the top left). OPS Guided
+  had three stacked bars; the Drive strip now shows on Finish only and is otherwise More's first row
+  (`studio-phone.js` adds it whenever the strip is hidden, so nothing was lost).
+- **The title leads:** the sentence used to stand above the page's name, under an empty 95px band.
+- **Sheets on Home fit their content** (`#sht-p` height auto). Fixed half height cut More off.
+- **`namePushed(host)`** in index.html names the bar when the ad set or post is drawn. It used to take
+  the first h2 in the host, which was the list's "7 of 16 audiences done".
+- **Access** gives each person's role its own line; the Roles save bar floats only with unsaved changes.
+- **Engine's map is a list** on a phone: the wires ran through the words.
+- **More's main row was white on white in dark** (`.php-r-p` was a fixed `#fff` on `--ps-navy-2`, which
+  turns white there). It reads `--pds-solid` / `--pds-on-solid` now.
+- **CAS canvases** are the screen's width less 32px (`dispW` in renderVals), the two wide sizes included.
+  Preview size only.
+- **Trap:** `.ol` is a flex child that shrinks; letting `.ol-list` grow without `.ol{flex:none}` laid the
+  list over the tiles below it. A blanket `.tip` font size also hits section titles that carry a tooltip.
+- **Checked:** first-screen screenshots of nine pages at 1440px and 820px, committed files against these.
+  The only difference left (Help's top bar at 1440) also showed between two runs of the committed files.
+  No op-signature census was run. Not tried on a real iPhone.

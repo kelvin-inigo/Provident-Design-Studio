@@ -228,7 +228,8 @@ say so and point to the step above.
   mode switch, **Undo** and **Redo**, and **⋯** (More). More holds the rest: the project's name
   (type to rename it), the step that moves the work on (**Add to an ad set**, **Save to Drive**…),
   **Preview**, **Share and export**, **Save**, **Source folder**, **Projects** and
-  **Appearance** (Light or Dark). In Design / All controls the foot bar is **Components /
+  **Appearance** (Light or Dark). In OPS's Guided run the step that moves the work on also shows at
+  the foot of the last page, **Finish**. In Design / All controls the foot bar is **Components /
   Component / Layout / Variants** (CAS) or **Template / Slide / Look** (OPS). Each opens a sheet
   from the foot of the screen over the lower half: the canvas stays live above it, so tap a
   component on the canvas to edit it. Drag the sheet's handle up for the full height, down to put
@@ -273,6 +274,8 @@ say so and point to the step above.
     buttons always in view. With the keyboard up, the field you are typing in stays above it.
     After a send, the line saying what was sent sits just above the menu bar, with **Undo** and
     a **×** to put it away.
+  On a post's page its two buttons (**Open in the studio** and the next step) take the menu's place;
+  **‹** goes back.
 - Keep both `.dc.html` files in this folder. They load their scripts and fonts from here, and the
   two studios link to each other.
 - People show with their Google account photo wherever their initials were (the account menu, Status cards, Access, the hand-off picker, the activity logs). Someone who hasn't signed in since 11 November 2026 still shows initials until they next sign in.

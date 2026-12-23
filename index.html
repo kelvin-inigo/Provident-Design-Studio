@@ -85,9 +85,9 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
 <script src="help-content.js"></script>
 <script src="help.js"></script>
 
-<link rel="stylesheet" href="design-system/pds.css?v=2026122301">
-<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026122301">
-<link rel="stylesheet" href="design-system/skins/home.css?v=2026122301">
+<link rel="stylesheet" href="design-system/pds.css?v=2026122302">
+<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026122302">
+<link rel="stylesheet" href="design-system/skins/home.css?v=2026122302">
 <script src="design-system/pds.js"></script>
 <script>(function(){var r=document.documentElement;function f(){if(!r.hasAttribute("data-theme"))r.setAttribute("data-theme","dark")}f();new MutationObserver(f).observe(r,{attributes:true,attributeFilter:["data-theme"]})})()</script>
 </head>
@@ -1267,7 +1267,7 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
     // the phone's bar shows the page's name once its big title has scrolled away (2026-11-26)
     $('uh-ttl').textContent = nav === 'gate' ? '' : nav === 'home' ? 'My work' : document.title.split(' \u2014 ')[0];
     // ONE DESK (2026-11-27): a pushed ad set or post is named in the bar by its own name
-    var ih = host && document.querySelector('#' + host + '-host h2'); if (ih && ih.textContent) $('uh-ttl').textContent = ih.textContent;
+namePushed(host);
     if (!gated() && (phase === 'in' || (me && me.email))) startWork();
     if (anim){ pg.removeAttribute('data-in'); void pg.offsetWidth; pg.setAttribute('data-in', ''); window.scrollTo(0, 0); }
     if (nav === 'tracker' && q.v === 'kanban' && q.stage){ var c = $('col-' + q.stage); if (c){ c.style.boxShadow = 'inset 0 0 0 1.5px var(--ps-link)'; c.scrollIntoView({ block: 'nearest', inline: 'center' }); } }
@@ -1282,6 +1282,15 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
     lastNav = host ? (host === 'plan' ? 'new' : 'item') : nav; pdsAfterRoute();
   }
   var lastNav = '';
+  // a pushed ad set or post is drawn after its data arrives, so the bar takes its name when it does
+  // (it kept a line of the list's instead, "7 of 16 audiences done" — 2026-12-23)
+  var pushT = null;
+  function namePushed(host){
+    if (pushT) { pushT.disconnect(); pushT = null; }
+    var el = host && host !== 'plan' && $(host + '-host'); if (!el) return;
+    var put = function(){ var t = el.querySelector(':is(.rvd-ht,.rva-dt,.psd-t) h2'), n = t && t.textContent.trim(); if (n && $('uh-ttl').textContent !== n) $('uh-ttl').textContent = n; };
+    put(); pushT = new MutationObserver(put); pushT.observe(el, { childList: true, subtree: true });
+  }
   window.addEventListener('hashchange', function(){ route(true); });
 
   // ═════ THE PHONE'S SHEETS AND TABS (2026-11-26, the home-screen app pass) ═════
@@ -1336,8 +1345,8 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
   // Projects' Open button on a phone: the two kinds of file, as a sheet
   document.addEventListener('click', function(e){
     if (!e.target.closest || !e.target.closest('[data-pjopen]')) return;
-    sheetOpen('<h2 class="sht-h" id="sht-h">Open a file</h2><div class="sht-l">' + designs().map(function(k){
-      return '<a class="sht-r sht-r2" href="' + STUDIO[k].file + '#view=open">' + mk(k).replace(STUDIO[k].n, '') + '<span class="sht-t"><b>' + (k === 'cas' ? 'A project file' : 'A post file') + '</b><small>' + (k === 'cas' ? 'A campaign saved from the Campaign Ads Studio' : 'A post saved from the Organic Post Studio') + '</small></span><svg class="i sht-c" aria-hidden="true"><use href="#g-chev"/></svg></a>';
+    sheetOpen('<h2 class="pds-title" id="sht-h">Open a file</h2><div class="pds-list">' + designs().map(function(k){
+      return '<a class="pds-row" href="' + STUDIO[k].file + '#view=open"><span class="pds-row-main"><b>' + (k === 'cas' ? 'A project file' : 'A post file') + '</b><small>' + (k === 'cas' ? 'A campaign saved from the Campaign Ads Studio' : 'A post saved from the Organic Post Studio') + '</small></span><span class="pds-row-end">' + ico('chev') + '</span></a>';
     }).join('') + '</div>');
   });
   $('sht').addEventListener('click', function(e){

@@ -424,3 +424,15 @@
   :root:root[data-pds-app="ops"] .gd .gd-card-1{height:min(calc(100dvh - var(--pds-pt-deck) - 330px),1000px,calc(100cqw * 4 / 3)) !important}
   :root:root[data-pds-app="ops"] .gd .gd-card-1[data-a="916"]{height:min(calc(100dvh - var(--pds-pt-deck) - 330px),1000px,calc(100cqw * 16 / 9)) !important}
 }
+
+/* ── THE GUIDED RUN'S FOOT, PHONE (2026-12-23) ─────────────────────────────────────────────────────
+   Back and Next, and nothing under them: the post's Drive step used to hold a second bar on every
+   page. It stands on Finish, where the work moves on; until then it is More's first row
+   (studio-phone.js shows it there whenever the strip is hidden). */
+@media (max-width:760px){
+  :root:root .p-shell:has(.gd[data-mode="guide"]):not(:has(.gd-ptile[data-fin][data-on])) > .p-top > .p-flow{display:none !important}
+  :root:root .p-shell:has(.gd[data-mode="guide"]):not(:has(.gd-ptile[data-fin][data-on])){--ps-flh:0px !important}
+  :root:root .p-shell:has(.gd[data-mode="guide"]):not(:has(.gd-ptile[data-fin][data-on])) .gd[data-mode="guide"] .gd-nav{padding-bottom:max(var(--pds-sp-12),var(--pds-safe-b)) !important}
+  /* what is missing reads at AA on its wash */
+  :root:root .p-shell .gd-blocked :is(s,.gd-blocked-m,.gd-blocked-m span){color:var(--pds-ink-2) !important;opacity:1 !important}
+}

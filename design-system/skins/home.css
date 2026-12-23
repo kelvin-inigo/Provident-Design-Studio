@@ -1608,3 +1608,146 @@ body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !importa
   body .shl-dlg .rss :is(.rsp-f,.rss-phs,.rss-plan) > :not(:first-child){grid-column:1}
   body .shl-dlg .rss .rsp-tiles{grid-template-columns:minmax(0,1fr)}
 }
+
+/* ═════ THE PHONE, POLISHED (2026-12-23, by request: "every single button, every single page") ═════
+   One pass over every Home page at 375px: the title leads, one floating bar at a time, no row wider
+   than the screen, and every control answers a 44px touch. A control that looks smaller than 44px
+   keeps its look and is widened by an invisible ::after (--reach), so the pages stay compact. */
+@media (max-width:760px){
+  /* ── reach ── */
+  body .pds-segment > :is(button,a),body .pds-swatch,body .pds-btn.is-sm,body .hm-wk-id a,body .hm-queue .pds-row b a,
+  #cas-host .rva :is(.rvd-pt,.act-f,.rvd-dz,.rvd-wc,.rvd-snd,.rva-gd-b,.rva-gd-sw,.rva-rm,.p-ghost,summary),
+  #ops-host :is(summary,.pf-a),#plan-host .np :is(.p-tabs > button,.rsp-sw,.rsp-add),
+  section.acc-adm .ac .ac-tabs button,#pg .hp :is(.hp-sw button,summary,.flt button),
+  #pg .eg :is(.eg-seg button,.eg-f button,.sh button),.hm-page :is(.pds-heading a,.hm-fresh a),#cas-host .rva .act-f button,#ops-host .psd-more{position:relative}
+  body .pds-segment > :is(button,a)::after,body .pds-swatch::after,body .pds-btn.is-sm::after,body .hm-wk-id a::after,
+  #cas-host .rva :is(.rvd-pt,.act-f,.rvd-wc,.rvd-snd,.rva-gd-b,.rva-gd-sw,.rva-rm,summary)::after,
+  #plan-host .np :is(.rsp-sw,.rsp-add)::after,
+  section.acc-adm .ac .ac-tabs button::after,#pg .hp :is(.hp-sw button,.flt button)::after,
+  #pg .eg :is(.eg-seg button,.eg-f button,.sh button)::after,.hm-page :is(.pds-heading a,.hm-fresh a)::after,#cas-host .rva .act-f button::after,#ops-host .psd-more::after{content:"";position:absolute;left:0;right:0;top:50%;height:var(--pds-tap);transform:translateY(-50%)}
+
+  #cas-host .rva :is(.act-m,.rvd-dz),#pg .hp summary,.hm-page .pds-user{min-height:var(--pds-tap)}
+  #cas-host .rva :is(.rvd-snd,.rvd-mn > summary){min-width:var(--pds-tap)}
+  /* a commit's link: the row's height is the target */
+  #pg .eg .eg-sha{display:inline-flex;align-items:center;min-height:var(--pds-tap);margin-block:calc(var(--pds-sp-12) * -1)}
+
+  /* ── the bar and the large title ── no empty band: the title starts under the status bar, and
+     the bar arrives, as glass with the page's name, once the title has gone */
+  html:is([data-pds-page],[data-pds-host="access"],[data-pds-host="help"],[data-pds-host="engine"]) .pds-navbar:has(> .pds-icon-btn[hidden]){min-height:calc(var(--pds-sp-48) + var(--pds-safe-t));margin-bottom:calc(var(--pds-sp-40) * -1)}
+  html:is([data-pds-page],[data-pds-host="access"],[data-pds-host="help"],[data-pds-host="engine"]) .pds-navbar:has(> .pds-icon-btn[hidden]):not(.is-scrolled){background:none;pointer-events:none}
+  .pds-navbar:not(:has(> .pds-icon-btn[hidden])){min-height:calc(var(--pds-sp-48) + var(--pds-sp-8) + var(--pds-safe-t))}
+  .hm-hero-main > .pds-display{order:0;text-wrap:balance}
+  .hm-hero-main > :is(.pds-label,.pds-body){order:1;margin-top:var(--pds-sp-4);text-wrap:pretty}
+  .hm-hero-main > :not(.pds-display,.pds-label,.pds-body){order:2}
+  .hm-hero-main > .pds-label{font:var(--pds-t-heading);color:var(--pds-ink-3)}
+  body :is(.pds-tag,.pds-badge),#cas-host .rva :is(.rvd-ausm,.rvd-ausm b,.shl-av,.rva-tkt span),#pg .eg .eg-ep-p small{font-size:var(--pds-fs-12)}
+  #pg .hp .hp-hd-t > .h1{order:0}
+  #pg .hp .hp-hd-t > .lede{order:1}
+  #pg .hp .hp-hd-t > .hp-who{order:2}
+  #pg .hp .hp-ah > .h2{order:0}
+  #pg .hp .hp-ah > .lede{order:1}
+  #pg .hp .hp-ah > .hp-am{order:2}
+  #pg .eg .eg-hd-t{flex-direction:column}
+
+  /* ── segments ── the full width, equal parts, never wider than the screen */
+  .hm-page > .pds-segment{display:flex;width:100%;box-sizing:border-box}
+  .hm-page > .pds-segment > button{min-width:0;padding:0 var(--pds-sp-8);gap:var(--pds-sp-4)}
+  .hm-page > .pds-segment[id="pj-f"] > button{flex:1 1 auto;padding:0;font-size:var(--pds-fs-14)}
+  .hm-page > .pds-segment[id="pj-f"] > button > small{display:none}
+  .hm-page{max-width:100vw;overflow-x:clip}
+
+  /* ── My work ── a small tile's day and its picture have air between them */
+  .hm-bt:not(.is-big) .hm-bt-foot{gap:var(--pds-sp-8)}
+  .hm-bt:not(.is-big) .hm-bt-foot .pds-value{font:var(--pds-t-title)}
+  .hm-bt:not(.is-big) .hm-art:has(> .pds-preview:empty){display:none}
+  .hm-page .pds-row:has(> .pds-row-end > :is(.pds-steps,.pds-chip)){flex-wrap:wrap;gap:var(--pds-sp-8)}
+  .hm-page .pds-row:has(> .pds-row-end > :is(.pds-steps,.pds-chip)) > .pds-row-main{flex:1 1 100%;min-width:0}
+  .hm-page .pds-row:has(> .pds-row-end > :is(.pds-steps,.pds-chip)) > .pds-row-end{width:100%;margin:0;justify-content:flex-start}
+  .hm-page .pds-row-main > b{white-space:normal;overflow:visible;text-overflow:clip}
+
+  /* ── the sheets ── as tall as what they hold, up to the large detent */
+  [id="sht-p"].pds-sheet:not([data-detent="l"]){height:auto}
+  [id="sht-p"] .pds-sheet-body{padding-bottom:calc(var(--pds-sp-20) + var(--pds-safe-b))}
+  [id="sht-p"] .pds-swatches{flex:1;flex-wrap:nowrap;justify-content:space-between;gap:0;min-width:0}
+  [id="sht-p"] .pds-row:has(> .pds-swatches){flex-wrap:nowrap;gap:var(--pds-sp-16)}
+  [id="sht-p"] .pds-row:has(> .pds-swatches) > .pds-row-main{flex:none}
+  [id="sht-p"] .pds-swatch{flex:none;width:calc(var(--pds-sp-24) + var(--pds-sp-2));height:calc(var(--pds-sp-24) + var(--pds-sp-2))}
+  [id="sht-p"] .pds-sheet-head .pds-btn{min-height:var(--pds-tap)}
+
+  /* ── New campaign ── each choice is a full-width row, the fields under them line up */
+  #plan-host .np .rsp-q{display:flex;flex-direction:column;align-items:stretch;gap:var(--pds-sp-12)}
+  #plan-host .np .rsp-q > .rsp-f{width:100%}
+  #plan-host .np .rsp-q .p-tabs{display:flex;width:100%;height:calc(var(--pds-tap) + var(--pds-sp-4));padding:var(--pds-sp-2);gap:var(--pds-sp-2);box-sizing:border-box;border-radius:var(--pds-r-full)}
+  #plan-host .np .rsp-q .p-tabs > button[data-on]{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong)}
+  #plan-host .np .rsp-q .p-tabs > button{flex:1 1 0;min-width:0;height:var(--pds-tap);margin:0;border-radius:var(--pds-r-full);font:var(--pds-t-control)}
+  #plan-host .np .rsp-chip{flex:none;box-sizing:border-box;width:100%;height:calc(var(--pds-tap) + var(--pds-sp-4));padding:0 var(--pds-sp-16);font:var(--pds-t-body)}
+  #plan-host .np .rsp-chip > .rsp-dlt{flex:1;font:var(--pds-t-body)}
+  #plan-host .np :is(.rsp-dl,.rsp-phs) input{flex:none;width:calc(var(--pds-sp-64) * 2 + var(--pds-sp-16));max-width:none;text-align:right;font-size:var(--pds-fs-16)}
+  #plan-host .np .rsp-fo input{flex:1;font-size:var(--pds-fs-16)}
+
+  /* ── an ad set ── the brief runs the width of the page; the picture stands beside the name */
+  #cas-host .rva .rvd-main > .rvd-bf{grid-template-columns:minmax(0,1fr);row-gap:var(--pds-sp-8)}
+  #cas-host .rva .rvd-main > .rvd-bf > :is(h3,.rva-bt){grid-column:1;grid-row:auto}
+  #cas-host .rva .rvd-phc > .rvd-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #cas-host .rva .rvd-hb{flex-flow:row wrap;align-items:center;gap:var(--pds-sp-16)}
+  #cas-host .rva .rvd-hb > .rvd-th{width:calc(var(--pds-sp-64) + var(--pds-sp-20));height:calc(var(--pds-sp-64) + var(--pds-sp-20))}
+  #cas-host .rva .rvd-hb > .rvd-ht{flex:1 1 0;min-width:0}
+  #cas-host .rva .rvd-ht h2{font:var(--pds-fw-regular) var(--pds-fs-22)/1.2 var(--pds-font);letter-spacing:-.01em}
+  #cas-host .rva .rvd-ht > .rvd-fx{display:none}
+  #cas-host .rva :is(.rv-pill,.rva-br){font-size:var(--pds-fs-12)}
+
+  /* ── a ticket ── one surface a section, not a box in a box in a box */
+  #cas-host .rva .rva-tk{padding:0;background:none;box-shadow:none;border:0;gap:var(--pds-sp-12)}
+  #cas-host .rva .rva-tk .rva-tks{gap:0}
+  #cas-host .rva .rva-tk .rva-tkt{padding:var(--pds-sp-12) 0;border:0;border-radius:0;background:none;box-shadow:none}
+  #cas-host .rva .rva-tk .rva-tkt + .rva-tkt{border-top:var(--pds-bw) solid var(--pds-line)}
+  #cas-host .rva .rva-tk .rva-tools{padding-inline:0;row-gap:var(--pds-sp-12)}
+  #cas-host .rva .rva-dh{flex-flow:row wrap;align-items:center;gap:var(--pds-sp-16)}
+  #cas-host .rva .rva-dh > .rva-dt{flex:1 1 0;min-width:0}
+  #cas-host .rva .rva-dh > .rva-da{flex:1 1 100%}
+  #cas-host .rva .rva-dt h2{font:var(--pds-fw-regular) var(--pds-fs-22)/1.2 var(--pds-font)}
+
+  /* ── a post ── its two actions are the page's bar: the tabs give way (Back is at the top), and
+     the move the page asks for is the one solid */
+  html[data-pds-host="ops"]:has([id="ops-host"] .psd-acts:not(:empty)) .pds-tabbar{display:none}
+  #ops-host .ps-det .psd-acts:not(:empty){bottom:max(var(--pds-sp-12),var(--pds-safe-b))}
+  #ops-host .ps-det .psd-acts > .p-btn:not([data-ps="step"]) ~ [data-ps="step"]{background-color:transparent !important;color:var(--pds-ink);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
+  #ops-host .ps-det .psd-h{grid-template-columns:calc(var(--pds-sp-64) + var(--pds-sp-8)) minmax(0,1fr);gap:0 var(--pds-sp-16)}
+  #ops-host .ps-det .psd-th{grid-row:1 / span 2;width:calc(var(--pds-sp-64) + var(--pds-sp-8));height:calc(var(--pds-sp-64) + var(--pds-sp-32));margin:0;overflow:hidden}
+  #ops-host .ps-det .psd-t > :is(h2,.pf-k){grid-column:2}
+  #ops-host .ps-det .psd-t > .psd-or{margin-top:var(--pds-sp-12)}
+  html:is([data-pds-host="cas"],[data-pds-host="ops"]) .pds-navbar:not(.is-scrolled) .pds-navbar-title{opacity:0}
+  #ops-host .ps-det .psd-t > h2{font:var(--pds-fw-regular) var(--pds-fs-22)/1.2 var(--pds-font);letter-spacing:-.01em}
+  #ops-host .ps-det .psd-t > :is(.psd-now,.psd-steps,.psd-or){grid-column:1 / -1}
+  #ops-host .ps-det .psd-t > .psd-now{height:auto;min-height:var(--pds-sp-24);margin:var(--pds-sp-16) 0 var(--pds-sp-12);padding:var(--pds-sp-4) var(--pds-sp-12);border-radius:var(--pds-r-sm);font-size:var(--pds-fs-14);line-height:1.35;text-wrap:pretty}
+
+  /* ── Access ── */
+  section.acc-adm .ac .ac-tabs{border-radius:var(--pds-r-full)}
+  section.acc-adm .ac .ac-tabs button{border-radius:var(--pds-r-full);font:var(--pds-t-control);gap:var(--pds-sp-4);padding:0 var(--pds-sp-6)}
+  section.acc-adm .ac .ac-add > .ac-dd{flex:1 1 100%}
+  section.acc-adm .ac .ac-add > .ac-dd > .ac-sel{width:100%}
+  section.acc-adm .ac .ac-add > .acx-btn{flex:1 1 100%;justify-content:center}
+  section.acc-adm .ac .ac-t:not(.ac-rl) tr{grid-template-columns:minmax(0,1fr)}
+  section.acc-adm .ac .ac-t:not(.ac-rl) td{width:auto;max-width:none;grid-column:1}
+  section.acc-adm .ac .ac-t:not(.ac-rl) td:empty{display:none}
+  section.acc-adm .ac .ac-t:not(.ac-rl) td:nth-child(2){justify-self:stretch;padding-left:calc(var(--pds-h) + var(--pds-sp-12));text-align:left}
+  section.acc-adm .ac .ac-t:not(.ac-rl) td:nth-child(2) > .ac-dd{display:flex;width:100%}
+  section.acc-adm .ac .ac-t:not(.ac-rl) td:nth-child(2) > .ac-dd > .ac-sel{width:100%;min-height:var(--pds-tap)}
+  section.acc-adm .ac .ac-t:not(.ac-rl) td:nth-child(2) .ac-sel{text-align-last:left}
+  section.acc-adm .ac .ac-t .ac-p :is(b,small){white-space:normal;overflow-wrap:anywhere}
+  section.acc-adm .ac .ac-rl-bar:not([data-on]){position:static}
+
+  /* ── Help ── the bar's Back is the way back; one pill for its tabs, as everywhere */
+  #pg .hp .hp-bk{display:none}
+  #pg .hp .hp-sw,#pg .hp .hp-sw button{border-radius:var(--pds-r-full)}
+
+  /* ── Engine ── the connections are a list on a phone: the wires ran through the words */
+  #pg .eg .eg-map > svg.eg-wires{display:none}
+  #pg .eg .eg-map{gap:var(--pds-sp-32)}
+  #pg .eg .eg-map .eg-lane-b{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0}
+  #pg .eg .eg-map .eg-n{width:100%;flex:none;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:var(--pds-sp-2) var(--pds-sp-12);padding:var(--pds-sp-12) 0;border-radius:0;background:none;box-shadow:none;border-bottom:var(--pds-bw) solid var(--pds-line)}
+  #pg .eg .eg-map .eg-n:is(:hover,:focus-visible){box-shadow:none}
+  #pg .eg .eg-map .eg-n > small{grid-column:1 / -1;grid-row:2}
+  #pg .eg .eg-map .eg-n > .eg-n-st{grid-column:2;grid-row:1;max-width:calc(var(--pds-sp-64) * 2.5);justify-content:flex-end;text-align:right}
+  #pg .eg .eg-now .eg-now-m{font:var(--pds-fw-regular) var(--pds-fs-18)/1.35 var(--pds-font)}
+}

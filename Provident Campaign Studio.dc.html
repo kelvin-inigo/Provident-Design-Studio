@@ -40,7 +40,7 @@
      `extends StudioBase` resolves in the x-dc block below with no build step. It
      must load before that block; after runtime.js is enough, since nothing in it
      touches a window.provident* helper at class-definition time. -->
-<script src="./studio-base.js?v=2026122301"></script>
+<script src="./studio-base.js?v=2026122302"></script>
 <script src="./share-link.js"></script>
 <!-- video backgrounds: the engine both studios share (video-bg.js) -->
 <script src="./video-bg.js"></script>
@@ -5873,9 +5873,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .p-shell:has(> .p-over-split) .p-top > .p-flow{display:none !important}
 }
 </style>
-<link rel="stylesheet" href="design-system/pds.css?v=2026122301">
-<link rel="stylesheet" href="design-system/skins/ps-bridge.css?v=2026122301">
-<link rel="stylesheet" href="design-system/skins/cas-skin.css?v=2026122301">
+<link rel="stylesheet" href="design-system/pds.css?v=2026122302">
+<link rel="stylesheet" href="design-system/skins/ps-bridge.css?v=2026122302">
+<link rel="stylesheet" href="design-system/skins/cas-skin.css?v=2026122302">
 </helmet>
 
 <div class="p-shell" data-panel="{{ shPanel }}" data-screen="{{ cwScreen }}">
@@ -16188,7 +16188,7 @@ class CampaignStudio extends StudioBase {
     const dispW = StudioBase.portrait()
       ? Math.round(Math.max(440, Math.min(960, (vwNow - 80) / 1.18, (vhNow - 56 - StudioBase.ptDeck() - 24 - 45 - 56) * .72)))
       : vwNow < 900
-      ? Math.round(Math.max(200, Math.min(vwNow - 64, 640)))
+      ? Math.round(Math.max(200, Math.min(vwNow <= 760 ? vwNow - 32 : vwNow - 64, 640)))
       : Math.round(Math.min(Math.max(this.props.displayWidth ?? 460, 380), 640));
     const PXT = CampaignStudio.PXT;
     // The ACTIVE page's copy: the rail's selected component reads its text from here.
@@ -16241,7 +16241,7 @@ class CampaignStudio extends StudioBase {
       // as one design at two file sizes rather than as the same canvas twice.
       // The YouTube 1.91:1 sits as wide as the 16:9, and the 4:5 a little narrower than the
       // 1:1 so the two read at one height.
-      const width = sizeKey === 'sq' ? dispW : ((sizeKey === 'ls' || sizeKey === 'bn') ? Math.round(dispW * 1.18) : (sizeKey === 'pt' ? Math.round(dispW * .75) : (sizeKey === 'bs' ? Math.round(dispW * .76) : Math.round(dispW * .58))));
+      const width = sizeKey === 'sq' ? dispW : ((sizeKey === 'ls' || sizeKey === 'bn') ? Math.round(vwNow <= 760 ? dispW : dispW * 1.18) : (sizeKey === 'pt' ? Math.round(dispW * .75) : (sizeKey === 'bs' ? Math.round(dispW * .76) : Math.round(dispW * .58))));
       // SCREEN px in canvas units: the canvas is laid out at tk.W and shrunk with a transform, so
       // chrome drawn inside it (grips, the focal ring) is sized by the canvas's on-screen width
       const scr = n => cq(n * tk.W / Math.max(1, width));
@@ -20864,6 +20864,6 @@ class Component extends DCLogic {
 }
 
 </script>
-<script src="design-system/skins/cas.js?v=2026122301"></script>
+<script src="design-system/skins/cas.js?v=2026122302"></script>
 </body>
 </html>
