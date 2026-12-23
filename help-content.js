@@ -71,13 +71,13 @@
       ],
       more: ['**Overdue** (the red-dot button, only when something is late) puts late work in its own lane, in its stage, or hides it.', 'Content Hub posts show too, tagged **Content Hub**.'] },
 
-    { id: 'home-ticket', th: ['new-cas', 'aud'], area: 'home', group: 'Starting work', who: ['tickets'], min: 3,
+    { id: 'home-ticket', th: ['new-cas', 'form'], area: 'home', group: 'Starting work', who: ['tickets'], min: 3,
       title: 'File a campaign as a ticket',
       sum: 'Set up a campaign on the home page and hand it to a designer.',
       steps: [
         { t: 'Press **New** in the top bar (**New ticket** for performance marketing).', f: 'home', s: 'new' },
-        { t: 'Give it a **Name**, **Residential** or **Commercial**, a **Deadline**, an empty Google Drive folder, the **Brief** (paste the script, fact sheet or WhatsApp brief) and any **Files**.', f: 'new-cas', s: 'form' },
-        { t: 'It starts **Local**, both audiences, English only. Press **AR** on an audience to add Arabic, and **Markets & audiences** for International. **Reach** is Broad until phase 3.', f: 'new-cas', s: 'aud' },
+        { t: 'Type the campaign’s name, paste the **Brief** (the script, fact sheet or WhatsApp brief) and **Attach files**. Under **Details** set **Product**, **Look**, **Deadline** and **Phase**. **Drive folder** can stay empty.', f: 'new-cas', s: 'form' },
+        { t: 'Under **Who it’s for**, keep **Broad reach** until phase 3, or pick **Audience-based** for a design per audience. Press **AED**, **USD** or **EUR** for each market, and the **Arabic** switch for an Arabic version. The bar counts the projects you will get.', f: 'new-cas-who', s: 'aud' },
         { t: 'Press **File as ticket**. Pick which designer picks it up. It waits for them under **New** on Status.' }
       ],
       more: ['A designer can press **Start designing** instead: it files the same ticket and opens the first audience in CAS.', 'Every design delivers **Static** and **Animated**, in English and in Arabic where it has Arabic. The campaign delivers one **MVP video**, in English.'] },

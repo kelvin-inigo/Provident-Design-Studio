@@ -4047,3 +4047,43 @@ Sections 28 and 29 of `casv-skin.css`; the why is in `video-studio.md`. The two 
 height (`--pds-h-lg`) and bottom gap, so the three read as one line. Brand's card (`.casv-brp`) is the Assistant window's card with the
 settings' parts inside: it carries `.vs-rail r` for that. No token was added. The Length / Voice grid keyed
 on `.vs-f:has(> #voTarget)` is gone with the old markup.
+
+## NEW CAMPAIGN, REBUILT (2026-12-23, Revision 1.161)
+
+By request ("Build it live"), from a mock-up the user marked up twice ("may improve this" on Who it's
+for, "also improve this" on What happens next). `PlanView` in `share-link.js` writes the page,
+`NEW CAMPAIGN` in `home.css` styles it (`.nc-*`), `index.html` keeps only the back link and the
+"tickets already waiting" link (`#np-bk`, `#np-wait`).
+
+- **Order: the name, the brief beside its details, who it's for, the bar, what happens next.** The name
+  is the page's biggest text and the field itself. The bar (`.nc-dock`) sticks to the foot of a desktop
+  and says the answer to the form in words ("4 projects", which audiences, markets and languages); on a
+  phone it rests after the form, clear of the tab bar.
+- **Who it's for is a row an audience, a tile a market, a switch for Arabic.** Marks only change on a
+  press (`PV.draw`), nothing is redrawn, so the key pressed keeps its focus. The last market cannot be
+  switched off.
+- **What happens next (`PV.flow`) is written from the form**: who has it at each stage, how many
+  projects, whose Arabic. For performance marketing the last stage is "You again".
+- **Filing never leaves the page.** `PV.filed` turns the page into the ticket, drawn before the draft is
+  cleared. What `dsMakeSet` receives is the same: one campaign filed through the old form and the new one
+  gives the same record on Drive.
+- **Buttons are `type="button"`**, so Enter in a field never files. **`.rsp-tk` and `.rsp-go` stay on
+  them**: `access.js` hides, blocks and restyles by those names. The other `.rsp-*` classes left belong to
+  the Ad set settings dialog.
+- **Host page still, for the dialogs.** `#plan-host` is `.pds` itself, but `data-pds-host="plan"` stays on
+  because the designer picker takes its colours from the token bridge.
+- **No focus box on the name, the brief or the filed title** ("i dont want on focus theres a weird box
+  showing around it"). `.pds :focus-visible` beat the field's own `outline:none`; the name's line thickens
+  and the brief's card darkens its ring instead. Every other control keeps the ring.
+- **One reveal, on arrival** (`.nc-in`, `--i` for the step, about 1 s in all, CSS only). Coming back to the
+  page replays it; the queue refresh does not; reduced motion has none.
+
+Fixed on the way: **All work opened by an address with a filter (`#/tracker?v=kanban&stage=new`) never
+drew what it had just read**, because `redraw()` split the hash on `/` only. A ticket filed a moment ago
+was missing behind "See it in All work". And after a filing, Broad reach started the next campaign without
+its Arabic (`arA: {}`); it now starts from the default.
+
+Checked in Chrome: eleven widths 320 to 1600, both themes (lowest contrast 5.28), 44px taps on a phone,
+filing, a refused folder link, no name, a failed Drive write, the designer role and performance marketing.
+Every other Home page and the Ad set settings dialog: no pixel changed (Help was compared without its
+pictures).

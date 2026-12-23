@@ -89,9 +89,10 @@ is under **⋯**, and at the foot of the last page, **Finish**. On a post's page
 
 ### A campaign in CAS
 
-1. Performance marketing files it: **New ticket** (name, Residential or Commercial, Branded or
-   Unbranded, **Broad reach** or **Audience-based**, deadline, an empty Drive folder, brief,
-   files, markets and audiences) › **File as ticket**. Broad reach is the default.
+1. Performance marketing files it: **New ticket** (name, **Brief** and files, **Product**, **Look**
+   (Branded or Unbranded), **Deadline**, **Phase**, a **Drive folder** link or none; then **Who it's
+   for**: **Broad reach** or **Audience-based**, a tile per market (AED, USD, EUR) and an **Arabic**
+   switch) › **File as ticket**, and picks the designer. Broad reach in English and Arabic is the default.
 2. A designer opens it on **Status** and presses **Pick up** (or **Use an existing design**).
 3. Paste the copy into **Copy** on the **Ad set** tab (format in Part 2), check it, **Fill with the
    … copy**. Design the ad, then **Send to copy check** and pick who gets it (**Something else** in that

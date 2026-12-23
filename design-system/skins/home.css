@@ -323,72 +323,7 @@ html[data-pds-host]{text-size-adjust:100%}
   #ops-host > div{animation:none !important}
 }
 
-/* New campaign (#plan-host, 2026-12-11): the third host page. Its frame is Home's own markup with
-   Home's old general classes (.b, .h1, .sh, .lede, .pan, .bk, .np-*), which Access, Engine and Help
-   still use from the old sheet; here they are restated for this page alone. :where() keeps each
-   rule at the specificity it had, so share-link.js's form still wins where it did. Generated from
-   the old rules, sizes as sums of tokens; 1060px became the system's 1024px and 640px its 760px. */
 :where(html[data-pds-host]) [hidden]{display:none !important}
-:is(.b,.b *):where(#plan-host,#plan-host *){font-weight:var(--pds-fw-medium) !important}
-svg.i:where(#plan-host,#plan-host *){width:calc(var(--pds-sp-16) + var(--pds-sp-2));height:calc(var(--pds-sp-16) + var(--pds-sp-2));fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.b:where(#plan-host,#plan-host *){display:inline-flex;align-items:center;justify-content:center;gap:var(--pds-sp-8);height:calc(var(--pds-sp-32) + var(--pds-sp-4));padding:0 var(--pds-sp-16);border:0;border-radius:var(--pds-r-full);cursor:pointer;font:var(--pds-fw-medium) var(--pds-fs-14)/1 var(--pds-font);letter-spacing:.16px;text-decoration:none;white-space:nowrap;transition:background-color var(--pds-dur-fast) var(--pds-ease), color var(--pds-dur-fast) var(--pds-ease), box-shadow var(--pds-dur-fast) var(--pds-ease), transform var(--pds-dur-fast) var(--pds-ease)}
-.b:active:where(#plan-host,#plan-host *){transform:translateY(1px)}
-.b-p:where(#plan-host,#plan-host *){background:var(--pds-solid);color:var(--pds-on-solid)}
-.b-p:hover:where(#plan-host,#plan-host *){background:var(--pds-solid-hover)}
-.b-g:where(#plan-host,#plan-host *){background:var(--pds-fill);color:var(--pds-ink)}
-.b-g:hover:where(#plan-host,#plan-host *){background:var(--pds-fill-hover)}
-.b-q:where(#plan-host,#plan-host *){background:transparent;color:var(--pds-ink-2)}
-.b-q:hover:where(#plan-host,#plan-host *){background:var(--pds-fill);color:var(--pds-ink)}
-.b-l:where(#plan-host,#plan-host *){height:auto;padding:0;background:none;color:var(--pds-ink);font-weight:500;text-underline-offset:calc(var(--pds-sp-2) + 1px)}
-.b-l:hover:where(#plan-host,#plan-host *){text-decoration:underline}
-.b svg.i:where(#plan-host,#plan-host *){width:calc(var(--pds-sp-16) + 1px);height:calc(var(--pds-sp-16) + 1px)}
-.h1:where(#plan-host,#plan-host *){margin:0;font:var(--pds-fw-regular) clamp(calc(var(--pds-sp-24) + var(--pds-sp-6)),3.4vw,calc(var(--pds-sp-40) + var(--pds-sp-6)))/1.12 var(--pds-font);letter-spacing:-.028em;color:var(--pds-ink);text-wrap:balance}
-.h1 span:where(#plan-host,#plan-host *){display:block;color:var(--pds-ink-2)}
-.sh:where(#plan-host,#plan-host *){display:flex;align-items:baseline;gap:calc(var(--pds-sp-8) + var(--pds-sp-2));margin:0 0 var(--pds-sp-12);font:var(--pds-fw-medium) var(--pds-fs-14)/1.3 var(--pds-font);color:var(--pds-ink)}
-.sh small:where(#plan-host,#plan-host *){font:var(--pds-fw-regular) var(--pds-fs-13)/1.3 var(--pds-font);color:var(--pds-ink-3);font-variant-numeric:tabular-nums}
-.lede:where(#plan-host,#plan-host *){margin:var(--pds-sp-8) 0 0;font:var(--pds-fw-regular) calc(var(--pds-sp-12) + var(--pds-sp-2) + 1px)/1.5 var(--pds-font);color:var(--pds-ink-2);max-width:62ch}
-.pan:where(#plan-host,#plan-host *){padding:calc(var(--pds-sp-16) + var(--pds-sp-2));border-radius:var(--pds-sp-16);background:var(--pds-panel);box-shadow:inset 0 0 0 1px var(--pds-hair)}
-.pan > .sh:where(#plan-host,#plan-host *){margin-bottom:calc(var(--pds-sp-12) + var(--pds-sp-2))}
-.bk:where(#plan-host,#plan-host *){display:inline-flex;align-items:center;gap:var(--pds-sp-6);margin:-8px 0 var(--pds-sp-16);color:var(--pds-ink-2);text-decoration:none;font:var(--pds-fw-medium) var(--pds-fs-14)/1 var(--pds-font);min-height:var(--pds-sp-32)}
-.bk:hover:where(#plan-host,#plan-host *){color:var(--pds-ink)}
-.np:where(#plan-host,#plan-host *){display:grid;grid-template-columns:minmax(0,1fr) calc(var(--pds-sp-64) * 4 + var(--pds-sp-40) + var(--pds-sp-4));gap:calc(var(--pds-sp-24) + var(--pds-sp-4)) var(--pds-sp-40);align-items:start}
-.np-h:where(#plan-host,#plan-host *){margin:0}
-.np-main .lede:where(#plan-host,#plan-host *){margin:calc(var(--pds-sp-8) + var(--pds-sp-2)) 0 var(--pds-sp-24)}
-.np-card:where(#plan-host,#plan-host *){padding:calc(var(--pds-sp-24) + var(--pds-sp-2)) calc(var(--pds-sp-24) + var(--pds-sp-6)) var(--pds-sp-24);border-radius:var(--pds-sp-20);background:var(--pds-panel);box-shadow:inset 0 0 0 1px var(--pds-hair)}
-#plan-host .rsp-body{padding-top:0;gap:calc(var(--pds-sp-20) + var(--pds-sp-2))}
-#plan-host .rsp-name{font-size:clamp(var(--pds-sp-24),2.2vw,calc(var(--pds-sp-24) + var(--pds-sp-6)));letter-spacing:-.018em;padding-bottom:calc(var(--pds-sp-8) + var(--pds-sp-2))}
-#plan-host .rsp-sheet textarea{min-height:calc(var(--pds-sp-64) + var(--pds-sp-48) + var(--pds-sp-8));height:calc(var(--pds-sp-64) + var(--pds-sp-64) + var(--pds-sp-4))}
-#plan-host .rsp-ft{margin-top:var(--pds-sp-6);padding-top:calc(var(--pds-sp-16) + var(--pds-sp-2));box-shadow:0 -1px 0 var(--pds-hair)}
-.np-side:where(#plan-host,#plan-host *){position:sticky;top:calc(var(--pds-sp-64) + var(--pds-sp-20));display:flex;flex-direction:column;gap:var(--pds-sp-16)}
-.np-flow:where(#plan-host,#plan-host *){list-style:none;margin:0;padding:0;position:relative}
-.np-flow:where(#plan-host,#plan-host *)::before{content:'';position:absolute;left:var(--pds-sp-4);top:calc(var(--pds-sp-8) + var(--pds-sp-2));bottom:var(--pds-sp-12);width:1px;background:var(--pds-line)}
-.np-flow li:where(#plan-host,#plan-host *){position:relative;display:grid;grid-template-columns:calc(var(--pds-sp-8) + 1px) minmax(0,1fr);gap:calc(var(--pds-sp-12) + var(--pds-sp-2));padding:0 0 var(--pds-sp-16)}
-.np-flow li:last-child:where(#plan-host,#plan-host *){padding-bottom:0}
-.np-flow li > i:where(#plan-host,#plan-host *){margin-top:calc(var(--pds-sp-4) + 1px);width:calc(var(--pds-sp-8) + 1px);height:calc(var(--pds-sp-8) + 1px);border-radius:50%;background:var(--c);box-shadow:0 0 0 calc(var(--pds-sp-2) + 1px) var(--pds-panel)}
-.np-flow b:where(#plan-host,#plan-host *){display:block;font:var(--pds-fw-medium) var(--pds-fs-14)/1.3 var(--pds-font)}
-.np-flow small:where(#plan-host,#plan-host *){display:block;margin-top:calc(var(--pds-sp-2) + 1px);font:var(--pds-fw-regular) calc(var(--pds-sp-12) + 0.5px)/1.45 var(--pds-font);color:var(--pds-ink-2)}
-.mnt:where(#plan-host,#plan-host *){width:100%;max-width:calc(var(--pds-sp-64) * 20 + var(--pds-sp-40));margin:0 auto;padding:var(--pds-sp-8) var(--pds-sp-32) var(--pds-sp-48);box-sizing:border-box}
-.mnt-bk:where(#plan-host,#plan-host *){margin:0 0 var(--pds-sp-8)}
-@media (max-width:1024px){
-  .np:where(#plan-host,#plan-host *){grid-template-columns:minmax(0,1fr)}
-  .np-side:where(#plan-host,#plan-host *){position:static}
-}
-@media (max-width:760px){
-  .np-card:where(#plan-host,#plan-host *){padding:calc(var(--pds-sp-16) + var(--pds-sp-2)) var(--pds-sp-16)}
-  .mnt:where(#plan-host,#plan-host *){padding:var(--pds-sp-4) var(--pds-sp-16) var(--pds-sp-32)}
-  .pan > .sh:where(#plan-host,#plan-host *){flex-wrap:wrap;row-gap:var(--pds-sp-4)}
-  .mnt-bk:where(#plan-host,#plan-host *){display:none}
-  .pan[data-zero] > .sh:where(#plan-host,#plan-host *){margin-bottom:0}
-}
-@media (pointer:coarse){
-  .b:where(#plan-host,#plan-host *){min-height:calc(var(--pds-sp-40) + var(--pds-sp-4))}
-  .b-l:where(#plan-host,#plan-host *){min-height:0}
-  .b-l:where(#plan-host,#plan-host *){position:relative}
-  .b-l:where(#plan-host,#plan-host *)::after{content:"";position:absolute;inset:-14px -6px}
-  .b:where(#plan-host,#plan-host *),.sh:where(#plan-host,#plan-host *){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-  .b:where(#plan-host,#plan-host *){transition:transform 90ms var(--pds-ease), opacity 90ms var(--pds-ease), background-color 120ms var(--pds-ease), color 120ms var(--pds-ease)}
-  .b:active:where(#plan-host,#plan-host *){transform:scale(.96);opacity:.82}
-}
 
 /* Help (2026-12-11): the fourth host page, and the first one drawn inside #pg (help.js; its first
    element is .hp). Home names it html[data-pds-host="help"]. Home's old general classes, the page
@@ -806,59 +741,196 @@ main :is(h1,.h1):where(html[data-pds-host="engine"] #pg,html[data-pds-host="engi
 #ops-host .ps-det .psd-log > li > s{font:var(--pds-t-label);color:var(--pds-ink-3);text-decoration:none}
 #ops-host .ps-det .psd-more{justify-self:start;margin-top:var(--pds-sp-12)}
 #ops-host .ps-det .psd-foot{margin-top:var(--pds-sp-40);padding:var(--pds-sp-16) var(--pds-sp-4) 0;border-top:var(--pds-bw) solid var(--pds-line)}
-/* ═════ NEW CAMPAIGN (the ticket form) ═════
-   The form itself is share-link.js's; redesigned from here under #plan-host only.
-   The form sits on the ground, not in a card: its fields are the only boxes. "How it moves" is the one glow. */
-#plan-host .np{max-width:calc(var(--pds-rail-w) * 4 + var(--pds-gutter) * 2);grid-template-columns:minmax(0,1fr) calc(var(--pds-rail-w) * 1.25);gap:var(--pds-sp-48);
-  font-family:var(--pds-font);color:var(--pds-ink)}
-#plan-host .np .np-h{margin:0;font:var(--pds-t-display);letter-spacing:-0.02em;color:var(--pds-ink)}
-#plan-host .np .np-main > .lede{max-width:var(--pds-measure);margin:var(--pds-sp-8) 0 var(--pds-sp-32);font:var(--pds-t-label);color:var(--pds-ink-3)}
-#plan-host .np .np-card{padding:0;border-radius:0;background:none;box-shadow:none}
-#plan-host .np .rsp-body{gap:var(--pds-sp-32)}
-#plan-host .np .rsp-name{padding:0 0 var(--pds-sp-12);border:0;border-bottom:var(--pds-bw) solid var(--pds-line-strong);border-radius:0;background:none;box-shadow:none;
-  font:var(--pds-t-value);letter-spacing:-0.01em;color:var(--pds-ink)}
-#plan-host .np .rsp-name:focus{border-bottom-color:var(--pds-ink);outline:0}
-#plan-host .np :is(.rsp-bl,.rsp-ph > b){font:var(--pds-t-title);color:var(--pds-ink)}
-#plan-host .np .rsp-ph{align-items:baseline;gap:var(--pds-sp-12)}
-#plan-host .np .rsp-n{font:var(--pds-t-label);color:var(--pds-ink-3)}
-#plan-host .np .rsp-bl{display:block;margin-bottom:var(--pds-sp-12)}
-#plan-host .np .rsp-sheet{border-radius:var(--pds-r-md);background:var(--pds-panel);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong)}
-#plan-host .np .rsp-sheet textarea{font:var(--pds-t-body);color:var(--pds-ink)}
-#plan-host .np .rsp-files{background:none;border-top-color:var(--pds-line)}
-/* who it is for: on the ground under a rule; the markets are what you press */
-#plan-host .np .rsp-ac{padding:var(--pds-sp-20) 0 0;border-top:var(--pds-bw) solid var(--pds-line);border-radius:0;background:none;box-shadow:none}
-#plan-host .np .rsp-ach b{font:var(--pds-t-heading);color:var(--pds-ink)}
-#plan-host .np .rsp-ach s{font:var(--pds-t-label);color:var(--pds-ink-3);text-decoration:none}
-#plan-host .np .rsp-coin{border-radius:var(--pds-r-md)}
-#plan-host .np .rsp-coin > b{font:var(--pds-t-heading)}
-#plan-host .np .rsp-coin > s{font:var(--pds-t-label);text-decoration:none}
-/* a coin you pressed is CHOSEN, so it takes the one chosen state (light fill, one hairline), not the solid */
-#plan-host .np .rsp-coin{background:var(--pds-fill);color:var(--pds-ink-2);box-shadow:none;transition:var(--pds-tr)}
-#plan-host .np .rsp-coin:hover{background:var(--pds-fill-hover)}
-#plan-host .np .rsp-coin[aria-pressed="true"]{background:var(--pds-selected);color:var(--pds-ink);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line)}
-#plan-host .np .rsp-coin[aria-pressed="true"] > *{color:inherit}
-#plan-host .np .rsp-coin[aria-pressed="true"] > s{color:var(--pds-ink-2)}
-#plan-host .np .rsp-acf{border-top:0;font:var(--pds-t-label);color:var(--pds-ink-3)}
-#plan-host .np .rsp-ft{margin-top:var(--pds-sp-8);padding-top:var(--pds-sp-24);box-shadow:none;border-top:var(--pds-bw) solid var(--pds-line)}
-/* how it moves: the page's one glow, a line of four steps */
-#plan-host .np .np-side{top:calc(var(--pds-nav-h) + var(--pds-sp-24));gap:var(--pds-sp-24)}
-#plan-host .np .np-side > .pan{padding:0;border-radius:0;background:none;box-shadow:none}
-#plan-host .np .np-side > .pan:first-child{position:relative;isolation:isolate;overflow:hidden;padding:var(--pds-sp-24);border-radius:var(--pds-r-lg);background:var(--pds-panel)}
-#plan-host .np .np-side > .pan:first-child::before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-30%;
-  background:radial-gradient(closest-side at 32% 36%,oklch(from var(--pds-accent) l c h / var(--pds-glow-full)),transparent),
-    radial-gradient(closest-side at 68% 64%,oklch(from var(--pds-accent) calc(l + .08) c calc(h + 50) / var(--pds-glow-full)),transparent);
-  -webkit-filter:var(--pds-glow-blur);filter:var(--pds-glow-blur)}
-#plan-host .np .np-side .sh{margin-bottom:var(--pds-sp-20);font:var(--pds-t-title);color:var(--pds-ink)}
-#plan-host .np .np-side .sh > small{font:var(--pds-t-label);color:var(--pds-ink-3)}
-#plan-host .np .np-flow > li > i{background:var(--pds-ink);box-shadow:none}
-#plan-host .np .np-flow > li:first-child > i{background:var(--pds-accent);box-shadow:0 0 0 var(--pds-sp-4) var(--pds-accent-wash)}
-#plan-host .np .np-flow b{font:var(--pds-t-heading);color:var(--pds-ink)}
-#plan-host .np .np-flow small{font:var(--pds-t-label);color:var(--pds-ink-2)}
-#plan-host .np .np-side > .pan + .pan{padding:0 var(--pds-sp-4)}
-#plan-host .np .np-side > .pan + .pan .sh{margin-bottom:var(--pds-sp-8)}
-#plan-host .np .np-side > .pan + .pan > .lede{font:var(--pds-t-label) !important;color:var(--pds-ink-3)}
+/* ═════ NEW CAMPAIGN (#plan-host, rebuilt 2026-12-23, by request, from an approved mock-up) ═════
+   share-link.js draws the form (PlanView) in the system's own .pds-* parts; .nc-* below is its
+   layout. It stays a host page only for the token bridge: the designer picker it opens is still
+   drawn with the old token names. Rhythm, top to bottom:
+     1 open       the name alone, at display size
+     2 wide       the brief, with the five facts beside it
+     3 dense      who it is for, a row an audience, the currency as the choice
+     4 act        what it makes, and the two ways on (stays in view on a desktop)
+     5 hand-over  who has it at each stage, in this campaign's own terms */
+#plan-host{width:100%;max-width:calc(var(--pds-rail-w) * 4);margin-inline:auto;padding:0 var(--pds-gutter) var(--pds-sp-64)}
+/* a role that files and does not design (access.js hides Start designing): filing is its one solid */
+html[data-acc-lim] #plan-host .rsp-tk{background:var(--pds-solid);border-color:transparent;color:var(--pds-on-solid)}
+html[data-acc-lim] #plan-host .rsp-tk:hover{background:var(--pds-solid-hover)}
+/* the way back, and the one alternative to filing another */
+.nc-back{display:flex;align-items:center;justify-content:space-between;gap:var(--pds-sp-16);min-height:var(--pds-tap);margin-top:var(--pds-sp-8)}
+.nc-link{display:inline-flex;align-items:center;gap:var(--pds-sp-8);min-height:var(--pds-tap);font:var(--pds-t-label);color:var(--pds-ink-2);text-decoration:none;transition:var(--pds-tr)}
+.nc-link:hover{color:var(--pds-ink)}
+.nc-link:hover > span{text-decoration:underline;text-underline-offset:var(--pds-sp-4)}
+/* 1 · OPEN */
+.nc-open{padding:var(--pds-sp-64) 0 calc(var(--pds-sp-64) + var(--pds-sp-8))}
+.nc-h1{font:var(--pds-t-title);color:var(--pds-ink-2);margin:0 0 var(--pds-sp-12) !important}
+.nc-name{position:relative}
+.nc-name > textarea{display:block;width:100%;min-height:0;padding:0 0 var(--pds-sp-16);border:0;border-radius:0;background:none;outline:none;resize:none;overflow:hidden;
+  field-sizing:content;font:var(--pds-t-display);letter-spacing:-0.02em;color:var(--pds-ink);caret-color:var(--pds-accent)}
+.nc-name > textarea::placeholder{color:var(--pds-ink-3);opacity:1}
+/* the page's focus box is off where the field shows focus itself: the name's line, the brief's edge */
+.nc-name > textarea:focus-visible,.nc-sheet > textarea:focus-visible,.nc-done h1:focus-visible{outline:none}
+/* the line under the name: a hairline, ink while you type, red when it is missing */
+.nc-line{display:block;position:relative;height:var(--pds-bw);background:var(--pds-line-strong);transform-origin:0 50%}
+.nc-line::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--pds-ink);transform:scaleX(0);transform-origin:0 50%;transition:transform var(--pds-dur-sheet) var(--pds-ease-spring)}
+.nc-name > textarea:hover ~ .nc-line{background:var(--pds-ink-3)}
+.nc-name > textarea:focus ~ .nc-line::after{transform:none}
+.nc-name.is-bad .nc-line::after{transform:none;background:var(--pds-bad)}
+.nc-err{display:flex;gap:var(--pds-sp-8);align-items:flex-start;margin:var(--pds-sp-12) 0 0 !important;font:var(--pds-t-body);color:var(--pds-bad)}
+.nc-err > .pds-ico{margin-top:var(--pds-sp-2)}
+/* 2 · WIDE */
+.nc-h2{font:var(--pds-t-title);color:var(--pds-ink)}
+.nc-wide{display:grid;grid-template-columns:minmax(0,1fr) calc(var(--pds-rail-w) + var(--pds-sp-24));gap:var(--pds-sp-64);align-items:stretch}
+.nc-brief{display:flex;flex-direction:column;gap:var(--pds-sp-16);min-width:0}
+.nc-sheet{flex:1;display:flex;flex-direction:column;min-width:0;border:var(--pds-bw) solid var(--pds-line);border-radius:var(--pds-r-lg);background:var(--pds-panel);transition:var(--pds-tr)}
+.nc-sheet:hover{border-color:var(--pds-line-strong)}
+.nc-sheet:has(textarea:focus){border-color:var(--pds-ink);box-shadow:inset 0 0 0 1px var(--pds-ink)}
+.nc-sheet > textarea{flex:1;display:block;width:100%;min-height:calc(var(--pds-sp-64) * 3.5);padding:var(--pds-sp-24) var(--pds-sp-24) var(--pds-sp-16);border:0;background:none;outline:none;resize:none;
+  field-sizing:content;max-height:60dvh;font:var(--pds-t-body);font-size:var(--pds-fs-16);line-height:1.55;color:var(--pds-ink);border-radius:var(--pds-r-lg) var(--pds-r-lg) 0 0}
+.nc-sheet > textarea::placeholder{color:var(--pds-ink-3);opacity:1}
+.nc-files{margin:0 var(--pds-sp-24) !important;border-top:var(--pds-bw) solid var(--pds-hair)}
+.nc-files > li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:var(--pds-sp-12);min-height:var(--pds-tap);font:var(--pds-t-body);color:var(--pds-ink)}
+.nc-files > li + li{border-top:var(--pds-bw) solid var(--pds-hair)}
+.nc-files > li > .pds-ico{color:var(--pds-ink-3)}
+.nc-files > li > span{overflow-wrap:anywhere;padding:var(--pds-sp-8) 0}
+.nc-files > li > small{font:var(--pds-t-label);color:var(--pds-ink-3);font-variant-numeric:tabular-nums}
+.nc-attach{display:flex;align-items:center;gap:var(--pds-sp-12);padding:var(--pds-sp-8) var(--pds-sp-12) var(--pds-sp-12)}
+.nc-attach > .pds-label{min-width:0}
+/* the facts: a label and its control, one after another, no box round them */
+.nc-facts{display:flex;flex-direction:column;gap:var(--pds-sp-8);min-width:0}
+.nc-facts > .nc-h2{margin-bottom:var(--pds-sp-8)}
+.nc-fact{display:flex;align-items:center;justify-content:space-between;gap:var(--pds-sp-16);min-height:var(--pds-tap)}
+.nc-fact > :is(label,.pds-label){flex:none;font:var(--pds-t-body);color:var(--pds-ink-2)}
+.nc-fact > .pds-input{width:calc(var(--pds-sp-64) * 2.75);flex:none}
+.nc-fact > input[type="date"]{color-scheme:light}
+[data-theme="dark"] .nc-fact > input[type="date"]{color-scheme:dark}
+.nc-folder{display:flex;flex-direction:column;gap:var(--pds-sp-8);padding-top:var(--pds-sp-8)}
+.nc-folder > label{font:var(--pds-t-body);color:var(--pds-ink-2)}
+.nc-folder > small{font:var(--pds-t-label);line-height:1.45;color:var(--pds-ink-3)}
+.nc-folder.is-bad .pds-input{border-color:var(--pds-bad)}
+.nc-folder > .nc-err{margin:0 !important;font:var(--pds-t-label);line-height:1.45}
+/* 3 · DENSE */
+.nc-who{padding-top:calc(var(--pds-sp-64) + var(--pds-sp-32))}
+.nc-whoh{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:var(--pds-sp-4) var(--pds-sp-24);margin-bottom:var(--pds-sp-20)}
+.nc-whoh > p{font:var(--pds-t-body);color:var(--pds-ink-2);max-width:var(--pds-sheet-w)}
+.nc-whoh > .pds-segment{grid-column:2;grid-row:1 / span 2;align-self:center}
+.nc-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3.6fr) auto;align-items:center;gap:var(--pds-sp-32);padding:var(--pds-sp-16) 0;border-top:var(--pds-bw) solid var(--pds-line)}
+.nc-aud{display:flex;flex-direction:column;gap:var(--pds-sp-4);min-width:0}
+.nc-aud > b{font:var(--pds-t-title);color:var(--pds-ink)}
+.nc-aud > small{font:var(--pds-t-label);line-height:1.4;color:var(--pds-ink-2)}
+/* the markets: the currency is the choice, so it is the large thing. Corners carry the rest:
+   the tick, the market's name, and the languages it will be made in */
+.nc-mkts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--pds-sp-8)}
+.nc-cell{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:space-between;align-items:start;gap:var(--pds-sp-12) var(--pds-sp-8);min-height:calc(var(--pds-sp-64) + var(--pds-sp-32));
+  padding:var(--pds-sp-12) var(--pds-sp-16) !important;border:var(--pds-bw) solid var(--pds-line) !important;border-radius:var(--pds-r-md);text-align:left;transition:var(--pds-tr)}
+.nc-cell:hover{border-color:var(--pds-line-strong) !important;background:var(--pds-panel) !important}
+.nc-cell:active{transform:scale(.985)}
+.nc-cell[aria-pressed="true"]{background:var(--pds-selected) !important;border-color:var(--pds-line-strong) !important}
+.nc-cur{font:var(--pds-t-value);letter-spacing:-0.01em;color:var(--pds-ink-2);transition:var(--pds-tr)}
+.nc-cell[aria-pressed="true"] > .nc-cur{color:var(--pds-ink)}
+.nc-tick{display:grid;place-items:center;justify-self:end;width:var(--pds-check);height:var(--pds-check);margin-top:var(--pds-sp-4);border-radius:var(--pds-r-xs);border:var(--pds-bw) solid var(--pds-line-strong);color:var(--pds-on-solid);transition:var(--pds-tr)}
+.nc-tick > .pds-ico{width:var(--pds-sp-16);height:var(--pds-sp-16);stroke-width:2;opacity:0;transform:scale(.5);transition:opacity var(--pds-dur-fast) var(--pds-ease),transform var(--pds-dur-base) var(--pds-ease-spring)}
+.nc-cell[aria-pressed="true"] > .nc-tick{background:var(--pds-solid);border-color:transparent}
+.nc-cell[aria-pressed="true"] > .nc-tick > .pds-ico{opacity:1;transform:none}
+.nc-mk,.nc-langs{align-self:end;font:var(--pds-t-label);color:var(--pds-ink-2);white-space:nowrap}
+.nc-langs{color:var(--pds-ink);text-align:right;opacity:0;transition:opacity var(--pds-dur-fast) var(--pds-ease)}
+.nc-cell[aria-pressed="true"] > .nc-langs{opacity:1}
+.nc-row[data-ar="0"] .nc-ar{display:none}
+@starting-style{.nc-ar{opacity:0}}
+.nc-ar{transition:opacity var(--pds-dur-base) var(--pds-ease)}
+.nc-arc{display:flex;align-items:center;justify-content:flex-end;gap:var(--pds-sp-12);font:var(--pds-t-body);color:var(--pds-ink-2)}
+.nc-row[data-off] .nc-aud > b{color:var(--pds-ink-2)}
+.nc-switch::before{content:"";position:absolute;inset:calc(var(--pds-sp-8) * -1)}
+.nc-switch:disabled{opacity:var(--pds-fade);cursor:default}
+.nc-who > .nc-err{margin-top:var(--pds-sp-12) !important}
+/* 4 · ACT: a bar that stays in view on a desktop and rests at the end of the form */
+.nc-dock{position:sticky;bottom:0;z-index:var(--pds-z-sticky);margin:var(--pds-sp-40) calc(var(--pds-sp-24) * -1) 0;padding:var(--pds-sp-8) 0 var(--pds-sp-16);background:linear-gradient(to bottom,transparent,var(--pds-bg) 55%)}
+.nc-act{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--pds-sp-8) var(--pds-sp-24);
+  padding:var(--pds-sp-16) var(--pds-sp-20) var(--pds-sp-16) var(--pds-sp-24);border-radius:var(--pds-r-lg);overflow:hidden;
+  background:var(--pds-raised);border:var(--pds-bw) solid var(--pds-line)}
+.nc-sum{font:var(--pds-t-value);letter-spacing:-0.01em;color:var(--pds-ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.nc-say{font:var(--pds-t-label);line-height:1.45;color:var(--pds-ink-2);text-wrap:pretty}
+.nc-say.is-bad{color:var(--pds-bad)}
+.nc-btns{display:flex;align-items:center;gap:var(--pds-sp-8)}
+.nc-act > .pds-progress{position:absolute;left:0;right:0;top:0;border-radius:0;background:var(--pds-hair)}
+.nc-act > .pds-progress > i{width:100%;transform-origin:0 50%;border-radius:0;transition:transform var(--pds-dur-sheet) var(--pds-ease)}
+[data-filing] :is(.nc-open,.nc-wide,.nc-who){opacity:var(--pds-fade);transition:opacity var(--pds-dur-base) var(--pds-ease)}
+/* 5 · HAND-OVER: who has the campaign at each stage, and what they get from this form.
+   One bar a stage, the system's own steps: the accent is where it is now */
+.nc-next{padding-top:calc(var(--pds-sp-64) + var(--pds-sp-32))}
+.nc-next > .nc-h2{margin-bottom:var(--pds-sp-20)}
+.nc-flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 var(--pds-sp-8)}
+.nc-flow > li{display:flex;flex-direction:column;min-width:0;padding-right:var(--pds-sp-24)}
+.nc-flow > li::before{content:"";height:var(--pds-bar);margin:0 calc(var(--pds-sp-24) * -1) var(--pds-sp-16) 0;border-radius:var(--pds-r-full);background:var(--pds-line)}
+.nc-flow > .is-now::before{background:var(--pds-accent)}
+.nc-stage{font:var(--pds-t-label);color:var(--pds-ink-2)}
+.nc-flow b{margin-top:var(--pds-sp-2);font:var(--pds-t-value);letter-spacing:-0.01em;color:var(--pds-ink-2)}
+.nc-flow > .is-now b{color:var(--pds-ink)}
+.nc-flow p{margin-top:var(--pds-sp-8);font:var(--pds-t-body);color:var(--pds-ink-2);text-wrap:pretty}
+/* FILED: the name stays where it was typed; the page around it becomes the ticket */
+.nc-done h1{font:var(--pds-t-display);letter-spacing:-0.02em;color:var(--pds-ink);text-wrap:balance;overflow-wrap:anywhere;outline:none}
+.nc-ok{display:inline-flex;align-items:center;gap:var(--pds-sp-8);font:var(--pds-t-title);color:var(--pds-ink-2);margin-bottom:var(--pds-sp-12) !important}
+.nc-done .nc-lead{margin-top:var(--pds-sp-16);font:var(--pds-t-body);font-size:var(--pds-fs-16);max-width:var(--pds-sheet-w);text-wrap:balance}
+.nc-done .nc-btns{margin-top:var(--pds-sp-32)}
+.nc-got{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(var(--pds-sp-64) * 2),1fr));gap:var(--pds-sp-24) var(--pds-sp-32);margin:0;padding:var(--pds-sp-24) 0;border-block:var(--pds-bw) solid var(--pds-line)}
+/* ONE REVEAL, on arrival only (a hidden host starts its animations when it is shown, and a refresh
+   redraws nothing): the name, then its line draws, then the page follows down. It moves opacity and
+   transform, and with reduced motion it does not run at all. */
+@media (prefers-reduced-motion:no-preference){
+  #plan-host .nc-in{animation:nc-rise var(--pds-dur-sheet) var(--pds-ease-spring) backwards;animation-delay:calc(var(--pds-dur-press) / 2 * var(--i,0))}
+  #plan-host .nc-draw{animation:nc-draw calc(var(--pds-dur-sheet) * 1.6) var(--pds-ease-spring) backwards;animation-delay:var(--pds-dur-press)}
+  .nc-row[data-new]{animation:nc-rise var(--pds-dur-base) var(--pds-ease-spring) backwards;animation-delay:calc(var(--pds-dur-press) / 2 * var(--i,0))}
+}
+@keyframes nc-rise{from{opacity:0;transform:translateY(var(--pds-sp-16))}}
+@keyframes nc-draw{from{transform:scaleX(0)}}
 @media (max-width:1024px){
-  #plan-host .np{grid-template-columns:minmax(0,1fr);gap:var(--pds-sp-32)}
+  .nc-wide{grid-template-columns:minmax(0,1fr);gap:var(--pds-sp-48)}
+  .nc-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pds-sp-8) var(--pds-sp-64)}
+  .nc-facts > :is(.nc-h2,.nc-folder){grid-column:1 / -1}
+  .nc-row{grid-template-columns:minmax(0,1fr) auto;gap:var(--pds-sp-12) var(--pds-sp-24);padding:var(--pds-sp-20) 0}
+  .nc-mkts{grid-column:1 / -1}
+  .nc-dock{margin-inline:0}
+  .nc-act{grid-template-columns:auto auto;justify-content:space-between}
+  .nc-say{grid-column:1 / -1;grid-row:2}
+  .nc-flow{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:var(--pds-sp-32)}
+}
+@media (max-width:760px){
+  #plan-host{padding-bottom:calc(var(--pds-tab-h) + var(--pds-sp-48) + var(--pds-safe-b))}
+  #plan-host .pds-segment > button{position:relative}
+  #plan-host .pds-segment > button::before{content:"";position:absolute;inset:calc(var(--pds-sp-4) * -1) 0}
+  .nc-back{margin-top:0}
+  .nc-back > .nc-link:first-child{display:none}
+  .nc-open{padding:var(--pds-sp-32) 0 var(--pds-sp-40)}
+  .nc-h1,.nc-ok{font:var(--pds-t-heading);margin-bottom:var(--pds-sp-8) !important}
+  .nc-sheet > textarea{min-height:calc(var(--pds-sp-64) * 2.75);padding:var(--pds-sp-16) var(--pds-sp-16) var(--pds-sp-8)}
+  .nc-sheet{border-radius:var(--pds-r-md)}
+  .nc-files{margin:0 var(--pds-sp-16) !important}
+  .nc-facts{display:flex}
+  .nc-who{padding-top:var(--pds-sp-64)}
+  .nc-whoh{grid-template-columns:minmax(0,1fr);gap:var(--pds-sp-8)}
+  .nc-whoh > .pds-segment{grid-column:1;grid-row:auto;display:flex;align-self:stretch;margin-top:var(--pds-sp-8)}
+  .nc-row{padding:var(--pds-sp-20) 0}
+  .nc-mkts{gap:var(--pds-sp-6);grid-template-columns:repeat(auto-fit,minmax(calc(var(--pds-sp-48) * 2 + var(--pds-sp-8)),1fr))}
+  .nc-fact{flex-wrap:wrap}
+  .nc-cell{min-height:calc(var(--pds-sp-64) * 2);grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto 1fr;align-content:stretch;gap:var(--pds-sp-2) var(--pds-sp-4);padding:var(--pds-sp-12) !important}
+  .nc-tick{margin-top:var(--pds-sp-2)}
+  .nc-mk,.nc-langs{grid-column:1 / -1}
+  .nc-langs{text-align:left;white-space:normal}
+  .nc-ar{display:block}
+  .nc-ar > i{display:none}
+  .nc-dock{position:static;margin-top:var(--pds-sp-32);padding:0;background:none}
+  .nc-act{grid-template-columns:minmax(0,1fr);gap:var(--pds-sp-4);padding:var(--pds-sp-20) var(--pds-sp-16) var(--pds-sp-16)}
+  .nc-sum,.nc-say{grid-column:1;grid-row:auto}
+  .nc-btns{flex-direction:column-reverse;align-items:stretch;margin-top:var(--pds-sp-16)}
+  .nc-btns > .pds-btn{width:100%}
+  .nc-next{padding-top:var(--pds-sp-64)}
+  .nc-next > .nc-h2{margin-bottom:var(--pds-sp-8)}
+  .nc-flow{grid-template-columns:minmax(0,1fr);row-gap:0}
+  .nc-flow > li{display:grid;grid-template-columns:var(--pds-bar) minmax(0,1fr);column-gap:var(--pds-sp-16);padding:var(--pds-sp-8) 0}
+  .nc-flow > li::before{grid-row:1 / span 3;height:auto;margin:0}
+  .nc-flow > li > *{grid-column:2}
+  .nc-flow p{margin-top:var(--pds-sp-4)}
+  .nc-got{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:1024px){
   #ops-host .ps-det .psd-h{grid-template-columns:auto minmax(0,1fr);grid-template-rows:none}
   #ops-host .ps-det .psd-steps{grid-column:1 / -1;grid-row:auto;margin-top:var(--pds-sp-24)}
   #ops-host .ps-det .psd-th{grid-row:1 / span 5}
@@ -1617,12 +1689,11 @@ body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !importa
   /* ── reach ── */
   body .pds-segment > :is(button,a),body .pds-swatch,body .pds-btn.is-sm,body .hm-wk-id a,body .hm-queue .pds-row b a,
   #cas-host .rva :is(.rvd-pt,.act-f,.rvd-dz,.rvd-wc,.rvd-snd,.rva-gd-b,.rva-gd-sw,.rva-rm,.p-ghost,summary),
-  #ops-host :is(summary,.pf-a),#plan-host .np :is(.p-tabs > button,.rsp-sw,.rsp-add),
+  #ops-host :is(summary,.pf-a),
   section.acc-adm .ac .ac-tabs button,#pg .hp :is(.hp-sw button,summary,.flt button),
   #pg .eg :is(.eg-seg button,.eg-f button,.sh button),.hm-page :is(.pds-heading a,.hm-fresh a),#cas-host .rva .act-f button,#ops-host .psd-more{position:relative}
   body .pds-segment > :is(button,a)::after,body .pds-swatch::after,body .pds-btn.is-sm::after,body .hm-wk-id a::after,
   #cas-host .rva :is(.rvd-pt,.act-f,.rvd-wc,.rvd-snd,.rva-gd-b,.rva-gd-sw,.rva-rm,summary)::after,
-  #plan-host .np :is(.rsp-sw,.rsp-add)::after,
   section.acc-adm .ac .ac-tabs button::after,#pg .hp :is(.hp-sw button,.flt button)::after,
   #pg .eg :is(.eg-seg button,.eg-f button,.sh button)::after,.hm-page :is(.pds-heading a,.hm-fresh a)::after,#cas-host .rva .act-f button::after,#ops-host .psd-more::after{content:"";position:absolute;left:0;right:0;top:50%;height:var(--pds-tap);transform:translateY(-50%)}
 
@@ -1676,17 +1747,6 @@ body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !importa
   [id="sht-p"] .pds-row:has(> .pds-swatches) > .pds-row-main{flex:none}
   [id="sht-p"] .pds-swatch{flex:none;width:calc(var(--pds-sp-24) + var(--pds-sp-2));height:calc(var(--pds-sp-24) + var(--pds-sp-2))}
   [id="sht-p"] .pds-sheet-head .pds-btn{min-height:var(--pds-tap)}
-
-  /* ── New campaign ── each choice is a full-width row, the fields under them line up */
-  #plan-host .np .rsp-q{display:flex;flex-direction:column;align-items:stretch;gap:var(--pds-sp-12)}
-  #plan-host .np .rsp-q > .rsp-f{width:100%}
-  #plan-host .np .rsp-q .p-tabs{display:flex;width:100%;height:calc(var(--pds-tap) + var(--pds-sp-4));padding:var(--pds-sp-2);gap:var(--pds-sp-2);box-sizing:border-box;border-radius:var(--pds-r-full)}
-  #plan-host .np .rsp-q .p-tabs > button[data-on]{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong)}
-  #plan-host .np .rsp-q .p-tabs > button{flex:1 1 0;min-width:0;height:var(--pds-tap);margin:0;border-radius:var(--pds-r-full);font:var(--pds-t-control)}
-  #plan-host .np .rsp-chip{flex:none;box-sizing:border-box;width:100%;height:calc(var(--pds-tap) + var(--pds-sp-4));padding:0 var(--pds-sp-16);font:var(--pds-t-body)}
-  #plan-host .np .rsp-chip > .rsp-dlt{flex:1;font:var(--pds-t-body)}
-  #plan-host .np :is(.rsp-dl,.rsp-phs) input{flex:none;width:calc(var(--pds-sp-64) * 2 + var(--pds-sp-16));max-width:none;text-align:right;font-size:var(--pds-fs-16)}
-  #plan-host .np .rsp-fo input{flex:1;font-size:var(--pds-fs-16)}
 
   /* ── an ad set ── the brief runs the width of the page; the picture stands beside the name */
   #cas-host .rva .rvd-main > .rvd-bf{grid-template-columns:minmax(0,1fr);row-gap:var(--pds-sp-8)}
@@ -1803,7 +1863,7 @@ body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !importa
   .hm-page{gap:var(--pds-sp-16)}
   .hm-page .hm-hero{padding-bottom:0;margin-bottom:0}
   .hm-page:not(:has([id="pj-q"],[id="sx-q"])) > .hm-sec{display:none}
-  .hm-page:has([id="pj-q"]) > .hm-hero .pds-label,.hm-acc .hm-hero .pds-label,#plan-host .np .np-main > .lede,#pg .eg .eg-hd-t > .lede,#pg .hp .hp-hd :is(.lede,.hp-who){display:none}
+  .hm-page:has([id="pj-q"]) > .hm-hero .pds-label,.hm-acc .hm-hero .pds-label,#pg .eg .eg-hd-t > .lede,#pg .hp .hp-hd :is(.lede,.hp-who){display:none}
   .hm-hero-main > .pds-stats{display:none}
   .hm-hero-main > .pds-label,.hm-hero-main > .pds-body{font:var(--pds-t-body);color:var(--pds-ink-2)}
   .hm-hero-main > .pds-label:has([id="hm-date"]){display:none}
@@ -1880,8 +1940,6 @@ body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !importa
   #pg .eg :is(.eg-down,.eg-now){margin-bottom:var(--pds-sp-16)}
   #pg .eg .eg-map-s{margin:0;padding:var(--pds-sp-24) 0 0;border:0}
   #pg .eg .eg-cols{display:block;margin:0;padding:0;border:0}
-  #plan-host .np .rsp-namew{margin-top:var(--pds-sp-20)}
-  #plan-host .np .rsp-name{min-height:var(--pds-tap)}
 
   /* ── a ticket ── the brief is the page; the rest is rows */
   #cas-host .rva .rva-tk{gap:0}
@@ -1900,6 +1958,4 @@ body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !importa
   #ops-host .ps-det .psd-acts > *{font-size:var(--pds-fs-16)}
   body .pds-badge,body .pds-tag{font-size:var(--pds-fs-13)}
   .hm-page > .pds-segment[id="pj-f"] > button{font-size:var(--pds-fs-16)}
-  #plan-host .np :is(.p-btn,.p-ghost){font-size:var(--pds-fs-16)}
-  #plan-host .np .rsp :is(small,s,.rsp-n){font-size:var(--pds-fs-13)}
 }

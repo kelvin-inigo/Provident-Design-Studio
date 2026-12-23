@@ -178,7 +178,9 @@ try:
         h = card('Emaar Beachfront')
         if h: hash_to(h, 4500); cap('item-ticket', {'pick': 'text:Pick up'})
         hash_to('#/new', 2500); cap('new', {'ops': '.doors > a.door:last-child'})
-        hash_to('#/new/cas'); cap('new-cas', {'form': '.rsp-body', 'aud': '.rsp-plan'})
+        hash_to('#/new/cas'); cap('new-cas', {'form': '.nc-wide'})
+        # who it is for sits below the fold: a frame of its own, on the per-audience choice
+        click('text:Audience-based', .8); scroll('.nc-who'); cap('new-cas-who', {'aud': '.nc-who'})
         hash_to('#/projects'); cap('projects', {'grid': 'section.pj-s'})
         hash_to('#/', 2500); click('.uh-me', .8); cap('menu', {'menu': '#me-menu', 'theme': 'header.p-top button.p-ghost'})
     if want('access', 'access-roles', 'engine'):

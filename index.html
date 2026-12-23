@@ -85,9 +85,9 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
 <script src="help-content.js"></script>
 <script src="help.js"></script>
 
-<link rel="stylesheet" href="design-system/pds.css?v=2026122305">
-<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026122305">
-<link rel="stylesheet" href="design-system/skins/home.css?v=2026122305">
+<link rel="stylesheet" href="design-system/pds.css?v=2026122306">
+<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026122306">
+<link rel="stylesheet" href="design-system/skins/home.css?v=2026122306">
 <script src="design-system/pds.js"></script>
 <script>(function(){var r=document.documentElement;function f(){if(!r.hasAttribute("data-theme"))r.setAttribute("data-theme","dark")}f();new MutationObserver(f).observe(r,{attributes:true,attributeFilter:["data-theme"]})})()</script>
 </head>
@@ -116,6 +116,9 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
 <symbol id="g-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></symbol>
 <symbol id="g-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
 <symbol id="g-file" viewBox="0 0 24 24"><path d="M13.5 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5z"/><path d="M13.5 3.5v5h5"/></symbol>
+<symbol id="g-clip" viewBox="0 0 24 24"><path d="M18.5 11.5l-6.9 6.9a4.2 4.2 0 0 1-6-6l7.6-7.6a2.8 2.8 0 0 1 4 4l-7.5 7.5a1.4 1.4 0 0 1-2-2l6.8-6.8"/></symbol>
+<symbol id="g-img" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l4.5-4.5 4 4 2.5-2.5 5 5"/></symbol>
+<symbol id="g-warn" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.6M12 15.8v.1"/></symbol>
 <symbol id="g-sync" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 0 1-13.1 5M4.5 12a7.5 7.5 0 0 1 13.1-5M17.6 3.5V7h-3.5M6.4 20.5V17h3.5"/></symbol>
 <symbol id="g-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.2 12h.1M12 12h.1M15.8 12h.1" stroke-width="2.4"/></symbol>
 <symbol id="g-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.8"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
@@ -192,10 +195,10 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
 <section class="acc-adm" id="acc-adm" aria-label="Access" hidden><div data-acc-admin></div></section>
 <section class="mnt" id="cas-host" aria-label="Campaign" hidden><div data-rv-arch></div></section>
 <section class="mnt" id="ops-host" aria-label="Post" hidden><div data-post-status></div></section>
-<section class="mnt" id="plan-host" aria-labelledby="np-h" hidden><a class="bk mnt-bk" href="#/new"></a>
-  <div class="np"><div class="np-main"><h1 class="h1 np-h" id="np-h">New campaign</h1><p class="lede" id="np-lede"></p>
-    <div class="np-card"><div data-rs-plan></div></div></div>
-  <aside class="np-side" id="np-side" aria-label="How a campaign moves"></aside></div></section>
+<!-- NEW CAMPAIGN (rebuilt 2026-12-23): share-link.js's PlanView draws the form, its heading (#np-h) included -->
+<section class="pds" id="plan-host" aria-labelledby="np-h" hidden>
+  <div class="nc-back"><a class="nc-link" id="np-bk" href="#/new"></a><a class="nc-link" id="np-wait" href="#/tracker?v=kanban&amp;stage=new" hidden></a></div>
+  <div data-rs-plan></div></section>
 
 <!-- THE SHEET (2026-11-26): on a phone, More and New open here, from the foot of the screen, as
      an iOS sheet: a grabber, drag down or tap outside to close, Escape on a keyboard. -->
@@ -1229,8 +1232,8 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
     // ONE DESK (2026-11-27): the page on show, for the one sheet the four pages share
     document.documentElement.setAttribute('data-pv', host === 'cas' || host === 'ops' ? 'item' : host || nav);
     ['cas', 'ops', 'plan'].forEach(function(k){ $(k + '-host').hidden = host !== k; });
-    $('plan-host').firstChild.innerHTML = ico('l') + (canStart(data.r).length > 1 ? 'Something else' : 'Home');
-    $('plan-host').firstChild.href = canStart(data.r).length > 1 ? '#/new' : '#/';
+    $('np-bk').innerHTML = ico('l') + '<span>' + (canStart(data.r).length > 1 ? 'Something else' : 'Home') + '</span>';
+    $('np-bk').href = canStart(data.r).length > 1 ? '#/new' : '#/';
     $('acc-adm').hidden = !(nav === 'access' && isAdmin());
     var pv = acc && acc.now && phase === 'in' ? acc.now().preview : null, pb = $('pv');
     pb.hidden = !pv || nav === 'gate';
@@ -1283,6 +1286,7 @@ namePushed(host);
     if (anim){ pg.removeAttribute('data-in'); void pg.offsetWidth; pg.setAttribute('data-in', ''); window.scrollTo(0, 0); }
     if (nav === 'tracker' && q.v === 'kanban' && q.stage){ var c = $('col-' + q.stage); if (c){ c.style.boxShadow = 'inset 0 0 0 1.5px var(--ps-link)'; c.scrollIntoView({ block: 'nearest', inline: 'center' }); } }
     if (nav === 'home') { skyPaint(); if (anim || !skyT0) skyT0 = Date.now(); var sk = $('sky'), ago0 = Date.now() - skyT0; if (sk && ago0 < SKY_ENTRY) { sk.setAttribute('data-in', ''); sk.style.setProperty('--ent', -ago0 + 'ms'); } }
+    if (anim && host === 'plan' && window.providentPlan) window.providentPlan.arrive();
     if (nav === 'projects') loadDesk(paintProjects);
     if (nav === 'engine' && seesEngine()) window.providentEngine.mount(pg);
     if (hctx && html !== null) window.providentHelp.mount(pg);
@@ -1440,8 +1444,7 @@ namePushed(host);
     { s: '#pg .eg-days', h: '.sh', n: 'Every day', sum: function(b){ return foldT(b.querySelector('.sh small')); } },
     { s: '#pg .eg-tl', h: '#eg-tl-h', n: 'Timeline', sum: function(b){ return foldT(b.querySelector('.eg-tb-n')); } },
     { s: '#pg .eg-built', h: '', n: 'How PDS is built', sum: function(){ return ''; } },
-    { s: '#pg .hp-sec:not(.hp-start)', h: '.sh', n: function(b){ var t = b.querySelector('.sh'); return t && t.firstChild ? t.firstChild.textContent.trim() : ''; }, sum: function(b){ return foldT(b.querySelector('.sh small')); }, open: function(){ var q = $('hp-q'); return !!(q && q.value); } },
-    { s: '#np-side > .pan', h: '.sh', n: function(b){ return foldT(b.querySelector('.sh')).replace(/\s*\d+$/, ''); }, sum: function(b){ return foldT(b.querySelector('.sh small')); } }
+    { s: '#pg .hp-sec:not(.hp-start)', h: '.sh', n: function(b){ var t = b.querySelector('.sh'); return t && t.firstChild ? t.firstChild.textContent.trim() : ''; }, sum: function(b){ return foldT(b.querySelector('.sh small')); }, open: function(){ var q = $('hp-q'); return !!(q && q.value); } }
   ], foldMq = window.matchMedia('(max-width:760px)'), folds = {};
   function foldT(e){ return e ? e.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : ''; }
   function foldApply(){
@@ -1477,7 +1480,7 @@ namePushed(host);
     var j = e.target.closest && e.target.closest('[data-a="jump"]'), l = j && foldMq.matches && [].filter.call(document.querySelectorAll('#cas-host .rvd-lk'), function(x){ return x.dataset.k === j.dataset.k; })[0], a = l && l.closest('.rvd-au[data-phfold]');
     if (a) { folds[a.querySelector('.ph-f > button')._k] = true; foldApply(); }
   }, true);
-  if (window.MutationObserver) ['pg', 'cas-host', 'ops-host', 'acc-adm', 'plan-host'].forEach(function(id){ var el = $(id); if (el) new MutationObserver(foldApply).observe(el, { childList: true, subtree: true }); });
+  if (window.MutationObserver) ['pg', 'cas-host', 'ops-host', 'acc-adm'].forEach(function(id){ var el = $(id); if (el) new MutationObserver(foldApply).observe(el, { childList: true, subtree: true }); });
   if (foldMq.addEventListener) foldMq.addEventListener('change', foldApply);
   document.addEventListener('click', function(e){
     // a Status menu closes on a click anywhere outside it
@@ -1685,16 +1688,10 @@ namePushed(host);
     if (s === 'ops' && window.providentPostStatus) { var P = window.providentPostStatus; P.mount(OPS_ENG); P.want = id; P.mount(OPS_ENG); }
   }
   function mountPlan(){ if (window.providentPlan) window.providentPlan.mount(CAS_ENG); }
+  // the one alternative to filing another campaign: a ticket already waiting for a designer
   function drawPlanPage(){
-    var r = data.r, pm = r === 'pm', waiting = data.rows.filter(function(x){ return x.studio === 'cas' && x.open; }).length;
-    $('np-lede').textContent = pm ? 'Name it, add the brief and who it\u2019s for, then file it as a ticket. A designer picks it up from My work.'
-      : 'Name it, add the brief and who it\u2019s for. File it as a ticket for a designer, or start designing it yourself.';
-    var F = [['var(--ps-dim)', 'Ticket', pm ? 'Filed here. It waits on All work until a designer picks it up.' : 'Filed here. Start designing picks it up at once.'],
-      ['var(--ps-link)', 'Design', 'Each audience is its own project, in English first.'],
-      ['var(--ps-warn)', 'Copy check', 'The content team checks the English, then the Arabic translation.'],
-      ['var(--ps-good)', 'Ready', 'Performance marketing downloads the package for every audience.']];
-    $('np-side').innerHTML = '<section class="pan"><div class="sh" role="heading" aria-level="2">How it moves</div><ol class="np-flow">' + F.map(function(f){ return '<li><i style="--c:' + f[0] + '"></i><span><b>' + f[1] + '</b><small>' + f[2] + '</small></span></li>'; }).join('') + '</ol></section>' +
-      (!pm && waiting ? '<section class="pan"><div class="sh" role="heading" aria-level="2">Already filed<small>' + waiting + '</small></div><p class="lede" style="margin:0;font-size:14px">' + (waiting === 1 ? 'One ticket is' : waiting + ' tickets are') + ' waiting for a designer. <a class="b b-l" href="#/tracker?v=kanban&stage=new">See them in All work</a></p></section>' : '');
+    var n = data.r === 'pm' ? 0 : data.rows.filter(function(x){ return x.studio === 'cas' && x.open; }).length, w = $('np-wait');
+    w.hidden = !n; if (n) w.innerHTML = '<span>' + (n === 1 ? '1 ticket' : n + ' tickets') + ' already waiting</span>' + ico('r');
   }
   // the mounted pages' own Back goes to the board here, not to their studio list
   document.addEventListener('click', function(e){
@@ -1713,7 +1710,9 @@ namePushed(host);
   function redraw(){
     clearTimeout(rdT);
     rdT = setTimeout(function(){
-      var hs = location.hash.replace(/^#\/?/, '').split('/')[0] || 'home';
+      // the address may carry a filter (#/tracker?v=kanban&stage=new): without the ? here All work
+      // never drew what it had just read, a ticket filed a moment ago included (2026-12-23)
+      var hs = location.hash.replace(/^#\/?/, '').split(/[\/?]/)[0] || 'home';
       if (hs !== 'home' && hs !== 'tracker' && hs !== 'files') return;   // the item pages draw themselves
       var a = document.activeElement; if (a && a.id === 'sx-q') return;   // never under someone typing
       if (sxMenu) return;   // nor under an open Status menu

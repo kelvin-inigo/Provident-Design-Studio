@@ -3599,6 +3599,10 @@ Drive but the cards changed only after a refresh).
 
 # CAS HOME IS A BRIEF SHEET BESIDE WHAT TO PICK UP (2026-10-29)
 
+> **Superseded 2026-12-23.** CAS no longer shows the form; it lives only on Home (`#/new/cas`) and was
+> rebuilt: `.rsp2`, the `data-f` rows and the figure below are gone. See *NEW CAMPAIGN, REBUILT* in
+> `chrome-and-design-system.md`.
+
 By request, from a screenshot of the old "Set up the campaign" card. `PlanView` (share-link.js)
 draws `.rsp.rsp2`, styled by the "THE BRIEF SHEET" block at the end of the injected CSS:
 - **No card.** The campaign name is an input set at display size (30–46px, a hairline under it)

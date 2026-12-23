@@ -433,14 +433,18 @@ nothing in it goes there.
 
 - **Start something new:**
   - In CAS, every project belongs to a **campaign** (an ad set). Use **New › A campaign** on the
-    home page: a **Name**, **Residential** or
-    **Commercial**, a **Deadline**, the **Drive folder** (an empty Google Drive folder for this
-    campaign), the **Brief** (paste the script, fact sheet or WhatsApp brief) and **Files**
-    (renders, logos, brochures). By default the campaign is **Local**, both audiences, **English
-    only**; press **AR** on an audience tile to add an Arabic version, and **Markets &
-    audiences** for International or International EUR. Then either:
+    home page. Type the campaign's **name** at the top, paste the **Brief** (the script, fact
+    sheet or WhatsApp brief) and **Attach files** (renders, logos, brochures). **Details** beside
+    it holds **Product** (Residential or Commercial), **Look** (Branded or Unbranded),
+    **Deadline**, **Phase** (Launch unless you type another) and **Drive folder** (paste a folder
+    link, or leave it empty to use the campaigns folder). Under **Who it's for** pick **Broad
+    reach** or **Audience-based**, press a tile for each market (**AED** is Local, **USD** and
+    **EUR** are International) and use the **Arabic** switch on a row for an Arabic version. It
+    starts as Broad reach, AED, in English and Arabic. The bar at the foot counts the projects
+    this makes, and **What happens next** says who gets it after you. Then either:
     - **File as ticket** — saves it in the Drive folder as an **open ticket** for a designer to
-      pick up from **Status**. Performance marketing uses this. It shows the designer link to send.
+      pick up from **All work**. Performance marketing uses this. You pick the designer; there is
+      no link to send. **See it in All work** opens it, **File another** starts the next one.
     - **Start designing** — files the same ticket and opens its first audience straight away.
     There is no blank project and no preloaded templates any more.
   - In OPS, use **New › An organic post** on the home page (it opens OPS's **Start a post**), or
@@ -642,7 +646,7 @@ A phase added later (say Ad Fatigue 01) brings it back once that phase is ready.
 
 A campaign starts **broad**: its first waves tell the key facts to everyone, so there is one
 design per market, in English and Arabic, and no audience-based designs. The setup on Home has
-**Reach: Broad reach | Audience-based** (Broad reach is the default). A broad ad set plans one
+**Broad reach | Audience-based** under **Who it's for** (Broad reach is the default). A broad ad set plans one
 audience called **Broad**.
 
 Reach is set **per phase**. In **Ad set settings**, every phase under **Phases** has a **Broad**

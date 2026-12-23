@@ -6093,13 +6093,11 @@
     IS, esc, ago, clip, busyDlg, askNotify, sysNotify, copyText, injectCss, pool, lsGet, lsSet, ssSet, isDs, fnv };
 
   // ---- THE HOME PAGE'S CAMPAIGN SETUP: the ad set, defined before the first design ----
-  // Quick: a name, the product and the Drive folder. More settings: the markets, the
-  // audiences and which of them get an Arabic version — not every campaign runs abroad or
-  // in Arabic, so the defaults are Local, both audiences, English only. The draft is kept on
-  // this computer, so a half-set-up campaign survives a reload. "Start the campaign" opens a
-  // new project which then makes the ad set from the plan (rsPlanCheck).
+  // The draft is kept on this computer, so a half-set-up campaign survives a reload (its attached
+  // files do not: a browser cannot keep them).
   const Plan = {
-    mount(eng) { document.querySelectorAll('[data-rs-plan]').forEach(el => { if (!el._rsp) el._rsp = new PlanView(el, eng); Arch.refreshSum(eng); }); }
+    mount(eng) { document.querySelectorAll('[data-rs-plan]').forEach(el => { if (!el._rsp) el._rsp = new PlanView(el, eng); else el._rsp.drawFlow(); Arch.refreshSum(eng); }); },
+    arrive() { document.querySelectorAll('[data-rs-plan]').forEach(el => { if (el._rsp && el.offsetParent) el._rsp.arrive(); }); }
   };
   function planDraft() {
     let d = null; try { d = JSON.parse(lsGet(PLAN_KEY) || 'null'); } catch (e) {}
@@ -6131,80 +6129,101 @@
     event: '<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M522.27-266.88q-26.88-26.89-26.88-65.43 0-38.54 26.88-65.42 26.88-26.88 65.42-26.88 38.54 0 65.43 26.88Q680-370.85 680-332.31q0 38.54-26.88 65.43Q626.23-240 587.69-240q-38.54 0-65.42-26.88ZM212.31-100Q182-100 161-121q-21-21-21-51.31v-535.38Q140-738 161-759q21-21 51.31-21h55.38v-53.85q0-13.15 8.81-21.96 8.81-8.8 21.96-8.8 13.16 0 21.96 8.8 8.81 8.81 8.81 21.96V-780h303.08v-54.61q0-12.77 8.61-21.39 8.62-8.61 21.39-8.61 12.77 0 21.38 8.61 8.62 8.62 8.62 21.39V-780h55.38Q778-780 799-759q21 21 21 51.31v535.38Q820-142 799-121q-21 21-51.31 21H212.31Zm0-60h535.38q4.62 0 8.46-3.85 3.85-3.84 3.85-8.46v-375.38H200v375.38q0 4.62 3.85 8.46 3.84 3.85 8.46 3.85ZM200-607.69h560v-100q0-4.62-3.85-8.46-3.84-3.85-8.46-3.85H212.31q-4.62 0-8.46 3.85-3.85 3.84-3.85 8.46v100Zm0 0V-720v112.31Z"/></svg>',
     folder: '<svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M170-180q-29.15 0-49.58-20.42Q100-220.85 100-250v-457.69q0-29.15 21.58-50.73T172.31-780H362q14.46 0 27.81 5.62 13.34 5.61 23.19 15.46L471.92-700h354.62q12.77 0 21.38 8.62 8.62 8.61 8.62 21.38t-8.62 21.38q-8.61 8.62-21.38 8.62H447.38l-80-80H172.31q-5.39 0-8.85 3.46t-3.46 8.85V-240q0-5.39 2.12-4.04 2.11 1.35 5.57 3.27l77.85-259.92q7.23-23.31 26.61-37.46 19.39-14.16 43.08-14.16h514.46q36.77 0 58.35 29.23 21.57 29.23 11.34 63.77l-68.92 229.62q-6.85 22.53-25.65 36.11Q786-180 763.08-180H170Zm60.54-60h531q4.23 0 7.5-2.31 3.27-2.31 4.42-6.54l68.16-227.69q1.92-6.15-1.93-10.96-3.84-4.81-10-4.81H315.23q-4.23 0-7.5 2.31-3.27 2.31-4.42 6.54L230.54-240ZM160-500.08V-720-500.08ZM230.54-240l72.77-243.46q1.15-4.23 1.92-6.54l.77-2.31-1.35 4.81q-1.34 4.81-3.27 10.96l-68.15 227.69q-1.15 4.23-1.92 6.54l-.77 2.31Z"/></svg>'
   };
+  // THE FORM (rebuilt 2026-12-23, by request, from a mock-up the user approved): Home's #/new/cas is the
+  // only page that draws it, so it is written in the design system's own classes (.pds-*, with .nc-* in
+  // design-system/skins/home.css) and Home's glyphs (#g-*). Top to bottom: the name at display size; the
+  // brief with the facts beside it; who it is for, a row an audience and the currency as the choice; what
+  // it makes, with the two ways on; who has the campaign at each stage. Two ways a campaign starts:
+  // performance marketing FILES IT AS A TICKET, or the designer STARTS DESIGNING at once (the same
+  // ticket, picked up in the same click). Both buttons are always in the markup: access.js hides and
+  // blocks .rsp-go for a role that does not design. There is no submit button, so Enter in a field
+  // never files a campaign.
+  const nico = n => '<svg class="pds-ico" aria-hidden="true"><use href="#g-' + n + '"/></svg>';
+  const listOf = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
+  const nseg = (k, label, opts) => '<div class="pds-segment" role="group" aria-label="' + label + '">' +
+    opts.map(o => '<button type="button" data-k="' + k + '" data-v="' + o[0] + '" aria-pressed="false">' + o[1] + '</button>').join('') + '</div>';
+  const NC_TAB = '(max-width:1024px)';
   function PlanView(el, eng) {
-    injectCss();
-    this.el = el; this.eng = eng; this.d = planDraft(); this.drive = dsOn(); this.files = [];
+    injectCss();   // the dialogs this page opens (the designer picker) are share-link.js's
+    this.el = el; this.eng = eng; this.d = planDraft(); this.drive = dsOn(); this.files = []; this.state = '';
     const d = this.d;
-    // NEW CAMPAIGN (2026-10-28). One form for both ways a campaign starts: performance marketing
-    // FILES IT AS A TICKET (the raw material, for a designer to pick up from Status), or the
-    // designer STARTS DESIGNING at once (the same ticket, picked up in the same click).
-    // Hierarchy: what this is, then the three facts every campaign needs, then the raw material,
-    // then who it is for. Explanations live in tooltips.
-    // THE BRIEF SHEET (redesigned 2026-10-29). No card around it: the campaign's NAME is the
-    // page's headline (an input set at display size), the three facts sit on one quiet line
-    // under it, and the BRIEF is the one big surface, with the files attached to its foot. The
-    // Hairline figure and the recent projects live in the column beside it (CAS markup).
-    el.innerHTML = '<section class="rsp rsp2" aria-label="New campaign">' +
-      '<div class="rsp-body">' +
-        '<label class="rsp-namew"><span class="rsp-sr">Campaign name</span>' +
-          '<input class="rsp-name" data-f="name" maxlength="120" placeholder="Name the campaign" autocomplete="off" spellcheck="false"></label>' +
-        '<div class="rsp-q">' +
-          '<div class="rsp-f rsp-fp"><span class="rsp-sr" id="rsp-prod-l">Product</span><div class="p-tabs rsp-prod" role="radiogroup" aria-labelledby="rsp-prod-l"></div></div>' +
-          '<div class="rsp-f rsp-fp" title="Branded: the Provident wordmark and colours. Unbranded: no wordmark or QR — each project opens on the unbranded look, its colours read from the photo."><span class="rsp-sr" id="rsp-br-l">Brand</span><div class="p-tabs rsp-prod rsp-brand" role="radiogroup" aria-labelledby="rsp-br-l"></div></div>' +
-          '<div class="rsp-f rsp-fp" title="Broad reach: one design for everyone in each market, in English and Arabic — how a campaign starts. Audience-based: a design per audience."><span class="rsp-sr" id="rsp-re-l">Reach</span><div class="p-tabs rsp-prod rsp-reach" role="radiogroup" aria-labelledby="rsp-re-l"></div></div>' +
-          '<label class="rsp-chip rsp-dl" title="Deadline"><span class="rsp-dlt">Deadline</span><input type="date" data-f="deadline"></label>' +
-          '<label class="rsp-chip rsp-phs" title="The package this ad set starts with. Add more phases later from the ad set’s page on Status, or its settings."><span class="rsp-dlt">Phase</span><input data-f="phase" maxlength="40" placeholder="Launch" size="12" autocomplete="off" spellcheck="false"></label>' +
-          '<label class="rsp-chip rsp-fo" title="The Google Drive folder the campaign lives in: the ticket, the files, then one folder per market, audience and language.">' + PICO.folder + '<span class="rsp-sr">Drive folder</span>' +
-            '<input data-f="folder" placeholder="Campaigns folder (default)" autocomplete="off" spellcheck="false"></label>' +
-        '</div>' +
-        '<div class="rsp-raw">' +
-          '<label class="rsp-bl" for="rsp-brief">Brief</label>' +
-          '<div class="rsp-sheet">' +
-            '<textarea id="rsp-brief" data-f="brief" rows="7" placeholder="Paste the script, fact sheet or WhatsApp brief"></textarea>' +
-            '<div class="rsp-files"><label class="rsp-add" title="Renders, logos, brochures (PDF). Saved into the folder’s Brief/ for the designer.">' + PICO.attach + '<span>Attach files</span><input type="file" multiple accept="image/*,application/pdf,.pdf,.doc,.docx,.txt" hidden></label></div>' +
-          '</div>' +
-        '</div>' +
-        // WHO IT'S FOR (2026-10-29): one card per AUDIENCE. Inside it, the markets it runs in as
-        // currency coins and one switch for its Arabic version. Who first, then where.
-        '<div class="rsp-plan rsp-plan3">' +
-          '<div class="rsp-ph"><b>Who it’s for</b><span class="rsp-n"></span></div>' +
-          '<div class="rsp-auds" role="list"></div>' +
-        '</div>' +'</div>' +
-      '</div>' +
-      '<footer class="rsp-ft">' +
-        '<button type="button" class="p-btn rsp-go" title="Files the ticket and opens its first audience to design">Start designing' + PICO.go + '</button>' +
-        '<button type="button" class="p-ghost rsp-tk" title="Saves the campaign in its Drive folder as an open ticket. A designer picks it up from Status.">' + PICO.ticket + 'File as ticket</button>' +
-        '<p class="rsp-st" aria-live="polite"></p></footer>' +
-    '</section>';
-    const $ = q => el.querySelector(q);
     // the phase is typed (2026-11-06); a draft saved with a key shows its name
     if (phN(d.phase)) d.phase = phN(d.phase); else if (typeof d.phase !== 'string') d.phase = 'Launch';
-    ['name', 'folder', 'deadline', 'brief', 'phase'].forEach(f => { const i = $('[data-f="' + f + '"]'); if (i) { i.value = d[f] || ''; i.addEventListener('input', () => { d[f] = i.value; this.save(); this.st(''); }); } });
-    $('.rsp-add input').addEventListener('change', e => { Array.from(e.target.files || []).forEach(f => { if (!this.files.some(x => x.name === f.name && x.size === f.size)) this.files.push(f); }); e.target.value = ''; this.drawFiles(); });
-    el.addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b || !el.contains(b)) return;
-      if (b.dataset.prod) this.setProd(b.dataset.prod);
-      if (b.dataset.brand) { d.brand = b.dataset.brand; this.save(); this.draw(); }
-      if (b.dataset.reach) { d.reach = b.dataset.reach; this.st(''); this.save(); this.draw(); }
-      if (b.dataset.tg) this.toggle(b.dataset.tg, b.dataset.v);
-      if (b.dataset.arb) { d.arb[b.dataset.arb] = !d.arb[b.dataset.arb]; this.save(); this.draw(); }
-      if (b.dataset.coinA) this.coin(b.dataset.coinA, b.dataset.coinM);
-      if (b.dataset.arA) { d.arA[b.dataset.arA] = !d.arA[b.dataset.arA]; this.save(); this.draw(); }
-      if (b.dataset.rmf) { this.files.splice(+b.dataset.rmf, 1); this.drawFiles(); }
-      if (b.dataset.a === 'again') this.reset();
-      if (b.dataset.a === 'status') StudioBase.goHome('status');   // Status is the home's (2026-11-03)
-      if (b.dataset.copy) copyText(b.dataset.copy).then(ok => { b.lastChild.textContent = ok ? 'Copied' : 'Select it'; });
+    // the listeners sit on a root of this view's own, so File another leaves none behind
+    const root = this.root = document.createElement('div'); el.innerHTML = ''; el.appendChild(root);
+    root.innerHTML = '<form class="nc-form" novalidate>' +
+      '<section class="nc-open"><h1 class="nc-h1 nc-in" id="np-h" style="--i:0">New campaign</h1>' +
+        '<div class="nc-name"><label class="pds-sr" for="nc-name">Campaign name</label><textarea id="nc-name" class="nc-in" style="--i:1" data-f="name" rows="1" maxlength="120" placeholder="Name the campaign" autocomplete="off" spellcheck="false" aria-required="true" aria-describedby="nc-name-e"></textarea><span class="nc-line nc-draw"></span></div>' +
+        '<div id="nc-name-e" role="alert"></div></section>' +
+      '<div class="nc-wide"><section class="nc-brief" aria-labelledby="nc-br">' +
+          '<h2 class="nc-h2 nc-in" style="--i:3"><label id="nc-br" for="nc-brief">Brief</label></h2>' +
+          '<div class="nc-sheet nc-in" style="--i:4"><textarea id="nc-brief" data-f="brief" placeholder="Paste the script, fact sheet or WhatsApp brief"></textarea><ul class="nc-files" aria-label="Attached files" hidden></ul>' +
+          '<div class="nc-attach"><button class="pds-btn is-quiet" type="button" data-attach>' + nico('clip') + 'Attach files</button><span class="pds-label" data-attach-n></span><input type="file" multiple accept="image/*,application/pdf,.pdf,.doc,.docx,.txt" hidden></div></div></section>' +
+        '<section class="nc-facts" aria-labelledby="nc-fa"><h2 class="nc-h2 nc-in" id="nc-fa" style="--i:4">Details</h2>' +
+          '<div class="nc-fact nc-in" style="--i:5"><span class="pds-label">Product</span>' + nseg('product', 'Product', [['residential', 'Residential'], ['commercial', 'Commercial']]) + '</div>' +
+          '<div class="nc-fact nc-in" style="--i:6"><span class="pds-label">Look</span>' + nseg('brand', 'Look', [['provident', 'Branded'], ['unbranded', 'Unbranded']]) + '</div>' +
+          '<div class="nc-fact nc-in" style="--i:7"><label for="nc-deadline">Deadline</label><input class="pds-input" type="date" id="nc-deadline" data-f="deadline"></div>' +
+          '<div class="nc-fact nc-in" style="--i:8"><label for="nc-phase">Phase</label><input class="pds-input" id="nc-phase" data-f="phase" maxlength="40" placeholder="Launch" autocomplete="off" spellcheck="false"></div>' +
+          '<div class="nc-folder nc-in" style="--i:9"><label for="nc-folder">Drive folder</label><input class="pds-input" id="nc-folder" data-f="folder" placeholder="Paste a folder link" autocomplete="off" spellcheck="false" aria-describedby="nc-folder-n nc-folder-e"><small id="nc-folder-n">Leave it empty to use the campaigns folder.</small><div id="nc-folder-e" role="alert"></div></div>' +
+        '</section></div>' +
+      // REACH (2026-11-16): broad is one design for everyone in each market; audience-based is one an audience
+      '<section class="nc-who" aria-labelledby="nc-wh"><div class="nc-whoh nc-in" style="--i:9"><h2 class="nc-h2" id="nc-wh">Who it’s for</h2><p data-reach-n></p>' + nseg('reach', 'Reach', [['broad', 'Broad reach'], ['aud', 'Audience-based']]) + '</div>' +
+        '<div class="nc-rows nc-in" style="--i:10"></div><div id="nc-who-e" role="alert"></div></section>' +
+      '<div class="nc-dock"><div class="nc-act nc-in" style="--i:11"><div class="pds-progress" hidden><i></i></div><span class="nc-sum"></span><p class="nc-say" aria-live="polite"></p><div class="nc-btns">' +
+        '<button type="button" class="pds-btn is-lg rsp-tk">File as ticket</button><button type="button" class="pds-btn is-solid is-lg rsp-go">Start designing' + nico('r') + '</button></div></div></div>' +
+      '</form>' + this.flow();
+    const $ = q => root.querySelector(q);
+    ['name', 'folder', 'deadline', 'brief', 'phase'].forEach(f => { const i = $('[data-f="' + f + '"]'); i.value = d[f] || '';
+      i.addEventListener('input', () => {
+        if (f === 'name' && /\n/.test(i.value)) i.value = i.value.replace(/\s*\n\s*/g, ' ');
+        d[f] = i.value; this.save(); this.fit(i);
+        if (f === 'name' || f === 'folder') this.bad(f, '');
+        this.st(''); this.drawFlow();
+      }); });
+    // the name is one line of words however long it runs: Enter goes on to the brief
+    $('#nc-name').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!e.isComposing) $('#nc-brief').focus(); } });
+    $('form').addEventListener('submit', e => e.preventDefault());
+    const inp = $('input[type="file"]');
+    inp.addEventListener('change', () => { Array.from(inp.files || []).forEach(f => { if (!this.files.some(x => x.name === f.name && x.size === f.size)) this.files.push(f); }); inp.value = ''; this.drawFiles(); });
+    root.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b || !root.contains(b)) return;
+      const x = b.dataset;
+      if (x.k) this.pick(x.k, x.v);
+      else if (x.m) this.coin(b.closest('.nc-row').dataset.a, x.m);
+      else if (b.classList.contains('nc-switch')) { const a = b.closest('.nc-row').dataset.a; d.arA[a] = !d.arA[a]; this.save(); this.draw(); }
+      else if (x.rmf) { this.files.splice(+x.rmf, 1); this.drawFiles(); $('[data-attach]').focus(); }
+      else if ('attach' in x) inp.click();
+      else if (x.a === 'again') this.reset();
+      else if (b.classList.contains('rsp-tk')) this.go(false);
+      else if (b.classList.contains('rsp-go')) this.go(true);
     });
-    $('.rsp-tk').onclick = () => this.go(false);
-    $('.rsp-go').onclick = () => this.go(true);
-    this.draw(); this.drawFiles();
-    // the figure mounts through the shell's own Hairline binding, which also destroys it
-    // when the splash leaves the page
-    setTimeout(() => { const h = eng.host; if (h && h.hlBind) h.hlBind(); }, 0);
+    // on a tablet and a phone the Arabic switch comes before the markets, in the order they are read
+    const mq = matchMedia(NC_TAB), turn = () => { if (!root.isConnected) mq.removeEventListener('change', turn); else if ($('.nc-rows')) this.rows(false); };
+    mq.addEventListener('change', turn);
+    this.rows(false); this.drawFiles();
   }
   const PV = PlanView.prototype;
   PV.save = function () { lsSet(PLAN_KEY, JSON.stringify(this.d)); };
-  PV.st = function (t, bad) { const p = this.el.querySelector('.rsp-st'); if (!p) return; p.textContent = t; p.classList.toggle('bad', !!t && bad !== false); };
+  PV.q = function (s) { return this.root.querySelector(s); };
+  // the line beside the count: what the campaign will be, or, while bad, what stopped it
+  PV.st = function (t, bad) { const p = this.q('.nc-say'); if (!p) return;
+    if (!this.drive) { t = 'Google Drive is not set up on this site, so a campaign cannot be filed here.'; bad = true; }
+    p.textContent = t || this.result(); p.classList.toggle('is-bad', !!t && bad !== false); };
+  // a mistake is said where it was made: name, folder, who
+  PV.bad = function (k, t) {
+    const e = this.q('#nc-' + k + '-e'), i = this.q('#nc-' + k), w = i && i.closest('.nc-name,.nc-folder'), n = this.q('#nc-' + k + '-n');
+    e.innerHTML = t ? '<p class="nc-err">' + nico('warn') + '<span>' + esc(t) + '</span></p>' : '';
+    if (w) w.classList.toggle('is-bad', !!t); if (n) n.hidden = !!t;
+    if (i) { if (t) { i.setAttribute('aria-invalid', 'true'); i.focus(); } else i.removeAttribute('aria-invalid'); }
+  };
+  // a text box as tall as its words, where the browser cannot do it alone
+  PV.fit = function (i) { if (i.tagName !== 'TEXTAREA' || !i.offsetParent || CSS.supports('field-sizing', 'content')) return; i.style.height = 'auto'; i.style.height = i.scrollHeight + 'px'; };
+  // the page came on screen (index.html): a filed campaign's receipt gives way to a new form
+  PV.arrive = function () {
+    if (this.state === 'filed') return this.reset();
+    this.root.querySelectorAll('textarea').forEach(i => this.fit(i));
+    const n = this.q('#nc-name'); if (n && !n.value && !n.disabled && matchMedia('(pointer:fine)').matches) n.focus({ preventScroll: true });
+  };
   // the plan's cells, market first (the order the review runs in), from each audience's coins
   // REACH (2026-11-16): a campaign starts broad — one Broad audience, its markets and its Arabic —
   // unless the setup says audience-based, which lists the product's audiences as before
@@ -6221,84 +6240,107 @@
     MARKETS.forEach(m => as.forEach(a => { if ((d.am[a] || []).indexOf(m) >= 0) out.push({ market: m, aud: a, arb: !!d.arA[a] }); }));
     return out;
   };
+  // Product, Look and Reach: one choice each
+  PV.pick = function (k, v) {
+    const d = this.d; if (d[k] === v) return;
+    if (k === 'product') this.setProd(v); else { d[k] = v; this.save(); }
+    this.bad('who', ''); this.st('');
+    if (k === 'reach' || (k === 'product' && d.reach === 'aud')) this.rows(true); else this.draw();
+  };
   PV.coin = function (a, m) {
     const d = this.d, l = d.am[a] = d.am[a] || [], i = l.indexOf(m);
-    if (i >= 0) { if (this.cells().length === 1) { this.st('Keep at least one audience in one market.'); return; } l.splice(i, 1); }
+    if (i >= 0) { if (this.cells().length === 1) { this.bad('who', 'Keep at least one audience in one market.'); return; } l.splice(i, 1); }
     else { l.push(m); d.am[a] = MARKETS.filter(x => l.indexOf(x) >= 0); }
-    this.st(''); this.save(); this.draw();
+    this.bad('who', ''); this.save(); this.draw();
   };
   PV.setProd = function (p) {
     const d = this.d; if (d.product === p) return;
     d.product = p; const as = AUDS[p]; d.auds = as.filter(a => d.auds.indexOf(a) >= 0); if (!d.auds.length) d.auds = as.slice();
     as.forEach(a => { if (!d.am[a]) d.am[a] = ['Local']; });
     if (!as.some(a => d.am[a].length)) d.am[as[0]] = ['Local'];
-    this.save(); this.draw();
+    this.save();
   };
-  PV.toggle = function (g, v) {
-    const d = this.d, a = d[g], i = a.indexOf(v);
-    if (i >= 0) { if (a.length === 1) { this.st(g === 'markets' ? 'Keep at least one market.' : 'Keep at least one audience.'); return; } a.splice(i, 1); }
-    else a.push(v);
-    this.st(''); this.save(); this.draw();
-  };
-  const AUD_TIP = { Broad: 'Everyone — the key facts', Family: 'Buys to live in', Investor: 'Buys for returns', Hybrid: 'Rents, may convert to buying' };
+  const AUD_TIP = { Broad: 'Everyone: the key facts', Family: 'Buy to live in', Investor: 'Buy for returns', Hybrid: 'Rent, may convert to buying' };
   const MKT_TIP = { Local: 'AED', International: 'USD', 'International EUR': 'EUR' };
-  const MKT_SYM = { Local: 'AED', International: '$', 'International EUR': '€' };
-  const MKT_SHORT = { Local: 'Local', International: 'Intl', 'International EUR': 'EUR' };
   const AUD_PL = { Broad: 'Broad reach', Family: 'Families', Investor: 'Investors', Hybrid: 'Hybrid' };
-  const AUD_ICO = { Broad: 'M480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Z', Family: 'M240-200h133.85v-201.54q0-15.36 10.39-25.76 10.4-10.39 25.76-10.39h140q15.36 0 25.76 10.39 10.39 10.4 10.39 25.76V-200H720v-353.85q0-3.07-1.35-5.57-1.34-2.5-3.65-4.43L487.31-735q-3.08-2.69-7.31-2.69-4.23 0-7.31 2.69L245-563.85q-2.31 1.93-3.65 4.43-1.35 2.5-1.35 5.57V-200Zm-60 0v-353.85q0-17.17 7.68-32.53 7.69-15.37 21.24-25.31l227.7-171.54q18.95-14.46 43.32-14.46t43.44 14.46l227.7 171.54q13.55 9.94 21.24 25.31 7.68 15.36 7.68 32.53V-200q0 24.54-17.73 42.27Q744.54-140 720-140H562.31q-15.37 0-25.76-10.4-10.4-10.39-10.4-25.76v-201.53h-92.3v201.53q0 15.37-10.4 25.76-10.39 10.4-25.76 10.4H240q-24.54 0-42.27-17.73Q180-175.46 180-200Zm300-269.23Z', Investor: 'M121.08-269.62q-9.31-9.3-8.81-21.38.5-12.08 8.81-20.38l201.77-204.39q20.69-21.08 51.23-21.08 30.53 0 51.61 21.08l99.92 100.54q3.47 3.46 8.47 3.46t8.84-3.46l215.7-213.31H670q-12.77 0-21.38-8.61-8.62-8.62-8.62-21.39 0-12.77 8.62-21.38 8.61-8.62 21.38-8.62h153.84q15.47 0 25.81 10.35Q860-667.84 860-652.38v153.84q0 12.77-8.62 21.39-8.61 8.61-21.38 8.61t-21.38-8.42q-8.62-8.42-8.62-21.19v-88.24l-214.69 214.7Q564.61-351 534.08-351q-30.54 0-51.23-20.69l-99.93-99.93q-3.46-3.46-8.84-3.46-5.39 0-8.85 3.46l-202 202q-8.69 8.7-21.08 8.7-12.38 0-21.07-8.7Z', Hybrid: 'M234.27-434.27q-18.88-18.88-18.88-45.73 0-26.85 18.88-45.73 18.88-18.88 45.73-18.88 26.85 0 45.73 18.88 18.88 18.88 18.88 45.73 0 26.85-18.88 45.73-18.88 18.88-45.73 18.88-26.85 0-45.73-18.88ZM280-260q-91.54 0-155.77-64.23T60-480q0-91.54 64.23-155.77T280-700q64.31 0 116.31 33.19 52 33.2 79.38 86.81h345q7.23 0 13.77 2.62 6.54 2.61 12.15 8.23l63.85 63.84q5.62 5.62 7.92 11.85 2.31 6.23 2.31 13.46t-2.31 13.46q-2.3 6.23-7.92 11.85L804.62-349.23q-4.62 4.61-10.85 7.42-6.23 2.81-12.46 3.42-6.23.62-12.46-1.19T757-345.62l-49.31-37.07-55.84 41.46q-4.62 3.61-9.85 5.23-5.23 1.61-10.85 1.61-5.61 0-11.15-1.8-5.54-1.81-10.15-5.04L553.46-380h-77.77q-27.38 53.23-79.38 86.61Q344.31-260 280-260Zm0-60q57.54 0 99.65-34.77 42.12-34.77 54.97-85.23h137.69l57.61 39.85q-.38 0-.19.3.19.31.19-.3l78.16-57.16L776-405.38v-.2.2L850.62-480h-.31.31l-40-40v-.31.31h-376q-12.85-50.46-54.97-85.23Q337.54-640 280-640q-66 0-113 47t-47 113q0 66 47 113t113 47Z' };
   const fsize = n => n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
-  PV.drawFiles = function () {
-    const box = this.el.querySelector('.rsp-files'); if (!box) return;
-    box.querySelectorAll('.rsp-fc').forEach(x => x.remove());
-    const add = box.querySelector('.rsp-add');
-    this.files.forEach((f, i) => {
-      const c = document.createElement('span'); c.className = 'rsp-fc'; c.title = f.name + ' · ' + fsize(f.size);
-      c.innerHTML = (/^image\//.test(f.type) ? PICO.img : PICO.doc) + '<b>' + esc(f.name) + '</b><button type="button" data-rmf="' + i + '" aria-label="Remove ' + esc(f.name) + '">' + PICO.x + '</button>';
-      box.insertBefore(c, add);
-    });
+  PV.on = function () { return this.auds().filter(a => (this.d.am[a] || []).length); };
+  PV.count = function () { return this.cells().reduce((n, c) => n + (c.arb ? 2 : 1), 0); };
+  PV.result = function () { return this.on().map(a => AUD_PL[a] + ': ' + listOf(this.d.am[a].map(m => MKT_TIP[m])) + (this.d.arA[a] ? ', in English and Arabic' : ', in English')).join('. ') + '.'; };
+  // WHO HAS IT AT EACH STAGE, in this campaign's own terms. `rs` once it is filed.
+  PV.stages = function (rs) {
+    const d = this.d, pm = accRole() === 'pm', des = !document.documentElement.hasAttribute('data-acc-lim'), on = this.on(), n = this.count(), f = this.files.length;
+    const ar = on.filter(a => d.arA[a]), broad = d.reach === 'broad', pl = l => broad ? '' : ' for ' + listOf(l.map(a => AUD_PL[a]));
+    const pack = [(d.brief || '').trim() ? 'the brief' : '', f ? f + (f === 1 ? ' file' : ' files') : ''].filter(Boolean);
+    const to = rs && rs.ticket && rs.ticket.to, me = to && to.email === myEmail();
+    return [['Ticket', 'You', rs ? 'Filed' + (pack.length ? ' with ' + listOf(pack) : '') + '. It waits on All work.' : pack.length ? 'You file ' + listOf(pack) + '. It waits on All work.' : 'Add a brief or files, so the designer has something to work from.'],
+      ['Design', to ? me ? 'You' : firstName(to.name, to.email) : 'A designer', (me ? 'Make ' : 'Makes ') + (n === 1 ? '1 project' : n + ' projects, English first') + '.' + (des && !rs ? ' That is you, if you press Start designing.' : '')],
+      ['Copy check', 'Content team', 'Checks the English' + (ar.length ? ', then the Arabic' + pl(ar) : '') + '.'],
+      ['Ready', pm ? 'You again' : 'Marketing', (pm ? 'Download' : 'Downloads') + ' the package' + pl(on) + '.']];
   };
-  PV.draw = function () {
-    const d = this.d, el = this.el, $ = q => el.querySelector(q), cells = this.cells();
-    if (!$('.rsp-prod')) return;
-    const tab = (k, l, on) => '<button type="button" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-prod="' + k + '"' + (on ? ' data-on="1"' : '') + '>' + esc(l) + '</button>';
-    $('.rsp-prod').innerHTML = tab('residential', 'Residential', d.product === 'residential') + tab('commercial', 'Commercial', d.product === 'commercial');
-    const bt = (k, l) => '<button type="button" role="radio" aria-checked="' + (d.brand === k) + '" data-brand="' + k + '"' + (d.brand === k ? ' data-on="1"' : '') + '>' + l + '</button>';
-    if (d.brand !== 'unbranded') d.brand = 'provident';
-    $('.rsp-brand').innerHTML = bt('provident', 'Branded') + bt('unbranded', 'Unbranded');
-    const rt = (k, l) => '<button type="button" role="radio" aria-checked="' + (d.reach === k) + '" data-reach="' + k + '"' + (d.reach === k ? ' data-on="1"' : '') + '>' + l + '</button>';
-    if ($('.rsp-reach')) $('.rsp-reach').innerHTML = rt('broad', 'Broad reach') + rt('aud', 'Audience-based');
-    const arbN = cells.filter(c => c.arb).length, n = cells.length + arbN;
-    $('.rsp-n').textContent = n + (n === 1 ? ' project' : ' projects') + (arbN ? ' · ' + arbN + ' in Arabic' : '');
-    $('.rsp-auds').innerHTML = this.auds().map(a => {
-      const ms = d.am[a] || [], on = ms.length > 0, ar = on && !!d.arA[a];
-      const coins = MARKETS.map(m => { const c = ms.indexOf(m) >= 0;
-        return '<button type="button" class="rsp-coin" aria-pressed="' + c + '" data-coin-a="' + esc(a) + '" data-coin-m="' + esc(m) + '" title="' + esc(m) + ' · prices in ' + MKT_TIP[m] + (c ? ' — click to leave it out' : ' — click to add') + '"><b>' + MKT_TIP[m] + '</b><s>' + (m === 'Local' ? 'Local' : 'International') + '</s></button>'; }).join('');
-      const sub = on ? ms.length + (ms.length === 1 ? ' market' : ' markets') + ' · ' + (ar ? 'English and Arabic' : 'English') : 'Not in this campaign — pick a market';
-      return '<div class="rsp-ac" role="listitem"' + (on ? ' data-on="1"' : '') + '>' +
-        '<div class="rsp-ach"><div><b>' + esc(AUD_PL[a] || a) + '</b><s>' + esc(AUD_TIP[a] || '') + '</s></div><svg class="rsp-aci" viewBox="0 -960 960 960" aria-hidden="true"><path d="' + AUD_ICO[a] + '"/></svg></div>' +
-        '<div class="rsp-coins" role="group" aria-label="Markets for ' + esc(AUD_PL[a] || a) + '">' + coins + '</div>' +
-        '<div class="rsp-acf"><span>' + esc(sub) + '</span>' +
-          '<button type="button" class="rsp-sw" role="switch" aria-checked="' + ar + '" data-ar-a="' + esc(a) + '"' + (on ? '' : ' disabled') + ' title="' + (ar ? 'Arabic version on for every market — click for English only' : 'Add an Arabic version in every market') + '"><span>Arabic</span><i></i></button></div>' +
-      '</div>';
+  PV.flow = function (rs) {
+    return '<section class="nc-next nc-in" style="--i:12" aria-labelledby="nc-nx"><h2 class="nc-h2" id="nc-nx">What happens next</h2><ol class="nc-flow">' + this.stages(rs).map((s, i) =>
+      '<li' + (i ? '' : ' class="is-now"' + (rs ? ' aria-current="step"' : '')) + '><span class="nc-stage">' + s[0] + '</span><b>' + esc(s[1]) + '</b><p>' + esc(s[2]) + '</p></li>').join('') + '</ol></section>';
+  };
+  // words only, so a change moves nothing else; also when the role changes (Preview as)
+  PV.drawFlow = function () {
+    if (this.state === 'filed') return;
+    const li = this.root.querySelectorAll('.nc-flow > li');
+    this.stages().forEach((s, i) => ['b', 'p'].forEach((t, j) => { const e = li[i] && li[i].querySelector(t); if (e && e.textContent !== s[j + 1]) e.textContent = s[j + 1]; }));
+  };
+  PV.drawFiles = function () {
+    const u = this.q('.nc-files'), n = this.files.length; if (!u) return;
+    u.hidden = !n; this.q('[data-attach-n]').textContent = n ? n + (n === 1 ? ' file attached' : ' files attached') : 'Renders, logos, brochures';
+    u.innerHTML = this.files.map((f, i) => '<li>' + nico(/^image\//.test(f.type) ? 'img' : 'file') + '<span>' + esc(f.name) + '</span><small>' + fsize(f.size) + '</small><button type="button" class="pds-icon-btn is-quiet is-sm pds-hit" data-rmf="' + i + '" aria-label="Remove ' + esc(f.name) + '">' + nico('x') + '</button></li>').join('');
+    this.drawFlow();
+  };
+  // a row an audience: its name, the three markets, its one Arabic switch
+  PV.rows = function (isNew) {
+    const tab = matchMedia(NC_TAB).matches;
+    this.q('.nc-rows').innerHTML = this.auds().map((a, i) => {
+      const mk = '<div class="nc-mkts">' + MARKETS.map(m => '<button type="button" class="nc-cell" data-m="' + esc(m) + '" aria-pressed="false"><span class="nc-cur">' + MKT_TIP[m] + '</span><span class="nc-tick">' + nico('check') + '</span><span class="nc-mk">' + (m === 'Local' ? 'Local' : 'International') + '</span><span class="nc-langs">English<span class="nc-ar"><i>, </i>Arabic</span></span></button>').join('') + '</div>';
+      const ar = '<div class="nc-arc"><span aria-hidden="true">Arabic</span><button type="button" class="pds-switch nc-switch" role="switch" aria-checked="false" aria-label="Arabic version for ' + esc(AUD_PL[a]) + '"></button></div>';
+      return '<div class="nc-row" role="group" aria-label="' + esc(AUD_PL[a]) + '" data-a="' + esc(a) + '"' + (isNew ? ' data-new style="--i:' + i + '"' : '') + '><div class="nc-aud"><b>' + esc(AUD_PL[a]) + '</b><small></small></div>' + (tab ? ar + mk : mk + ar) + '</div>';
     }).join('');
-    if (!this.drive) this.st('Google Drive is not set up on this site, so a campaign cannot be filed here.');
+    this.draw();
+  };
+  // marks only: nothing is redrawn, so a press keeps its focus and only what changed moves
+  PV.draw = function () {
+    const d = this.d; if (!this.q('.nc-rows')) return;
+    this.auds(); if (d.brand !== 'unbranded') d.brand = 'provident';
+    this.root.querySelectorAll('.nc-row').forEach(r => {
+      const a = r.dataset.a, l = d.am[a] || [], ar = !!d.arA[a] && l.length > 0, s = r.querySelector('.nc-switch');
+      r.dataset.ar = ar ? '1' : '0'; r.toggleAttribute('data-off', !l.length);
+      r.querySelectorAll('.nc-cell').forEach(c => { const m = c.dataset.m, on = l.indexOf(m) >= 0;
+        c.setAttribute('aria-pressed', on); c.setAttribute('aria-label', AUD_PL[a] + ', ' + MKT_TIP[m] + ', ' + (m === 'Local' ? 'Local' : 'International') + (on ? ar ? ', in English and Arabic' : ', in English' : '')); });
+      r.querySelector('small').textContent = l.length ? AUD_TIP[a] : 'Not in this campaign. Pick a market to add it.';
+      s.setAttribute('aria-checked', ar); s.disabled = !l.length;
+    });
+    this.root.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', String(d[b.dataset.k] === b.dataset.v)));
+    this.q('[data-reach-n]').textContent = d.reach === 'broad' ? 'One design for everyone in each market you pick.' : 'A design of its own for each audience, in each market you pick.';
+    const n = this.count(); this.q('.nc-sum').textContent = n + (n === 1 ? ' project' : ' projects');
+    this.root.querySelectorAll('.nc-btns > button').forEach(b => { b.disabled = !this.drive; });
+    this.drawFlow(); this.st('');
+  };
+  // while it files, nothing on the form can change under it
+  PV.lock = function (on) {
+    this.state = on ? 'filing' : ''; this.root.toggleAttribute('data-filing', on);
+    this.root.querySelectorAll('form :is(button,input,textarea)').forEach(x => { x.disabled = on; });
+    if (!on) this.draw();
   };
   PV.busy = function (t, p) {
-    this.st(t, false);
-    const box = this.el.querySelector('.rsp-ft');
-    let b = box.querySelector('.shl-pg');
-    if (p == null) { if (b) b.remove(); return; }
-    if (!b) { b = document.createElement('div'); b.className = 'shl-pg rsp-pg'; b.innerHTML = '<i></i>'; box.appendChild(b); }
-    b.firstChild.style.width = Math.max(4, Math.min(100, p * 100)).toFixed(1) + '%';
+    const b = this.q('.pds-progress'); if (!b) return;
+    if (p == null) { b.hidden = true; this.st(''); return; }
+    b.hidden = false; b.firstChild.style.transform = 'scaleX(' + Math.max(.04, Math.min(1, p)).toFixed(3) + ')'; this.st(t, false);
   };
   PV.go = async function (design) {
-    const d = this.d, $ = q => this.el.querySelector(q);
-    if (!this.drive) return;
+    const d = this.d;
+    if (!this.drive || this.state) return;
     d.name = (d.name || '').replace(/\s+/g, ' ').trim();
-    if (!d.name) { this.st('Name the campaign first.'); $('[data-f="name"]').focus(); return; }
-    if ((d.folder || '').trim() && !window.providentDrive.id(d.folder)) { this.st('That is not a Drive folder link — it contains /folders/. Leave it empty to use the campaigns folder.'); $('[data-f="folder"]').focus(); return; }
+    if (!d.name) { this.bad('name', 'Give the campaign a name first. It becomes the folder’s name on Drive.'); return; }
+    if ((d.folder || '').trim() && !window.providentDrive.id(d.folder)) { this.bad('folder', 'That is not a Drive folder link. A folder link contains /folders/. Leave it empty to use the campaigns folder.'); return; }
     if (design && this.eng.confirmDiscard && !this.eng.confirmDiscard()) return;
-    const btns = this.el.querySelectorAll('.rsp-ft button'); btns.forEach(b => { b.disabled = true; });
+    this.lock(true);
     const cells = this.cells(), arb = {}; cells.forEach(c => { if (c.arb) arb[c.market + '|' + c.aud] = true; });
     const plan = { name: d.name, product: d.product, brand: d.brand === 'unbranded' ? 'unbranded' : 'provident', phase: phKey(d.phase) || 'launch', reach: d.reach === 'aud' ? 'aud' : 'broad', folder: (d.folder || '').trim(), cells: cells, markets: MARKETS.filter(m => cells.some(c => c.market === m)), auds: AUDS[d.product].filter(a => cells.some(c => c.aud === a)), arb: arb };
     try {
@@ -6310,28 +6352,38 @@
       if (!design) {
         this.busy('Choosing a designer…', .03);
         const ho = await handOffFor(null, null, 'ticket');
-        if (!ho) { this.busy('', null); btns.forEach(b => { b.disabled = false; }); return; }
+        if (!ho) { this.busy('', null); this.lock(false); this.q('.rsp-tk').focus(); return; }
         to = ho.to || null;
       } else if (myEmail()) to = { email: myEmail(), name: by };
       const rs = await dsMakeSet(plan, by, { brief: d.brief || '', deadline: d.deadline || '', to }, this.files, (t, p) => this.busy(t, p));
       lsSet('provident-rs-folder', plan.folder);
       Arch.add(rs.tok.dd, rs.name, rs.product, true);
       roamStart(rs, design ? 'start' : 'ticket', to);
-      // the draft is spent: the next campaign starts from the defaults, keeping the product
-      this.d = Object.assign(planDraft(), { name: '', brief: '', deadline: '', folder: '', phase: 'Launch', brand: 'provident', arb: {}, arA: {} }); this.files = []; this.save();
+      if (!design) this.filed(rs);
+      // the draft is spent: the next campaign starts from the defaults (broad reach with its Arabic),
+      // keeping the product
+      this.d = Object.assign(planDraft(), { name: '', brief: '', deadline: '', folder: '', phase: 'Launch', brand: 'provident', arb: {}, arA: { [BROAD]: true } }); this.files = []; this.save();
       if (design) { this.busy('Opening the first audience…', 1); pickUp(this.eng, rs.tok.dd); return; }
-      this.busy('', null);
-      this.done(rs);
-    } catch (e) { this.busy('', null); this.st(e.message || String(e)); btns.forEach(b => { b.disabled = false; }); }
+    } catch (e) {
+      // the browser's own words for no connection ("Failed to fetch", "Load failed") say nothing to a person
+      const m = e.message || String(e); this.busy('', null); this.lock(false);
+      this.st(e instanceof TypeError && /fetch|load failed|network/i.test(m) ? 'Google Drive could not be reached, so this is not filed yet. Check your connection and try again.' : m);
+    }
   };
-  // filed: what it is, the link a designer opens, and the way on
-  PV.done = function (rs) {
-    const link = rsLink(rs.tok.dd), body = this.el.querySelector('.rsp-body'), ft = this.el.querySelector('.rsp-ft');
-    body.innerHTML = '<div class="rsp-done"><span class="rsp-ok">' + PICO.tick + '</span><div><span class="rsp-k">Open ticket</span><b>' + esc(rs.name) + '</b>' +
-      '<s>' + (rs.ticket && rs.ticket.to ? 'For ' + esc(firstName(rs.ticket.to.name, rs.ticket.to.email)) + ' — it is on their My work. ' : 'Listed on All work. ') + 'A designer picks it up from the app; there is no link to send.</s></div></div>';
-    ft.innerHTML = '<p class="rsp-st"></p><button type="button" class="p-ghost" data-a="again">File another</button><button type="button" class="p-btn rsp-go" data-a="status">See all work' + PICO.go + '</button>';
+  // filed: the name stays where it was typed, and the page around it becomes the ticket. There is no
+  // link to send: a designer opens it from the app. Drawn before the draft is cleared (d, files, cells).
+  PV.filed = function (rs) {
+    const d = this.d, n = this.count(), f = this.files.length, tk = rs.ticket || {}, to = tk.to, me = to && to.email === myEmail(), first = to ? firstName(to.name, to.email) : '';
+    const kv = [['Product', d.product === 'commercial' ? 'Commercial' : 'Residential'], ['Look', d.brand === 'unbranded' ? 'Unbranded' : 'Branded'], ['Phase', (d.phase || '').trim() || 'Launch'],
+      ['Deadline', d.deadline ? new Date(d.deadline + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'None set'], ['Projects', String(n)], ['Files', f ? String(f) : 'None']];
+    this.state = 'filed'; this.root.removeAttribute('data-filing');
+    this.root.innerHTML = '<div class="nc-done"><section class="nc-open"><p class="nc-ok nc-in" style="--i:0"><span class="pds-dot is-good"></span>Ticket filed</p><h1 class="nc-in" id="np-h" style="--i:1" tabindex="-1">' + esc(rs.name) + '</h1>' +
+      '<p class="nc-lead nc-in" style="--i:2">' + (to ? 'It is on ' + (me ? 'your' : esc(first) + '’s') + ' My work, and on All work.' : 'It is on All work, and a designer picks it up from there.') + ' There is no link to send.</p>' +
+      '<div class="nc-btns nc-in" style="--i:3"><a class="pds-btn is-solid is-lg" href="#/tracker?v=kanban&amp;stage=new">See it in All work' + nico('r') + '</a><button type="button" class="pds-btn is-lg" data-a="again">File another</button></div></section>' +
+      '<dl class="nc-got nc-in" style="--i:5">' + kv.map(x => '<div class="pds-kv"><dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd></div>').join('') + '</dl></div>' + this.flow(rs);
+    if (this.el.offsetParent) { window.scrollTo(0, 0); this.q('h1').focus({ preventScroll: true }); }
   };
-  PV.reset = function () { const el = this.el, eng = this.eng; el._rsp = null; el.innerHTML = ''; el._rsp = new PlanView(el, eng); };
+  PV.reset = function () { const el = this.el; el._rsp = new PlanView(el, this.eng); if (el.offsetParent) { window.scrollTo(0, 0); el._rsp.arrive(); } };
   window.providentPlan = Plan;
   function ArchView(el, eng) {
     injectCss();
@@ -9014,32 +9066,13 @@ html.shl-as .shl-pill{z-index:210}html.shl-as .shl-panel{z-index:211;top:0}html.
 .rv-todo li s{text-decoration:none;font:400 12px/1.35 var(--ps-font);color:var(--ps-dim)}
 .rv-todo li .p-ghost{height:30px;padding:0 12px;font-size:12.5px;white-space:nowrap;flex:none}
 /* the home page's campaign setup — hierarchy: figure + title, three fields, the plan as tiles */
-.rsp{display:flex;flex-direction:column;margin:0 0 40px;border-radius:16px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-line);font-family:var(--ps-font);color:var(--ps-ink);max-width:1240px;overflow:hidden}
-.rsp-h{display:flex;align-items:center;gap:28px;padding:24px 28px;background:var(--ps-card-h);border-bottom:1px solid var(--ps-hair)}
-.rsp-fig{flex:none;display:block;width:150px;aspect-ratio:400/320;
-  --hairline-plate:var(--ps-fill);--hairline-hi:var(--ps-ink);--hairline-edge:var(--ps-ink-2);--hairline-mid:var(--ps-ink-2);--hairline-lo:var(--ps-dim);--hairline-stroke:1}
-.rsp:hover .rsp-fig{--hairline-hi:var(--ps-link)}
-.rsp-fig svg{display:block;width:100%;height:100%}
-.rsp-ht{min-width:0}
-.rsp-k{display:block;font:500 12px/1.3 var(--ps-font);color:var(--ps-dim)}
-.rsp-h h2{margin:4px 0 6px;font:500 26px/1.15 var(--ps-font);letter-spacing:-.015em;color:var(--ps-ink)}
-.rsp-h p{margin:0;font:400 14px/1.45 var(--ps-font);color:var(--ps-ink-2)}
-.rsp-body{display:flex;flex-direction:column;gap:24px;padding:24px 28px}
-.rsp-q{display:grid;grid-template-columns:minmax(200px,1.2fr) auto minmax(200px,1.2fr);gap:16px;align-items:end}
 .rsp-f{display:flex;flex-direction:column;gap:8px;min-width:0}
-.rsp-f>span,.rsp-ph b,.rsp-g>span{font:500 13px/1.2 var(--ps-font);color:var(--ps-ink-2)}
+.rsp-f>span,.rsp-g>span{font:500 13px/1.2 var(--ps-font);color:var(--ps-ink-2)}
 .rsp-f .p-in{width:100%;box-sizing:border-box;height:42px;font-size:15px}
 .rsp-prod{display:flex;height:42px;box-sizing:border-box}
 .rsp-prod button{white-space:nowrap;padding:0 16px}
-.rsp-plan{display:flex;flex-direction:column;gap:12px}
-.rsp-ph{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
-.rsp-ph b,.rsp-n,.rsp-mt{white-space:nowrap}
+.rsp-n{white-space:nowrap}
 .rsp-n{font:400 13px/1.2 var(--ps-font);color:var(--ps-dim)}
-.rsp-mt{display:inline-flex;align-items:center;gap:6px;height:32px;margin-left:auto;padding:0 8px 0 10px;border:none;border-radius:9999px;background:none;color:var(--ps-ink);font:500 13px/1 var(--ps-font);cursor:pointer}
-.rsp-mt:hover{background:var(--ps-fill)}
-.rsp-mt svg{width:18px;height:18px;fill:currentColor;flex:none}
-.rsp-mt svg:last-child{transition:transform var(--ps-motion,.15s) var(--ps-ease,ease)}
-.rsp-mt[aria-expanded="true"] svg:last-child{transform:rotate(180deg)}
 .rsp-more{display:flex;flex-wrap:wrap;gap:16px 32px;padding:16px;border-radius:12px;background:var(--ps-fill)}
 .rsp-more[hidden]{display:none}
 .rsp-g{display:flex;flex-direction:column;gap:8px}
@@ -9059,17 +9092,7 @@ html.shl-as .shl-pill{z-index:210}html.shl-as .shl-panel{z-index:211;top:0}html.
 .rsp-ar:hover{color:var(--ps-ink);box-shadow:inset 0 0 0 1px var(--ps-ink-2)}
 /* AR on is a MARK, so it takes the link ink: the resting navy tint all but vanishes on a dark card */
 .rsp-ar[aria-pressed="true"]{background:var(--ps-link);color:var(--ps-app);box-shadow:none}
-.rsp-ft{display:flex;align-items:center;gap:16px;padding:16px 28px;border-top:1px solid var(--ps-hair)}
-.rsp-st{flex:1;margin:0;font:400 13px/1.4 var(--ps-font);color:var(--ps-ink-2);min-width:0}
-.rsp-st.bad{color:var(--ps-bad)}
-.rsp-blank{height:42px;padding:0 6px;border:none;background:none;color:var(--ps-ink-2);font:500 14px/1 var(--ps-font);cursor:pointer;text-decoration:underline;text-decoration-color:var(--ps-line);text-underline-offset:4px}
-.rsp-blank:hover{color:var(--ps-ink);text-decoration-color:currentColor}
-.rsp-go{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px 0 22px;white-space:nowrap}
-.rsp-go svg{width:18px;height:18px;fill:currentColor}
-.rsp button:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
-@media (max-width:900px){.rsp-q{grid-template-columns:1fr 1fr}.rsp-q .rsp-f:first-child{grid-column:1/-1}}
-@media (max-width:600px){.rsp-h{padding:20px;gap:18px}.rsp-fig{width:96px}.rsp-h h2{font-size:21px}.rsp-body{padding:20px}.rsp-q{grid-template-columns:1fr}.rsp-ft{padding:14px 20px;flex-wrap:wrap}.rsp-st{flex-basis:100%;order:3}.rsp-go{flex:1;justify-content:center}.rsp-tiles{grid-template-columns:1fr}}
-@media (prefers-reduced-motion:reduce){.rsp-mt svg:last-child{transition:none}}
+@media (max-width:600px){.rsp-tiles{grid-template-columns:1fr}}
 .rv-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .rv-h>div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .rv-k{font:500 12px/1.3 var(--ps-font);color:var(--ps-dim)}
@@ -9822,33 +9845,6 @@ html[data-rv-role="ct"] .as-nav-a[data-st="prog"] s{color:var(--ps-ink)}
 }
 /* ══ TICKETS, STATUS AND THE AD SET TAB (2026-10-28) ══ one weight per tier: a 500 title, ink-2
    labels, dim facts; every explanation is a tooltip. */
-.rsp-i{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:4px;border-radius:50%;background:var(--ps-fill);color:var(--ps-ink-2);font:600 10px/1 var(--ps-font);font-style:normal;cursor:help;vertical-align:1px}
-.rsp-fw{max-width:none}
-.rsp-raw{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
-.rsp-raw textarea.p-in{width:100%;box-sizing:border-box;min-height:118px;height:auto;padding:12px 14px;font-size:14.5px;line-height:1.5;resize:vertical}
-.rsp-files{display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px;min-height:118px;padding:10px;box-sizing:border-box;border-radius:12px;box-shadow:inset 0 0 0 1px var(--ps-line)}
-.rsp-add{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px 0 10px;border-radius:9999px;background:var(--ps-fill);color:var(--ps-ink);font:500 13px/1 var(--ps-font);cursor:pointer}
-.rsp-add:hover{background:var(--ps-fill-h)}
-.rsp-add:focus-within{outline:2px solid var(--ps-ink);outline-offset:2px}
-.rsp-add svg,.rsp-fc svg,.rsp-tk svg,.rsp-lnk svg{width:18px;height:18px;fill:currentColor;flex:none}
-.rsp-fc{display:inline-flex;align-items:center;gap:6px;max-width:100%;height:34px;padding:0 4px 0 10px;border-radius:9999px;background:var(--ps-card-h);box-shadow:inset 0 0 0 1px var(--ps-hair);color:var(--ps-ink-2)}
-.rsp-fc b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 12.5px/1 var(--ps-font);color:var(--ps-ink)}
-.rsp-fc button{display:grid;place-items:center;width:26px;height:26px;padding:0;border:none;border-radius:50%;background:none;color:var(--ps-dim);cursor:pointer}
-.rsp-fc button:hover{background:var(--ps-fill);color:var(--ps-ink)}
-.rsp-fc button svg{width:16px;height:16px}
-.rsp-tk{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px 0 14px;white-space:nowrap}
-.rsp-ft{position:relative;flex-wrap:wrap}
-.rsp-pg{position:absolute;left:0;right:0;top:0;height:2px;margin:0;border-radius:0}
-.rsp-done{display:flex;align-items:center;gap:16px}
-.rsp-ok{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--ps-good-q);color:var(--ps-good)}
-.rsp-ok svg{width:24px;height:24px;fill:currentColor}
-.rsp-done div{display:flex;flex-direction:column;gap:2px;min-width:0}
-.rsp-done b{font:500 20px/1.25 var(--ps-font);color:var(--ps-ink)}
-.rsp-done s{text-decoration:none;font:400 13.5px/1.45 var(--ps-font);color:var(--ps-ink-2)}
-.rsp-lnk{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:12px;background:var(--ps-fill)}
-.rsp-lnk code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 12.5px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ps-ink-2)}
-.rsp-lnk .p-ghost{display:inline-flex;align-items:center;gap:6px;flex:none}
-@media (max-width:760px){.rsp-raw{grid-template-columns:1fr}.rsp-files{min-height:0}.rsp-tk{flex:1;justify-content:center}}
 /* Status */
 .rva-new{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 18px 0 12px;margin-right:auto;white-space:nowrap}
 .rva-new svg{width:18px;height:18px;fill:currentColor}
@@ -9987,85 +9983,6 @@ html[data-rv-role="ct"] .as-nav-a[data-st="prog"] s{color:var(--ps-ink)}
 .adt-set:hover{background:var(--ps-fill)}
 .adt-set svg{width:18px;height:18px;fill:currentColor}
 @media (max-width:640px){.rss-q{grid-template-columns:1fr}}
-/* THE BRIEF SHEET (2026-10-29): the setup form without a card. Overrides the .rsp rules above. */
-.rsp2{background:none;box-shadow:none;border-radius:0;margin:0;overflow:visible;max-width:none}
-.rsp2 .rsp-body{padding:14px 0 0;gap:26px}
-.rsp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.rsp-namew{display:block}
-.rsp-name{display:block;width:100%;box-sizing:border-box;margin:0;padding:2px 0 12px;border:none;border-bottom:1px solid var(--ps-line);border-radius:0;background:none;color:var(--ps-ink);font:400 clamp(30px,3.4vw,46px)/1.12 var(--ps-font);letter-spacing:-.028em;outline:none;transition:border-color var(--ps-motion,.15s) var(--ps-ease,ease)}
-.rsp-name::placeholder{color:var(--ps-dim)}
-.rsp-name:hover{border-bottom-color:var(--ps-ink-2)}
-.rsp-name:focus{border-bottom-color:var(--ps-ink)}
-.rsp2 .rsp-q{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.rsp2 .rsp-fp{flex:none}
-.rsp2 .rsp-prod{height:40px}
-.rsp-chip{display:inline-flex;align-items:center;gap:8px;height:40px;box-sizing:border-box;padding:0 14px 0 12px;border-radius:9999px;background:var(--ps-fill);color:var(--ps-ink-2);cursor:text;transition:background-color var(--ps-motion,.15s) var(--ps-ease,ease)}
-.rsp-chip:hover{background:var(--ps-fill-h)}
-.rsp-chip:focus-within{outline:2px solid var(--ps-ink);outline-offset:2px}
-.rsp-chip svg{width:18px;height:18px;fill:currentColor;flex:none}
-.rsp-chip input{min-width:0;height:100%;padding:0;border:none;background:none;outline:none;color:var(--ps-ink);font:400 14px/1 var(--ps-font)}
-.rsp-chip input::placeholder{color:var(--ps-dim)}
-.rsp-dlt{font:500 13px/1 var(--ps-font);color:var(--ps-ink-2);white-space:nowrap}
-.rsp-dl input{width:122px}
-.rsp-dl input::-webkit-calendar-picker-indicator{opacity:.6;cursor:pointer}
-:root:not([data-theme="light"]) .rsp-dl input{color-scheme:dark}
-.rsp-fo{flex:1 1 280px;min-width:0}
-.rsp-fo input{flex:1}
-.rsp2 .rsp-raw{display:block}
-.rsp-bl{display:block;margin:0 0 10px;font:500 13px/1.2 var(--ps-font);color:var(--ps-ink-2)}
-.rsp-sheet{border-radius:16px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-line);overflow:hidden;transition:box-shadow var(--ps-motion,.15s) var(--ps-ease,ease)}
-.rsp-sheet:focus-within{box-shadow:inset 0 0 0 1px var(--ps-ink-2)}
-.rsp-sheet textarea{display:block;width:100%;box-sizing:border-box;min-height:200px;margin:0;padding:18px 20px;border:none;background:none;outline:none;resize:vertical;color:var(--ps-ink);font:400 16px/1.6 var(--ps-font)}
-.rsp-sheet textarea::placeholder{color:var(--ps-dim)}
-.rsp2 .rsp-files{min-height:0;padding:10px 12px;border-radius:0;box-shadow:none;border-top:1px solid var(--ps-hair);background:var(--ps-card-h)}
-.rsp2 .rsp-add{background:none;color:var(--ps-ink-2)}
-.rsp2 .rsp-add:hover{background:var(--ps-fill);color:var(--ps-ink)}
-.rsp2 .rsp-ph b{font:500 13px/1.2 var(--ps-font);color:var(--ps-ink-2)}
-.rsp2 .rsp-tiles{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
-.rsp2 .rsp-ft{justify-content:flex-start;gap:12px;padding:6px 0 0;border-top:none}
-.rsp2 .rsp-go{height:48px;padding:0 22px 0 26px;font-size:15px}
-.rsp2 .rsp-tk{height:48px}
-.rsp2 .rsp-st{flex:1 1 220px;min-width:0}
-.rsp2 .rsp-pg{top:-6px}
-@media (max-width:600px){.rsp2 .rsp-fo{flex-basis:100%}.rsp2 .rsp-ft{flex-wrap:wrap}.rsp2 .rsp-go{flex:1 1 100%;justify-content:center}.rsp2 .rsp-tk{flex:1 1 100%;justify-content:center}.rsp2 .rsp-st{flex-basis:100%;order:3}.rsp2 .rsp-tiles{grid-template-columns:1fr}.rsp-sheet textarea{min-height:150px}}
-@media (prefers-reduced-motion:reduce){.rsp-name,.rsp-chip,.rsp-sheet{transition:none}}
-/* WHO IT'S FOR, AUDIENCE CARDS (2026-10-29). One card per audience; its markets are currency
-   coins, its Arabic version one switch. An audience with no market is a quiet, dashed card. */
-.rsp-plan3{gap:14px;padding-bottom:22px}
-.rsp-auds{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.rsp-ac{display:flex;flex-direction:column;gap:18px;padding:20px;border-radius:16px;background:var(--ps-card-h);box-shadow:inset 0 0 0 1px var(--ps-line);transition:box-shadow var(--ps-motion,.15s) var(--ps-ease,ease),background-color var(--ps-motion,.15s) var(--ps-ease,ease)}
-.rsp-ac[data-on]{box-shadow:none}
-.rsp-ac:not([data-on]){background:none;box-shadow:none;outline:1px dashed var(--ps-line);outline-offset:-1px}
-.rsp-ach{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.rsp-ach b{display:block;font:500 22px/1.15 var(--ps-font);letter-spacing:-.01em;color:var(--ps-ink)}
-.rsp-ach s{display:block;margin-top:4px;text-decoration:none;font:400 13px/1.3 var(--ps-font);color:var(--ps-dim)}
-.rsp-ac:not([data-on]) .rsp-ach b{color:var(--ps-ink-2)}
-.rsp-aci{width:24px;height:24px;flex:none;fill:var(--ps-ink-2)}
-.rsp-ac:not([data-on]) .rsp-aci{fill:var(--ps-dim)}
-.rsp-coins{display:flex;gap:8px}
-/* CURRENCY TILES: the currency is the label you scan, the market sits under it. Chosen is a solid
-   ink tile, the rest a hairline — no rings, no blue. */
-.rsp-coin{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;height:64px;margin:0;padding:0 12px;border:none;border-radius:12px;background:none;box-shadow:inset 0 0 0 1px var(--ps-line);color:var(--ps-ink-2);text-align:left;cursor:pointer;transition:background-color var(--ps-motion,.15s) var(--ps-ease,ease),color var(--ps-motion,.15s) var(--ps-ease,ease),transform var(--ps-motion,.15s) var(--ps-ease,ease)}
-.rsp-coin b{font:500 20px/1 var(--ps-font);letter-spacing:-.01em}
-.rsp-coin s{max-width:100%;text-decoration:none;font:400 12px/1.2 var(--ps-font);color:var(--ps-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rsp-coin:hover{background:var(--ps-fill);color:var(--ps-ink)}
-.rsp-coin:active{transform:scale(.98)}
-.rsp-coin[aria-pressed="true"]{background:var(--ps-ink);color:var(--ps-app);box-shadow:none}
-.rsp-coin[aria-pressed="true"] s{color:var(--ps-app)}
-.rsp-coin[aria-pressed="true"]:hover{background:var(--ps-ink-2)}
-.rsp-acf{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;border-top:1px solid var(--ps-hair)}
-.rsp-acf>span{font:400 13px/1.35 var(--ps-font);color:var(--ps-ink-2);min-width:0}
-.rsp-sw{display:inline-flex;align-items:center;gap:10px;flex:none;margin:0;padding:4px 4px 4px 10px;border:none;border-radius:9999px;background:none;color:var(--ps-ink);font:500 13px/1 var(--ps-font);cursor:pointer}
-.rsp-sw:hover:not(:disabled){background:var(--ps-fill)}
-.rsp-sw:disabled{color:var(--ps-dim);cursor:default}
-.rsp-sw i{position:relative;width:36px;height:20px;border-radius:10px;background:var(--ps-fill-dis);transition:background-color var(--ps-motion,.15s) var(--ps-ease,ease)}
-.rsp-sw i:after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--ps-ink-2);transition:transform var(--ps-motion,.15s) var(--ps-ease,ease),background-color var(--ps-motion,.15s) var(--ps-ease,ease)}
-.rsp-sw i{box-shadow:inset 0 0 0 1px var(--ps-line)}
-.rsp-sw[aria-checked="true"] i{background:var(--ps-link);box-shadow:none}
-.rsp-sw[aria-checked="true"] i:after{transform:translateX(16px);background:var(--ps-app)}
-.rsp-plan3 button:focus-visible{outline:2px solid var(--ps-ink);outline-offset:3px}
-@media (max-width:600px){.rsp-auds{grid-template-columns:1fr}.rsp-ac{padding:16px;gap:14px}.rsp-coin{height:58px;padding:0 10px}}
-@media (prefers-reduced-motion:reduce){.rsp-ac,.rsp-coin,.rsp-sw i,.rsp-sw i:after{transition:none}}
 /* THE AD SET PAGE (2026-10-29; its structure redrawn 2026-11-16). Campaign, then phase, then audience,
    design, look and language, each inside the one before: a header card for the campaign; in the
    main column the phase card (tabs, the four steps, what waits) over one card per audience, whose
@@ -10433,7 +10350,6 @@ button.rvd-dlc[aria-pressed="true"]{background:var(--ps-good-q);box-shadow:inset
 .rvd-pmx[data-only]{margin:0;padding:0;box-shadow:none}
 .rvd-pmx .p-in{flex:1;min-width:150px;height:36px;font-size:13px}
 .rvd-pm .rvd-pmx .p-ghost{flex:none;height:36px;padding:0 14px;font-weight:600;text-align:center;box-shadow:inset 0 0 0 1px var(--ps-line)}
-.rsp-phs input{width:auto;max-width:180px}
 /* Ad set settings: each phase a pill holding its name as a field, its drop button at the end */
 .rss-pc{display:inline-flex;align-items:center;height:34px;padding:0 4px 0 14px;border-radius:9999px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-line)}
 .rss-pc:focus-within{box-shadow:inset 0 0 0 1px var(--ps-ink)}
