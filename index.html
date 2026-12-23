@@ -85,9 +85,9 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
 <script src="help-content.js"></script>
 <script src="help.js"></script>
 
-<link rel="stylesheet" href="design-system/pds.css?v=2026122302">
-<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026122302">
-<link rel="stylesheet" href="design-system/skins/home.css?v=2026122302">
+<link rel="stylesheet" href="design-system/pds.css?v=2026122303">
+<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026122303">
+<link rel="stylesheet" href="design-system/skins/home.css?v=2026122303">
 <script src="design-system/pds.js"></script>
 <script>(function(){var r=document.documentElement;function f(){if(!r.hasAttribute("data-theme"))r.setAttribute("data-theme","dark")}f();new MutationObserver(f).observe(r,{attributes:true,attributeFilter:["data-theme"]})})()</script>
 </head>
@@ -548,6 +548,12 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
       '<a class="pds-icon-btn" href="' + (dlOf(x) ? '#/files/' + encodeURIComponent(x.dl) : href(x)) + '"' + (dlOf(x) ? '' : tgt(x)) + ' aria-label="' + esc((dlOf(x) ? 'Open the files' : x.verb || 'Open') + ': ' + x.name) + '" title="' + esc(dlOf(x) ? 'Open the files' : x.verb || 'Open') + '">' + ico('r') + '</a></div>' +
       '<div class="hm-bt-foot">' + fig + art('is-sm') + '</div></li>';
   }
+  // A PHONE'S ROW (2026-12-23): the picture, the name, one line. The rest is on the item's own page
+  function pRow(x, more){
+    var d = due(x.due), w = signedOff(x) ? '' : d ? d.t : '';
+    return '<li><a class="pds-row ph-r" href="' + itemLink(x) + '"><span class="ph-th" aria-hidden="true">' + (x.thumb && /^data:image\/|^https?:/.test(x.thumb) ? '<img src="' + esc(x.thumb) + '" alt="" decoding="async">' : ico('file')) + '</span>' +
+      '<span class="pds-row-main"><b>' + esc(x.name) + '</b><small>' + (d && !signedOff(x) && d.k !== 'ok' && (d.k === 'late' || d.k === 'soon') ? '<i class="pds-dot is-' + (d.k === 'late' ? 'bad' : 'warn') + '"></i>' : '') + [esc(x.step || ''), esc(w), more ? esc(more) : ''].filter(Boolean).join(' \u00b7 ') + '</small></span>' + ico('chev') + '</a></li>';
+  }
   function viewHome(){
     var list = data.mine, n = list.length, vn = viewerName(), nm = vn ? ', ' + esc(first(vn)) : '';
     var known = me && me.email && studiosFor(data.r).length && data.known;
@@ -557,7 +563,8 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
     // the head of the page sits on the ground: the date, the greeting, then the figures
     var h = '<div class="pds pds-page hm-page"><section class="hm-hero" aria-label="Today"><div class="hm-hero-main"><p class="pds-label"><span id="hm-date"></span> \u00b7 <span id="hm-time"></span></p>' +
       '<h1 class="pds-display">' + hi + '</h1>' +
-      (known ? '<dl class="pds-stats">' + stat('Waiting on you', n, 'In your queue', ' is-accent') + stat('Due soon', kOf('soon'), 'Today or tomorrow') + stat('Overdue', kOf('late'), 'Past the date') + stat('With others', (data.others || []).length, 'In other hands') + '</dl>'
+      (known && phoneQ() ? '<p class="pds-body">' + (n ? n + (n === 1 ? ' thing waits' : ' things wait') + ' on you' : 'Nothing waits on you') + (kOf('late') ? ', ' + kOf('late') + ' overdue' : '') + '.</p>'
+        : known ? '<dl class="pds-stats">' + stat('Waiting on you', n, 'In your queue', ' is-accent') + stat('Due soon', kOf('soon'), 'Today or tomorrow') + stat('Overdue', kOf('late'), 'Past the date') + stat('With others', (data.others || []).length, 'In other hands') + '</dl>'
         : '<p class="pds-body">' + (!me || !me.email ? 'Sign in to see what is waiting on you.' : 'Your work fills in from All work.') + '</p>') + '</div>';
     if (n){
       var x0 = list[0], st = x0.steps || ['Draft', 'Design', 'Copy check', 'Ready'], sg = x0.segs || [];
@@ -568,11 +575,12 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
         '<div class="pds-kv"><b class="pds-value">' + esc(x0.step || '') + '</b><span class="pds-label">' + (x0.from ? 'From ' + esc(x0.from) + (x0.at ? ', ' + esc(ago(x0.at)) : '') : esc(x0.sub || '')) + '</span></div></aside>';
     }
     h += '</section>';
-    h += n ? '<div class="pds-spread hm-sec"><h2 class="pds-heading">Your queue <span class="pds-badge is-quiet">' + n + '</span></h2></div><ol class="pds-bento">' + list.map(card).join('') + '</ol>' : quiet('home');
+    h += n ? '<div class="pds-spread hm-sec"><h2 class="pds-heading">Your queue <span class="pds-badge is-quiet">' + n + '</span></h2></div>' + (phoneQ() ? '<ol class="pds-bento">' + card(list[0], 0) + '</ol>' + (n > 1 ? '<ol class="ph-list">' + list.slice(1).map(function(x){ return pRow(x); }).join('') + '</ol>' : '')
+      : '<ol class="pds-bento">' + list.map(card).join('') + '</ol>') : quiet('home');
     if (data.others.length){
       h += '<section class="pds-stack" aria-labelledby="h-oth"><div class="pds-spread hm-sec"><h2 class="pds-heading" id="h-oth">' + (viewOnly() ? 'In progress' : 'With others') + ' <span class="pds-badge is-quiet">' + data.others.length + '</span></h2>' +
         '<a class="pds-btn is-quiet is-sm" href="#/tracker">See everything</a></div><div class="pds-list is-pills" role="list">' +
-        data.others.slice(0, 5).map(function(x){ return row(x, true); }).join('') + '</div></section>';
+        (phoneQ() ? '<ol class="ph-list">' + data.others.map(function(x){ return pRow(x); }).join('') + '</ol>' : data.others.slice(0, 5).map(function(x){ return row(x, true); }).join('')) + '</div></section>';
     }
     return h + freshLine() + '</div>';
   }
@@ -916,7 +924,7 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
     var kOf = function(k){ return open.filter(function(x){ var z = due(x.due); return z && z.k === k; }).length; };
     var stat = function(tag, v, cap, c){ return '<div class="pds-stat"><dt><span class="pds-tag' + (c || '') + '">' + tag + '</span></dt><dd>' + v + '</dd><dd>' + cap + '</dd></div>'; };
     var nx = open.filter(function(x){ return due(x.due); }).sort(function(a, b){ return due(a.due).n - due(b.due).n; })[0];
-    h += '<section class="hm-hero is-two" aria-label="Overview"><div class="hm-hero-main"><p class="pds-label">' + lead + '</p><h1 class="pds-display">All work</h1>' +
+    h += '<section class="hm-hero is-two" aria-label="Overview"><div class="hm-hero-main"><p class="pds-label">' + (phoneQ() ? open.length + ' in motion' + (kOf('late') ? ', ' + kOf('late') + ' overdue' : '') : lead) + '</p><h1 class="pds-display">All work</h1>' +
       '<dl class="pds-stats">' + stat('In motion', open.length, 'Not signed off yet') + stat('Waiting on you', open.filter(function(x){ return x.mine; }).length, 'In your queue', ' is-accent') + stat('Due soon', kOf('soon'), 'Today or tomorrow') + stat('Overdue', kOf('late'), 'Past the date') + '</dl></div>' +
       (nx ? '<aside class="pds-panel pds-glow is-full hm-next pds-only-desk" aria-label="Most pressing"><div class="pds-kv"><span class="pds-label">Most pressing</span><a class="pds-heading" href="' + itemLink(nx) + '">' + esc(nx.name) + '</a></div>' +
         '<div class="pds-kv"><b class="pds-value">' + dueEl(nx, 'v') + '</b><span class="pds-label">' + esc(nx.step || '') + (nx.mine ? ' \u00b7 waits on you' : '') + '</span></div></aside>' : '') + '</section>';
@@ -947,6 +955,9 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
     var keyOf = function(x){ return awSort === 'stage' ? ((SC[x.stage] || {}).n || x.step || 'Other') : awSort === 'due' || awSort === 'updated' || awSort === 'name' ? (x.hub ? 'Content Hub posts' : x.studio === 'cas' ? 'Campaigns' : 'Posts') : GN[att(x)]; };
     var groups = [], by = {};
     rows.forEach(function(x){ var k = keyOf(x); if (!by[k]) { by[k] = { name: k, items: [] }; groups.push(by[k]); } by[k].items.push(x); });
+    if (phoneQ()) return h + '<div class="hm-groups">' + groups.map(function(g){
+      return '<section class="hm-pjg" aria-label="' + esc(g.name) + '"><div class="pds-kv"><b class="pds-title">' + esc(g.name) + '</b></div><ol class="ph-list">' + g.items.map(function(x){
+        var k = x.studio === 'cas' && x.dlv ? tkCount(x.dlv) : null; return pRow(x, k && k.of ? k.n + ' of ' + k.of + ' ready' : '').replace('<li>', '<li class="ph-wk">'); }).join('') + '</ol></section>'; }).join('') + '</div>' + freshLine() + '</div>';
     h += '<div class="pds-stack">' + groups.map(function(g){
       return '<section class="hm-pjg" aria-label="' + esc(g.name) + '"><div class="pds-kv"><b class="pds-title">' + esc(g.name) + '</b><span class="pds-label">' + g.items.length + (g.items.length === 1 ? ' item' : ' items') + '</span></div>' +
         '<ol class="hm-wks">' + g.items.map(function(x){
@@ -1401,43 +1412,72 @@ namePushed(host);
     new MutationObserver(function(){ var t = document.querySelector('.pj-tools'); if (t && !t._ro) { t._ro = 1; toolsRO.observe(t); } }).observe($('pg'), { childList: true, subtree: true });
   }
   // a phone turned into a tablet (or the other way) redraws Tracker, whose markup differs
-  try { matchMedia('(max-width:760px)').addEventListener('change', function(){ if (/^#\/tracker/.test(location.hash)) route(); sheetClose(true); }); } catch (x) {}
-  // GROUPS FOLD ON A PHONE (2026-11-26): Projects' studio headings and campaign groups, and the
-  // side panels on Home. What is folded is remembered on this phone (provident-home-fold). The
-  // pages are redrawn as HTML, so the fold is put back whenever #pg's children change.
-  var FOLD_Q = '.pj-s > h2, .pj-gh, .hm-side .pan > .sh', foldMq = window.matchMedia('(max-width:760px)'), folds = {};
-  try { folds = JSON.parse(localStorage.getItem('provident-home-fold') || '{}') || {}; } catch (x) {}
-  function foldKey(h){
-    var s = h.closest('.pj-s'), t = function(e){ return e ? e.textContent.replace(/\s+/g, ' ').trim().slice(0, 60) : ''; };
-    if (h.matches('.pj-s > h2')) return 'pj:' + (s.getAttribute('aria-label') || t(h));
-    if (h.matches('.pj-gh')) return 'pj:' + (s ? s.getAttribute('aria-label') : '') + '/' + t(h.querySelector('b'));
-    var c = h.cloneNode(true); [].forEach.call(c.querySelectorAll('small,span,a,button'), function(e){ e.remove(); });
-    return 'hm:' + t(c);
-  }
-  // the heading keeps its heading role; a button laid over it (.fold-b) does the folding, so a
-  // screen reader hears "Campaign ads, heading" and then "Campaign ads, button, expanded"
+  try { matchMedia('(max-width:760px)').addEventListener('change', function(){ if (/^(#\/?)?$|^#\/tracker/.test(location.hash)) route(); sheetClose(true); }); } catch (x) {}
+  // SECTIONS FOLD ON A PHONE (2026-12-23, by request: "everything is shown to you so you dont know
+  // where to look"). A page leads with what it is, where it stands and one action; every other
+  // section is one row (its name, its answer in a few words, a chevron) that opens on a tap. One
+  // table for every page: s the section, n its name, sum its few words, open whether it starts
+  // open. The pages redraw as HTML, so the rows are put back whenever a host's children change;
+  // what is open is kept for this visit, per page. Above 760px nothing here shows.
+  var FOLD = [
+    { s: '#cas-host .rvd-bf', h: 'h3', n: 'Brief', sum: function(b){ var f = b.querySelectorAll('.rva-fl').length, t = foldT(b.querySelector('.rva-bt summary')); return f ? f + (f === 1 ? ' file' : ' files') : t; } },
+    { s: '#cas-host .rvd-auds > .rvd-au', h: '.rvd-aun, .rvd-ausm', n: function(b){ return foldT(b.querySelector('.rvd-aun b')) || 'Project'; }, sum: function(b){ return [foldT(b.querySelector('.rvd-aun s')), foldT(b.querySelector('.rvd-ausm')).replace(/^\d+ designs? · /, '')].filter(Boolean).join(' · '); }, open: function(b){ return b.parentNode.children.length === 1; } },
+    { s: '#cas-host .vdo-sec', h: 'h3', n: 'MVP video', sum: function(b){ return b.querySelector('video,.vdo-p') ? 'Added' : 'Not added yet'; } },
+    { s: '#cas-host .rvd-act', h: 'h3', n: 'Activity', sum: function(b){ return foldT(b.querySelector('.act-day')); } },
+    { s: '#ops-host .psd-cols > div > .psd-card', h: 'h3', n: 'Brief', sum: function(b){ var f = b.querySelectorAll('.psd-files li').length; return f ? f + (f === 1 ? ' file' : ' files') : foldT(b.querySelector('.psd-brief')); } },
+    { s: '#ops-host .psd-cols > aside > .psd-card', h: 'h3', n: 'Activity', sum: function(b){ return foldT(b.querySelector('.psd-log s')); } },
+    { s: '#ops-host .psd-or', h: 'span', n: 'Other steps', sum: function(b){ return [].map.call(b.querySelectorAll('.pf-a'), foldT).join(', '); } },
+    { s: '#ops-host .psd-foot', h: '', n: 'Folder and removal', sum: function(){ return ''; } },
+    { s: '#pg [aria-labelledby="h-oth"]', h: '.hm-sec', n: function(b){ return foldT(b.querySelector('h2')).replace(/\s*\d+$/, ''); }, sum: function(b){ return foldT(b.querySelector('h2 .pds-badge')); } },
+    { s: '#pg .hm-groups > .hm-pjg', h: '.pds-kv', n: function(b){ return b.getAttribute('aria-label'); }, sum: function(b){ return String(b.querySelectorAll('.ph-wk').length); }, open: function(b){ return !b.previousElementSibling || sxQ || sxMine || sxF !== 'all'; } },
+    { s: '#pj .hm-pjg', h: '.pds-kv', n: function(b){ return foldT(b.querySelector('.pds-title')); }, sum: function(b){ return String(b.querySelectorAll('.hm-pjs > li').length); }, open: function(b){ return pjQ || b === document.querySelector('#pj .hm-pjg'); } },
+    { s: '#cas-host .rva-tk > .rva-card:not(.rva-brief)', h: 'h3', n: 'Audiences', sum: function(b){ return [].map.call(b.querySelectorAll('.rva-tkt b'), foldT).join(', '); } },
+    { s: '#cas-host .rva-tk > .rva-tools', h: '', n: 'Settings and removal', sum: function(){ return ''; } },
+    { s: '#acc-adm .ac-pv', h: 'label', n: 'Preview the home as', sum: function(){ return ''; } },
+    { s: '#acc-adm .ac-add', h: '', n: 'Add someone', sum: function(){ return ''; } },
+    { s: '#pg .eg-lane', h: '.eg-lane-h', n: function(b){ return foldT(b.querySelector('.eg-lane-h b')); }, sum: function(b){ var bad = b.querySelectorAll('.eg-n[data-s="bad"]').length, n = b.querySelectorAll('.eg-n').length; return bad ? bad + ' not working' : n + (n === 1 ? ' part' : ' parts'); } },
+    { s: '#pg .eg-sv', h: '', n: 'Server checks', sum: function(b){ var bad = b.querySelectorAll('.eg-s[data-s="bad"]').length; return bad ? bad + ' not answering' : 'All answering'; } },
+    { s: '#pg .eg-days', h: '.sh', n: 'Every day', sum: function(b){ return foldT(b.querySelector('.sh small')); } },
+    { s: '#pg .eg-tl', h: '#eg-tl-h', n: 'Timeline', sum: function(b){ return foldT(b.querySelector('.eg-tb-n')); } },
+    { s: '#pg .eg-built', h: '', n: 'How PDS is built', sum: function(){ return ''; } },
+    { s: '#pg .hp-sec:not(.hp-start)', h: '.sh', n: function(b){ var t = b.querySelector('.sh'); return t && t.firstChild ? t.firstChild.textContent.trim() : ''; }, sum: function(b){ return foldT(b.querySelector('.sh small')); }, open: function(){ var q = $('hp-q'); return !!(q && q.value); } },
+    { s: '#np-side > .pan', h: '.sh', n: function(b){ return foldT(b.querySelector('.sh')).replace(/\s*\d+$/, ''); }, sum: function(b){ return foldT(b.querySelector('.sh small')); } }
+  ], foldMq = window.matchMedia('(max-width:760px)'), folds = {};
+  function foldT(e){ return e ? e.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : ''; }
   function foldApply(){
-    var on = foldMq.matches;
-    [].forEach.call(document.querySelectorAll(FOLD_Q), function(h){
-      var box = h.parentNode, shut = on && !!folds[foldKey(h)], b = h.querySelector(':scope > .fold-b');
-      if (box.hasAttribute('data-fold') !== shut) box.toggleAttribute('data-fold', shut);
-      if (on) {
-        if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'fold-b'; b.setAttribute('aria-label', foldKey(h).replace(/^[a-z]+:(.*\/)?/, '')); h.setAttribute('data-foldh', ''); h.appendChild(b); }
-        b.setAttribute('aria-expanded', shut ? 'false' : 'true');
-      } else if (b) { b.remove(); h.removeAttribute('data-foldh'); }
+    if (!foldMq.matches) return;
+    // the phase in hand is in view when the tabs run past the edge
+    var pt = document.querySelector('#cas-host .rvd-phs [aria-selected="true"]'), ps = pt && pt.parentNode;
+    if (ps && ps._pt !== pt) { ps._pt = pt; ps.scrollLeft = Math.max(0, pt.offsetLeft - ps.offsetLeft - 40); }
+    FOLD.forEach(function(f){
+      [].forEach.call(document.querySelectorAll(f.s), function(b){
+        if (b.hidden) return;
+        var n = typeof f.n === 'function' ? f.n(b) : f.n; if (!n) return;
+        var k = location.hash + '|' + f.s + '|' + n + '|' + (f.s.indexOf('.rvd-au') > 0 ? foldT(b.querySelector('.rvd-aun s')) : '');
+        var on = k in folds ? folds[k] : !!(f.open && f.open(b)), r = b.querySelector(':scope > .ph-f');
+        if (!r) {
+          r = document.createElement('div'); r.className = 'ph-f'; r.setAttribute('role', 'heading'); r.setAttribute('aria-level', '3');
+          r.innerHTML = '<button type="button"><b></b><small></small>' + ico('chevd') + '</button>';
+          b.insertBefore(r, b.firstChild);
+          if (f.h) [].forEach.call(b.querySelectorAll(f.h), function(h){ h.setAttribute('data-phhide', ''); });
+        }
+        var t = r.firstChild, sm = f.sum(b);
+        if (t.children[0].textContent !== n) t.children[0].textContent = n;
+        if (t.children[1].textContent !== sm) t.children[1].textContent = sm;
+        if (t.getAttribute('aria-expanded') !== String(on)) t.setAttribute('aria-expanded', String(on));
+        if (b.getAttribute('data-phfold') !== (on ? 'open' : 'shut')) b.setAttribute('data-phfold', on ? 'open' : 'shut');
+        t._k = k;
+      });
     });
   }
-  function foldTap(e){
-    if (!foldMq.matches || e.type !== 'click') return;
-    var b = e.target.closest && e.target.closest('.fold-b'), h = b && b.parentNode; if (!h) return;
-    var k = foldKey(h); if (folds[k]) delete folds[k]; else folds[k] = 1;
-    try { localStorage.setItem('provident-home-fold', JSON.stringify(folds)); } catch (x) {}
-    foldApply();
-    // a group folded from far down its list would leave the screen on the next group's middle
-    var r = h.getBoundingClientRect(); if (folds[k] && r.top < 120) h.parentNode.scrollIntoView({ block: 'start' });
-  }
-  document.addEventListener('click', foldTap);
-  if (window.MutationObserver) new MutationObserver(foldApply).observe($('pg'), { childList: true, subtree: true });
+  document.addEventListener('click', function(e){
+    var t = e.target.closest && e.target.closest('.ph-f > button');
+    if (t) { folds[t._k] = t.getAttribute('aria-expanded') !== 'true'; foldApply(); return; }
+    // a jump to an audience opens its row first
+    var j = e.target.closest && e.target.closest('[data-a="jump"]'), l = j && foldMq.matches && [].filter.call(document.querySelectorAll('#cas-host .rvd-lk'), function(x){ return x.dataset.k === j.dataset.k; })[0], a = l && l.closest('.rvd-au[data-phfold]');
+    if (a) { folds[a.querySelector('.ph-f > button')._k] = true; foldApply(); }
+  }, true);
+  if (window.MutationObserver) ['pg', 'cas-host', 'ops-host', 'acc-adm', 'plan-host'].forEach(function(id){ var el = $(id); if (el) new MutationObserver(foldApply).observe(el, { childList: true, subtree: true }); });
   if (foldMq.addEventListener) foldMq.addEventListener('change', foldApply);
   document.addEventListener('click', function(e){
     // a Status menu closes on a click anywhere outside it

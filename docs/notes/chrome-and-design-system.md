@@ -4007,3 +4007,36 @@ not part of it.
 - **Checked:** first-screen screenshots of nine pages at 1440px and 820px, committed files against these.
   The only difference left (Help's top bar at 1440) also showed between two runs of the committed files.
   No op-signature census was run. Not tried on a real iPhone.
+
+## THE PHONE, ONE THING AT A TIME (2026-12-23, Revision 1.154)
+
+By request, after the polish above: "not well thought through, everything feels messy, everything
+feels like a long scroll, inconsistent font size, everything is shown to you so you dont know where to
+look". Polishing each control had left the structure alone. The rules now, under 760px only:
+
+- **A page is its name, where it stands, and one action. Every other section is a row** (name, its
+  answer in a few words, a chevron) that opens on a tap. Home's rows come from one table, `FOLD` in
+  `index.html` (`.ph-f`, state in `data-phfold`): a new section on a page gets a line there. The host
+  pages redraw as HTML, so a MutationObserver puts the rows back; what is open is kept in memory per
+  page. A "Waiting on" chip opens its audience first. This replaced the 2026-11-26 folding, whose
+  selectors no longer matched anything.
+- **Lists are rows** (`pRow`: picture, name, one line), not cards. Only Next up is a card.
+- **Four main sizes: 28 / 22 / 16 / 13** (page name, its main thing, text and buttons, details). Set in
+  `tokens.json` as `touch` values for display, value and micro; the pages' own strays are mapped at
+  the end of `home.css` and in the phone block of `cas-skin.css`. A few tiny labels (the "i" tips,
+  the component thumbnails) are still smaller.
+- **OPS Guided opens one step at a time** (`phOn` / `_gdPh` in the gdSecs builder): the first step with
+  something missing, the others as heads. The pick is stored per page, so answering the last question
+  never shuts the step under the person typing; a missing-answer chip opens its step first. The desk's
+  guided run still never folds.
+
+Screens tall at 375x812, before → after: Home 2.1 → 1.1, All work 4.8 → 1.2, ad set 5.0 → 1.5, post
+2.6 → 1.0, Projects 2.5 → 1.1, Engine 7.6 → 1.5, Help 5.2 → 1.6, OPS Guided 3.5 → 2.1 (carousel page
+4.8 → 2.4). Access is still about 1.5 (one row per person) and a ticket about 1.9 (its brief stays open:
+the brief is the page). Still under 44px: the accent dots in More (26 wide) and the step markers in a
+Help guide (26x20).
+
+**What broke first, and why it was missed.** The ad set's Brief went out squeezed to one word a line
+under its file chips. The test data had one-line briefs and no files. Test a phone page with a long
+name, a long brief holding a pasted link, and three files. The cause was specificity: in
+`.rvd-bf > :not(h3)` the `h3` counts, so a later `> *` loses; `> :is(*,.rva-bt,.rva-fls)` wins.
