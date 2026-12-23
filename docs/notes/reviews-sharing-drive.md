@@ -3547,3 +3547,43 @@ then each project file got the lost save's state and imgs with NEW `h` values (s
 fetches the picture again: `fetchRec` reads by `f`, `h` only marks a change), `review.rev` above
 any copy's (25, 18) and a log note. Verified in CAS on the live site; the user went on editing
 Design 2 a minute later.
+
+## One Done: Already approved merged into Send to… › Done (2026-12-23, Revision 1.151)
+
+Commits 80879f0 (code, guide, Grok bot, help) and bb357e0 (architecture PDF). Reported with two
+screenshots: for an ad signed off outside the review the designer pressed **Already approved** (tile
+⋯ menu) and then still had to confirm **Mark done** in Send to…, "im not sure why you need to press
+them both". The user picked the merged Done over keeping Already approved in the ⋯ menu.
+
+**Why they merged.** Both recorded one fact: the ad needs nothing more from the content team.
+`approved` already set design + copy, so the audience counted as ready to run (`rsAuds` d1/d2,
+`lgDone`, PM's download); the tile still read "Copy approved" and the button "Send to…", and Send to…
+› Done only added `task:done`, a second Roam "done" note and a second log line. Done on an unapproved
+project was also a second, unlabelled bypass of the content team.
+
+**What writes the approved state now.**
+- **`stoAct(it, 'done')`** is `approved` when `!it.copy`, else `task-done`. Send to…'s Done row says
+  "Signed off outside the review: skips the content team's check" and its inline ask names the bypass;
+  one confirm. `rvStep` skips `APPROVE_Q` when the dialog already asked (`pre`).
+- The legacy rows (`itemActs`: the review panel, RsView) keep the bypass, renamed **Mark done**.
+- Drive store log: "Marked it done — signed off before the review". The KV share store
+  (api/share.py) is untouched and still logs the old text.
+- **Approved is done**: `itState` reads **Done** for `it.copy` with no open task; `sendToDlg`'s `cur` is
+  `done` then (Here now). `lastSend` reads an `approved` entry as a Done receipt (with Undo).
+- **Gone**: Already approved in the ad set page's tile ⋯ menu (and its `approve` handler) and in the
+  Ad set tab header (`adt-q`).
+
+**What was kept, and why.**
+- **Mark done on an open task** (Arabic, Animated, MVP video): it records a different fact, that the
+  designer's task is finished (`task-done`).
+- **The one confirm**: the bypass skips the content team's check, so a mis-click must not do it silently.
+- **Send to… on an approved project**: it still goes on to Arabic, Animated or Video, or reopens the check.
+- **OPS posts** (`isPost`): their own `approved` path and `POST_*_Q` confirms are unchanged.
+- **Stored data**: no new fields, so existing ad sets on Drive read as before. Records with `copy` and
+  no task now read Done instead of "Copy approved".
+
+**Verified** on the Drive stand-in (:8798, seeded; an In design English project): ⋯ menu = Change
+audience / Mark as animated / Remove; arrow › Something else › Done › Mark done → tile Done, the
+audience on to its Arabic, one Activity line, one Roam attempt; reopened in dark, Done is Here now.
+ngrok served the new share-link.js the same morning. **Not run**: the CAS editor's Ad set tab (the
+editor does not open on the dev seed), real Drive, Roam.
