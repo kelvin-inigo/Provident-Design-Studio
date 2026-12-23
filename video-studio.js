@@ -352,13 +352,13 @@
     putStrict(rec) {
       if (!rec.pid) rec.pid = P.id; if (!rec.at) rec.at = Date.now();
       const run = async () => {
-        if (this._up[rec.id] !== rec.blob) {
+        if (rec.blob && this._up[rec.id] !== rec.blob) {      // no bytes in hand: the file on disk stays as it is
           const r = await fetch('/api/work/media?id=' + rec.id, { method: 'PUT', body: rec.blob });
           if (!r.ok) throw new Error('work');
           this._up[rec.id] = rec.blob;
         }
         const meta = {}; Object.keys(rec).forEach(k => { if (k !== 'blob' && k !== 'url' && typeof rec[k] !== 'function' && !(rec[k] instanceof Element)) meta[k] = rec[k]; });
-        meta.type = rec.blob.type || '';
+        meta.type = (rec.blob ? rec.blob.type : rec.type) || '';
         const r = await fetch('/api/work/meta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: rec.id, meta }) });
         if (!r.ok) throw new Error('work');
       };
@@ -371,17 +371,21 @@
     // `want` picks by a file's facts, before its bytes are read. `bad` says the helper did not answer, or
     // stopped answering part way: what came back is then not the whole library, and boot must not act on it.
     bad: false,
+    // a file is asked for again for about half a minute: right after a reload the browser still holds the last
+    // page's files and refuses new ones for some seconds (2026-12-23: clips came up empty)
+    async _get(u, how) { let er; for (let n = 0; n < (how === 'blob' ? 16 : 6); n++) { if (n) await new Promise(r => setTimeout(r, Math.min(300 * n, 2500))); try { const q = await fetch(u); if (q.status === 404) return null; if (q.ok) return await q[how](); } catch (e) { er = e; } } throw er || new Error('work'); },
+    // what is known of each file, without its bytes (null: the helper did not answer)
+    async facts(want) {
+      let list; try { list = ((await this._get('/api/work/list', 'json')) || {}).media || []; } catch (e) { this.bad = true; return []; }
+      return (want ? list.filter(want) : list).map(m => { const x = Object.assign({}, m); if (!x.at && x.mtime) x.at = Math.round(x.mtime * 1000); delete x.size; delete x.mtime; return x; });
+    },
+    // one file's bytes: null when it is gone; the caller decides whether to keep them
+    async bytes(m) { if (this._up[m.id]) return this._up[m.id]; const b = await this._get('/api/work/media?id=' + m.id, 'blob'); return b && new Blob([b], { type: m.type || b.type }); },
     async all(want) {
-      // a file is asked for again for about half a minute: right after a reload the browser still holds the last
-      // page's files and refuses new ones for some seconds (2026-12-23: clips came up empty)
-      const get = async (u, how) => { let er; for (let n = 0; n < (how === 'blob' ? 16 : 6); n++) { if (n) await new Promise(r => setTimeout(r, Math.min(300 * n, 2500))); try { const q = await fetch(u); if (q.status === 404) return null; if (q.ok) return await q[how](); } catch (e) { er = e; } } throw er || new Error('work'); };
-      let list = [];            // `bad` stays set until a caller that can carry on without the files clears it
-      try { list = ((await get('/api/work/list', 'json')) || {}).media || []; } catch (e) { this.bad = true; return []; }
-      if (want) list = list.filter(want);
-      const out = []; let i = 0;
-      const one = async () => { while (i < list.length && !this.bad) { const m = list[i++];
-        let b; try { b = await get('/api/work/media?id=' + m.id, 'blob'); } catch (e) { this.bad = true; continue; } if (!b) continue;
-        try { const rec = Object.assign({}, m, { blob: new Blob([b], { type: m.type || b.type }) }); if (!rec.at && m.mtime) rec.at = Math.round(m.mtime * 1000); delete rec.type; delete rec.size; delete rec.mtime; this._up[m.id] = rec.blob; out.push(rec); } catch (e) {} } };
+      const list = await this.facts(want), out = []; let i = 0;      // `bad` stays set until a caller that can carry on without the files clears it
+      const one = async () => { while (i < list.length && !this.bad) { const m = list[i++]; let b;
+        try { b = await this.bytes(m); } catch (e) { this.bad = true; continue; } if (!b) continue;
+        const rec = Object.assign({}, m, { blob: b }); delete rec.type; out.push(rec); } };
       await Promise.all([one(), one(), one(), one()]);
       const at = {}; list.forEach((m, n) => { at[m.id] = n; }); return out.sort((a, b) => at[a.id] - at[b.id]);
     },
@@ -464,7 +468,7 @@
   let cutBusy = false;
   const nextCut = () => { const m = P.clips.map(k => media[k.mid]).find(x => x && x.kind === 'video' && !(x.cuts && x.cutsV === 2)); if (m) setTimeout(() => findCuts(m), 300); };
   async function findCuts(rec) {
-    if (!rec || rec.kind !== 'video' || (rec.cuts && rec.cutsV === 2) || rec._cutting || exporting || cutBusy || stripBusy) return;   // never scan during an export: it plays the file
+    if (!rec || rec.kind !== 'video' || (rec.cuts && rec.cutsV === 2) || rec._cutting || exporting || cutBusy || stripBusy) return; if (cold(rec)) return bring(rec);   // never scan during an export: it plays the file
     rec._cutting = true; cutBusy = true; let hold = 0;
     try {
       const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.src = rec.url;
@@ -511,6 +515,7 @@
       const im = new Image(); im.onload = () => { c.getContext('2d').drawImage(im, 0, 0); st.got.fill(1); paintStrips(); }; im.src = rec.stripU;
       return;
     }
+    if (cold(rec)) return bring(rec);
     if (cutBusy) { setTimeout(() => buildStrip(rec), 1500); return; }
     stripBusy = true;
     const fh = 92, fw = Math.max(8, Math.round(fh * (rec.w || 9) / (rec.h || 16))), step = Math.max(.5, rec.dur / 120), n = Math.max(1, Math.ceil(rec.dur / step));
@@ -595,7 +600,7 @@
     return { all, bars: all.filter((t, k) => k % 4 === bo), bpm: Math.round(60 * fr / bp) };
   }
   async function findBeats(rec) {
-    if (!rec || (rec.kind !== 'audio' && !rec.peaks) || rec.beats || rec._beating || exporting) return;
+    if (!rec || (rec.kind !== 'audio' && !rec.peaks) || rec.beats || rec._beating || exporting) return; if (cold(rec)) return bring(rec);
     rec._beating = true;
     try {
       const AC = window.AudioContext || window.webkitAudioContext, c = new AC();
@@ -809,6 +814,44 @@
     el.addEventListener(ok, () => res(), { once: true });
     el.addEventListener(bad || 'error', () => rej(new Error('load')), { once: true });
   });
+  // A FILE'S BYTES COME WHEN THEY ARE USED (2026-12-23, by request). Boot knows every library file by its facts
+  // (name, size, length, poster) and reads the bytes of the timeline's only; `blob` and `url` are empty until then.
+  //   need(m)     the bytes, kept from then on (a promise; rejects when they cannot be read)
+  //   bring(m)    the same, asked for from a paint: never throws, and waits 10 s after a failure
+  //   bytesOf(m)  the bytes for one job, not kept (a thumbnail)
+  //   see(m, fn)  a file only looked at: kept while it is among the last few, then let go. True when it is here.
+  // Whatever reads m.blob or m.url of a file that may not be on the timeline goes through one of these.
+  const cold = m => !!m && !m.blob, needQ = []; let needN = 0, needT = 0, SEEN = [];
+  const needRun = () => { while (needN < 4 && needQ.length) { needN++; const f = needQ.shift(); f().finally(() => { needN--; needRun(); }); } };
+  function need(m) {
+    if (!m) return Promise.reject(new Error('media')); if (m.blob) return Promise.resolve(m); if (m._need) return m._need;
+    return (m._need = new Promise((res, rej) => { needQ.push(async () => {
+      try {
+        const b = await DB.bytes(m); if (!b) throw new Error('gone');
+        if (!m.blob) { m.blob = b; m.url = URL.createObjectURL(b); if (DB._up) DB._up[m.id] = b; }
+        delete m._need; delete m._failAt; if (media[m.id] !== m) URL.revokeObjectURL(m.url);      // removed meanwhile
+        res(m); arrived();
+      } catch (e) { delete m._need; m._failAt = Date.now(); rej(e); } }); needRun(); }));
+  }
+  const bring = m => { if (cold(m) && !m._need && !(Date.now() - m._failAt < 10000)) need(m).catch(() => {}); };
+  const bytesOf = async m => { const b = m.blob || await DB.bytes(m); if (!b) throw new Error('gone'); return b; };
+  const usedCold = () => { const t = JSON.stringify(P); return Object.values(media).filter(m => cold(m) && t.indexOf('"' + m.id + '"') >= 0); };
+  function see(m, fn) {
+    if (!m) return true; SEEN = SEEN.filter(id => id !== m.id).concat(m.id);
+    if (m.blob) return true;
+    need(m).then(() => { if (fn) fn(); seenTrim(); }, () => {}); return false;
+  }
+  function seenTrim() {
+    if (SEEN.length <= 6 || !DB._up) return; const t = JSON.stringify(P);
+    SEEN.slice(0, -6).forEach(id => { const m = media[id];
+      if (m && m.blob && DB._up[id] === m.blob && t.indexOf('"' + id + '"') < 0 && !(hear && hear.id === id)) { URL.revokeObjectURL(m.url); m.type = m.blob.type; delete m.blob; delete m.url; delete DB._up[id]; delete imgs[id]; } });
+    SEEN = SEEN.slice(-6);
+  }
+  function arrived() {                      // filmstrips, beats and cuts wait for the bytes; so do the big pictures of Media and Generate
+    dirty = true; clearTimeout(needT);
+    needT = setTimeout(() => { if (drag || exporting) return arrived(); const a = document.activeElement;
+      if ((mpOn() || gpOn()) && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) renderAll(); else renderTimeline(); }, 200);
+  }
   async function probe(rec) {
     rec.url = URL.createObjectURL(rec.blob);
     if (rec.kind === 'video') {
@@ -953,10 +996,10 @@
       m._det = true; toast('Reading the sound…');
       try {
         const AC = window.AudioContext || window.webkitAudioContext, x = new AC();
-        const buf = await x.decodeAudioData(await m.blob.arrayBuffer()); x.close();
+        const buf = await x.decodeAudioData(await (await bytesOf(m)).arrayBuffer()); x.close();
         const d = buf.getChannelData(0), n = Math.max(1, Math.ceil(buf.duration * 40)), step = Math.floor(d.length / n) || 1, pk = [];
         for (let i = 0; i < n; i++) { let q = 0; for (let j = i * step, e = Math.min(d.length, j + step); j < e; j += 8) { const v = Math.abs(d[j]); if (v > q) q = v; } pk.push(Math.round(q * 100) / 100); }
-        m.peaks = pk; DB.put({ id: m.id, kind: m.kind, name: m.name, blob: m.blob, dur: m.dur, w: m.w, h: m.h, poster: m.poster, peaks: pk, cuts: m.cuts, cutsV: m.cutsV });
+        m.peaks = pk; DB.put(dbRec(m));
       } catch (e) {} finally { m._det = false; }
     }
     const i = P.clips.indexOf(c);
@@ -980,6 +1023,7 @@
   const PPLX = { busy: '', msg: '', t0: 0 };
   async function peopleAdd(c) {
     const m = c && media[c.mid]; if (!m || m.kind !== 'image' || PPLX.busy) return;
+    try { await need(m); } catch (e) { toast('The photo could not be read.'); return; }
     const image = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(''); r.readAsDataURL(m.blob); });
     if (!image) { toast('The photo could not be read.'); return; }
     const id = uid() + uid().slice(0, 3), body = { id, image, note: String(c.moveNote || '').trim() };
@@ -1004,6 +1048,7 @@
   }
   function extendPhoto(c) {
     const m = c && media[c.mid], G = window.ProvidentGenfill; if (!G || !m || m.kind !== 'image') return;
+    if (cold(m)) { need(m).then(() => extendPhoto(c), () => toast('The photo could not be read.')); return; }
     try { if (!localStorage.getItem('provident-genfill-engine')) localStorage.setItem('provident-genfill-engine', 'firefly'); } catch (e) {}
     const sizes = [{ key: '9x16', label: '9:16', W: 1080, H: 1920, pad: [260, 100, 460, 100] }, { key: '1x1', label: '1:1', W: 1080, H: 1080, pad: [80, 80, 80, 80] }];
     // in the background (2026-12-08): the run goes on with the editor closed; Use lands only while the clip
@@ -1156,6 +1201,7 @@
     return el;
   }
   function imgFor(m) {
+    if (cold(m)) { bring(m); return new Image(); }      // blank until its bytes are here
     let im = imgs[m.id];
     if (!im) { im = imgs[m.id] = new Image(); im.onload = () => { dirty = true; }; im.src = m.url; }
     return im;
@@ -1200,6 +1246,7 @@
     P.clips.forEach((c, i) => {
       const m = media[c.mid]; if (!m || m.kind !== 'video') return;
       live[c.id] = 1;
+      if (cold(m)) { bring(m); if (m._need && T >= st[i] && T < st[i] + clipLen(c)) hold = true; return; }      // still coming: the clock waits for it
       const el = elFor(vel, c.id, 'video', m.url), len = clipLen(c);
       const on = T >= st[i] && T < st[i] + len;
       // the clock already runs SPD times as fast (tick), so the file position never counts SPD again: at 2x a
@@ -1226,6 +1273,7 @@
     P.logos.forEach(l => {
       const m = media[l.mid]; if (!m || m.kind !== 'video') return;
       liveG[l.id] = 1;
+      if (cold(m)) { bring(m); if (m._need && T >= l.at && T < l.at + l.dur) hold = true; return; }
       const el = elFor(gvel, l.id, 'video', m.url); el.muted = true;
       const rel = T - l.at, on = rel >= 0 && rel < l.dur, lr = l.rate || 1;
       if (el.playbackRate !== lr * SPD) el.playbackRate = lr * SPD;     // TIME STRETCH on a video mograph (2026-11-27)
@@ -1238,6 +1286,7 @@
     P.audio.forEach(a => {
       const m = media[a.mid]; if (!m) return;
       liveA[a.id] = 1;
+      if (cold(m)) { bring(m); if (m._need && T >= a.at && T < a.at + a.dur) hold = true; return; }
       const el = elFor(ael, a.id, 'audio', m.url), rel = T - a.at, on = rel >= 0 && rel < a.dur;
       let g = a.vol;
       if (a.fi > 0) g *= clamp(rel / a.fi, 0, 1);
@@ -3642,6 +3691,7 @@
     const same = hear && hear.id === id; hearStop();
     if (!same && media[id]) {
       if (playing) pause();
+      if (!see(media[id], () => { if (!hear && !playing) hearToggle(id); })) return;
       const el = new Audio(media[id].url); hear = { id, el };
       el.addEventListener('ended', () => { if (hear && hear.el === el) { hear = null; renderLib(); } });
       const p = el.play(); if (p && p.catch) p.catch(() => {});
@@ -3733,7 +3783,7 @@
     if (!box) return renderLib();
     box.innerHTML = libList(key, M); if (n) n.textContent = libCount(libPick(key, M).length, libAll(key, M).length);
   }
-  const dbRec = r => ({ id: r.id, at: r.at || Date.now(), pid: ownV(r) ? P.id : r.pid, kind: r.kind, name: r.name, blob: r.blob, dur: r.dur, w: r.w, h: r.h, poster: r.poster, peaks: r.peaks, cuts: r.cuts, cutsV: r.cutsV, stripU: r.stripU, stripM: r.stripM, gfx: r.gfx, cm: r.cm, gid: r.gid, gname: r.gname, words: r.words, job: r.job, pv: r.pv });
+  const dbRec = r => ({ id: r.id, at: r.at || Date.now(), pid: ownV(r) ? P.id : r.pid, kind: r.kind, name: r.name, blob: r.blob, type: r.blob ? undefined : r.type, dur: r.dur, w: r.w, h: r.h, poster: r.poster, peaks: r.peaks, cuts: r.cuts, cutsV: r.cutsV, stripU: r.stripU, stripM: r.stripM, gfx: r.gfx, cm: r.cm, gid: r.gid, gname: r.gname, words: r.words, job: r.job, pv: r.pv });
   async function libRename(id) {
     const m = media[id]; if (!m) return;
     const v = await ask('Rename', 'A name you will recognise. It shows here and on the timeline.', 'Rename', m.name);
@@ -4383,7 +4433,7 @@
     if (!a) throw new Error('mograph: there is no voiceover on the Sound track between ' + from.toFixed(1) + ' and ' + to.toFixed(1) + ' s.');
     const m = media[a.mid], r = a.rate || 1, t0 = Math.max(from, a.at), t1 = Math.min(to, a.at + a.dur);
     const f0 = a.in + (t0 - a.at) * r, f1 = a.in + (t1 - a.at) * r;
-    const buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await m.blob.arrayBuffer());
+    const buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await (await bytesOf(m)).arrayBuffer());
     const wav = wavOf(buf, f0, f1), name = 'Voice ' + t0.toFixed(1) + '–' + t1.toFixed(1) + ' s';
     const keepTab = tab; await addFiles([new File([wav], name + '.wav', { type: 'audio/wav' })], 'media'); tab = keepTab;   // the cut is kept in this video's library
     const v = voiceOf(a) || {}, words = (v.words || []).filter(w => w[0] >= t0 - .05 && w[0] < t1).map(w => [+(w[0] - t0).toFixed(2), w[1]]);
@@ -4701,6 +4751,9 @@
     if (!exportVideo._mt) { const w = matteWait(); if (w) { exportVideo._mt = 1; w.then(() => { try { exportVideo(cb); } finally { exportVideo._mt = 0; } }); return; } }
     if (lookOn() && !exportVideo._ready) { lookReady().then(() => { exportVideo._ready = 1; try { exportVideo(cb); } finally { exportVideo._ready = 0; } }); return; }
     if (!total()) { toast('Add a video first.'); if (cb) cb(null); return; }
+    { const wait = usedCold(); if (wait.length) {      // never record a clip that has not arrived
+      if (exportVideo._ld) { if (cb) cb(null); return; } exportVideo._ld = 1; toast('Loading the clips first…');
+      Promise.all(wait.map(need)).then(() => { exportVideo._ld = 0; exportVideo(cb); }, () => { exportVideo._ld = 0; toast('Some clips could not be loaded, so nothing was exported. Try again in a moment.'); if (cb) cb(null); }); return; } }
     if (!window.MediaRecorder || !cv.captureStream) { toast('This browser cannot record video. Use Chrome.'); if (cb) cb(null); return; }
     const mime = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
     ensureCtx(); pause(); sel = null; renderAll(); seek(0); recCancel = false;
@@ -5214,7 +5267,9 @@
     try {
       const u = await casUnpack(await (await fetch('/api/inbox/file?id=' + row.id)).blob());
       pidIn(u);
-      const old = ((await DB.all()) || []).map(r => r.id), keep = {};
+      // only the replaced video's own files go (it used to be every video's on this Mac)
+      const mine = m => !m.pid || m.pid === P.id, old = (DB.facts ? await DB.facts(mine) : ((await DB.all()) || []).filter(mine)).map(r => r.id), keep = {};
+      if (DB.bad) throw new Error('media');
       for (const r of u.recs) { keep[r.id] = 1; await DB.putStrict(r); }
       loading = true; clearTimeout(saveT);
       WS.setItem(PKEY, JSON.stringify(u.head.project));
@@ -6115,25 +6170,41 @@
     return new Promise(res => k.toBlob(b => res(b ? URL.createObjectURL(b) : ''), 'image/jpeg', .86));
   }
   async function thMake(m, px) {
-    if (m.kind === 'image' || m.kind === 'logo') { const b = await createImageBitmap(m.blob || await (await fetch(m.url)).blob()); const u = await thDraw(b, b.width, b.height, px); b.close && b.close(); return u; }
-    return (thVid = thVid.then(() => new Promise(res => {             // videos one at a time: each needs a decoder
-      const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = m.url;
-      const done = u => { v.removeAttribute('src'); v.load(); res(u); };
+    if (m.kind === 'image' || m.kind === 'logo') { const b = await createImageBitmap(await bytesOf(m)); const u = await thDraw(b, b.width, b.height, px); b.close && b.close(); return u; }
+    return (thVid = thVid.then(() => bytesOf(m).catch(() => null)).then(b => !b ? '' : new Promise(res => {             // videos one at a time: each needs a decoder
+      const src = URL.createObjectURL(b), v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = src;
+      const done = u => { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(src); res(u); };
       const t = setTimeout(() => done(''), 8000);
       v.addEventListener('loadeddata', () => { v.currentTime = Math.min(1, (v.duration || 2) / 4); }, { once: true });
       v.addEventListener('seeked', () => { clearTimeout(t); thDraw(v, v.videoWidth, v.videoHeight, px).then(done); }, { once: true });
       v.addEventListener('error', () => { clearTimeout(t); done(''); }, { once: true });
     })));
   }
+  // ONLY THE TILES ON SCREEN (2026-12-23): a sharp thumbnail reads the whole file, and making one for every tile of
+  // the library read them all at each start. A tile shows its small poster until it scrolls into view; three at a time.
+  const thWait = []; let thN = 0, thT = 0, thIO = null;
+  function thSoon() {
+    clearTimeout(thT); thT = setTimeout(() => {
+      if (thIO) thIO.disconnect();
+      thIO = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { thIO.unobserve(e.target); thAsk(e.target.dataset.th); } }), { rootMargin: '120px' });
+      const px = thPx(); document.querySelectorAll('[data-th]').forEach(i => { const h = THUMB[i.dataset.th]; if (!h || h.px < px) thIO.observe(i); });
+    }, 60);
+  }
+  function thAsk(id) { if (!THQ.has(id)) { THQ.add(id); thWait.push(id); thRun(); } }
+  function thRun() {
+    while (thN < 3 && thWait.length) {
+      const id = thWait.shift(), m = media[id], have = THUMB[id], px = thPx();
+      if (!m || !document.querySelector('[data-th="' + id + '"]')) { THQ.delete(id); continue; }      // scrolled or filtered away before its turn
+      thN++;
+      thMake(m, px).then(u => { if (!u) return; if (have) URL.revokeObjectURL(have.u); THUMB[id] = { u, px };
+        document.querySelectorAll('[data-th="' + id + '"]').forEach(i => { i.style.backgroundImage = "url('" + u + "')"; }); }).catch(() => {}).finally(() => { THQ.delete(id); thN--; thRun(); });
+    }
+  }
   function mpThumb(m) {
     if (!THUMB) return mpPic(m);
     const px = thPx(), have = THUMB[m.id];
     if (have && have.px >= px) return have.u;
-    if (!THQ.has(m.id)) {
-      THQ.add(m.id);
-      thMake(m, px).then(u => { THQ.delete(m.id); if (!u) return; if (have) URL.revokeObjectURL(have.u); THUMB[m.id] = { u, px };
-        document.querySelectorAll('[data-th="' + m.id + '"]').forEach(i => { i.style.backgroundImage = "url('" + u + "')"; }); }).catch(() => THQ.delete(m.id));
-    }
+    thSoon();
     return have ? have.u : mpPic(m);
   }
   // the tile size (Media page), per computer
@@ -6201,8 +6272,9 @@
     const m = media[MP.sel];
     if (!m) { el.innerHTML = '<div class="vs-sec"><div class="vs-none"><b>No file chosen</b>Choose a photo or a video in the pool.</div></div>'; return; }
     const x = lm(m.id), u = libUses('media', m.id), src = x.from && media[x.from], kids = mpKids(m.id), after = kids[0];
-    const pic = (r, lab) => '<figure class="vs-mpfig"><i style="background-image:url(\'' + esc((!/svg/.test((r.blob || {}).type || '') && r.url) || mpPic(r)) + '\');aspect-ratio:' + (r.w && r.h ? r.w + ' / ' + r.h : '1') + '"></i><figcaption>' + lab + '</figcaption></figure>';
-    const view = m.kind === 'video' ? '<div class="vs-mpbva vs-mpv"><video id="mpVid" src="' + esc(m.url) + '" muted loop autoplay playsinline aria-label="' + esc(nmOf(m)) + '"></video>' +
+    [m, src, after].forEach(r => see(r));      // painted again when they arrive (arrived)
+    const pic = (r, lab) => '<figure class="vs-mpfig"><i style="background-image:url(\'' + esc((!/svg/.test((r.blob || r).type || '') && r.url) || mpPic(r)) + '\');aspect-ratio:' + (r.w && r.h ? r.w + ' / ' + r.h : '1') + '"></i><figcaption>' + lab + '</figcaption></figure>';
+    const view = m.kind === 'video' ? '<div class="vs-mpbva vs-mpv"><video id="mpVid"' + (m.url ? ' src="' + esc(m.url) + '"' : '') + (m.poster ? ' poster="' + esc(m.poster) + '"' : '') + ' muted loop autoplay playsinline aria-label="' + esc(nmOf(m)) + '"></video>' +
         '<div class="vs-mppl" role="group" aria-label="Play this clip"><button class="vs-ib" id="mpPlay" aria-label="Pause" title="Play or pause">' + ico('pause') + '</button>' +
         '<div class="vs-mpbar" id="mpBar" role="slider" tabindex="0" aria-label="Position in the clip" aria-valuemin="0" aria-valuemax="' + Math.round((m.dur || 0) * 100) / 100 + '" aria-valuenow="0"><i id="mpFill"></i><b id="mpKnob"></b></div>' +
         '<span class="vs-mpt2" id="mpTime">0:00.00 <s>/ ' + fmt(m.dur || 0) + '</s></span>' +
@@ -6256,7 +6328,8 @@
       const i = e.target.closest && e.target.closest('[data-th]'); if (!i || e.pointerType === 'touch') return;
       const m = media[i.dataset.th]; if (!m || m.kind !== 'video' || (hv && hv.i === i)) return;
       off();
-      const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.playsInline = true; v.src = m.url; v.className = 'vs-scrubv';
+      const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.playsInline = true; v.className = 'vs-scrubv';
+      if (see(m, () => { if (hv && hv.v === v) v.src = m.url; })) v.src = m.url;
       const ln = document.createElement('span'); ln.className = 'vs-scrubl';
       i.append(v, ln); hv = { i, v, ln, m, want: null, busy: false };
       v.addEventListener('seeked', () => { hv && hv.v === v && (hv.busy = false, v.dataset.on = '1', hv.want != null && go()); });
@@ -6289,7 +6362,7 @@
     const tick = () => { MP.msg = 'Firefly · ' + done + ' of ' + jobs.length + ' done · ' + Math.round((Date.now() - t0) / 1000) + ' s'; mpRender(); };
     const clock = setInterval(tick, 1000); tick();
     const one = async ({ m, s }) => {
-      const blob0 = m.blob || await (await fetch(m.url)).blob(), sm = await pxSmall(blob0), pad = pxPad(sm.w, sm.h, s);
+      const blob0 = await bytesOf(m), sm = await pxSmall(blob0), pad = pxPad(sm.w, sm.h, s);
       if (!pad.left && !pad.right && !pad.top && !pad.bottom) return;            // already that shape
       const j = await ffGet('/expand', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: sm.url, expand: pad, w: sm.w, h: sm.h, variations: 1 }) });
       if (!j.job) throw new Error('Firefly’s helper said no.');
@@ -6568,7 +6641,7 @@
       HFL.imp = 'Importing ' + (i + 1) + ' of ' + ids.length + '…'; hfFoot();
       try {
         let rec = media[HFGOT[x.id]];          // already in this video: use it again, never a second copy
-        if (rec && !ownV(rec)) { const o = rec; rec = { id: uid(), kind: o.kind, name: o.name, blob: o.blob }; await probe(rec); media[rec.id] = rec; DB.put(dbRec(rec)); HFGOT[x.id] = rec.id; try { localStorage.setItem(HFKEY, JSON.stringify(HFGOT)); } catch (e) {} }
+        if (rec && !ownV(rec)) { const o = rec; rec = { id: uid(), kind: o.kind, name: o.name, blob: await bytesOf(o) }; await probe(rec); media[rec.id] = rec; DB.put(dbRec(rec)); HFGOT[x.id] = rec.id; try { localStorage.setItem(HFKEY, JSON.stringify(HFGOT)); } catch (e) {} }
         if (!rec) {
           const r = await fetch('/api/hf/file?id=' + x.id); if (!r.ok) throw new Error('download');
           const blob = await r.blob(), ext = (blob.type.split('/')[1] || 'mp4').replace('quicktime', 'mov');
@@ -6852,7 +6925,7 @@
     if (prompt.length > PMAX) { toast('The prompt is ' + prompt.length + ' characters; Higgsfield takes ' + PMAX + '. Shorten it under Prompt.'); return; }
     try {
       // queued for Claude with the studio's template: Claude reads the photo and writes the prompt first (read)
-      const r = await api('/api/animate/job', Object.assign(jobBase(c, mv), { id, prompt, read: !now && !c.genPromptBy, photo, previz: pv ? await preData(pv.blob) : undefined }));
+      const r = await api('/api/animate/job', Object.assign(jobBase(c, mv), { id, prompt, read: !now && !c.genPromptBy, photo, previz: pv ? await preData(await bytesOf(pv)) : undefined }));
       if (r.error) { if (pv) { toast(r.error); return; } throw new Error(r.error); }
       if (pv && !r.previz) { await api('/api/animate/cancel', { id }).catch(() => {}); toast('The Video Studio\'s helper is an older copy and would leave the previz out. Restart it, then try again. Nothing was spent.'); return; }
       mark(); c.job = { id, status: 'queued' }; JOBS.push({ id, status: 'queued', name: m.name, move: mv[1], duration: genDurOf(c), photo: id + '.jpg', at: Math.floor(Date.now() / 1000) }); renderAll();
@@ -7215,7 +7288,7 @@
     if ((el = q('data-scq'))) {
       el.disabled = true;
       (async () => {
-        for (const c of P.clips.filter(x => x.move && !x.job && !x.genDone && (media[x.mid] || {}).kind === 'image')) { const m = media[c.mid]; if (m) { const im = imgFor(m); if (!im.complete) await once(im, 'load').catch(() => {}); } await animSend(c, false); }
+        for (const c of P.clips.filter(x => x.move && !x.job && !x.genDone && (media[x.mid] || {}).kind === 'image')) { const m = media[c.mid]; if (m) { await need(m).catch(() => {}); const im = imgFor(m); if (!im.complete) await once(im, 'load').catch(() => {}); } await animSend(c, false); }
         renderAll();
       })();
       return true;
@@ -7778,11 +7851,17 @@
   // ── boot ─────────────────────────────────────────────────────────────────────────────
   (async function boot() {
     paintTheme(); paintTransport(); fitCanvas(); partnerLoad(); renderAll();
-    // ONLY WHAT THIS VIDEO NEEDS (2026-12-23): every video's files used to be read into the browser here
-    // (341 files, 2.4 GB, for a video with 54), until it had no room and thumbnails and clips came up blank.
-    // Now: the open video's own files and the ones its timeline uses. The last video's are read when it is reopened.
-    const now = JSON.stringify(P);
-    const recs = (await DB.all(P.id ? m => !m.pid || m.pid === P.id || now.indexOf('"' + m.id + '"') >= 0 : null)) || [];
+    // ONLY WHAT THIS VIDEO NEEDS (2026-12-23): every video's files used to be read into the browser here (341 files,
+    // 2.4 GB, for a video with 54), until it had no room and clips came up blank. Now the open video's files are known
+    // by their facts, the timeline's bytes are read below, and the rest when they are used (need, above). A file with
+    // no size, length or poster yet is read here once, to find them.
+    const now = JSON.stringify(P), mine = P.id ? m => !m.pid || m.pid === P.id || now.indexOf('"' + m.id + '"') >= 0 : null, recs = [];
+    const known = m => m.kind === 'audio' ? m.dur : m.kind === 'video' ? m.dur && m.poster : m.w && m.h && m.poster;
+    if (!DB.facts) recs.push(...((await DB.all()) || []));
+    else for (const m of await DB.facts(mine)) {
+      if (!known(m)) { try { const b = await DB.bytes(m); if (!b) continue; m.blob = DB._up[m.id] = b; delete m.type; } catch (e) { if (now.indexOf('"' + m.id + '"') >= 0) DB.bad = true; continue; } }
+      recs.push(m);
+    }
     // The helper did not answer: the clips whose files are missing are NOT dropped, and nothing is saved over them
     if (DB.bad) { loading = true; clearTimeout(saveT); const say = () => { if (DB.bad) toast('The media on this Mac could not be read, so some clips look empty. Nothing was changed. Reload the page to try again.'); }; say(); setInterval(say, 12000); }
     if (WS.ok && !DB.bad) {
@@ -7796,7 +7875,7 @@
         }
       } catch (e) {}
     }
-    for (const r of recs || []) { try { await probe(r); media[r.id] = r; } catch (e) {} }
+    for (const r of recs) { try { if (r.blob) await probe(r); media[r.id] = r; } catch (e) {} }
     const ok = i => !!media[i.mid];
     if (!DB.bad) { P.clips = P.clips.filter(ok); P.audio = P.audio.filter(ok); P.logos = P.logos.filter(ok); }
     // the video's id is what ties its files to it: one that went missing or changed is taken back from
@@ -7809,9 +7888,12 @@
     if (P.drive && P.drive.sig === 'open') { P.drive.sig = driveSig(); save(); }
     driveAsk();   // just opened from its ad set: it is as Drive has it
     if (document.fonts && document.fonts.load) { try { await Promise.all([300, 400, 500].map(w => document.fonts.load(w + " 40px 'Google Sans Flex'"))); } catch (e) {} }
-    fitCanvas(); renderAll(); animPoll();
-    requestAnimationFrame(tick);
-    bot.ready = true;
+    fitCanvas(); renderAll(); requestAnimationFrame(tick);
+    // the timeline's own files, first in line; one that will not come is asked for again, and nothing is lost meanwhile
+    const lost = (await Promise.all(usedCold().map(m => need(m).then(() => 0, () => 1)))).reduce((a, b) => a + b, 0);
+    if (lost) toast((lost === 1 ? 'One clip has' : lost + ' clips have') + ' not loaded yet. CASV keeps trying, and your edits are saved.');
+    setInterval(() => usedCold().forEach(bring), 5000);
+    animPoll(); bot.ready = true;
   })();
 
   // THE BOT'S DOOR (2026-11-19, by request: "give them ability to handover me what they did").

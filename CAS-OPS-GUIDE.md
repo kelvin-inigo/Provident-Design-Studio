@@ -1145,6 +1145,8 @@ credits are shown and asked for before anything is made.
 A new video starts clean: its voiceover script and its folders are its own. On **Generate**, a shot
 that is already made shows **Finished take**, with **Next: Trim and frame it on Edit**. If the Video
 Studio says **The media on this Mac could not be read**, nothing was changed: reload the page.
+If it says **One clip has not loaded yet**, keep working: your edits are saved, CASV keeps trying, and an export
+waits until every clip is there.
 When the Grok bot has built a video for you, the Video Studio asks **Open … from the Grok bot?**;
 the video you had open is kept under Reopen the last video.
 

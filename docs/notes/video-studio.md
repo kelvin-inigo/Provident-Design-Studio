@@ -2125,3 +2125,26 @@ By request, on the Brand button beside the play bar: "i want the options to reve
   Brand and Assistant close each other. It stays open while you work elsewhere: it is a toggle.
 - `casv-brand.js` and `video-studio.js` talk by two document events: `casvbrandtoggle` and `casvside`.
 - Checked at 2000×1200 dark, 1440×900 light, 1080×1920 light on 8799.
+
+## A file's bytes are read when it is used (2026-12-23, Revision 1.158)
+
+By request ("Yes, do it"), after "The media on this Mac could not be read" still came up: the browser's room for
+files follows the free disk, and the open video's whole library was held at once.
+
+- **Boot** takes `DB.facts()` for the open video's files and reads the bytes of the timeline's only. A file with no
+  size, length or poster yet is read once at boot, to find them. A record without bytes has no `blob` or `url` and
+  keeps its `type`; `putStrict` then writes its facts and never touches the file on disk.
+- **Four ways to the bytes** (above `probe`): `need(m)` keeps them; `bring(m)` is the same from a paint and waits 10 s
+  after a failure; `see(m, fn)` is for a file only looked at or heard, the last six are kept; `bytesOf(m)` is for one
+  job. New code that reads `m.blob` or `m.url` of a library file must use one. Do not name a helper `want`: `sync()`
+  has its own, and the picture went black.
+- **`arrived()`** redraws once when bytes land. `sync()` holds the clock for a clip that is still coming.
+- **Thumbnails:** a sharp tile reads the whole file, so every start read the library anyway. `thSoon()` watches the
+  tiles and `thAsk()` makes only those on screen, three at a time; the others show their 92 px poster.
+- **`DB.bad` is only for a list that cannot be read.** A timeline file that fails leaves its clip in place, saving goes
+  on, it is asked for again every few seconds, and `exportVideo` waits for it or refuses. Packing still stops.
+- **Found on the way:** Open from CAS's inbox deleted every video's files on the Mac (`DB.all()` with no filter).
+  It now takes only the replaced video's.
+- **Measured** on a 74-file video (8799, a copy): 20 files, 168 MB, 0.65 s; before, 72 files, 478 MB, 4.6 s. Three
+  quick reloads, no message. Checked: library, Media page, listen, add, rename, pack, export, a used and an unused file
+  made unreadable. An export in a covered Browser pane runs long (2 frames a second), with the old code too.
