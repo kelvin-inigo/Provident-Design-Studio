@@ -53,7 +53,7 @@ Everything that waits on someone — tickets, hand-offs, copy checks, packages, 
 | roles and people | home › **Access** (admin only); everyone else: the account menu (their initials). A team that isn't listed: **Let in as** › **New role…** |
 | let a role follow campaigns without editing them | home › **Access** › **Roles** › tick **View ad sets** for that role › **Save changes** (admin only) |
 | how PDS is built, every commit and deployment | home › **Engine** (the admin and AI Engineers) |
-| a step-by-step guide with the real screens | home › **Help** (everyone; it shows only their role's guides): **Start here**, then **CAS + CASV**, **OPS** or **Home**, then **Watch**. In a studio: the **?** beside their name at the foot of the sidebar |
+| a step-by-step guide with the real screens | home › **Help** (everyone; it shows only their role's guides): type the word on the button under **What do you need to do?**, or pick a guide from the list; it plays the real screens step by step. In a studio: the **?** beside their name at the foot of the sidebar |
 | switch CAS ↔ OPS | go back to the home page |
 | sign out | the account menu (their initials) › **Sign out** |
 
@@ -256,12 +256,13 @@ is under **⋯**, and at the foot of the last page, **Finish**. A post's page sh
   the last tile of the From CASV list, opens the Video Studio, and the video shows up in the list,
   picked, when the designer presses **Send to CAS** there. A video tile's **⋯** holds **Replace video** and
   **Remove**.
-- **In the Video Studio (CASV):** **Start from a video script** (the page icon in the top bar)
-  takes the video-script skill's .md and its brochure PDF and lays out a first cut; **Whole video ›
-  From the script** lists what is still needed. **Animate this photo** on a photo clip: camera move,
-  length, model, quality, **People in it**, and a **Prompt** box with the 14-part Higgsfield prompt
-  (the studio's template, editable). A photo wider than the video gets **Extend to 9:16 · Yes** by default: Nano Banana 2.1 adds sky and ground above and below it instead of cropping (2 credits, in the same total). **Have Claude write it from the photo** is free and comes back
-  in about a minute (Claude Code signed in once with `serve.py --claude-login`); **Generate now** shows the credits first. If
+- **In the Video Studio (CASV)** the steps run along the top: **Script**, **Media**, **Generate**,
+  **Edit**. On **Script**, **Import a script** takes the video-script skill's .md and its brochure PDF
+  together and lays out a first cut; **Still needed** lists what is missing. On **Generate** every photo is
+  a shot with its price: camera move, model, length, quality, **People** (No, In the scene, Walk in), and a
+  **Prompt** box (the studio's template, editable). A photo wider than the video gets **Extend to 9:16** by default: Nano Banana 2.1 adds sky and ground above and below it instead of cropping (2 credits, in the same total). **Have Claude write it from the photo** is free and comes back
+  in about a minute (Claude Code signed in once with `serve.py --claude-login`); **Generate this one**, or
+  **Generate N ready** for the ticked ones, shows the credits and waits for a yes. If
   CASV says its local server is an older copy, restart `python3 tools/video-dev/serve.py`.
 - **Drive follows Status.** **Remove** on a project or a video, and the ad set's **Delete for
   everyone** (under the brief on its page), send their files to Google Drive's trash, where they

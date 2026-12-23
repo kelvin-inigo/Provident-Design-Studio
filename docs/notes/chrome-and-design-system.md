@@ -4158,3 +4158,31 @@ post drawn by Home. Eleven widths 320 to 1920, both themes: no overflow, lowest 
 grounds and 5.8 over the glow; 44px taps; layout shift 0; no motion under reduced motion. On the
 office server with real Drive (four posts, writes blocked): the page in about a second, an older post's
 pages drawn in 8 to 11 seconds. **Not run there: a step sent on, and the pictures saved.**
+
+## HELP, REBUILT (2026-12-23, Revision 1.164)
+
+By request ("Help", then "Build it live" on the mock-up, kept out of the repo). `help.js` writes the page and
+`HELP` in `home.css` styles it, every class `he-*`. Help is no longer a host page: `html[data-pds-host="help"]`,
+the restated old classes, the injected sheet in `help.js` and the fold row are gone. Access and Engine are the
+two host pages left inside `#pg`.
+
+- **The order is the order of asking**: the question (the largest thing on the page), the one guide to start with (the
+  only colour), the guides, the numbered screens, the fixes. No cards: type ranks, one hairline divides.
+- **The guides are lines, not tiles.** 29 thumbnails of grey screens said nothing. One sharp picture stays
+  beside the list and shows the guide you point at or tab to; it swaps only once the new one has decoded.
+  With no pointer (1024px and under) the picture goes and the line says what the guide covers.
+- **Searching replaces the page** with the sentence that answers, not the name of a guide. Words found
+  together beat the same words scattered.
+- **A guide is its steps beside the screen.** The step's own bar is its progress. On a phone the
+  screen stays under the bar while the steps pass. A step with no screen is said in large words on the colour.
+- **The question field has no focus box** (by request on New campaign): its underline draws across in ink.
+- **The dim round a ring is `100vmax`**, so its frame must clip: `.he-shot` is `display:block; overflow:hidden`.
+  Left inline, it dimmed the whole page.
+- **A ring has a little air** (`spot()` in `help.js`): drawn on a button's own edge it cut the corners.
+- **`.he p{margin:0}` beats a class on a paragraph.** A row of buttons is a `div`, or its margin is lost.
+
+Checked in Chrome on the Drive stand-in: admin, designer, social media, both content teams, performance
+marketing, the Digital Marketing Team and AI Engineers by preview, signed out, waiting and outside; each role's
+guides equal the list before the rebuild. Widths 320 to 1920, both themes: no overflow, lowest contrast 5.28,
+44px taps, no motion under reduced motion. Every other Home page: no element changed (computed styles and
+boxes before and after, two widths). Every one of the 88 pictured steps looked at beside its words.

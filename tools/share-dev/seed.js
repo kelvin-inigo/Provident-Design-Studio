@@ -47,14 +47,22 @@
   }
 
   // ── a project file: what dsProject / addProject write, with a summary and a preview ───────
+  // an English ad holds a real design (demo-ad.json: the New launch template with words and a photo), so the
+  // review pages and Help's pictures show an ad, not an empty canvas. The Arabic ones stay empty. The
+  // weekly post holds one too (demo-post.json: a cover, one property and the closing page).
+  let AD = null, POST = null;
   async function project(folder, app, name, rid, by, at, th, sum) {
     const k = K(), pid = 'p' + k.dsRand(14).toLowerCase();
     const ext = app === 'provident-ad-studio' ? '.adstudio.json' : '.smpstudio.json';
-    const doc = { app, state: { pid }, images: {}, review: { meta: { app, name, by: by.name, created: at }, rev: 3, imgs: {}, rid,
+    const ad = app === 'provident-ad-studio' && !/\(Arabic\)$/.test(name) ? (AD = AD || await (await fetch('/tools/share-dev/demo-ad.json')).json()) : null;
+    const pst = (sum || {}).tpl === 'weekly' ? (POST = POST || await (await fetch('/tools/share-dev/demo-post.json')).json()) : null;
+    const pics = ad ? ad.images : pst ? Object.fromEntries(pst.slots.map(sl => [sl, pst.photo])) : null;
+    const doc = { app, state: Object.assign({}, (ad || pst || {}).state, { pid }), images: {}, review: { meta: { app, name, by: by.name, created: at }, rev: 3, imgs: {}, rid,
       sum: Object.assign({ updated: at + 2 * H, pid }, sum || {}), thumb: th, thumbAt: at + 2 * H,
       log: [{ by: by.name, at, burst: '', changes: [{ kind: 'note', text: 'Shared the project' }], rev: 1 },
             { by: by.name, at: at + 2 * H, burst: '', changes: [{ kind: 'note', text: 'Changed the headline' }], rev: 3 }] } };
     const f = await k.dsCreate(folder, k.dsSafe(name) + ext, k.dsJson(doc));
+    if (pics) { for (const sl of Object.keys(pics)) doc.review.imgs[sl] = await k.dsPutRec('D' + f.id, sl, pics[sl]); await k.dsWrite(f.id, doc); }
     return { sid: 'D' + f.id, pid };
   }
   const step = (p, at) => p ? { by: p.name, at, em: p.email } : null;
@@ -163,7 +171,7 @@
     const f = await k.dsCreate(folder, k.dsSafe(p.name) + '_Post.json', k.dsJson(rs));
     rs.rid = f.id; rs.tok = { dd: 'R' + k.dsRand(10) + '.' + f.id };
     const th = await thumb(p.img, p.tpl === 'rcover' ? .5625 : .75);
-    const pr = await project(folder, 'provident-smp-studio', p.name, f.id, by, at + H, th, { pages: p.tpl === 'carousel' ? 4 : 1, tpl: p.tpl });
+    const pr = await project(folder, 'provident-smp-studio', p.name, f.id, by, at + H, th, { pages: p.tpl === 'carousel' ? 4 : p.tpl === 'weekly' ? 3 : 1, tpl: p.tpl });
     const designer = i % 2 ? TEAM.d1 : TEAM.admin;
     const it = { sid: pr.sid, added: at + H, by: by.name,
       draft: p.k > 0 ? step(by, at + 2 * H) : null,

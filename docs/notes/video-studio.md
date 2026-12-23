@@ -797,8 +797,9 @@ page takes it straight back off the queue and says to restart `serve.py` (tested
 video from a script** (`casv-script`) and **Turn a photo into video** (`casv-animate`), with frames
 captured from a demo script and the Palm Springs brochure in this checkout's `_test-media/`
 (`palm-springs-demo-script.md`, `palm-springs-brochure.pdf`; git-ignored, needed to recapture).
-When the Animate panel or From the script changes, change `help-content.js` on main and recapture
-with `tools/help-capture/capture.py casv-script,casv-anim,casv-prompt`.
+When Script, Media, Generate or Edit changes, change `help-content.js` on main and recapture with
+`tools/help-capture/capture.py --casv http://localhost:<a port of its own> casv,casv-script,casv-media,casv-gen,casv-take`
+(2026-12-23; the import replaces the open video, so never 8794 and never a port someone uses).
 
 ## Open project: a .casv file from disk (2026-11-19, by request)
 

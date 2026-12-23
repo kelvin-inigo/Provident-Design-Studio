@@ -191,18 +191,21 @@ say so and point to the step above.
   - **Access**: the admin gets the whole Access panel (requests to let in, people and their roles,
     activity, and Preview as). Everyone else sees their role and what it lets them do.
   - **Help** is the support page, for everyone (even before signing in, when it shows only how
-    to get in). It shows only the guides for what your role opens, following Access › Roles:
-    a switch of the studios you use, **CAS + CASV**, **OPS** and **Home**, beside **Search help**
-    (it finds a guide by the words on its buttons); **Start here** (your role's first three
-    guides); then the chosen studio's guides by job, **Getting around** (each view you use,
-    captured, with its parts numbered: point at a number to ring that part) and **Something not
-    working?**. Open a guide (**Watch**) for its walkthrough: the real screens play step by step,
-    moving in on the part each step names and ringing it, with the steps listed beside it. A
-    guide's small bars fill as you watch it on this computer. **Pause**, **‹ ›**, a click on a
-    step or on its bar, and the arrow keys and space move it. The screens are captured from the
-    test server, so the names in them are demo names (**Demo data**). The admin sees every guide;
-    **Preview the home as** shows one role's Help. In CAS and OPS, the **?** beside your name at
-    the foot of the sidebar opens Help on that studio's guides.
+    to get in). It shows only the guides for what your role opens, following Access › Roles. The
+    top asks **What do you need to do?**: type a word from a button and the answers replace the
+    page, each with the sentence that answers and the step it is (**Enter** opens the first,
+    **Esc** clears). Under it, **New here? Start with this** is the next of your role's three
+    first guides, with **Watch**. Then every guide, by the job: point at one and its screen shows
+    beside the list (on a phone the line itself says what it covers). A guide watched to the end
+    on this computer reads **Watched**. **What is where** shows each screen you use with its parts
+    numbered (point at a number to ring that part), and **Something not working?** holds the
+    fixes. In a guide the steps are on the left and the real screen on the right: it plays by
+    itself, moving in on the part each step names. The play button, **‹ ›**, a click on a step, and the
+    arrow keys and space move it. The button under the steps opens the page or studio the guide is
+    about, and **Help** goes back to where you were. The screens are captured from the test
+    server, so the names in them are demo names. The admin sees every guide; **Preview the home
+    as** shows one role's Help. In CAS and OPS, the **?** beside your name at the foot of the
+    sidebar opens Help with that studio's guides first.
 - **New** (top right) follows your role: a designer picks **A campaign** or **An organic post**;
   performance marketing gets **New ticket**. **A campaign** is CAS's campaign setup, on the home
   page (**File as ticket**, or **Start designing**, which opens CAS on its first audience).
@@ -1182,39 +1185,47 @@ not need to be opened) and show as numbered pins on its timeline and under **Com
 within a few seconds. A page that is already open picks up new comments when it is reloaded. After the changes, **Send to CAS** again and use **Replace video** in the window: the
 comments stay and the version number goes up.
 
+**The four steps.** The Video Studio's steps are along the top, in the order of the work:
+**Script**, **Media**, **Generate**, **Edit**. Start on any of them. An empty video opens on the
+same four, with **Open a project file**.
+
 **Start a video from a script.** The video-script skill in Claude writes the script as a Markdown
 file (.md): the script table (voiceover and on-screen text per scene) and the image map (which
-brochure page each scene uses, and how to crop it). In the Video Studio press the page icon in the
-top bar (**Start from a video script**), or **Or start from a video script** on an empty timeline,
-and choose the script and its brochure PDF together. It lays out a first cut: the photo from each
-page the script names, cut to its scene's time and framed from the crop words; the on-screen lines
-as texts; the last scene as the end card. **Whole video › From the script** lists what is still
-needed (a missing developer logo, lines that still say [NEED: …], pages with no photo), each with a
-**Scene** link; **Voiceover** and **Music** open the Generate panel with the script's lines, mood
-and length filled in; **Queue N camera moves** queues each photo's move from the script (free until
-**/animate-photos** runs in Claude). **Export video** and **Send to CAS** ask first while a text
-still says [NEED: …].
+brochure page each scene uses, and how to crop it). On **Script** press **Import a script** (or
+**Start from a video script** in the video's name menu) and choose the script and its brochure PDF
+together. It lays out a first cut: the photo from each page the script names, cut to its scene's
+time and framed from the crop words; the on-screen lines as texts; the last scene as the end card.
+Script then shows a card per scene (its photo, its words, its voice line, and what is done), under
+**Still needed**: a missing developer logo, lines that still say [NEED: …], pages with no photo.
+**Replace** swaps in a newer script. **Voice & music**, on the right, has the script's lines, mood
+and length filled in and says when they are too short or too long for the video; **Make voiceover**
+shows its price first. The script's camera moves are already chosen on **Generate**, where
+**Next: Generate** goes; nothing is queued or spent yet. **Export** and **Send to CAS** ask first
+while a text still says [NEED: …].
 
-**Turn a photo into video.** Select a photo on the timeline; under **Selected › Animate this
-photo** choose a **Camera move** (each button plays the move on the photo), **Length**, **Model**,
-**Quality**, an optional **Extra direction**, and **People in it** (**Yes** when the photo has
-people, so their faces and clothes are kept and only small movements are asked for).
+**Turn a photo into video.** Open **Generate** (or **Open on Generate** on a photo clip in Edit).
+Every photo on the timeline is a shot, with its camera move and its price; **All**, **To do**,
+**Generating** and **Done** narrow the list. Click a shot, then on the right choose its **Camera
+move** (the picture in the middle plays it on your photo), **Model**, **Length** and **Quality**,
+an optional **Extra direction**, and **People**: **No**, **In the scene** (people already in the
+photo keep their faces and clothes and carry on with small movements) or **Walk in** (someone enters).
+**Add people to this photo** paints people in first, for about 2 credits.
 - **Extend to 9:16** (or **1:1** in a Square video) shows when the photo is wider than the video, for
-  example a landscape photo in a Reel, and is on (**Yes**) by default: instead of cropping the sides,
+  example a landscape photo in a Reel, and is on by default: instead of cropping the sides,
   Nano Banana 2.1 adds more of the scene above and below the photo, then the clip is made from that.
   The photo itself is kept exactly as it is. It adds 2 credits, included in the total you confirm.
-  **No** crops the photo to the frame as the canvas shows it.
-- **Prompt** shows exactly what Higgsfield gets, in 14 parts (scene, references, location, first
+  Off crops the photo to the frame as the canvas shows it.
+- **Prompt** shows exactly what Higgsfield gets (scene, references, location, first
   frame, format, optics, camera, action, performance, physics, lighting, audio, style, and what
   must not change). The studio fills it from the choices above (**The studio's template**); type in
   it to change it (**Edited by you**). It must stay under 2,500 characters.
-- **Have Claude write it from the photo** (just under **Length**) is free: Claude looks at the
-  photo, describes what it sees, and writes the 14 parts from that. The prompt comes back to the
+- **Have Claude write it from the photo** is free: Claude looks at the
+  photo, describes what it sees, and writes the prompt from that. It comes back to the
   clip in about a minute, marked **Written by Claude from the photo**. The first time, Claude must be
   signed in on the computer: run `python3 tools/video-dev/serve.py --claude-login` in Terminal once. If the camera move, length or People change
   afterwards, the box says so: **Have Claude write it again**, or **Back to the studio's template**.
-- **Generate now** shows the exact credits and waits for a yes. **Or add it to the queue for
-  Claude** waits for **/animate-photos**, which writes the prompt from the photo first when the box
+- **Generate this one**, or tick several shots and press **Generate 3 ready**, shows the exact credits and waits for a yes. **Add it to the queue for
+  Claude instead** waits for **/animate-photos**, which writes the prompt from the photo first when the box
   still holds the studio's template. Either way the finished clip takes the photo's place.
 - If it says the local server is an older copy, restart the Video Studio's server
   (`python3 tools/video-dev/serve.py`) and press it again.

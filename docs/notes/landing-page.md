@@ -772,7 +772,7 @@ decision page: **"I need to…"** (a role's jobs as rows) over "view maps first"
 docs reader. Surface brief: `.impeccable/surfaces/help-js.md`.
 
 **Files.** `help-content.js` is the words only (33 guides, 6 view maps, 14 troubleshooting
-answers, one line and three "Start here" guides per role), written from `CAS-OPS-GUIDE.md` with
+answers at first; one noun and three first guides per role), written from `CAS-OPS-GUIDE.md` with
 on-screen names in **bold**. `help.js` is the page and the player, mounted like `engine.js`
 (`render(parts, q, ctx)` / `mount(pg)`). `help/frames/*.webp` (28, captured at 2× so the player's zoom stays sharp, ~3.3 MB) and `help/frames.json`
 (the box of each part a step rings, in % of a 1440 × 900 viewport).
@@ -805,18 +805,23 @@ test clip, taken through a canvas on the 8794 origin). Three things it had to le
   works.
 Campaigns, posts and review links are found by name each run (the seed's ids change).
 
-**The player.** One ring (`box-shadow` 2.5px link + a 9999px dim spread, zero offset and blur — a
-mask, not elevation) glides between the step's part on each frame (520 ms on the kit's ease); a
-step with no screen of its own shows as a card over the last one. The four-capsule step
-segments are the progress bar (each fills over 5.6 s). Space, ← → and the segments move it;
-it pauses while the tab is hidden; reduced motion starts it paused with no transitions. The home
-re-renders `#pg` on every queue refresh, so the route leaves a Help page alone when its path and
-role have not changed (`pg._hk`) — otherwise the walkthrough restarted every minute.
-
-**Traps hit.** `help.js` appends its stylesheet before `index.html`'s own `<style>` is parsed,
-so an equal-specificity rule there wins: the phone rule hiding the Watch button needed `.hp .hp-go`.
-`loading="lazy"` on the zoomed, absolutely placed thumbnails never fired in the phone emulation;
-they load eagerly.
+**Rebuilt 2026-12-23 (Revision 1.164): "Help", then "Build it live" on the mock-up.** What the page looks
+like and why is in `chrome-and-design-system.md`, HELP, REBUILT. The roles, the capture route and the
+routes above still hold. Now 36 guides, 8 numbered screens, 17 fixes; `help.js` holds no styles.
+- **A guide's `go`** is its way in: `[button, where]`, `where` a route of Home, `'ops'` (Start a post) or
+  `'casv'` (`data-casv`, this Mac's own server). It turns solid when the last step has played.
+- **`#/help/<guide>?s=<n>`** opens at a step, paused: that is what an answer links to.
+- **The home re-renders `#pg` on every queue refresh**, so the route leaves a Help page alone when its path
+  and role have not changed (`pg._hk`), otherwise a guide would restart every minute.
+- **`?q=` is kept with `history.replaceState`** while typing, so Back from an answer returns to the answers.
+- **Two studios' pictures need a real design.** The seeded ads and posts were empty files, so the review
+  pages showed "No words in this ad". `tools/share-dev/demo-ad.json` and `demo-post.json` are a real CAS ad
+  and a real weekly post; `seed.js` files their photos with `dsPutRec`, as the studios do.
+- **The pictures are public**: `capture.py` swaps real addresses and names for demo ones on screen before
+  each shot (`DEMO`), answers CASV's shared finished-clip list empty, and stops at a CASV that has another
+  video open, because importing the demo script replaces the open video. Never point it at 8794.
+- **Look at every step beside its words after a recapture.** A ring on the wrong part is a wrong
+  instruction, and nothing else catches it: this time two of 88 pointed at the wrong thing.
 
 **The studios** link to it from a **?** in the sidebar's account chip (`access.js`, both studios
 in one place), opening `#/help?a=cas` or `?a=ops`. The icon is Material Rounded `help` wght300.
