@@ -4044,5 +4044,6 @@ name, a long brief holding a pasted link, and three files. The cause was specifi
 ## CASV: BESIDE THE PLAY BAR, AND THE VOICEOVER FORM (2026-12-23, Revision 1.155)
 
 Sections 28 and 29 of `casv-skin.css`; the why is in `video-studio.md`. The two groups use the play bar's own glass,
-height (`--pds-h-lg`) and bottom gap, so the three read as one line. No token was added. The Length / Voice grid keyed
+height (`--pds-h-lg`) and bottom gap, so the three read as one line. Brand's card (`.casv-brp`) is the Assistant window's card with the
+settings' parts inside: it carries `.vs-rail r` for that. No token was added. The Length / Voice grid keyed
 on `.vs-f:has(> #voTarget)` is gone with the old markup.

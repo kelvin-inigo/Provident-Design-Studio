@@ -2109,3 +2109,19 @@ place from each they overlap, i want them recognize each other ... the qr code s
   `VideoStudio.layout()` returns the boxes for a test.
 - **By choice:** two things both put by hand may still meet; it is said, not moved. A mograph over 45% of the picture
   is a backdrop and is not laid around. A mograph put by hand steps off the QR in new videos only.
+
+## Brand's options open above the button (2026-12-23, Revision 1.157)
+
+By request, on the Brand button beside the play bar: "i want the options to reveal here when this is toggled".
+
+- **`#brp`** (page markup; `brShow`, `paintBrp`, `brandHtml`, `brandInput` in `video-studio.js`) is a card above the
+  button, outside the settings, so a selected clip stays in the settings while the brand is changed. `brOut()` says
+  when it applies: `data-casv-side` is set and the page is Edit or Script. Otherwise Brand is the settings' tab and
+  draws the same `brandHtml()`, so the two cannot differ.
+- With Brand out, the settings with nothing chosen show **Whole video**: CAS comments, the script, Nothing selected.
+  The look's options are still part of `#insp`, so they are added to it whatever is selected (Look used to swap the
+  settings to Brand).
+- Place: right end of the stage, but moved right to clear the picture, over the settings' edge if need be (1440 wide).
+  Brand and Assistant close each other. It stays open while you work elsewhere: it is a toggle.
+- `casv-brand.js` and `video-studio.js` talk by two document events: `casvbrandtoggle` and `casvside`.
+- Checked at 2000×1200 dark, 1440×900 light, 1080×1920 light on 8799.

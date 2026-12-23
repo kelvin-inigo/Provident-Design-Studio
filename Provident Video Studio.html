@@ -1670,9 +1670,9 @@ button.vs-gp-tag:hover{color:var(--ps-ink)}
   .vs-seg button,.vs-t,.vs-x,.vs-arow,.vs-mini,.vs-chev,.vs-mv,.vs-chipb,.vs-ib,.vs-drop,.vs-hd::after{transition:none}
 }
 </style>
-<link rel="stylesheet" href="design-system/pds.css?v=2026122304">
-<link rel="stylesheet" href="design-system/skins/ps-bridge.css?v=2026122304">
-<link rel="stylesheet" href="design-system/skins/casv-skin.css?v=2026122304">
+<link rel="stylesheet" href="design-system/pds.css?v=2026122305">
+<link rel="stylesheet" href="design-system/skins/ps-bridge.css?v=2026122305">
+<link rel="stylesheet" href="design-system/skins/casv-skin.css?v=2026122305">
 <script>(function(){var r=document.documentElement;function f(){if(!r.hasAttribute("data-theme"))r.setAttribute("data-theme","dark")}f();new MutationObserver(f).observe(r,{attributes:true,attributeFilter:["data-theme"]})})()</script>
 </head>
 <body>
@@ -1791,6 +1791,11 @@ button.vs-gp-tag:hover{color:var(--ps-ink)}
     <div id="insp"></div>
     <div id="gen" hidden></div>
   </aside>
+  <!-- Brand opens above its button beside the play bar (2026-12-23); with no room there it is a tab of the settings -->
+  <section class="vs-rail r casv-brp" id="brp" role="dialog" aria-label="Brand" hidden>
+    <div class="vs-aiw-h"><b>Brand</b><s>For the whole video</s><button type="button" class="vs-aiw-x" id="brpX" aria-label="Close Brand" title="Close"></button></div>
+    <div id="brpIn"></div>
+  </section>
   <!-- the Assistant floats in the bottom-right corner (2026-11-30); minimised it is a pill there -->
   <section class="vs-aiw" id="aiw" role="dialog" aria-label="Assistant" hidden>
     <div class="vs-aiw-h"><b>Assistant</b><s>Claude or Grok edits this video</s><button type="button" class="vs-aiw-x" id="aiMin" aria-label="Minimise the Assistant" title="Minimise"></button></div>
@@ -1911,7 +1916,7 @@ button.vs-gp-tag:hover{color:var(--ps-ink)}
 <script src="previz.js"></script>
 <script src="cas-components.js"></script>
 <script src="video-studio.js"></script>
-<script src="design-system/skins/casv.js?v=2026122304"></script>
-<script src="design-system/skins/casv-brand.js?v=2026122304"></script>
+<script src="design-system/skins/casv.js?v=2026122305"></script>
+<script src="design-system/skins/casv-brand.js?v=2026122305"></script>
 </body>
 </html>

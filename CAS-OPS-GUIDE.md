@@ -1134,7 +1134,8 @@ drop one on the window), **Start from a video script**, **Reopen the last video*
 **Export the video** and **Save this frame**. The right side reads **Selected · Voice & music**.
 On **Script** and **Edit** the play bar has two companions: **Provident | Unbranded** on its left (press
 **Unbranded** again for its colours and fonts), and **Brand** (wordmark, collaboration logo, QR code)
-and **Assistant** on its right. In a smaller window they shrink to icons; in the smallest the look is in
+and **Assistant** on its right. **Brand** opens its options just above the button;
+press it again, or Esc, to close them. In a smaller window they shrink to icons; in the smallest the look is in
 the top bar, Brand is a tab on the right and Assistant is in the corner.
 **Voiceover:** write the script, add a **Pause**, a **Long pause** or a **Tone** where the cursor is, choose
 the **Voice** (the play button beside it plays a sample) and the **Length** in seconds. **Delivery** and

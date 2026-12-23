@@ -68,7 +68,7 @@
   function beside() {
     var root = document.documentElement, stage = document.querySelector('.vs-stage'), tp = document.getElementById('tp'), cv = document.getElementById('cv');
     var pill = document.getElementById('aiPill'), home = pill && pill.parentNode, after = pill && pill.nextSibling;
-    var size = document.getElementById('sizeSeg'), tabs = document.getElementById('rtabs');
+    var size = document.getElementById('sizeSeg');
     var L = document.createElement('div'), R = document.createElement('div'), seg = document.createElement('div'), br = document.createElement('button');
     L.className = 'casv-side l'; R.className = 'casv-side r';
     seg.className = 'casv-lkseg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Look');
@@ -77,14 +77,26 @@
     br.innerHTML = S + '<path d="M4 11.2V5.5A1.5 1.5 0 0 1 5.5 4h5.7a2 2 0 0 1 1.4.6l6.8 6.8a2 2 0 0 1 0 2.8l-5.2 5.2a2 2 0 0 1-2.8 0l-6.8-6.8a2 2 0 0 1-.6-1.4z"/><circle cx="8.4" cy="8.4" r="1.2"/></svg><span>Brand</span>';
     if (pill) pill.innerHTML = S + '<path d="M12 4l1.7 4.6a2.8 2.8 0 0 0 1.7 1.7L20 12l-4.6 1.7a2.8 2.8 0 0 0-1.7 1.7L12 20l-1.7-4.6a2.8 2.8 0 0 0-1.7-1.7L4 12l4.6-1.7a2.8 2.8 0 0 0 1.7-1.7z"/></svg><span>Assistant</span>';
     L.appendChild(seg); R.appendChild(br); stage.appendChild(L); stage.appendChild(R);
-    br.addEventListener('click', function () { var t = tabs.querySelector('[data-rtab="doc"]'); t && t.click(); });
-    function brand() { var d = tabs.querySelector('[data-rtab="doc"]'), p = d && d.dataset.on ? 'true' : 'false'; if (br.getAttribute('aria-pressed') !== p) br.setAttribute('aria-pressed', p); }
-    new MutationObserver(brand).observe(tabs, { attributes: true, subtree: true, attributeFilter: ['data-on'] }); brand();
+    // its options open above it (#brp, video-studio.js); pressed again they close
+    var brp = document.getElementById('brp'), was = '';
+    br.setAttribute('aria-haspopup', 'dialog'); br.setAttribute('aria-controls', 'brp');
+    br.addEventListener('click', function () { document.dispatchEvent(new Event('casvbrandtoggle')); });
+    function brand() { var p = brp.hidden ? 'false' : 'true'; if (br.getAttribute('aria-expanded') !== p) br.setAttribute('aria-expanded', p); if (p === 'true') { deco(brp); placeBr(); } }
+    // over its button, and clear of the picture while the window has room for that
+    function placeBr() {
+      var s = stage.getBoundingClientRect(), t = tp.getBoundingClientRect(), c = cv.getBoundingClientRect(), w = 344;
+      root.style.setProperty('--casv-br-x', Math.round(Math.min(Math.max(s.right - 12 - w, c.right + 12), innerWidth - w - 12)) + 'px');
+      root.style.setProperty('--casv-br-b', Math.round(innerHeight - t.top + 8) + 'px');
+      root.style.setProperty('--casv-br-h', Math.round(t.top - s.top - 16) + 'px');
+    }
+    new MutationObserver(brand).observe(brp, { attributes: true, childList: true, subtree: true, attributeFilter: ['hidden'] }); brand();
     function fit() {
       var w = stage.clientWidth, pic = root.dataset.page === 'edit' || root.dataset.page === 'script', b = document.querySelector('.casv-lkbtn');
       var free = w ? (w - tp.offsetWidth) / 2 - 24 : 0;       // each side, after the gaps to the bar and the edge
       var k = !w || innerWidth <= 1024 ? '' : free >= 216 ? 'full' : free >= 172 ? 'mid' : free >= 80 ? 'icon' : '';
       if (pic && w) { if (k) root.dataset.casvSide = k; else delete root.dataset.casvSide; }
+      if (was !== (pic ? k : '-')) { was = pic ? k : '-'; document.dispatchEvent(new Event('casvside')); }
+      if (!brp.hidden) placeBr();
       if (b) { if (k && pic && b.parentNode !== L) L.appendChild(b); else if (!(k && pic) && b.parentNode === L) size.after(b); }
       if (pill) { var here = k && pic; if (here && pill.parentNode !== R) R.appendChild(pill); else if (!here && pill.parentNode === R) home.insertBefore(pill, after); }
       // the Assistant's window stands over the empty stage when it fits beside the picture, not over the settings
@@ -145,7 +157,7 @@
       root.style.setProperty('--casv-lk-h', Math.round(r.top - 80) + 'px');
     }
     function open() {
-      if (!insp.querySelector('[data-look]')) { var t = document.querySelector('#rtabs [data-rtab="doc"]'); t && t.click(); }
+      if (insp.hidden || !insp.querySelector('[data-look]')) { var t = document.querySelector('#rtabs [data-rtab="doc"]'); t && t.click(); }
       place(); root.dataset.casvLk = 'open'; paint();
     }
     function close() { delete root.dataset.casvLk; paint(); }
@@ -155,7 +167,7 @@
       var b = e.target.closest('[data-lkto]'); if (!b) return;
       var to = b.dataset.lkto === '1';
       if (to === on) { if (on) root.dataset.casvLk === 'open' ? close() : open(); return; }
-      if (!insp.querySelector('[data-look]')) { var t = document.querySelector('#rtabs [data-rtab="doc"]'); t && t.click(); }
+      if (insp.hidden || !insp.querySelector('[data-look]')) { var t = document.querySelector('#rtabs [data-rtab="doc"]'); t && t.click(); }
       var k = insp.querySelector('[data-look="' + b.dataset.lkto + '"]'); if (!k) return;
       k.click(); read(); if (on) open(); else close(); paint();
     });

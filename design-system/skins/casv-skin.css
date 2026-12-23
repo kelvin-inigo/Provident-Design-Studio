@@ -966,6 +966,14 @@
 /* the look's panel opens upward from the bar; the switch is already beside it */
 :root:root[data-casv-side][data-casv-lk="open"]:not([data-page="gen"],[data-page="media"]) #insp > .vs-sec:has(> .vs-seg > [data-look]){top:auto !important;bottom:var(--casv-lk-b) !important;max-height:var(--casv-lk-h) !important}
 :root:root[data-casv-side="full"][data-casv-lk="open"]:not([data-page="gen"],[data-page="media"]) #insp > .vs-sec:has(> .vs-seg > [data-look]) > .vs-seg{display:none !important}
+/* Brand's options, above its button: the same card as the Assistant's window, its parts as in the settings */
+:root:root .casv-brp{position:fixed !important;z-index:41;left:var(--casv-br-x);right:auto;top:auto;bottom:var(--casv-br-b);width:344px;min-height:0 !important;max-height:min(var(--casv-br-h),720px) !important;
+  display:flex;flex-direction:column;box-sizing:border-box;padding:0 !important;overflow:hidden !important;border-radius:var(--pds-r-lg) !important;background:var(--pds-raised) !important;border:0 !important;
+  box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-hair),var(--pds-shadow-pop) !important}
+:root:root .casv-brp[hidden]{display:none !important}
+:root:root .casv-brp > .vs-aiw-h{flex:none}
+:root:root .casv-brp > #brpIn{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:var(--pds-sp-8)}
+:root:root .casv-brp > #brpIn > .vs-sec > *{flex-shrink:0 !important}
 /* the Assistant's window stands on the empty stage, over its button */
 :root:root[data-casv-ai="stage"]:is([data-page="edit"],[data-page="script"]) .vs-aiw{right:var(--casv-ai-r) !important;bottom:var(--casv-ai-b) !important;max-height:min(var(--casv-ai-h),640px) !important}
 

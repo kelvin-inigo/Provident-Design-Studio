@@ -3861,13 +3861,28 @@
       rng('lk', 'rad', 'Corners', +L.rad || 0, 0, 64, 'px') + rng('lk', 'blur', 'Glass blur', +L.blur || 0, 0, 40, 'px') + rng('lk', 'gop', 'Glass fill', +L.gop || 0, 0, 40, '%');
     return h + '</div>';
   }
+  // BRAND STANDS BESIDE THE PLAY BAR (2026-12-23, by request: "i want the options to reveal here when this is
+  // toggled"): there its options open in #brp, above the button, and the settings keep what they were showing.
+  // casv-brand.js says when there is room (data-casv-side); with none, Brand is the settings' tab as before.
+  const brOut = () => { const r = document.documentElement.dataset; return !!r.casvSide && (r.page === 'edit' || r.page === 'script'); };
+  let brOpen = false;
+  function brShow(open) { brOpen = open; if (open && AI.open) aiShow(false); paintBrp(); }
+  function paintBrp() {
+    const w = $('#brp'), on = brOpen && brOut(), el = $('#brpIn'); w.hidden = !on; if (!on) { el.innerHTML = ''; return; }
+    const y = el.scrollTop; el.innerHTML = brandHtml(); el.scrollTop = y;
+  }
+  const noneSel = () => '<div class="vs-sec"><div class="vs-none"><b>Nothing selected</b>Click a clip, a text, a graphic or a sound on the timeline, or anything on the picture, to edit it here.<div class="vs-qa"><button class="p-ghost p-sm" data-ltab="media">Add footage</button><button class="p-ghost p-sm" data-ltab="text">Add text</button><button class="p-ghost p-sm" data-ltab="graphics">Add a graphic</button><button class="p-ghost p-sm" data-go2="doc">Logos and QR code</button></div></div></div>';
   function docHtml() {
-    const b = P.brand, lib = devLib(), g = G();
+    const g = G(), out = brOut(), more = casNotesHtml() + scriptHtml();
+    return '<div class="vs-cap"><b>' + (out ? 'Whole video' : 'Brand') + '</b><s>' + g.name + (total() ? ' · ' + fmt(total()) : '') + '</s></div>' + more +
+      lookHtml() + (out ? noneSel() : brandHtml());
+  }
+  function brandHtml() {
+    const b = P.brand, lib = devLib();
     const seg = (k, opts, cls) => '<div class="vs-seg' + (cls ? ' ' + cls : '') + '">' + opts.map(o => '<button data-bk="' + k + '" data-bv="' + o[0] + '"' + (String(b[k]) === String(o[0]) ? ' data-on="1"' : '') + '>' + o[1] + '</button>').join('') + '</div>';
     const row = (label, body) => '<div class="vs-row"><span>' + label + '</span>' + body + '</div>';
     const lk = lookOn();
-    return '<div class="vs-cap"><b>Brand</b><s>' + g.name + (total() ? ' · ' + fmt(total()) : '') + '</s></div>' + casNotesHtml() + scriptHtml() +
-      lookHtml() + (lk ? '' :
+    return (lk ? '' :
       '<div class="vs-sec">' + H('Provident wordmark') + row('Show', seg('on', [[true, 'Shown'], [false, 'Hidden']], 's')) +
         (b.on ? row('Align', seg('align', [['left', 'Left'], ['centre', 'Centre']])) + row('Position', seg('vpos', [['top', 'Top'], ['bottom', 'Bottom']])) +
           row('Colour', seg('ink', [['white', 'White'], ['navy', 'Navy']])) +
@@ -3948,6 +3963,7 @@
     else if ((el = q('data-dsync'))) dsSync();
     else if ((el = q('data-dsx'))) { dsOpen = false; renderLib(); }
     else if ((el = q('data-up'))) pickFiles(el.dataset.up);
+    else if ((el = q('data-go')) && el.dataset.go === 'doc' && brOut()) brShow(true);
     else if ((el = q('data-go'))) { rtab = el.dataset.go; document.body.dataset.pane = 'edit'; paintPane(); renderInspector(); }
     else if ((el = q('data-addclip'))) addClip(el.dataset.addclip);
     else if ((el = q('data-hear'))) hearToggle(el.dataset.hear);
@@ -4049,6 +4065,11 @@
   }
   let animOpen = true;              // Animate this photo is open by default (by request, 2026-11-18); folding it is remembered until reload
   function renderInspector() {
+    paintBrp(); renderInsp();
+    // the look's options are part of this panel, shown as a popover: keep them in it whatever is selected
+    if (brOut() && rtab === 'sel' && !$('#insp').querySelector('[data-look]')) $('#insp').insertAdjacentHTML('beforeend', lookHtml());
+  }
+  function renderInsp() {
     const it = find(sel), el = $('#insp'); let h = '';
     if (gpOn()) { el.hidden = false; $('#gen').hidden = true; aiSelPaint(); return gpTake(el); }   // the Generate page: the whole take
     if (mpOn()) { el.hidden = false; $('#gen').hidden = true; aiSelPaint(); return mpFile(el); }   // the Media page: the chosen file
@@ -4058,7 +4079,9 @@
     const onScript = document.documentElement.dataset.page === 'script';
     if (key !== selKey) { selKey = key; docAsked = false; rtab = it ? 'sel' : onScript ? 'gen' : 'doc'; if (it) { document.body.dataset.pane = 'edit'; paintPane(); } }
     if (onScript && rtab === 'doc' && !docAsked) rtab = 'gen';
-    $('#rtabs').querySelectorAll('button').forEach(b => { const on = b.dataset.rtab === rtab; if (on) b.dataset.on = '1'; else delete b.dataset.on; b.setAttribute('aria-selected', on); });
+    if (it && rtab === 'doc' && brOut()) rtab = 'sel';
+    const tabOn = rtab === 'doc' && brOut() ? 'sel' : rtab;
+    $('#rtabs').querySelectorAll('button').forEach(b => { const on = b.dataset.rtab === tabOn; if (on) b.dataset.on = '1'; else delete b.dataset.on; b.setAttribute('aria-selected', on); });
     genTab(); $('#gen').hidden = rtab !== 'gen'; el.hidden = rtab === 'gen';
     if (rtab === 'gen') { paintGen(); return; }
     aiSelPaint();
@@ -4092,7 +4115,7 @@
       f('Starts at', '<input class="p-in" type="number" data-n="at" min="0" step="0.1" value="' + it.at.toFixed(2) + '">') +
       f('Lasts', '<input class="p-in" type="number" data-n="dur" min="0.2" step="0.1" value="' + it.dur.toFixed(2) + '">') + '</div>');
     if (!it) {
-      h = '<div class="vs-sec"><div class="vs-none"><b>Nothing selected</b>Click a clip, a text, a graphic or a sound on the timeline, or anything on the picture, to edit it here.<div class="vs-qa"><button class="p-ghost p-sm" data-ltab="media">Add footage</button><button class="p-ghost p-sm" data-ltab="text">Add text</button><button class="p-ghost p-sm" data-ltab="graphics">Add a graphic</button><button class="p-ghost p-sm" data-go2="doc">Logos and QR code</button></div></div></div>';
+      h = noneSel();
     } else if (sel.kind === 'clip') {
       const m = media[it.mid] || {}, vid = m.kind === 'video';
       h = cap(vid ? 'Video clip' : 'Photo clip', esc(nmOf(m)));
@@ -4274,6 +4297,7 @@
     el.innerHTML = '<span>' + (off ? 'Not using the selection' : 'Using: ' + esc(s0.what)) + '</span><button type="button" data-aiskip="1" aria-label="' + (off ? 'Use the selection' : 'Leave the selection out') + '" title="' + (off ? 'Use it' : 'Leave it out') + '">' + ico(off ? 'add' : 'close') + '</button>';
   }
   function aiShow(open) {
+    if (open && brOpen) brShow(false);      // one window at a time over the stage
     AI.open = open; try { localStorage.setItem(AIKEY, open ? '1' : '0'); } catch (e) {}
     $('#aiw').hidden = !open; $('#aiPill').setAttribute('aria-expanded', open);   // hidden by the skin, unless it stands beside the play bar
     if (open) { paintAi(); aiSelPaint(); const t = $('#aiIn'); if (t && !t.disabled) t.focus(); }
@@ -4489,16 +4513,36 @@
     else if (e.target.closest('#voCancel')) { VO.quote = null; renderGen(); }
   });
   const insp = $('#insp');
+  { const W = $('#brp'), I = $('#brpIn');      // Brand, above its button
+    $('#brpX').innerHTML = ico('close'); $('#brpX').addEventListener('click', () => { brShow(false); const b = document.querySelector('.casv-brbtn'); if (b) b.focus(); });
+    I.addEventListener('pointerdown', e => { if (e.target.matches('input[type=range]')) mark(); });
+    I.addEventListener('input', e => brandInput(e, I));
+    I.addEventListener('click', e => { if (brandClick(e)) return; });
+    W.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); $('#brpX').click(); } });
+    document.addEventListener('casvbrandtoggle', () => brShow(!brOpen));
+    document.addEventListener('casvside', () => { if (!loading) renderInspector(); });
+  }
+  // the ADM permit and the wordmark's, the partner's and the QR code's sliders, wherever Brand is drawn
+  function brandInput(e, root) {
+    const d = e.target.dataset;
+    if (d.adm) {                              // the ADM permit: digits only, as CAS keeps it
+      const v = admDigits(e.target.value); if (e.target.value !== v) e.target.value = v;
+      if (!e.target.dataset.marked) { mark(); e.target.dataset.marked = '1'; }
+      P.brand.adm = v; dirty = true; save(); return true;
+    }
+    if (d.br) {
+      P.brand[d.br] = +e.target.value; pTint = null;
+      const o = root.querySelector('[data-out="' + d.br + '"]'); if (o) o.textContent = e.target.value + (d.unit || '');
+      dirty = true; save(); return true;
+    }
+    return false;
+  }
   insp.addEventListener('toggle', e => { const a = e.target.dataset && e.target.dataset.acc; if (a === 'anim') animOpen = e.target.open; else if (a === 'prompt') promptOpen = e.target.open; else if (a === 'more') moreOpen = e.target.open; else if (a) ACC[a] = e.target.open; }, true);
   insp.addEventListener('pointerdown', e => { if (e.target.matches('input[type=range]')) mark(); });
   insp.addEventListener('focusin', e => { if (e.target.matches('input:not([type=range]),textarea,select')) mark(); });
   insp.addEventListener('input', e => {
     const it = find(sel), d = e.target.dataset;
-    if (d.adm) {                              // the ADM permit: digits only, as CAS keeps it
-      const v = admDigits(e.target.value); if (e.target.value !== v) e.target.value = v;
-      if (!e.target.dataset.marked) { mark(); e.target.dataset.marked = '1'; }
-      P.brand.adm = v; dirty = true; save(); return;
-    }
+    if (brandInput(e, insp)) return;
     if (d.lkr) {                              // a look slider
       lookSet({ [d.lkr]: +e.target.value }); const o = insp.querySelector('[data-out="' + d.lkr + '"]'); if (o) o.textContent = e.target.value + (d.unit || '');
       dirty = true; save(); return;
@@ -4509,11 +4553,6 @@
       dirty = true; save(); return;
     }
     if (d.lkf) { gfLoad(); return; }          // the font is taken on change (below), once it names a family
-    if (d.br) {                               // a Whole video slider: the wordmark's or the partner's
-      P.brand[d.br] = +e.target.value; pTint = null;
-      const o = insp.querySelector('[data-out="' + d.br + '"]'); if (o) o.textContent = e.target.value + (d.unit || '');
-      dirty = true; save(); return;
-    }
     if (!it || rtab !== 'sel') return;
     if (e.target.id === 'genPrompt') {        // a prompt edited by hand is kept as it is, and remembers what it was written for
       const v = e.target.value, pv = preOn(it), first = pv ? !it.pv.prompt : it.genPromptBy !== 'you';
@@ -7416,7 +7455,7 @@
     else if (e.target.closest('[data-cmx]')) { cmStop(); renderLib(); }
     else if (e.target.closest('[data-cmopen]')) { const m = media[e.target.closest('[data-cmopen]').dataset.cmopen]; if (m && m.cm) window.open(m.cm, '_blank', 'noopener'); }
     else if (e.target.closest('[data-cmup]')) { const id = e.target.closest('[data-cmup]').dataset.cmup; if (media[id] && media[id].cm) cmStart(media[id].cm, id); }
-    else if ((el = e.target.closest('[data-go2]'))) { rtab = el.dataset.go2; renderInspector(); }
+    else if ((el = e.target.closest('[data-go2]'))) { if (el.dataset.go2 === 'doc' && brOut()) brShow(true); else { rtab = el.dataset.go2; renderInspector(); } }
     else if ((el = e.target.closest('[data-mk]'))) { gtab = el.dataset.mk; rtab = 'gen'; document.body.dataset.pane = 'edit'; paintPane(); renderInspector(); }
   });
   $('#mkBtn').innerHTML = sico('flag') + '<span>Markers</span>'; $('#mkBtn').setAttribute('aria-label', 'Markers');
@@ -7571,6 +7610,7 @@
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (playing) pause(); seek(T + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 1 / 30)); landOn(); }
     else if (e.key === 'Home') seek(0);
     else if (e.key === 'Escape' && pvOn) pvClose();
+    else if (e.key === 'Escape' && brOpen && brOut()) brShow(false);
     else if (e.key === 'Escape' && sel) { sel = null; renderAll(); }
   });
   document.addEventListener('keyup', e => { if (e.key && e.key.toLowerCase() === 'k') kHeld = false; });
