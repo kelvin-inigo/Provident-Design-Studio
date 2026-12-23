@@ -1238,6 +1238,49 @@ photo keep their faces and clothes and carry on with small movements) or **Walk 
   still holds the studio's template. Either way the finished clip takes the photo's place.
 - If it says the local server is an older copy, restart the Video Studio's server
   (`python3 tools/video-dev/serve.py`) and press it again.
+- **Models.** **MAGI-2** is the one a new shot starts with; **Seedance 2.5**, **Kling 3.0**, **Cinema
+  Studio** and **MUSE Video** are the others. MUSE Video takes the photo as a reference, so the clip
+  may not open on it exactly; it is 720p only and runs 4 to 30 seconds.
+
+**Plan a shot in 3D: Previz.** On **Generate**, click a shot and press **Previz** above the picture (or
+**Plan it in 3D with Previz instead** on the right). Say **What happens in the shot**, then:
+- **Build it from the photo:** Claude makes a simple 3D copy of the room and blocks the shot, in one to
+  two minutes. It is free. **Start empty** gives a bare floor and a camera instead.
+- **Open the stage**, place the camera and the people, and press **Use this plan**. The plain shapes are
+  only stand-ins; your photo stays the look.
+- Generate as usual. **Follow the plan** (**Yes** / **No**) says whether the take uses it. Only MAGI-2 and
+  Seedance 2.5 can follow a plan; the other models are greyed out while it is on.
+- **Change the plan** on a finished take puts the photo back and opens the stage for another; the take
+  stays in **Your media**. **Put the last take back** returns to it.
+
+**Cutting on the timeline (Edit).**
+- **Ripple** (⇧R), over the timeline, is on to start with: a trim or a delete closes up what follows.
+  Off, only the piece you edit changes.
+- **Trim** (T) changes a cut without changing the video's length: drag where two pieces meet to move the
+  cut, a clip's name strip to slide it between its neighbours, or its picture to choose which part of the
+  file plays. **A** or **T** leaves it.
+- **Transitions:** click the small square between two clips. Point at one to see it move, click to use it:
+  Fade, Blur, Zoom, Push, Whip pan, Cover, Wipe, Soft wipe, Doors, Circle, Slats, Dip to navy, Flash.
+  **Moves** sets the direction where it has one, **Lasts** the length; **Use on every cut** repeats it, and
+  **None** takes it off.
+- **Speed ramp** (a selected video clip): **Speed up**, **Slow down**, **Slow middle**, **Fast middle**, with
+  **Slow part**, **Fast part** and where it changes. **Remove** goes back to one even speed.
+- **Keys:** **S** cuts at the playhead. **L** plays (again: faster), **J** plays backwards, **K** stops. **I**
+  and **O** trim the start and the end to the playhead.
+- **From the library:** dropping on the Video track inserts the clip. Hold **⌘** to lay it over what is
+  there, or **⌥** to swap the clip under it.
+- **Music** drops under the voice by itself; **Drops under the voice** sets how much, 0 dB for not at all.
+- **Export** also saves an **.srt** captions file when the video has captions.
+
+**Making a text move.** Select a text; **Effect** is how it arrives. **Play this text** shows it.
+- On anything: **Fade**, **Rise**, **Line by line**, **Word by word**, **Focus pull in** / **out** (the picture
+  softens behind the text), and **3D swing in**, **tilt back**, **fly in** and **card turn** (**Moves by** Line or
+  Word).
+- Over a photo: **Parallax push in** and **Parallax drift** put the text between the people in front and the
+  background. They use the cut-out service (see section 0); without it the text just fades in.
+- Over a video clip: **Glued to a surface**, **Standing in the scene** and **Pinned to a point** move the text
+  with the shot. **Follow again** tracks it afresh. They need a detailed surface behind the text, and
+  tracking set up once on that Mac: `tools/video-dev/casv-track-install.sh`.
 
 ## 3. CAS: build an ad
 

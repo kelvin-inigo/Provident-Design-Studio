@@ -51,6 +51,19 @@
       more: ['Review links (a content-team or performance-marketing link) open without signing in: the link is its own key.',
         'The studios opened straight off the disk with no internet open without the sign-in screen.'] },
 
+    { id: 'home-phone', th: ['menu', 'menu'], area: 'home', group: 'Signing in', who: ['all'], min: 2,
+      title: 'Put PDS on your phone',
+      sum: 'An icon on the iPhone’s home screen, signed in with a code from your computer.',
+      steps: [
+        { t: 'On the iPhone open PDS in Safari, tap **Share**, then **Add to Home Screen**. The **PDS** icon opens it full screen, like an app.' },
+        { t: 'On a computer where you are signed in, click your photo at the top right and press **Sign in a phone**. It shows a QR code, with letters under it.', f: 'menu', s: 'menu' },
+        { t: 'In the app tap **Sign in with Google**, then **Scan the code**, and point the phone at the computer. Or type the letters and tap **Sign in**.' }
+      ],
+      more: ['Scan from inside PDS, not with the iPhone’s Camera app.',
+        'A code works once, for five minutes, and signs in as you: do not share it. Signing out on one signs out the other.',
+        'No computer near? In Safari on the phone, **More › Sign in a phone** makes a code to type.',
+        'On a computer, your photo › **Install PDS as an app** gives PDS its own window and icon, in Chrome.'] },
+
     { id: 'home-read', area: 'home', group: 'Getting around', who: ['all'], min: 2,
       title: 'See what is waiting on you',
       sum: 'Everything waiting on you, the most pressing first.',
@@ -108,7 +121,9 @@
         { t: 'Open **Projects** in the top bar. Campaign ads are grouped by campaign, newest first; each card shows its audience, its language and when it was saved.', f: 'projects', s: 'grid' },
         { t: 'Click a card to open it in its studio. **Find by name** narrows the list.' },
         { t: 'Only saved projects are listed. A save, an export into the Source folder, or opening a project file all count.' }
-      ] },
+      ],
+      more: ['A campaign project opens in the window you are in. The first button in CAS’s top bar goes back to the campaign, and saves on the way.',
+        'Hold **⌘** (Ctrl on Windows) as you click to open it in a new window.'] },
 
     { id: 'home-viewonly', area: 'home', group: 'Getting around', who: ['view-adsets'], min: 2,
       title: 'Follow campaigns without working on them',
@@ -176,7 +191,8 @@
         { t: '**Add a component** at the foot of the rail adds Eyebrow, Headline, Hook, Body, Price, Key facts, Tags, Bullets, Steps, Button, Graphic, Divider or Spacer.', f: 'cas-design', s: 'add' },
         { t: 'Click a component on the canvas and type in **This component**. **Style** shows every style with your words; **Size** is **S**, **M**, **L** or **XL**.', f: 'cas-design', s: 'comp' },
         { t: 'The small bar on the canvas moves it, sends it **Top** or **Bottom**, hides or deletes it. Its first button turns it into another kind.' }
-      ] },
+      ],
+      more: ['Under **Custom** is the **Glass card**: a label, a headline, a line, a paragraph and a round badge on glass that bends the photo behind it. Its styles are **Navy glass**, **Clear glass** and **Light glass**.'] },
 
     { id: 'cas-layout', area: 'cas', group: 'Design an ad', who: ['design-cas'], min: 3,
       title: 'Layout, the photo and the 40% rule',
@@ -187,6 +203,19 @@
         { t: '**Background image › Photo** sets the photo. Double-click it on the canvas to reframe.' },
         { t: '**Preview** in the top bar shows the ad on three phones, Feed, Reels and Story, for Facebook or Instagram.' }
       ] },
+
+    { id: 'cas-genfill', th: ['cas-design', 'plates'], area: 'cas', group: 'Design an ad', who: ['design-cas'], min: 3,
+      title: 'Make a photo fill another shape',
+      sum: 'Generative fill adds more of the scene around the photo instead of cropping it.',
+      steps: [
+        { t: 'A square photo is cropped to fit the 9:16 and the 1.91:1. Generative fill paints more of the scene around it instead.', f: 'cas-design', s: 'plates' },
+        { t: 'In the **Photo** row press **Generate**, after **Reframe**. Pick the **Engine**: **Nano Banana 2.1** shows its price in credits; **Firefly** uses your Adobe account.' },
+        { t: 'Pick the size, then drag the **crosshair** onto what must stay in view. The blurred bands are what will be painted.' },
+        { t: 'Choose 1, 2 or 3 **Variations** and press **Generate**. Nothing is spent before that. It takes about a minute: **Keep working in the background** lets you carry on.' },
+        { t: 'When the pill at the bottom left says it is ready, press **Review**, pick one, then **Use on** that size. Nothing is placed by itself.' }
+      ],
+      more: ['The size gets its own photo; the main photo and the other sizes stay as they were. **Use on 1:1** replaces the main photo.',
+        'In OPS the same **Generate** is on a page’s **Background picture**.'] },
 
     { id: 'cas-variants', area: 'cas', group: 'Design an ad', who: ['design-cas'], min: 3,
       title: 'Variants, sizes, carousels and banners',
@@ -209,6 +238,18 @@
       ],
       more: ['Signed off before it came in? **Something else › Done** marks it approved and done in one step. Once approved, a design reads **Done** with nothing more to press.',
         'Sending to copy check also posts to the **Paid Ads Hub** channel in Roam.'] },
+
+    { id: 'cas-carry', th: ['cas-design', 'step'], area: 'cas', group: 'From ticket to package', who: ['design-cas'], min: 2,
+      title: 'Put a revised design on the Arabic',
+      sum: 'The layout goes across; the approved words stay.',
+      steps: [
+        { t: 'Changed the English after its Arabic was made? Open the English project on its **Ad set** tab. There is no need to make the Arabic again.' },
+        { t: 'Press **Carry design to Arabic**. On the Arabic project the button reads **Carry design to English** and goes the other way.' },
+        { t: 'A summary lists the parts that keep their words, any new part with no Arabic yet, and any part that goes. **Write the Arabic for the new parts** has Claude write those lines only.' },
+        { t: '**Open the Arabic** to look at it. **Undo** puts it back as it was.' }
+      ],
+      more: ['An approved Arabic stays approved. **Reopen translation check** is offered when new parts were added.',
+        'Arabic type is taller: check **Copy N%** under the canvas afterwards.'] },
 
     { id: 'cas-adset', area: 'cas', group: 'From ticket to package', who: ['design-cas'], min: 4,
       title: 'Run an ad set from its page',
@@ -325,7 +366,52 @@
         { t: '**Prompt** is exactly what Higgsfield gets. Type in it, or press **Have Claude write it from the photo**: about a minute, and free.', f: 'casv-take', s: 'prompt' },
         { t: '**Generate this one**, or tick several and generate them together. CASV shows the exact price and waits for your yes. The finished clip takes the photo’s place.', f: 'casv-take', s: 'one' }
       ],
-      more: ['**Add it to the queue for Claude instead** waits for **/animate-photos** in Claude, which writes the prompt from the photo first.'] },
+      more: ['**MAGI-2** is the model a new shot starts with. **MUSE Video** uses the photo as a reference, so the clip may not open on it exactly.',
+        '**Add it to the queue for Claude instead** waits for **/animate-photos** in Claude, which writes the prompt from the photo first.'] },
+
+    { id: 'casv-previz', th: ['casv-gen', 'shots'], area: 'cas', group: 'Video', who: ['design-cas'], min: 5,
+      title: 'Plan a shot in 3D with Previz',
+      sum: 'Set the camera and walk a person through the room; the take follows your plan.',
+      go: ['Open the Video Studio', 'casv'],
+      steps: [
+        { t: 'Open **Generate** and click a shot.', f: 'casv-gen', s: 'shots' },
+        { t: 'Press **Previz** above the picture and say **What happens in the shot**, for example a woman walks to the window while the camera moves in.' },
+        { t: '**Build it from the photo** has Claude make a simple 3D copy of the room, in one to two minutes, free. **Start empty** gives you a bare floor.' },
+        { t: '**Open the stage**, place the camera and the people, then press **Use this plan**. The plain shapes are only stand-ins: your photo stays the look.' },
+        { t: 'Generate the shot as usual. Only **MAGI-2** and **Seedance 2.5** can follow a plan. **Follow the plan › No** leaves it out.' },
+        { t: 'Not right? **Change the plan** brings the photo and the stage back for another take. The first take stays in **Your media**.' }
+      ] },
+
+    { id: 'casv-cut', th: ['casv', 'tl'], area: 'cas', group: 'Video', who: ['design-cas'], min: 4,
+      title: 'Cut, speed up and join clips',
+      sum: 'Ripple, Trim, transitions and speed ramps on CASV’s timeline.',
+      go: ['Open the Video Studio', 'casv'],
+      steps: [
+        { t: 'On **Edit**, drag a piece’s edge to trim it, or press **S** to cut at the playhead.', f: 'casv', s: 'tl' },
+        { t: '**Ripple**, over the timeline, is on to start with: what follows closes up after a trim or a delete. Switch it off to change only the piece you touch.', f: 'casv' },
+        { t: '**Trim** (or **T**) changes a cut without changing the video’s length. Drag where two pieces meet to move the cut, a clip’s name to slide it, or its picture to choose which part plays.', f: 'casv' },
+        { t: 'Click the small square between two clips to add a **Transition**. Point at one to see it move, click to use it. **Lasts** sets its length; **Use on every cut** repeats it.', f: 'casv' },
+        { t: 'Select a video clip for its **Speed ramp**: **Speed up**, **Slow down**, **Slow middle** or **Fast middle**. **Slow part** and **Fast part** set how far. **Remove** takes it off.', f: 'casv', s: 'insp' }
+      ],
+      more: ['**L** plays, and again plays faster; **J** plays backwards; **K** stops. **I** and **O** trim to the playhead.',
+        'Dragging from the library puts a clip in between. Hold **⌘** to lay it over what is there, **⌥** to swap the clip under it.',
+        'Music drops under the voice by itself: **Drops under the voice** sets how much.',
+        'A video with captions also saves them as an .srt file when you **Export**.'] },
+
+    { id: 'casv-text', th: ['casv', 'lib'], area: 'cas', group: 'Video', who: ['design-cas'], min: 3,
+      title: 'Place a text and make it move',
+      sum: 'Drag it on the picture, then choose its Effect.',
+      go: ['Open the Video Studio', 'casv'],
+      steps: [
+        { t: 'On **Edit**, add one from **Text** on the left.', f: 'casv', s: 'lib' },
+        { t: 'Drag it on the picture: a line shows where it will land and the others make room. Hold **⌥** for an exact height; **Esc** cancels.', f: 'casv' },
+        { t: 'Under **Selected**, **Effect** is how it arrives: **Fade**, **Rise**, **Line by line**, **Word by word**, a **Focus pull**, or one of four **3D** moves.', f: 'casv', s: 'insp' },
+        { t: 'Over a photo, **Parallax push in** and **Parallax drift** put the text between the people in front and the background.' },
+        { t: 'Over a video clip, **Glued to a surface**, **Standing in the scene** and **Pinned to a point** move the text with the shot. **Follow again** has CASV track it afresh.' },
+        { t: '**Play this text** shows the result.' }
+      ],
+      more: ['Tracking needs a clear, detailed surface behind the text; water and moving leaves do not hold it.',
+        'Parallax uses the same cut-out service as OPS’s agent photos.'] },
 
     { id: 'casv-send', area: 'cas', group: 'Video', who: ['design-cas'], min: 3,
       title: 'Put the video on the ad set',
@@ -437,7 +523,8 @@
       steps: [
         { t: 'Drop a picture on its box, or click to choose. Then **Replace**, **Reframe**, **Photoshop** and **Remove** sit beside it.', f: 'ops-all', s: 'form' },
         { t: 'Agent photos lose their background automatically while the cut-out service runs on your computer.' },
-        { t: '**Photoshop** opens the picture; save it there under the same name and the studio picks it up within seconds.' }
+        { t: '**Photoshop** opens the picture; save it there under the same name and the studio picks it up within seconds.' },
+        { t: '**Generate**, on a page’s **Background picture**, paints more of the scene so the photo fills the **9:16 story** or the **3:4 feed**. Afterwards it reads **Regenerate** and starts again from the original.' }
       ] }
   ];
 
@@ -492,6 +579,7 @@
     { area: 'home', who: ['all'], q: 'I signed in but see “Waiting for access”', a: 'The admin hasn’t let you in yet. Add a note saying what you need to do and press **Send to the admin**; keep the page open and it lets you in by itself.' },
     { area: 'home', who: ['all'], q: 'Something I expect is not on My work or All work', a: 'Press **Refresh** under the list: the page reads Google Drive about every minute. On a new computer, **Connect Google Drive** first. If it still isn’t there, your role may not open that studio: the admin sets it under Access › Roles.' },
     { area: 'home', who: ['design-cas', 'design-ops', 'posts'], q: 'A project isn’t in Projects', a: 'Only saved projects are listed. Open it and press **Save**.' },
+    { area: 'home', who: ['all'], q: 'Signing in on the iPhone app ends on “400. That’s an error”', a: 'Use a code instead of Google’s page: on a computer where you are signed in, your photo › **Sign in a phone**, then **Scan the code** in the app. If that is not in the menu, sign out there and sign in again.' },
     { area: 'home', who: ['all'], q: 'All work stopped picking up changes', a: 'On a campaign’s page, the **Google Drive** strip has **Reconnect**: it gets a new Google session with the same account, then reads everything again.' },
     { area: 'cas', who: ['design-cas'], q: 'Everything downloads as a zip, or there is no Source folder button', a: 'You are in Safari or Firefox. Use Chrome or Edge.' },
     { area: 'cas', who: ['design-cas'], q: 'The top bar is cut off and Share is missing', a: 'Make the window wider: CAS’s top bar needs about 1150 px.' },
@@ -499,6 +587,7 @@
     { area: 'cas', who: ['design-cas'], q: 'An export went into the wrong design folder', a: 'CAS’s Master is **Variant A**, Variant 2 is **B**, Variant 3 is **C**.' },
     { area: 'cas', who: ['pm', 'tickets'], q: 'The package isn’t ready to download', a: 'Each audience can be downloaded as soon as the designer sends it for review, before the copy approvals. **Download 1 of 2** means one of two is ready so far.' },
     { area: 'cas', who: ['design-cas'], q: 'Generate from the photo or Edit in CASV does nothing', a: 'Both need the Video Studio (CASV) running on the same computer. Start it, then try again.' },
+    { area: 'cas', who: ['design-cas', 'design-ops', 'posts'], q: 'Generate is greyed out in Generative fill', a: 'Its helper is set up once per computer: in Terminal, from the PDS folder, run `sh tools/genfill/install.sh`. If a run fails, the editor says why and what to do.' },
     { area: 'cas', who: ['design-cas'], q: 'CASV says its local server is an older copy', a: 'Restart CASV’s server: stop it, then run `python3 tools/video-dev/serve.py` again in the Video Studio folder, and press the button again.' },
     { area: 'cas', who: ['design-cas'], q: 'I pressed Have Claude write it from the photo and nothing came back', a: 'It takes about a minute. If it says Claude is not signed in on this computer, run `python3 tools/video-dev/serve.py --claude-login` in Terminal once, sign in, and press it again.' },
     { area: 'cas', who: ['design-cas'], q: 'The prompt says the settings have changed since', a: 'It was written for another camera move, length or People choice. Press **Have Claude write it again**, or **Back to the studio’s template**; left as it is, it is used as written.' },

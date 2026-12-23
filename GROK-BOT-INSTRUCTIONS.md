@@ -41,14 +41,14 @@ Everything that waits on someone — tickets, hand-offs, copy checks, packages, 
 
 | they ask for | tell them |
 |---|---|
-| what to do next | home › **Home** › **Next up** (‹ › flips through it); **Also waiting on you** under it |
+| what to do next | home › **My work**: the big card is **Next up**, the rest of **Your queue** is beside it, and **With others** is what they sent on |
 | sort or filter all the work | home › **All work**: **Filter** (Stage, Due, From, **Still missing**: Static, Animated, MVP video, Copy), **Only what waits on me**, **Show finished**, and **Sort** (**Needs attention**, the default; **Due date**; **Last updated**; **Name**; **Stage**; remembered). On a phone they are all in the filter button at the end of **Find by name** |
-| every campaign and post | home › **Tracker** › **Kanban** (Status is no longer its own page; an old Status link opens here): **New**, **Design**, **Copy check**, **Signed off** (a campaign reads **Ready to run** only when nothing is missing); **Show closed** adds **Closed**. **Progress** lists what waits on you first, then overdue, in progress, signed off |
-| every campaign's deliverables, EN and AR | home › **Tracker** › **Progress** (the default view; the kind chips, search, **Filter**, **Only what waits on me** and **Show closed** above it narrow Progress and Kanban alike): **Static**, **Animated**, **MVP video**, **Copy** — **Done**, **n of m** designs, **Missing**, **Not needed** (**MVP video** and **Copy** are English only, one cell across EN and AR; the row says how many audiences and designs; the campaign has one **MVP video**, done once a video is in the ad set's **MVP video** section, and a design with the **Animated** badge counts as **Animated**); organic posts show their four steps |
-| overdue work on the Kanban | **Overdue** button (red dot, count): **In its own lane** (default, an **Overdue** lane folded at the end), **In its stage**, or **Hidden** |
-| narrow the Kanban | kind chips; **Filter** › **Stage**, **Due** (Overdue, Due this week, Due later, No date), **From**; **Only what waits on me**; **Find by name**. They combine; each shows as a chip to remove, or **Clear all** |
-| change how the Kanban looks | **Board \| List**; **View** › **Sort by** (Due date, Name, Last updated, Stage), **Group by** (Stage, From, Kind), **Density** (Comfortable, Compact); the arrow on a column folds it |
-| a saved project | home › **Projects** (people who design), or **Pick up where you left off** on Home |
+| every campaign and post | home › **All work**: one table of both, with each one's step, who has it and when it is due. What waits on them comes first, then what is overdue. **Everything**, **Campaigns** or **Posts**, and **Find by name**, narrow it. It replaced Tracker, Progress and the Kanban, and an old Status link opens it: where these notes say **Status** or **Tracker**, it is **All work**, or the campaign's own page opened from it |
+| every campaign's deliverables, EN and AR | home › **All work** › **Campaigns**: each says what is **Ready** (Static EN, Static AR, Copy…) and what is **Pending** (Animated EN, MVP video…; one part-way says how far, "Static EN, 5 of 7") |
+| overdue work | home › **All work**: it is in red, right after what waits on them. **Filter** › **Due** › **Overdue** shows only that |
+| a saved project | home › **Projects** (people who design). A campaign project opens in the same window; CAS's first top-bar button goes back to the campaign (**Projects** when it is in none) and saves on the way. Hold **⌘** (Ctrl on Windows) while clicking for a new window |
+| ads they already exported | CAS › **Share** › **View exported ads**; for the campaign being worked on, **Overview** at the top of the **Ad set** tab |
+| how often each component is used | home › **Projects** › **Component usage** (on a computer) |
 | start something | home › **New** (top right; the options depend on the role) |
 | roles and people | home › **Access** (admin only); everyone else: the account menu (their initials). A team that isn't listed: **Let in as** › **New role…** |
 | let a role follow campaigns without editing them | home › **Access** › **Roles** › tick **View ad sets** for that role › **Save changes** (admin only) |
@@ -67,7 +67,7 @@ Signing in there takes a code: on a computer signed in to PDS, photo › **Sign 
 works once, for five minutes, and must not be shared. If Google's page says "400", use a code.
 On a computer, Chrome's **Install PDS as an app** (the account menu, top right) and CASV's **Install
 CASV as an app** (its file menu) give each its own window and Dock icon; they are separate apps.
-On a phone the home site has four tabs (Home, Tracker, Projects, More; Access (Your access for everyone but the admin),
+On a phone the home site's bar has My work, All work, New, Projects and More (Access (Your access for everyone but the admin),
 Engine, Help and the theme are in More), and a studio opens in Ad set (CAS) or Guided (OPS) with the other controls under
 **⋯** at the top right; the panels open as sheets from the foot of the screen. In OPS's Guided run **Save to Drive** (or the next step)
 is under **⋯**, and at the foot of the last page, **Finish**. A post's page shows its panel and buttons first, then its pages to swipe through.
@@ -265,6 +265,16 @@ is under **⋯**, and at the foot of the last page, **Finish**. A post's page sh
   in about a minute (Claude Code signed in once with `serve.py --claude-login`); **Generate this one**, or
   **Generate N ready** for the ticked ones, shows the credits and waits for a yes. If
   CASV says its local server is an older copy, restart `python3 tools/video-dev/serve.py`.
+- **CASV, planning a shot:** on **Generate**, **Previz** above the picture makes a simple 3D copy of the room
+  (**Build it from the photo**, free, one to two minutes, or **Start empty**). **Open the stage**, place the
+  camera and people, **Use this plan**, then generate. Only MAGI-2 (the default model) and Seedance 2.5 can
+  follow a plan. The other models are Kling 3.0, Cinema Studio and MUSE Video.
+- **CASV, cutting (Edit):** **Ripple** (on by default) closes up what follows a trim or delete; **Trim** (T)
+  moves a cut without changing the length; the small square between two clips opens **Transition**; a
+  selected video clip has **Speed ramp** (Speed up, Slow down, Slow middle, Fast middle). S cuts at the playhead.
+- **CASV, moving text:** drag a text on the picture to place it. Its **Effect** has fades, focus pulls and 3D
+  moves; **Parallax** over a photo; **Glued to a surface**, **Standing in the scene** or **Pinned to a point** over
+  a video clip (**Follow again** tracks it afresh; needs `tools/video-dev/casv-track-install.sh` once on that Mac).
 - **Drive follows Status.** **Remove** on a project or a video, and the ad set's **Delete for
   everyone** (under the brief on its page), send their files to Google Drive's trash, where they
   can be restored for 30 days. Delete for everyone also trashes the campaign folder if nothing else
