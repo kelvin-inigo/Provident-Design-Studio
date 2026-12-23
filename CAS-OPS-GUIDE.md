@@ -109,8 +109,10 @@ say so and point to the step above.
 - Open `index.html` (the **home page**; on the website it is the first page) in **Chrome** or
   **Edge**. Everything that waits on someone — tickets, hand-offs, copy checks, packages — is
   managed here for both studios. The studios themselves are for designing: opened with nothing in
-  them, CAS and OPS bring you to the home's **Projects**, and their sidebar's **Home**, **Status** (Tracker's Kanban),
-  **Projects** and **Access** all come back to this page. The home page has these tabs at the top:
+  them, CAS and OPS bring you to the home's **Projects**. **One window:** a campaign project opens in the
+  window you are in, and the first button in CAS's top bar takes you back: **Campaign** to that campaign's page
+  (**Projects** when the project is in no campaign). What you changed is saved on the way. To keep both open, hold
+  **⌘** (Ctrl on Windows) as you click. OPS's sidebar's **Home**, **Projects** and **Access** come back here too. The home page has these tabs at the top:
   - **My work** (the home) opens with a greeting, the date and time, and one line saying how much
     is waiting on you. Under it is one list: everything waiting on you, one card each, with its
     picture, its step, who sent it and one button that opens it. The greeting counts them
@@ -300,8 +302,8 @@ say so and point to the step above.
 - **Every tab is its own workspace.** When you open a studio, a `?ws=…` tag appears at the
   end of the address. That tab has its own project and photos, so several tabs (or several Claude
   Cowork sessions) can work at once without changing each other. Reloading keeps the tab's
-  workspace; a new tab gets a new one. **Saved projects are shared**: every tab's Projects screen
-  lists all of them, and in a new tab **Continue last** opens the newest saved project. A new tab
+  workspace; a new tab gets a new one. **Saved projects are shared**: the home's **Projects**
+  lists all of them, whichever tab saved them. A new tab
   has no Source folder until you pick one or open a session. Unsaved work belongs to its tab, so
   save before closing a tab. To work on one project in two windows at once, open both with
   `?ws=shared`.
@@ -550,7 +552,7 @@ The flow has three moves for the designer, and the screen always offers the next
    **Pick up**. A new project opens as the first audience, in English, on the **Ad set** tab.
    Already have the design? Press **Use an existing design** instead: pick one of the projects
    saved in the studio, or **Open a project folder…** and choose the folder it was saved in (the
-   one holding its .adstudio.json). It opens in a new tab, you say which market, audience and
+   one holding its .adstudio.json). It opens, you say which market, audience and
    language it is, and the ticket is picked up with that design.
    Type or paste the copy into **Copy** on the Ad set tab, as plain lines (see *Pasting the
    copy* below), check where each line lands, and press **Fill with the … copy**. The copy is
@@ -607,7 +609,7 @@ Translate does it instead, as before, and the message says so: Chrome's own tran
 computer, or, where a browser has none (Safari, an iPad), Google Translate's web service.
 
 That runs by itself when **Make the Arabic** makes the project, and when **Start the Arabic** is
-pressed on Status once the audience's English exists: the English project opens in a new window
+pressed on Status once the audience's English exists: the English project opens
 and a copy of its design becomes the Arabic, laid out right to left, with no question asked. The
 Ad set tab's **Arabic copy** card has **Write the Arabic** to run it again after the layout
 changed. Undo puts the English back. The content team checks the Arabic at the translation step.
@@ -711,7 +713,7 @@ Each phase has its own tab with its own
 progress, audiences and **Start the English / Start the Arabic** buttons. A new phase starts with
 no projects: every audience of the ad set (the planned ones and any that already have a project in
 another phase) waits there as a **Start the English** (and, where planned, **Start the Arabic**)
-button that opens CAS in a new window on that audience's **Ad set** tab. After you save Ad set
+button that opens CAS on that audience's **Ad set** tab. After you save Ad set
 settings with a new phase added, the page opens on that phase. **Create next audience** and **Make the Arabic** stay in the phase you are working in.
 A phase that has projects can't be dropped.
 
@@ -739,7 +741,7 @@ run unbranded, with its own words:
 
 **More than one design for an audience.** Each audience card on Status ends with **Add a design**,
 under its last design.
-It opens a new window on a new project for the next design, for example
+It opens a new project for the next design, for example
 **Local · Investor · Design 2** (then Design 3, and so on). Each design has its own steps, copy
 check, Arabic (when the audience has one) and Drive folder (`Local/Investor · Design 2/English`),
 and the performance-marketing link shows and downloads it as its own audience. On Status the
@@ -773,7 +775,7 @@ the same building apart, and nothing is ever blocked by it. It works on ad sets 
 Drive.
 
 - On Status, each design in an audience's card has an **Unbranded** row under its **Branded** one,
-  with a **Start the unbranded** slot. Press it once that design's English exists: the English project opens in a new window and a copy of its design is saved
+  with a **Start the unbranded** slot. Press it once that design's English exists: the English project opens and a copy of its design is saved
   on the unbranded look as its own audience, for example **Local · Family · Unbranded**.
 - That unbranded version has its own steps, copy check, Arabic (when its branded audience has
   one) and Drive folder (`Local/Family · Unbranded/English`), in every phase. On Status it is the
@@ -833,7 +835,7 @@ steps: **Design › ENG copy check › Translation › Done**.
    under **n not started yet** at the foot of their audience; open it to start one. **Drive
    location** is under **Drive location, remove or delete** at the foot of the page.
    Once it is sent, the same button offers **Next:** and the name of another design in this
-   phase you have not sent yet; it opens in a new tab.
+   phase you have not sent yet, and opens it.
    The list is grouped: **Next** (**Copy check**, or **Translation check** on an Arabic
    project, **Arabic**, **Animated**, **MVP video**), **Back** (**Design**) and **Finish**
    (**Done**, which asks **Mark done?** before it goes; on a project the content team has not
@@ -954,13 +956,15 @@ Things to know:
 - **No sign-in.** Whoever holds a link has that role, so send each link only to its team.
   The content team's and performance marketing's links can change the words only (photos, design
   and steps stay the designer's).
+- **The way back.** The content team's and performance marketing's pages have **My work** at the top left; words
+  typed a moment before are saved first. On a phone the audiences are a strip to slide along under the title.
 - **Each project still has its own edit link.** That's the designer's way into the full studio for
   that project (the **Open** buttons in the overview use it).
 - **The designer sees the whole ad set from inside the project.** In a project that is in an ad
-  set, **Ad set overview** in the bar under the canvas (or **Overview** at the top of the Ad set tab) opens the Ad sets window
+  set, **Overview** at the top of the Ad set tab opens the Ad sets window
   over every audience and language in the ad set, rendered from the latest work. The audience
   you are working on says *This project*. Every other audience has **Open in the studio**, which
-  opens that project in a new tab. Close the window with **×** or Escape.
+  opens that project. Close the window with **×** or Escape.
 - If the designer changes a design while the content team is typing, both changes are kept: the
   content team's words go on top of the latest design.
 - A review started before ad sets (one project) opens as an ad set of one, with its old links.
@@ -1036,7 +1040,7 @@ designs look like.
   this computer's list. In an ad set with phases there is also a **Phase** field: pick another phase and **Save**
   to move a project filed in the wrong phase (its Drive folder moves into that phase's folder).
 - **Add a project:** the Campaign projects saved on this computer that are not in the ad set yet.
-  **Add to this ad set** opens that project in a new tab and asks for its market, audience and
+  **Add to this ad set** opens that project and asks for its market, audience and
   language, with this ad set already chosen.
 - **Ad set settings** (the sliders icon beside Add a project; **Ticket settings** on an open ticket): the setup form
   again. Change the **name**, **product**, **brand**, **phases**, **deadline**, **brief**, the **markets** and
@@ -1644,9 +1648,8 @@ The variant is in each file's name; there are no Variant folders (an export made
 
 ### See everything you exported: Ad sets
 
-The Ad sets window is opened from inside a project, not from the home page. In a project that is
-in an ad set review, the chip under the canvas opens the ad set's overview (see *Run an ad set
-review*). In any other project the chip reads **Ad sets** and opens the window empty: drop a
+In CAS, press **Share**, then **View exported ads**. (For the ad set you are working on, press **Overview**
+at the top of the Ad set tab instead: see *Run an ad set review*.) The window opens empty: drop a
 folder of exported ad sets on it, choose one, or paste a Google Drive link. It never loads the
 Source folder by itself.
 
@@ -1776,7 +1779,8 @@ installed.
 
 ### Audit the components: Component usage
 
-On CAS's home page, press **Component usage** in the sidebar, in the **Review** group. It counts
+On the home page's **Projects**, press **Component usage** (on a computer). It opens in CAS, and **Projects**
+at its top left brings you back. It counts
 every design component, and every style of it, across your saved projects.
 
 - The row at the top says what is being counted. **Choose a folder** there picks the folder where

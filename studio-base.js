@@ -583,6 +583,7 @@ class StudioBase {
     // the project stays stored, and picking a template still asks about unsaved work.
     if (m[1] === 'view') {
       try { this.host.setState({ splashView: m[2] }); } catch (e) {}
+      if (m[2] === 'use' && this.libLoad) this.libLoad();
       if (this.state && this.state.screen && this.state.screen !== 'splash' && this.upd) this.upd(x => { x.screen = 'splash'; return x; });
       return;
     }
@@ -1942,6 +1943,8 @@ StudioBase.warn = function (text) {
 // dropped from the address by the time the shell first draws, so the moment is noted here, as
 // the page loads; a studio with nothing open waits for it before going to the home's Projects.
 StudioBase.linkAt = /#(share|pick|recent|view|hubopen)=/.test(location.hash || '') ? Date.now() : 0;
+// the view the page was opened with: homeHash takes it out of the address before CAS can tell an old one
+StudioBase.linkView = (/^#view=([\w-]+)$/.exec(location.hash || '') || [])[1] || '';
 // …and a Content Hub post on its way in, for the content team's OPS gate (post-flow postCtGate)
 StudioBase.hubAt = /#(hubopen|hubdraft)=/.test(location.hash || '') ? Date.now() : 0;
 // AN AD SET LINK OPENS WITHOUT THE STUDIO'S START SCREEN (2026-11-04): a designer's link goes on to
@@ -1952,7 +1955,7 @@ StudioBase.hubAt = /#(hubopen|hubdraft)=/.test(location.hash || '') ? Date.now()
 if (/^#share=R[\w-]+\./.test(location.hash || '')) {
   try {
     const h = document.documentElement, st = document.createElement('style');
-    st.textContent = 'html.lnk-wait .p-shell,html.lnk-wait .p-br{visibility:hidden}';
+    st.textContent = 'html.lnk-wait .p-shell,html.lnk-wait :is(.p-br,.cs){visibility:hidden}';
     (document.head || h).appendChild(st);
     h.classList.add('lnk-wait');
     setTimeout(() => h.classList.remove('lnk-wait'), 20000);

@@ -29,7 +29,7 @@ Setup docs: `docs/google-drive-setup.md`, `docs/share-links-setup.md`,
 
 | file | what it is |
 |---|---|
-| `Provident Campaign Studio.dc.html` / `Provident Organic Studio.dc.html` | the two studios; peers, each opens on its own splash |
+| `Provident Campaign Studio.dc.html` / `Provident Organic Studio.dc.html` | the two studios; peers. OPS opens on its own splash; CAS with nothing open goes to Home's Projects |
 | `studio-base.js` | `StudioBase`, shared by both — ONE copy; a fix lands once |
 | `runtime.js` | storage stand-in (IndexedDB), Safari fallbacks, the image encoder, `?ws=` workspaces. One long function: never add a second `var` of an existing name |
 | `share-link.js` | edit links, ad set reviews, Status, Drive store (`dsApi`) |

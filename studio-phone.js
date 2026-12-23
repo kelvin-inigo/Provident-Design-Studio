@@ -85,7 +85,7 @@
       flow: q('.p-flow .p-flow-go') || q('.p-flow .p-flow-fin'),
       preview: q(':scope > .p-prev'),
       share: q('.p-share > button'),
-      save: byTitle(/^Save/), folder: byTitle(/folder/i), projects: byTitle(/^Projects/),
+      save: byTitle(/^Save/), folder: byTitle(/folder/i), projects: byTitle(/^(Projects|Back to )/),
       light: theme, dark: theme
     };
   }
@@ -108,7 +108,7 @@
     h += '<div class="php-l">' +
       (t.save ? row('save', I.save, 'Save', /•/.test(t.save.title || '') ? 'Unsaved changes' : '') : '') +
       (t.folder ? row('folder', I.folder, 'Source folder') : '') +
-      (t.projects ? row('projects', I.grid, 'Projects') : '') + '</div>';
+      (t.projects ? row('projects', I.grid, esc(label(t.projects, 'Projects'))) : '') + '</div>';
     if (t.light) h += '<div class="php-l"><div class="php-r php-r-v">' + icon(I.sun) + '<span class="php-t">Appearance</span><span class="php-seg" role="group" aria-label="Appearance">' +
       '<button type="button" data-php="light" aria-pressed="' + light + '">Light</button><button type="button" data-php="dark" aria-pressed="' + !light + '">Dark</button></span></div></div>';
     openSheet(h.replace(/<div class="php-l"><\/div>/g, ''));

@@ -130,6 +130,9 @@
 .p-shell .p-rail :is(.ol-h,.lm-h){display:flex !important;flex-wrap:wrap !important;align-items:baseline !important;gap:0 var(--pds-sp-8) !important;margin-bottom:var(--pds-sp-12) !important}
 .p-shell .p-rail .p-shd{display:flex !important;flex-wrap:wrap !important;align-items:center !important;justify-content:space-between !important;gap:var(--pds-sp-4) var(--pds-sp-8) !important}
 .p-shell .p-rail .p-shd > *{flex:none !important;max-width:100%}
+/* the state stands at the end of the title's line; it took a line of its own under a long explanation */
+.p-shell .p-rail .p-shd:has(> .p-shd-s){flex-wrap:nowrap !important;align-items:flex-start !important}
+.p-shell .p-rail .p-shd:has(> .p-shd-s) > .p-shd-t{flex:1 1 0 !important;min-width:0}
 .p-shell .p-rail .p-shd .p-shd-t{padding-top:0 !important}
 .p-shell .p-rail :is(.ol-h,.lm-h) > b,.p-shell .p-rail :is(.p-shd,.p-acc-hs) .p-shd-t{font:var(--pds-t-title) !important;font-weight:var(--pds-fw-regular) !important;letter-spacing:0 !important;color:var(--pds-ink) !important}
 .p-shell .p-rail :is(.ol-h,.lm-h) > s,.p-shell .p-rail .p-shd-t > s,.p-shell .p-rail :is(.p-acc-v,.lm-vt,.p-scale-v,.p-lab > s){font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important;text-decoration:none !important}
@@ -318,16 +321,22 @@
 .mk-ov > .mk-bar > .p-ghost{background-color:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important;border-radius:var(--pds-r-full) !important;font-weight:var(--pds-fw-medium) !important}
 .mk-ov > .mk-bar > .p-ghost:hover{background-color:var(--pds-fill) !important;color:var(--pds-ink) !important}
 .mk-ov .mk-note{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+.mk-ov .mk-fig > figcaption{color:var(--pds-ink) !important}
+.mk-ov .mk-fig > figcaption b{font:var(--pds-t-heading) !important;color:var(--pds-ink) !important}
+.mk-ov .mk-fig > figcaption s{font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
 
 /* ── 11. DIALOGS (share-link.js opens them over CAS) ─────────────────────── */
 /* A dialog is the raised surface on a veil, with the sheet's shadow and no outline. Its title is large,
    its fields are rows (the field's name on the left, its control on the right, a hairline between),
    Cancel sits back and the forward move is the one solid. The same form as Ad set settings on Home. */
 .shl-dlg{background:var(--pds-veil) !important}
-.shl-dlg .shl-dlg-c{--lab:calc(var(--pds-card-w) * .8);padding:var(--pds-sp-32) !important;border-radius:var(--pds-r-lg) !important;background:var(--pds-raised) !important;box-shadow:var(--pds-shadow-sheet) !important;
+.shl-dlg .shl-dlg-c:not(.rss,.vda,.vdo){padding:var(--pds-sp-32) !important}
+.shl-dlg .shl-dlg-c{border-radius:var(--pds-r-lg) !important;background:var(--pds-raised) !important;box-shadow:var(--pds-shadow-sheet) !important;
   font-family:var(--pds-font) !important;color:var(--pds-ink) !important;scrollbar-width:thin;scrollbar-color:var(--pds-line-strong) transparent}
-.shl-dlg h2{margin:0 0 var(--pds-sp-8) !important;font:var(--pds-t-value) !important;font-weight:var(--pds-fw-regular) !important;letter-spacing:-0.01em !important;color:var(--pds-ink) !important}
-.shl-dlg .shl-lead{margin:0 0 var(--pds-sp-24) !important;max-width:calc(var(--pds-rail-w) * 1.5);font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+.shl-dlg .shl-dlg-c:not(.rss,.vda,.vdo) h2{margin:0 0 var(--pds-sp-8) !important}
+.shl-dlg h2{font:var(--pds-t-value) !important;font-weight:var(--pds-fw-regular) !important;letter-spacing:-0.01em !important;color:var(--pds-ink) !important}
+.shl-dlg .shl-dlg-c:not(.rss) .shl-lead{margin:0 0 var(--pds-sp-24) !important}
+.shl-dlg .shl-lead{max-width:calc(var(--pds-rail-w) * 1.5);font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
 .shl-dlg :is(.shl-note,.shl-st,.rsd-hint){font:var(--pds-t-label) !important;font-style:normal !important;color:var(--pds-ink-3) !important}
 /* switches inside a dialog: the outlined capsule, the choice is the light pill with a hairline */
 .shl-dlg .p-tabs{padding:var(--pds-sp-2) !important;gap:var(--pds-sp-2) !important;border-radius:var(--pds-r-full) !important;background:none !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
@@ -378,22 +387,32 @@
 .shl-dlg .rsd > .rsd-row{display:grid !important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--pds-sp-8) !important}
 .shl-dlg .rsd-row > .shl-fld > .p-in{width:100% !important;min-width:0 !important;padding-left:var(--pds-px-sm) !important;padding-right:var(--pds-sp-24) !important}
 /* the foot */
-.shl-dlg .shl-acts{margin-top:var(--pds-sp-24) !important;gap:var(--pds-sp-8) !important}
+.shl-dlg .shl-dlg-c:not(.rss) .shl-acts{margin-top:var(--pds-sp-24) !important}
+.shl-dlg .shl-acts{gap:var(--pds-sp-8) !important}
 .shl-dlg .shl-acts :is(.p-btn,.p-ghost){height:var(--pds-h) !important;padding:0 var(--pds-px) !important;border-radius:var(--pds-r-full) !important;font:var(--pds-t-control) !important;transition:var(--pds-tr)}
 .shl-dlg .shl-acts .p-ghost{background-color:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important}
 .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !important;color:var(--pds-ink) !important}
 .shl-dlg .shl-acts .p-btn{background-color:var(--pds-solid) !important;color:var(--pds-on-solid) !important;box-shadow:none !important}
 .shl-dlg .shl-acts .p-btn:hover{background-color:var(--pds-solid-hover) !important}
 @media (max-width:760px){
-  .shl-dlg .shl-dlg-c{padding:var(--pds-sp-24) var(--pds-sp-16) !important}
+  .shl-dlg .shl-dlg-c:not(.rss,.vda,.vdo){padding:var(--pds-sp-24) var(--pds-sp-16) !important}
   .shl-dlg .shl-dlg-c:has(> .rsd){grid-template-columns:minmax(0,1fr) !important;grid-template-rows:none !important}
-  .shl-dlg .shl-dlg-c:has(> .rsd)::before{inset:var(--pds-sp-8) var(--pds-sp-8) auto;width:auto;height:calc(var(--pds-sp-64) * 3)}
+  /* the coloured panel is as tall as its words: it was a fixed height, and the last line ran out of it */
+  .shl-dlg .shl-dlg-c:has(> .rsd)::before{position:relative;inset:auto;grid-column:1;grid-row:1 / span 2;width:auto;height:auto;margin:var(--pds-sp-8) var(--pds-sp-8) 0}
   .shl-dlg .shl-dlg-c:has(> .rsd) > *{grid-column:1 !important;grid-row:auto !important}
+  .shl-dlg .shl-dlg-c:has(> .rsd) > h2{grid-row:1 !important}
+  .shl-dlg .shl-dlg-c:has(> .rsd) > .shl-lead{grid-row:2 !important;padding-bottom:var(--pds-sp-40)}
   .shl-dlg .shl-dlg-c:has(> .rsd) > :is(h2,.shl-lead,.shl-note){padding-inline:var(--pds-sp-24) !important}
   .shl-dlg .shl-dlg-c:has(> .rsd) > h2{padding-top:var(--pds-sp-32) !important;font:var(--pds-t-value) !important}
   .shl-dlg .shl-dlg-c:has(> .rsd) > .shl-note{order:9;padding-bottom:var(--pds-sp-24) !important}
-  .shl-dlg .shl-dlg-c:has(> .rsd) > :is(.rsd,.shl-st,.shl-lks-h,.shl-acts){margin-inline:var(--pds-sp-16) !important}
+  .shl-dlg .shl-dlg-c:has(> .rsd) > :is(.rsd,.shl-st,.shl-lks-h){margin-inline:var(--pds-sp-16) !important}
+  /* the foot stays in reach, on the dialog's own ground, down to its last pixel: words showed under it */
+  .shl-dlg .shl-dlg-c:not(.rss,.vda,.vdo) > .shl-acts{bottom:calc(var(--pds-sp-24) * -1);margin:var(--pds-sp-16) calc(var(--pds-sp-16) * -1) calc(var(--pds-sp-24) * -1) !important;
+    padding:var(--pds-sp-12) var(--pds-sp-16) calc(var(--pds-sp-16) + env(safe-area-inset-bottom,0px));background:var(--pds-raised);box-shadow:0 calc(var(--pds-bw) * -1) 0 var(--pds-hair)}
+  .shl-dlg .shl-dlg-c{scroll-padding-bottom:calc(var(--pds-sp-64) + var(--pds-sp-16))}
+  .shl-dlg .shl-dlg-c > .shl-acts > button{flex:1 1 auto;white-space:nowrap}
   .shl-dlg .rsd > .rsd-row{grid-auto-flow:row}
+  .shl-dlg .rsd .p-tabs{height:auto !important}
 }
 
 /* ── 12. PHONE ───────────────────────────────────────────────────────────── */
@@ -465,6 +484,84 @@
   background:var(--pds-glass) !important;-webkit-backdrop-filter:var(--pds-glass-filter) !important;backdrop-filter:var(--pds-glass-filter) !important;
   font:var(--pds-t-micro) !important;font-weight:var(--pds-fw-medium) !important;letter-spacing:.06em !important;text-transform:uppercase !important;color:var(--pds-ink) !important}
 .p-shell.p-shell .p-br .p-c-car *{color:inherit !important;font:inherit !important}
+
+/* 13b · THE LAST WINDOWS (2026-12-23): Generative fill, the animated export, Add and open video, the ad
+   set overview's details, and Share's way to exported ads. Each took its own veil, radius and weights;
+   they take the dialog's now: one veil, the raised surface, light figures, one solid. */
+body :is(.gf-ov,.an-dlg){background:var(--pds-veil);-webkit-backdrop-filter:none;backdrop-filter:none}
+body .gf-ov .gf-in{border-radius:var(--pds-r-lg);background:var(--pds-raised);box-shadow:var(--pds-shadow-sheet)}
+body .an-dlg .an-dlg-c{padding:var(--pds-sp-32);gap:var(--pds-sp-16);border-radius:var(--pds-r-lg);background:var(--pds-raised);box-shadow:var(--pds-shadow-sheet);color:var(--pds-ink);font-family:var(--pds-font)}
+body .an-dlg h2{font:var(--pds-t-title);color:var(--pds-ink)}
+body .an-dlg .an-dlg-s{margin-top:calc(var(--pds-sp-8) * -1);font:var(--pds-t-label);color:var(--pds-ink-2);font-variant-numeric:tabular-nums}
+body .an-dlg .an-dlg-cv{border-radius:var(--pds-r-sm)}
+body .an-dlg .an-dlg-b{height:var(--pds-bar);border-radius:var(--pds-r-full);background:var(--pds-fill)}
+body .an-dlg .an-dlg-b i{background:var(--pds-solid)}
+body .an-dlg .p-ghost{justify-self:end;height:var(--pds-h);padding:0 var(--pds-px);border:0;border-radius:var(--pds-r-full);background:var(--pds-fill);box-shadow:none;font:var(--pds-t-control);color:var(--pds-ink)}
+body .an-dlg .p-ghost:hover{background:var(--pds-fill-hover)}
+/* Add video, and a video opened */
+body .shl-dlg .vda :is(.vda-h,.vda-b){padding-inline:var(--pds-sp-32)}
+body .shl-dlg .vda .vda-h{padding-block:var(--pds-sp-24) var(--pds-sp-20)}
+body .shl-dlg .vda .vda-ic{border-radius:var(--pds-r-full);background:var(--pds-fill)}
+body .shl-dlg .vda .vda-tt span{font:var(--pds-t-label);color:var(--pds-ink-2)}
+body .shl-dlg .vda .vda-x{border-radius:var(--pds-r-full)}
+body .shl-dlg .vda .vda-f > span{font:var(--pds-t-label);letter-spacing:0;text-transform:none;color:var(--pds-ink-3)}
+body .shl-dlg .vda .vda-seg{padding:var(--pds-sp-2);border-radius:var(--pds-r-full);background:none;box-shadow:inset 0 0 0 1px var(--pds-line)}
+body .shl-dlg .vda .vda-seg button{border-radius:var(--pds-r-full);font:var(--pds-t-control);color:var(--pds-ink-2)}
+body .shl-dlg .vda .vda-seg button[aria-checked=true]{background:var(--pds-selected);color:var(--pds-ink);box-shadow:inset 0 0 0 1px var(--pds-line)}
+body .shl-dlg .vda .vda-seg b{padding:0;background:none;font:var(--pds-t-label);color:var(--pds-ink-3)}
+body .shl-dlg .vda :is(.vda-vc,.vda-mk,.vda-sl,.vda-empty){border-radius:var(--pds-r-md)}
+body .shl-dlg .vda .vda-vc{padding:var(--pds-sp-8) var(--pds-sp-16) var(--pds-sp-8) var(--pds-sp-8)}
+body .shl-dlg .vda .vda-po{border-radius:var(--pds-r-sm)}
+body .shl-dlg .vda .vda-vc[aria-pressed=true]{background:var(--pds-selected);box-shadow:inset 0 0 0 1px var(--pds-line-strong)}
+body .shl-dlg .vdo .p-tabs[hidden]{display:none}
+/* a finished comment sits back, and can still be read */
+body .shl-dlg .vdo .vdo-notes li[data-done]{opacity:.8}
+body .shl-dlg .vdo .vdo-tl button[data-done]{opacity:.7}
+body .shl-dlg .vdo .vdo-stage{border-radius:var(--pds-r-md)}
+/* the overview's details: the share of copy is a figure, light like every figure */
+.p-shell.p-shell .as-det-in{border-radius:var(--pds-r-lg) !important;background:var(--pds-raised) !important;box-shadow:var(--pds-shadow-sheet) !important}
+.p-shell.p-shell .as-det{background:var(--pds-veil) !important}
+.p-shell.p-shell .as-det-h{padding:var(--pds-sp-16) var(--pds-sp-16) var(--pds-sp-16) var(--pds-sp-24) !important}
+.p-shell.p-shell .as-det-h b{font:var(--pds-t-title) !important}
+.p-shell.p-shell .as-det-l{padding:var(--pds-sp-24) !important;background:transparent !important}
+.p-shell.p-shell .as-det-r{padding:var(--pds-sp-8) var(--pds-sp-24) var(--pds-sp-24) !important}
+/* Share: the way to look through what was exported, quieter than Export */
+.p-shell.p-shell .p-share-m .p-exads,.p-shell.p-shell .p-exads.p-ghost{display:flex !important;align-items:center !important;justify-content:center !important;gap:var(--pds-sp-8) !important;width:100% !important;height:var(--pds-h) !important;
+  margin-top:var(--pds-sp-8) !important;padding:0 var(--pds-px) !important;border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:none !important;font:var(--pds-t-control) !important;color:var(--pds-ink-2) !important}
+.p-shell.p-shell .p-exads.p-ghost:hover{background:var(--pds-fill) !important;color:var(--pds-ink) !important}
+.p-shell.p-shell .p-exads svg{flex:none;width:var(--pds-icon);height:var(--pds-icon);fill:currentColor}
+/* the Ad set tab's last two rows stand on the same left edge as the sections over them */
+.p-shell.p-shell .cw .adt-lk > summary{padding-inline:0 !important}
+.p-shell.p-shell .cw .adt-drv{margin:var(--pds-sp-16) 0 var(--pds-sp-32) !important;font:var(--pds-t-control) !important;color:var(--pds-ink-2) !important}
+.p-shell.p-shell .cw .adt-drv:hover{color:var(--pds-ink) !important}
+
+/* 14b · CAS WITH NO PROJECT OPEN (.cs, 2026-12-23): the two pages left there, Open a project file and
+   Component usage. Set like Home's own pages: one way back, a grey line, the display title, then the
+   one thing the page is for. No sidebar: Home is where you choose. */
+.cs.cs.p-over{display:block !important;padding:0 !important;background:var(--pds-bg) !important;color:var(--pds-ink)}
+.cs-in{box-sizing:border-box;max-width:1120px;margin:0 auto;padding:var(--pds-sp-24) var(--pds-sp-32) var(--pds-sp-64)}
+.cs-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--pds-sp-16);margin-bottom:var(--pds-sp-48)}
+.cs-back{appearance:none;border:0;background:none;cursor:pointer;display:inline-flex;align-items:center;gap:var(--pds-sp-6);min-height:var(--pds-h);
+  margin-left:calc(var(--pds-sp-12) * -1);padding:0 var(--pds-sp-16) 0 var(--pds-sp-8);border-radius:var(--pds-r-full);font:var(--pds-t-control);color:var(--pds-ink-2);transition:var(--pds-tr)}
+.cs-back svg{width:18px;height:18px;fill:currentColor}
+.cs-back:hover{background:var(--pds-fill);color:var(--pds-ink)}
+.cs-back:focus-visible{outline:2px solid var(--pds-ink);outline-offset:2px}
+.cs-h{display:grid;gap:var(--pds-sp-8);margin-bottom:var(--pds-sp-40)}
+.cs-h p{margin:0;max-width:64ch;font:var(--pds-t-body);color:var(--pds-ink-2)}
+.cs-h h1{order:-1;margin:0;font:var(--pds-t-display);letter-spacing:-0.02em;color:var(--pds-ink)}
+.cs-open{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--pds-sp-20) var(--pds-sp-32);
+  padding:var(--pds-sp-32);border-radius:var(--pds-r-lg);background:var(--pds-panel)}
+.cs-open p{margin:0;flex:1 1 320px;max-width:56ch;font:var(--pds-t-body);color:var(--pds-ink-2)}
+.cs-note{margin:0 0 var(--pds-sp-24);padding:var(--pds-sp-16) var(--pds-sp-24);border-radius:var(--pds-r-md);background:var(--pds-fill);font:var(--pds-t-body);color:var(--pds-ink)}
+/* a link still on its way in: said only when it takes longer than a moment */
+.cs-wait{position:absolute;inset:0;display:grid;place-items:center;margin:0;font:var(--pds-t-body);color:var(--pds-ink-2);opacity:0;animation:csWait var(--pds-dur-base) var(--pds-ease) 1.2s forwards}
+@keyframes csWait{to{opacity:1}}
+@media (max-width:760px){
+  .cs-in{padding:var(--pds-sp-12) var(--pds-sp-16) var(--pds-sp-48)}
+  .cs-bar{margin-bottom:var(--pds-sp-24)}
+  .cs-open{padding:var(--pds-sp-24)}
+  .cs-open .p-btn{flex:1 1 100%}
+}
 
 /* 15 · COMPONENT USAGE (CAS's start screen, #view=use). The source note says where the counts come
    from: information, so a panel with no stroke (r-lg on the ground); its field and Use are the only
@@ -606,6 +703,25 @@
 .p-shell.p-shell.p-shell > .p-top .p-flow-at b{font-weight:inherit !important;color:inherit !important}
 .p-shell.p-shell.p-shell > .p-top .p-flow-go{padding:0 var(--pds-sp-12) 0 var(--pds-sp-16) !important;gap:var(--pds-sp-6) !important}
 .p-shell.p-shell.p-shell > .p-top > .p-flow{margin-right:var(--pds-sp-4)}
+/* (2026-12-23) the switch is centred out of the row, so the status could run under it. It takes what is
+   left between the two and shortens: the steps and the step's name stay, the audience is cut first. */
+@media (min-width:1025px){
+  .p-shell.p-shell.p-shell > .p-top > .p-flow{min-width:0;max-width:calc(50vw - 96px - var(--cas-bar-r,220px))}
+  .p-shell.p-shell.p-shell > .p-top .p-flow-at{flex:0 1 auto !important;min-width:0 !important;overflow:hidden !important}
+  .p-shell.p-shell.p-shell > .p-top .p-flow-at > *{flex:none}
+  .p-shell.p-shell.p-shell > .p-top .p-flow-at > :last-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .p-shell.p-shell.p-shell > .p-top .p-flow-go{flex:none !important}
+}
+/* room for the word or the steps, not both: the word says more. On the narrowest bars the switch gives
+   the status a little of its left side, as far as the tools beside it allow. */
+@media (min-width:1025px) and (max-width:1360px){
+  .p-shell.p-shell.p-shell > .p-top{--cas-shift:min(clamp(0px,1280px - 100vw,var(--pds-sp-48)),50vw - 480px)}
+  .p-shell.p-shell.p-shell > .p-top > .p-seg-mode{margin-left:calc(var(--cas-shift) * -1) !important}
+  .p-shell.p-shell.p-shell > .p-top > .p-flow{max-width:calc(50vw - 96px - var(--cas-bar-r,220px) + var(--cas-shift))}
+  .p-shell.p-shell.p-shell > .p-top > .p-flow:not([data-state="find"]) .p-flow-segs{display:none}
+  .p-shell.p-shell.p-shell > .p-top > .p-flow .p-flow-t{display:flex}
+  .p-shell.p-shell.p-shell > .p-top .p-flow-t b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;line-height:1.3 !important}
+}
 .p-shell.p-shell.p-shell > .p-top .p-share > .p-ghost{padding:0 var(--pds-sp-12) !important;gap:var(--pds-sp-6) !important;border-radius:var(--pds-r-full) !important}
 /* Preview: icon only (the word stays its accessible name), quiet like the theme button */
 .p-shell.p-shell.p-shell > .p-top > .p-prev:not([data-on]){width:var(--pds-h-sm) !important;padding:0 !important;justify-content:center !important;font-size:0 !important;gap:0 !important;
@@ -756,6 +872,8 @@
 :root:root .as-ov .as-ttl s{font:var(--pds-t-label);color:var(--pds-ink-3)}
 :root:root .as-ov .as-role{height:var(--pds-sp-20);padding:0 var(--pds-sp-8);display:inline-flex;align-items:center;border-radius:var(--pds-r-full);
   background:var(--pds-fill) !important;box-shadow:none;font:var(--pds-t-micro);color:var(--pds-ink-2) !important}
+:root:root .as-ov .as-kick + b .as-role{display:none}   /* the line over the title has said it */
+:root:root .as-ov .as-bar .as-bk{align-self:center;gap:var(--pds-sp-2);padding:0 var(--pds-sp-12) 0 var(--pds-sp-4);border:0 !important;box-shadow:none !important}
 :root:root .as-ov .as-kick{font:var(--pds-t-micro);color:var(--pds-ink-2)}
 :root:root .as-ov .as-kick i{width:var(--pds-sp-6);height:var(--pds-sp-6);background:var(--pds-accent)}
 /* the bar's own tools are quiet round icons; the close is one of them */
@@ -792,7 +910,7 @@
 :root:root .as-ov .as-nav-fin:hover{background:var(--pds-fill)}
 /* the pane: heads are type on the ground */
 :root:root .as-ov .as-pane{padding:0 var(--pds-sp-32) var(--pds-sp-40)}
-:root:root .as-ov .as-pane-h{gap:var(--pds-sp-12);padding:var(--pds-sp-24) 0 var(--pds-sp-16);border:0;background:var(--pds-bg);
+:root:root .as-ov .as-pane-h{gap:var(--pds-sp-12);margin:0 calc(var(--pds-sp-32) * -1);padding:var(--pds-sp-24) var(--pds-sp-32) var(--pds-sp-16);border:0;background:var(--pds-bg);
   box-shadow:0 var(--pds-bw) 0 var(--pds-hair)}
 :root:root .as-ov .as-crumb{gap:var(--pds-sp-4)}
 :root:root .as-ov .as-crumb b{font:var(--pds-t-title);letter-spacing:-0.01em;color:var(--pds-ink)}
@@ -846,12 +964,12 @@
 :root:root .as-ov .as-an-tag{height:var(--pds-sp-20);padding:0 var(--pds-sp-8);border:0;background:var(--pds-fill);box-shadow:none;font:var(--pds-t-micro);color:var(--pds-ink-2)}
 :root:root .as-ov .as-an-dl dt{font:var(--pds-t-label);color:var(--pds-ink-3)}
 :root:root .as-ov .as-an-dl dd{font:var(--pds-t-label);color:var(--pds-ink)}
-:root:root .as-ov .as-an-usp li{font:var(--pds-t-label);color:var(--pds-ink)}
-:root:root .as-ov .as-an-usp li s{font:var(--pds-t-micro);color:var(--pds-ink-3)}
-:root:root .as-ov .as-an-ratio b{font:var(--pds-t-value);color:var(--pds-ink)}
-:root:root .as-ov .as-an-bar{height:var(--pds-sp-4);background:var(--pds-fill)}
-:root:root .as-ov .as-an-bar i{background:var(--pds-ink)}
-:root:root .as-ov .as-an-bar u{top:calc(var(--pds-sp-4) * -1);bottom:calc(var(--pds-sp-4) * -1);background:var(--pds-ink-2)}
+:root:root :is(.as-ov,.as-det) .as-an-usp li{font:var(--pds-t-label);color:var(--pds-ink)}
+:root:root :is(.as-ov,.as-det) .as-an-usp li s{font:var(--pds-t-micro);color:var(--pds-ink-3)}
+:root:root :is(.as-ov,.as-det) .as-an-ratio b{font:var(--pds-t-value);color:var(--pds-ink)}
+:root:root :is(.as-ov,.as-det) .as-an-bar{height:var(--pds-sp-4);background:var(--pds-fill)}
+:root:root :is(.as-ov,.as-det) .as-an-bar i{background:var(--pds-ink)}
+:root:root :is(.as-ov,.as-det) .as-an-bar u{top:calc(var(--pds-sp-4) * -1);bottom:calc(var(--pds-sp-4) * -1);background:var(--pds-ink-2)}
 :root:root .as-ov .as-sh-cap{font:var(--pds-t-label);color:var(--pds-ink-3)}
 
 /* ── (2026-12-15) THE POLISH PASS: one right edge, one kind of track, nothing cut. Found by
@@ -1023,3 +1141,38 @@
   .mk-ov > .mk-bar > .p-ghost:last-of-type{grid-area:1 / 2;justify-self:end;margin:0 !important;padding-inline:var(--pds-sp-16) !important}
   .mk-ov > .mk-bar > s,.mk-ov > .mk-bar > .p-spring{display:none !important}
 }
+/* Share › View exported ads: one large place to drop a folder, and the Drive link as a plain row under it.
+   They were two trays inside a third. */
+:root:root .as-ov .as-stage > .as-src{gap:var(--pds-sp-32);margin-top:var(--pds-sp-64);padding:0;border:0;background:none;box-shadow:none}
+:root:root .as-ov .as-src .as-src-drop{min-height:calc(var(--pds-sp-64) * 3);border-radius:var(--pds-r-lg);background:transparent}
+:root:root .as-ov .as-src .as-src-drop:hover{background:var(--pds-fill)}
+:root:root .as-ov .as-src .as-src-drop b{font:var(--pds-t-title);color:var(--pds-ink)}
+:root:root .as-ov .as-src .as-src-drop s{font:var(--pds-t-label);color:var(--pds-ink-2)}
+:root:root .as-ov .as-src .as-gd{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+@media (max-width:760px){:root:root .as-ov .as-stage > .as-src{margin-top:var(--pds-sp-16)}}
+/* the ad set overview and the review windows on a phone (2026-12-23). The rules above are the desk's: they
+   kept its side column here, so the audiences took two thirds of the screen. The audiences are a strip to
+   slide along under the title; the page below has the whole width. */
+@media (max-width:760px){
+  :root:root .as-ov .as-bar{gap:var(--pds-sp-8);padding:var(--pds-sp-8) var(--pds-sp-16)}
+  :root:root .as-ov .as-bar .as-bk{order:0;width:var(--pds-h);height:var(--pds-h);margin-left:calc(var(--pds-sp-12) * -1);padding:0;justify-content:center}
+  :root:root .as-ov .as-bar .as-bk span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  :root:root .as-ov .as-bar .as-srcgrp{order:1}
+  :root:root .as-ov .as-body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  :root:root .as-ov .as-nav{flex-direction:row;align-items:center;gap:var(--pds-sp-8);overflow:auto hidden;padding:var(--pds-sp-8) var(--pds-sp-16);scrollbar-width:none;
+    box-shadow:inset 0 calc(var(--pds-bw) * -1) 0 var(--pds-hair)}
+  :root:root .as-ov .as-nav-g{flex:none;flex-direction:row;align-items:center;gap:var(--pds-sp-4);padding:0}
+  :root:root .as-ov .as-nav-g + .as-nav-g{border:0}
+  :root:root .as-ov .as-nav-m{flex:none;padding:0 var(--pds-sp-4)}
+  :root:root .as-ov .as-nav-m b{font:var(--pds-t-label);color:var(--pds-ink-3);white-space:nowrap}
+  :root:root .as-ov .as-nav-a{flex:none;flex-direction:row;align-items:center;gap:var(--pds-sp-8);width:auto;min-height:var(--pds-tap);padding:0 var(--pds-sp-12);border-radius:var(--pds-r-full);white-space:nowrap}
+  :root:root .as-ov .as-nav .as-nav-all{margin:0;padding:0 var(--pds-sp-12);border-radius:var(--pds-r-full)}
+  :root:root .as-ov .as-nav-k{margin:0}
+  :root:root .as-ov .as-nav-a[data-st]{padding-right:var(--pds-sp-32)}
+  :root:root .as-ov .as-pane{padding:0 var(--pds-sp-16) var(--pds-sp-32)}
+  :root:root .as-ov .as-crumb{flex:1 1 0;min-width:55%}
+  :root:root .as-ov .as-pane-h > .as-dl{flex:1 1 auto;justify-content:center}
+  :root:root .as-ov .as-pane-h{align-items:center;margin:0 calc(var(--pds-sp-16) * -1);padding:var(--pds-sp-12) var(--pds-sp-16)}
+  :root:root .as-ov .as-pane-h .ae-stat{flex:none;white-space:nowrap}
+}
+

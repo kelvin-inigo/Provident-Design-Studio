@@ -3622,3 +3622,11 @@ audience / Mark as animated / Remove; arrow › Something else › Done › Mark
 audience on to its Arabic, one Activity line, one Roam attempt; reopened in dark, Done is Here now.
 ngrok served the new share-link.js the same morning. **Not run**: the CAS editor's Ad set tab (the
 editor does not open on the dev seed), real Drive, Roam.
+
+## The review pages have a way back (2026-12-23)
+
+The content team's and performance marketing's pages (`RV.pmHead`) had no way out but the browser's Back, and an
+emailed link had none at all. **My work** stands before the title (`asHomeOn`, `asHome` → `RV.goHome`), which
+saves words typed a moment before (`aeFlush`, then `RV.save` until nothing is pending) and asks only if a save
+failed. The role was said twice (the line over the title and a pill beside it); the pill is hidden where the
+line shows. On a phone the audiences are a strip under the title and the page has the whole width.

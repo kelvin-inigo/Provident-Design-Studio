@@ -734,7 +734,7 @@
       if ('product' in body && AUDS[body.product] && body.product !== rs.product) { if (rs.product) chg.push('Set the product to ' + PRODUCT_NAME[body.product]); rs.product = body.product; }
       // AN OPS POST NOT SAVED YET (2026-11-11, by request): made when its template was picked, kept
       // off Status until the person saves it (Save, or any step); pending:false puts it on
-      if (body.pending === false && isPost(rs) && rs.pending) { delete rs.pending; chg.push('Saved the post — it is on Status now'); }
+      if (body.pending === false && isPost(rs) && rs.pending) { delete rs.pending; chg.push('Saved the post — it is on All work now'); }
       if (body.relabel) {
         const r = body.relabel, it = (rs.items || []).find(x => x.sid === r.sid);
         if (!it) throw dsFail(404, 'That project is not in this ad set.');
@@ -1502,17 +1502,17 @@
     if (eng.newProject) eng.newProject();
     return true;
   }
-  // START ONE PLANNED CELL IN A NEW WINDOW (the Status page's placeholders). The window is a
-  // new workspace, so the request travels in the address (#pick=…), not in localStorage.
+  // START ONE PLANNED CELL (the campaign page's placeholders). It opens on a new workspace, so the
+  // request travels in the address (#pick=…), not in localStorage.
   // START THE UNBRANDED (and, the same way, START THE ARABIC once the English exists): the English
-  // project opens in a new window (its own link), and
+  // project opens (its own link), and
   // once its ad set is loaded there `rsUbCheck` runs the copy — `rsNext` on the "· Unbranded"
   // audience, which copies the design like Make the Arabic and turns the unbranded look on.
   const UB_KEY = 'provident-rsub';
   function ubStart(sid, key) {
     if (!sid || !key) return;
     lsSet(UB_KEY, JSON.stringify({ sid, key, at: Date.now() }));
-    window.open(rsLink(sid), '_blank', 'noopener');
+    openProj(sid);
   }
   SP.rsUbCheck = function (t) {
     let g = null; try { g = JSON.parse(localStorage.getItem(UB_KEY) || 'null'); } catch (e) {}
@@ -1524,9 +1524,7 @@
     this.rsNext(g.key, { auto: true });
   };
   function startCell(dd, cell) {
-    const ws = 'p' + Math.random().toString(36).slice(2, 12);
-    const q = btoa(unescape(encodeURIComponent(JSON.stringify({ dd, cell }))));
-    window.open(encodeURIComponent(StudioBase.SESSIONS['provident-ad-studio'].file) + '?ws=' + ws + '#pick=' + encodeURIComponent(q), '_blank', 'noopener');
+    openCas('pick=' + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({ dd, cell }))))));
   }
   SP.rsPickHash = function () {
     const m = /^#pick=(.+)$/.exec(location.hash || ''); if (!m) return false;
@@ -1561,7 +1559,7 @@
     const fresh = want && dsgOf(want.aud) > 1 && !(rs.items || []).some(x => phOf(rs, x) === wph && x.market === want.market && x.aud === want.aud && (x.lang || 'ENG') === want.lang);
     // a placeholder on the Status page names its cell; one taken since is not made twice
     if (want && !fresh && !todo.some(t => t.market === want.market && t.aud === want.aud && t.lang === want.lang)) {
-      const d = busyDlg('Already made', ''); d.fail(phPre(rs, want) + want.market + ' · ' + want.aud + ' · ' + (want.lang === 'ARB' ? 'Arabic' : 'English') + ' already has a project in ' + (rs.name || 'this ad set') + '. Open it from Status.'); return;
+      const d = busyDlg('Already made', ''); d.fail(phPre(rs, want) + want.market + ' · ' + want.aud + ' · ' + (want.lang === 'ARB' ? 'Arabic' : 'English') + ' already has a project in ' + (rs.name || 'this ad set') + '. Open it from the campaign’s page.'); return;
     }
     const next = want || todo.find(t => t.lang === 'ENG') || todo[0] || { market: 'Local', aud: (AUDS[rs.product] || AUDS.residential)[0], lang: 'ENG' };
     const arb = next.lang === 'ARB', label = phPre(rs, next) + next.market + ' · ' + next.aud + (arb ? ' · Arabic' : '');
@@ -1863,7 +1861,7 @@
       } else lsSet(RSPID_KEY + pid, '');
     } finally { done(); }
   };
-  // The ad set page's "Add to this ad set" opens this studio in a new tab with the project and
+  // The ad set page's "Add to this ad set" opens this studio with the project and
   // the ad set in JOIN_KEY: open that project (from Recent), then ask for its labels.
   const JOIN_KEY = 'provident-rsjoin';
   SP.rsJoinCheck = async function () {
@@ -1895,8 +1893,7 @@
   // asks for it; the folder opens as Open a project file does (it reloads into the project), and
   // rsJoinCheck then asks for its market, audience and language — the ticket is picked up.
   function joinFile(dd, ph) {
-    const ws = 'p' + Math.random().toString(36).slice(2, 12);
-    window.open(encodeURIComponent(StudioBase.SESSIONS['provident-ad-studio'].file) + '?ws=' + ws + '#joinfile=' + encodeURIComponent(dd) + (phN(ph) ? '|' + encodeURIComponent(ph) : ''), '_blank', 'noopener');
+    openCas('joinfile=' + encodeURIComponent(dd) + (phN(ph) ? '|' + encodeURIComponent(ph) : ''));
   }
   SP.rsJoinFileHash = function () {
     const m = /^#joinfile=(.+)$/.exec(location.hash || ''); if (!m) return false;
@@ -1965,8 +1962,8 @@
       '<p class="nyv-l">This link opens the <b>' + esc(view) + '</b> view of <b>' + esc(rs.name || 'this ad set') + '</b>. ' + esc(why) + '</p>' +
       '<div class="nyv-a">' + (w.email && w.status === 'active' && isDs(id)
         ? '<button type="button" class="p-btn" data-req="1"' + (asked ? ' disabled' : '') + '>' + (asked ? 'Access requested' : 'Request access') + '</button>' : '') +
-        '<a class="p-ghost" href="index.html#status">Go to Status</a></div>' +
-      '<p class="nyv-s" aria-live="polite">' + (asked ? 'You asked on ' + esc(day(asked.at)) + '. The designer lets you in from the ad set’s page in Status; open this link again then.' : w.email && w.status === 'active' && isDs(id) ? 'Access is asked for this ad set only. Its designer allows or declines it.' : '') + '</p></main>';
+        '<a class="p-ghost" href="index.html#/tracker">Go to All work</a></div>' +
+      '<p class="nyv-s" aria-live="polite">' + (asked ? 'You asked on ' + esc(day(asked.at)) + '. The designer lets you in from the campaign’s page on Home; open this link again then.' : w.email && w.status === 'active' && isDs(id) ? 'Access is asked for this ad set only. Its designer allows or declines it.' : '') + '</p></main>';
     document.body.appendChild(el);
     document.documentElement.classList.remove('lnk-wait');
     const b = el.querySelector('[data-req]');
@@ -1975,7 +1972,7 @@
       try {
         await api('rsreq', { id }, { em: w.email, name: w.name, have: w.role || '' });
         b.textContent = 'Access requested';
-        el.querySelector('.nyv-s').textContent = 'Asked. The designer lets you in from the ad set’s page in Status; open this link again then.';
+        el.querySelector('.nyv-s').textContent = 'Asked. The designer lets you in from the campaign’s page on Home; open this link again then.';
       } catch (e) { b.disabled = false; b.textContent = 'Request access'; el.querySelector('.nyv-s').textContent = e.message || String(e); }
     });
     const h = el.querySelector('h1'); h.tabIndex = -1; h.focus();
@@ -1999,7 +1996,7 @@
       return;
     }
     const appOf = a => a === 'provident-smp-studio' ? 'ops' : 'cas';
-    const dlg = nameDialog({ title: 'Opening the link…', kicker: 'Shared project', app: appOf(this.shApp()), lead: '', btn: 'Open', busy: true, auto: true,
+    const dlg = nameDialog({ title: 'Opening the link…', failTitle: 'This link did not open', kicker: 'Shared project', app: appOf(this.shApp()), lead: '', btn: 'Open', busy: true, auto: true,
       steps: ['Read the project', 'Load the pictures', 'Open it here'] });
     dlg.step(0, '');
     let d;
@@ -2774,8 +2771,7 @@
         rsCwSteps: [], rsCwWhere: 'Not in an ad set yet',
         rsCwNote: 'Write the words below, or start from a brief and let Claude draft them. When the design is ready, put it in an ad set review: the content team checks the copy from their own link.',
         rsCwStatus: 'Not in an ad set review yet',
-        cvAdLabel: 'Ad sets', cvAdState: 'none', cvAdGo: () => this.host && this.host.asOpen(),
-        cvAdTip: 'Not in an ad set review yet. Opens the Ad sets viewer, to look through an exported campaign folder.',
+        bkProjOn: '1', bkTip: 'Projects', bkGo: () => this.goBack('projects'),
         // THE MAIN SCREEN'S ONE ACTION: what this project needs next (here: a campaign)
         rsFlowOn: !this._rsFinding, rsFlowLabel: 'Add to an ad set', rsFlowTip: 'This project is not in a campaign yet. Puts it in one as a market, audience and language.',
         rsFlow: () => this.reviewCreate(),
@@ -2812,13 +2808,12 @@
       rsBackOn: !!back, rsBack: back ? go(back.act) : () => {}, rsBackLabel: back ? lab(back) : '', rsBackTip: back ? back.tip : '',
       rsBusy: busy ? '1' : undefined,
       rsView: () => this.rsOverview(),
-      cvAdLabel: (it.aud || 'Ad set') + (arb ? ' · ARB' : '') + ' · ' + (mine && mine.done ? 'Done' : now ? now.label : 'Design'),
-      cvAdState: mine && mine.done ? 'final' : it.design ? 'design' : 'draft', cvAdGo: () => this.rsOverview(),
+      // back to this project's campaign on Home, the page it was opened from
+      bkCampOn: '1', bkTip: 'Back to ' + (rs.name || 'the campaign'), bkGo: () => this.goBack('item/cas/' + encodeURIComponent((rs.tok || {}).dd || rs.rid || '')),
       // THE MAIN SCREEN'S ONE ACTION: Design done, then Create next audience — the Ad set tab's own
       ...(() => { const nx = this.adtNext(), b = this._rvBusy || this._rsNextBusy;
         return { rsFlowOn: !!nx, rsFlowLabel: nx ? (b && (b === nx.act || b === nx.next) ? 'Saving…' : nx.label) : '', rsFlowTip: nx ? nx.tip : '',
-          rsFlow: nx ? () => (nx.send ? this.sendTo(nx.send) : nx.open ? window.open(rsLink(nx.open), '_blank', 'noopener') : nx.act ? this.rvStep(nx.act) : this.rsNext(nx.next)) : () => {} }; })(),
-      cvAdTip: 'In the ad set ' + (rs.name || '') + ' as ' + where + '. Opens the ad set overview: every audience and language, rendered from the latest work.',
+          rsFlow: nx ? () => (nx.send ? this.sendTo(nx.send) : nx.open ? openProj(nx.open, this) : nx.act ? this.rvStep(nx.act) : this.rsNext(nx.next)) : () => {} }; })(),
       // THE TOP BAR'S FLOW: this audience's four steps as segments, the step it is on, and (beside
       // it, rsFlow) the designer's one action — always in view, on both workspaces
       rsBarOn: '1',
@@ -3346,7 +3341,7 @@
     if (o.auto && lang === 'ARB' && !(cur && cur.market === market && cur.aud === aud)) return;
     const arbCopy = lang === 'ARB', ubCopy = !arbCopy && isUb(aud) && !!cur && cur.aud === ubBase(aud);
     if ((ubCopy || (arbCopy && o.auto)) && (S.rs.items || []).some(x => x.market === market && x.aud === aud && (x.lang || 'ENG') === lang && phOf(S.rs, x) === phase)) {
-      busyDlg('Already made', '').fail(label + ' already has a project. Open it from Status.'); return;
+      busyDlg('Already made', '').fail(label + ' already has a project. Open it from the campaign’s page.'); return;
     }
     if (!o.auto && !window.confirm(arbCopy ? 'Make the Arabic version of this design?\n\nThis project stays in the ad set as it is. The tab carries on as a copy of it, in Arabic, and its words are translated from the layout with Google Translate.'
       : 'Create ' + label + '?\n\nThis project stays in the ad set as it is. The tab carries on as a new, blank project — fill its words from the copy in the Ad set tab.')) return;
@@ -3782,7 +3777,7 @@
         const th = await this.rvThumb(r.st, own);
         if (th) await api('thumb', { id: tw.sid }, { thumb: th, v: THUMB_V, sum: this.rvSum(r.st) });
       } catch (e) {}
-      const acts = [{ label: 'Open the ' + tl, run: () => { window.open(rsLink(tw.sid), '_blank', 'noopener'); } }];
+      const acts = [{ label: 'Open the ' + tl, run: () => openProj(tw.sid, this) }];
       if (r.added.length && tw.copy) acts.push({ label: arb ? 'Reopen translation check' : 'Reopen copy check', close: true, run: () => this.rvStep('copy-open:' + tw.sid) });
       acts.push({ label: 'Undo', run: async b => {
         b.disabled = true; dlg.busy('Putting the ' + tl + ' back…');
@@ -3918,6 +3913,45 @@
   const itemLabel = (it, rs) => (rs ? phPre(rs, it) : '') + ([it.market, it.aud, it.lang].filter(Boolean).join(' · ') || 'Project');
   const casFile = () => encodeURIComponent(StudioBase.SESSIONS['provident-ad-studio'].file);
   const rsLink = id => StudioBase.linkBase() + '/' + casFile() + '#share=' + id;
+  // ONE WINDOW (2026-12-23, by request: "remove stray windows, streamline the connections between
+  // each page"). A project opens in the window you are in, from its campaign's page on Home or from
+  // another project of the campaign. It still gets a workspace of its own (?ws=, runtime.js), which is
+  // what the new window was for: nothing open is written over, and Back returns to it as it was.
+  // ⌘, Ctrl or Shift with the click opens a new window, as on any link. The content team's copy
+  // check keeps its own tab (index.html `tgt`, 2026-11-04, by request).
+  let newWin = false;
+  document.addEventListener('click', e => { newWin = !!(e.metaKey || e.ctrlKey || e.shiftKey); }, true);
+  const casAt = hash => casFile() + '?ws=p' + Math.random().toString(36).slice(2, 12) + (hash ? '#' + hash : '');
+  async function openCas(hash, eng) {
+    const url = casAt(hash);
+    if (newWin) { window.open(url, '_blank', 'noopener'); return; }
+    if (eng && eng.leaveProject && !(await eng.leaveProject())) return;
+    StudioBase.reloading = true;
+    location.href = url;
+  }
+  const openProj = (sid, eng) => openCas('share=' + encodeURIComponent(sid), eng);
+  SP.openProject = function (sid) { return openProj(sid, this); };
+  SP.goBack = async function (route) {
+    if (newWin) { window.open('index.html#/' + route, '_blank', 'noopener'); return; }
+    if (!(await this.leaveProject())) return;
+    StudioBase.reloading = true;
+    StudioBase.goHome(route);
+  };
+  // LEAVING A PROJECT. One in an ad set saves itself there, so what is still on its way goes first and
+  // it is left without a question; the question is asked only where something would really be lost.
+  SP.leaveProject = async function () {
+    const S = this._sh;
+    if (S && S.id && this.isDirty && this.isDirty()) {
+      const pend = () => S.busy || S.dirty.size > 0 || canon(this.shPub()) !== S.baseS;
+      try {
+        for (let i = 0; i < 24 && pend(); i++) { if (!S.busy) await this.shSave(); if (pend()) await new Promise(r => setTimeout(r, 250)); if (S.err) break; }
+        if (!pend() && !S.err) this.markSaved();
+      } catch (e) {}
+    }
+    if (this.confirmDiscard && !this.confirmDiscard()) return false;
+    if (this.markSaved) this.markSaved();
+    return true;
+  };
 
   // Each audience, its ENG and ARB projects and its four steps — the one derivation every
   // surface reads, so the panel, the header and the archive cannot disagree.
@@ -4001,7 +4035,7 @@
   }
   const pillHtml = (ready, label) => '<span class="rv-pill" data-s="' + (ready ? 'ready' : 'prog') + '">' + esc(label || (ready ? 'Package ready' : 'In progress')) + '</span>';
   const LINK_ROWS = [
-    ['dd', 'Designer', 'Opens this ad set’s page in Status. Every project opens in the full studio from there.'],
+    ['dd', 'Designer', 'Opens this ad set’s page on Home. Every project opens in the full studio from there.'],
     ['ct', 'Content team', 'The words of every project beside its images. Approve the English copy and the translation.'],
     ['pm', 'Performance marketing', 'Every project’s images, always the latest. Download each audience when it is done.']
   ];
@@ -4805,7 +4839,7 @@
     const main = (mine ? nowHtml(mine.steps, mine.done, mine.done ? '' : mine.now ? mine.now.sub : '') : '') +
       (it ? '<div class="rv-acts">' + itemActs(it, 'dd', this._rvBusy) + '</div>' : '') +
       '<p class="rv-sum"><span title="' + esc(all.ready ? 'Every audience is done — the package is ready for performance marketing.' : 'Audiences in this ad set that have finished every step') + '">' + (all.ready ? 'Package ready' : all.done + ' of ' + all.n + (all.n === 1 ? ' audience' : ' audiences') + ' done') + '</span>' +
-      '<a href="' + esc(rsLink((rs.tok || {}).dd || '')) + '" target="_blank" rel="noopener">Open the ad set</a></p>' +
+      '<button type="button" class="rv-camp" data-camp="1">Open the campaign</button></p>' +
       (rs.tok ? planTodoHtml(rs, this._rsNextBusy, phOf(rs, it)) : '') +
       (window.Notification && Notification.permission === 'default' ? '<button type="button" class="rv-ntf" data-ntf="1" title="A Chrome notification when a step changes">Notify me of changes</button>' : '');
     const m = sec.querySelector('.rv-main');
@@ -4859,9 +4893,9 @@
     if (!arb && ar && it.copy) return { next: [ar.market, ar.aud, 'ARB', ph].join('|'), label: 'Make the Arabic', tip: 'A copy of this design for ' + ar.market + ' · ' + ar.aud + ', in Arabic, to translate' };
     // THE NEXT DESIGN ALREADY STARTED (2026-11-27, branch home/streamline): once this one is sent,
     // the button offers another project of this phase that is still in the designer's hands and
-    // theirs, before offering to create a new one. It opens in its own tab, as from the ad set page.
+    // theirs, before offering to create a new one.
     const nd = (rs.items || []).find(x => x !== it && x.sid && phOf(rs, x) === ph && !x.design && !x.copy && taskOf(x) !== 'done' && toMine(x));
-    if (nd) return { open: nd.sid, label: 'Next: ' + [nd.aud || nd.market, nd.lang === 'ARB' ? 'AR' : 'EN'].filter(Boolean).join(' · '), tip: 'Opens ' + itemLabel(nd) + ', which has not been sent yet, in a new tab' };
+    if (nd) return { open: nd.sid, label: 'Next: ' + [nd.aud || nd.market, nd.lang === 'ARB' ? 'AR' : 'EN'].filter(Boolean).join(' · '), tip: 'Opens ' + itemLabel(nd) + ', which has not been sent yet' };
     if (eng) return { next: [eng.market, eng.aud, 'ENG', ph].join('|'), label: 'Create next audience', tip: 'A blank project for ' + eng.market + ' · ' + eng.aud + ', filled from the pasted copy' };
     if (ar) return { next: [ar.market, ar.aud, 'ARB', ph].join('|'), label: 'Make the Arabic', tip: 'A copy of this design for ' + ar.market + ' · ' + ar.aud + ', in Arabic, to translate' };
     return null;
@@ -4872,12 +4906,12 @@
     let top = '', bot = '';
     if (!it && this._rsFinding) {
       top = '<section class="adt adt-none" aria-busy="true"><div class="adt-h"><div class="adt-ht"><span class="adt-k">Ad set</span><h2>Looking for this project’s ad set…</h2></div></div>' +
-        '<p class="adt-lead">Checking the campaigns on this computer’s Status list.</p></section>';
+        '<p class="adt-lead">Checking the campaigns on All work.</p></section>';
     } else if (!it) {
       top = '<section class="adt adt-none"><div class="adt-h"><div class="adt-ht"><span class="adt-k">Not in a campaign</span><h2>This project is not in an ad set</h2></div>' +
-        '<div class="adt-acts"><button type="button" class="adt-q" data-a="find" title="Looks through every campaign on this computer’s Status list for this project">Look again</button>' +
+        '<div class="adt-acts"><button type="button" class="adt-q" data-a="find" title="Looks through every campaign on All work for this project">Look again</button>' +
         '<button type="button" class="p-btn" data-a="setup" title="Names its campaign, market, audience and language, and makes the links for the content team and performance marketing">' + PICO.go.replace('<svg', '<svg class="adt-gi"') + '<span>Add to an ad set</span></button></div></div>' +
-        '<p class="adt-lead">If it belongs to a campaign that is not on this computer’s Status list, paste that campaign’s designer link into Status first, then Look again.</p></section>';
+        '<p class="adt-lead">If its campaign is not on All work yet, open that campaign’s link once on this computer, then Look again.</p></section>';
     } else {
       // Claude's reply lives on the ad set: an empty tab (a new audience, another computer) takes it
       if (rs.reply && this.brRead && !this.brRead().reply && this._adtReplied !== rs.reply) { this._adtReplied = rs.reply; setTimeout(() => this.brSet('reply', rs.reply), 0); }
@@ -4976,7 +5010,7 @@
     if (b.dataset.act) return this.rvStep(b.dataset.act);
     if (b.dataset.undo) return this.rvUndo(b.dataset.undo, b.dataset.at);
     if (b.dataset.send) return this.sendTo(b.dataset.send);
-    if (b.dataset.opn) { window.open(rsLink(b.dataset.opn), '_blank', 'noopener'); return; }
+    if (b.dataset.opn) return openProj(b.dataset.opn, this);
     if (b.dataset.next) return this.rsNext(b.dataset.next);
     if (!rs || !rs.tok) return;
     // a deliverable ticked by hand (animated, the MVP video), saved on the ad set and logged
@@ -5447,6 +5481,21 @@
   RV.editing = function () {
     const ae = this.shell._ae, a = document.activeElement;
     return !!((ae && (ae.dirty || ae.saving)) || (a && a.closest && a.closest('.as-ov') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)));
+  };
+  // back to My work from a review: words typed a moment ago are saved first
+  RV.goHome = async function () {
+    if (newWin) { window.open('index.html#/', '_blank', 'noopener'); return; }
+    const sh = this.shell, left = () => (sh._ae && (sh._ae.dirty || sh._ae.saving)) || this.busy || Object.keys(this.proj).filter(s => this.proj[s].pend)[0];
+    if (left() && sh.aeFlush) await sh.aeFlush();
+    for (let i = 0; i < 32 && left(); i++) {
+      const q = Object.keys(this.proj).filter(s => this.proj[s].pend)[0];
+      if (q && !this.busy) await this.save(q);
+      if (this.err) break;
+      if (left()) await new Promise(r => setTimeout(r, 250));
+    }
+    if (left() && !window.confirm('Your last changes are not saved yet. Leave without them?')) return;
+    StudioBase.reloading = true;
+    StudioBase.goHome('');
   };
   RV.onTick = function () {
     const sh = this.shell, here = this.here();
@@ -6731,10 +6780,8 @@
     // a view-only role: the view's own controls and nothing else, whatever the page happens to hold
     if (viewOnly() && !window.providentAccess.viewOk(a)) return;
     if (a === 'back') { this.sel = null; this.det = null; this.addOpen = false; this.sentNote = null; this.load(); }
-    if (a === 'newt') { const h = this.eng.host; if (h) h.setState({ splashView: 'all' }, () => setTimeout(() => { const i = document.querySelector('.rsp [data-f="name"]'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }, 60)); return; }
     if (a === 'pick') { const dd = (this.det && this.det.dd) || this.sel; t.disabled = true; t.lastChild.textContent = 'Opening…'; if (!pickUp(this.eng, dd)) { t.disabled = false; t.lastChild.textContent = 'Pick up'; } return; }
-    if (a === 'open') window.open(rsLink(this.sel), '_blank', 'noopener');
-    if (a === 'proj') window.open(rsLink(t.dataset.sid), '_blank', 'noopener');
+    if (a === 'proj') openProj(t.dataset.sid);
     if (a === 'refresh') { if (dsOn()) { dsFlush(); dsFindAt = 0; } this.at = 0; this.refresh(); }
     if (a === 'gdref' || a === 'gdre' || a === 'gdsw') {
       const D = window.providentDrive;
@@ -6882,8 +6929,8 @@
     if (a === 'addfile') { joinFile((this.det && this.det.dd) || this.sel, this.curTab); this.addOpen = false; this.draw(); return; }
     if (a === 'addproj') {
       lsSet(JOIN_KEY, JSON.stringify({ dd: this.sel, pid: t.dataset.pid, ph: this.curTab || '', at: Date.now() }));
-      window.open(encodeURIComponent(StudioBase.SESSIONS['provident-ad-studio'].file), '_blank', 'noopener');
-      t.textContent = 'Opened in a new tab';
+      openCas('');
+      if (newWin) t.textContent = 'Opened in a new window';
     }
     if (a === 'rm' && window.confirm('Remove this ad set from the list on this computer? The links keep working, and the record stays on the share store — paste the designer’s link to add it back.')) { Arch.drop(this.sel); this.sel = null; this.det = null; this.load(); }
     // A DELIVERABLE TICKED ON THE AD SET PAGE: the same write as the editor's Ad set tab (rsset dl)
@@ -7858,6 +7905,7 @@
       const all = v.notes || [], open = all.filter(n => !n.done).length;
       $('#vdo-t').textContent = v.title;
       $('[data-meta]').textContent = [vidT(v.dur), v.aud || 'All audiences', 'Added ' + dayS(v.at) + ' by ' + v.by, v.n > 1 ? 'version ' + v.n : ''].filter(Boolean).join(' · ');
+      $('[data-sz]').hidden = !['9x16', '1x1'].some(k => v.f[k]);   // no file to choose between: no empty pill
       $('[data-sz]').innerHTML = ['9x16', '1x1'].filter(k => v.f[k]).map(k => '<button type="button" role="radio" aria-checked="' + (size === k) + '" data-size="' + k + '"' + (size === k ? ' data-on="1"' : '') + '>' + VID_SIZE[k] + '</button>').join('');
       el.querySelectorAll('[data-vdl]').forEach(b => { b.hidden = b.dataset.vdl === 'both' ? !(v.f['9x16'] && v.f['1x1']) : !v.f[b.dataset.vdl]; });
       $('[data-n]').textContent = all.length ? open + ' open of ' + all.length : '';
@@ -8082,14 +8130,14 @@
       '<div class="adp-tt"><b>' + esc(title) + '</b><span class="adp-st">' + esc(sub) + '</span>' + (up || '') + '</div></div>';
     // UPLOAD A DESIGN MADE OUTSIDE CAS (2026-12-04, by request): the other way to fill the place
     const blank = (market, aud, lang, full) => { const l = lang === 'ARB' ? 'Arabic' : 'English', at = 'data-cell="' + esc([market, aud, lang, tab].join('|')) + '"';
-      return ro ? slot(l, 'Not made yet') : start('startcell', at, 'Start the ' + l, 'You paste the copy', 'Opens a new window on the Ad set tab, where you paste the copy', full,
+      return ro ? slot(l, 'Not made yet') : start('startcell', at, 'Start the ' + l, 'You paste the copy', 'Opens a new project on its Ad set tab, where you paste the copy', full,
         '<button type="button" class="pds-btn is-sm is-quiet adp-upl" data-a="extadd" ' + at + ' title="Upload a design made outside CAS: its finished images, one per shape" aria-label="' + esc('Upload a finished design, ' + full + ', ' + l) + '">' + nico('up') + 'Upload instead</button>'); };
     const tile = (a, it, lang, full) => {
       const cl = !it && cells.find(c => c.market === a.market && c.aud === a.aud);
       // START THE ARABIC once the English exists (2026-11-05, by request): a copy of its design, laid
       // out right to left, its words through Google Translate (`startub` → rsNext)
       if (cl && lang === 'Arabic' && arbIn(cl, tab) && !a.engOnly && a.eng && !ro) return start('startub', 'data-sid="' + esc(a.eng.sid) + '" data-cell="' + esc([a.market, a.aud, 'ARB', tab].join('|')) + '"', 'Start the Arabic', 'Copies the English design',
-        'Opens the English project in a new window and saves a copy of its design as the Arabic, laid out right to left, its words through Google Translate', full);
+        'Opens the English project and saves a copy of its design as the Arabic, laid out right to left, its words through Google Translate', full);
       if (cl && (lang === 'English' || (arbIn(cl, tab) && !a.engOnly))) return blank(a.market, a.aud, lang === 'Arabic' ? 'ARB' : 'ENG', full);
       if (!it) return slot(lang, lang === 'Arabic' && a.phOff ? 'Not needed in ' + phN(tab) : lang === 'Arabic' && a.engOnly ? 'Not needed here' : 'Not made yet');
       const pj = proj[it.sid] || {}, dead = live[it.sid] === false, st = itState(it), nm = full + ', ' + lang, hand = anHand(a, it), anim = (pj.sum || {}).anim || anM[it.sid], u = usualTask(it);
@@ -8111,7 +8159,7 @@
     // place that copies the English design onto the unbranded look
     const ubTile = (market, aud, eng, full) => ro ? slot('Unbranded', 'Not made yet') : !eng ? slot('Unbranded', 'Copies the English once it is started')
       : start('startub', 'data-sid="' + esc(eng.sid) + '" data-cell="' + esc([market, aud, 'ENG', tab].join('|')) + '"', 'Start the unbranded', 'Copies the English design',
-        'Opens the English project in a new window and saves a copy of its design, on the unbranded look, as ' + market + ' · ' + aud, full);
+        'Opens the English project and saves a copy of its design, on the unbranded look, as ' + market + ' · ' + aud, full);
     const STEP_W = { Design: 'In design', 'ENG copy check': 'Copy check' };
     // a: this look's projects in this phase · c: its planned cell · base: the branded part of the same design
     const lookRow = (h, market, aud, a, c, base, lab) => {
@@ -8333,8 +8381,8 @@
     const when = t => t ? new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
     return '<div class="rva-mod" data-a="addx"><div class="rva-mod-in" role="dialog" aria-modal="true" aria-labelledby="rva-mod-t">' +
       '<div class="rva-mod-h"><h3 id="rva-mod-t">' + (tk ? 'Use an existing design' : 'Add a project') + '</h3><button type="button" class="rva-mod-x" data-a="addx" aria-label="Close">' + ico('x') + '</button></div>' +
-      '<p class="rva-sub">' + (tk ? 'Pick up the ticket with a design you already have: a project saved in the studio, or a project folder on this computer. It opens in a new tab, where you choose its market, audience and language.'
-        : 'Another audience, market or the Arabic version, from the projects saved on this computer. It opens in a new tab, where you choose its market, audience and language.') + '</p>' +
+      '<p class="rva-sub">' + (tk ? 'Pick up the ticket with a design you already have: a project saved in the studio, or a project folder on this computer. It opens in CAS, where you choose its market, audience and language.'
+        : 'Another audience, market or the Arabic version, from the projects saved on this computer. It opens in CAS, where you choose its market, audience and language.') + '</p>' +
       (tk ? '<button type="button" class="p-ghost rva-addf" data-a="addfile">' + PICO.folder.replace('<svg', '<svg class="rva-i"') + 'Open a project folder…</button>' : '') +
       (rec.length ? '<ul class="rva-addl">' + rec.slice(0, 12).map(r => '<li><span class="rva-th">' + (r.thumbs && r.thumbs[0] ? '<img src="' + esc(r.thumbs[0]) + '" alt="">' : '') + '</span>' +
         '<span class="rva-addn"><b>' + esc(r.name || 'Untitled') + '</b><s>Saved ' + esc(when(r.ts)) + '</s></span>' +
@@ -8767,7 +8815,7 @@
       },
       gone: () => !el.isConnected,
       ready: r => { stBar(el, null); el.querySelector('.shl-dlg-c').removeAttribute('data-busy'); if (r.title) $('h2').textContent = r.title; if (r.kicker && $('.sho-k')) $('.sho-k').textContent = r.kicker; $('.shl-lead').innerHTML = r.lead; $('.shl-note').textContent = StudioBase.shareWho() ? '' : (r.note || ''); $('.shl-st').textContent = ''; go.disabled = false; inp.disabled = false; if (!showWho()) setTimeout(() => inp.focus(), 30); },
-      fail: (t, btn) => { stBar(el, null); el.querySelector('.shl-dlg-c').removeAttribute('data-busy'); el.querySelectorAll('.sho-steps li[data-s="run"]').forEach(li => { li.setAttribute('data-s', 'bad'); li.querySelector('s').textContent = ''; }); $('.shl-st').textContent = t; $('.shl-st').classList.add('bad'); go.textContent = btn || 'Close'; go.disabled = false; go.onclick = () => close(''); x.hidden = true; },
+      fail: (t, btn) => { stBar(el, null); if (o.failTitle) $('h2').textContent = o.failTitle; el.querySelector('.shl-dlg-c').removeAttribute('data-busy'); el.querySelectorAll('.sho-steps li[data-s="run"]').forEach(li => { li.setAttribute('data-s', 'bad'); li.querySelector('s').textContent = ''; }); $('.shl-st').textContent = t; $('.shl-st').classList.add('bad'); go.textContent = btn || 'Close'; go.disabled = false; go.onclick = () => close(''); x.hidden = true; },
       done: (link, copied) => {
         stBar(el, null);
         $('.shl-fld').hidden = true; $('.shl-note').textContent = '';
@@ -8818,6 +8866,7 @@
     // the review section's buttons
     root.addEventListener('click', async e => {
       const b = e.target.closest && e.target.closest('button'); if (!b || !root.contains(b)) return;
+      if (b.dataset.camp && eng.goBack) { const S2 = eng._sh; eng.goBack('item/cas/' + encodeURIComponent((S2 && S2.rs && S2.rs.tok || {}).dd || '')); return; }
       if (b.dataset.act && eng.rvStep) eng.rvStep(b.dataset.act);
       if (b.dataset.next && eng.rsNext) eng.rsNext(b.dataset.next);
       if (b.dataset.copy) { const ok = await copyText(b.dataset.copy); b.textContent = ok ? 'Copied' : 'Select it'; setTimeout(() => { b.textContent = 'Copy'; }, 1600); }
@@ -9601,8 +9650,9 @@ body:has(.rva-sign) .ds-sign{display:none}
 .rs-its{gap:8px;margin-top:2px}
 .rs-it>span{width:30px;font:400 11.5px/1 var(--ps-font);color:var(--ps-dim)}
 .rv-sum{margin:0;display:flex;align-items:center;justify-content:space-between;gap:12px;font:400 12.5px/1.4 var(--ps-font);color:var(--ps-ink-2)}
-.rv-sum a{color:var(--ps-link);text-decoration:none;font-weight:500}
-.rv-sum a:hover{text-decoration:underline}
+.rv-sum .rv-camp{appearance:none;border:0;background:none;padding:0;color:var(--ps-link);font:inherit;font-weight:500;cursor:pointer}
+.rv-sum .rv-camp:hover{text-decoration:underline}
+.rv-sum .rv-camp:focus-visible{outline:2px solid var(--ps-ink);outline-offset:3px;border-radius:4px}
 .rv-ntf{font:400 12.5px/1.4 var(--ps-font);text-decoration:none;color:var(--ps-link)}
 .rv-ntf:hover{text-decoration:underline}
 .shl-share{padding:12px 16px 0}

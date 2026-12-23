@@ -4488,3 +4488,36 @@ line, which reads as frosted plastic. Real glass REFRACTS. Rebuilt:
 **Verified:** census vs the pre-change file (HEAD c1adcbd), both warm: 400 cases, 6,350 ops, 0 differ.
 Canvas export, SVG export and the editor show the same bend (tower and arch curving in at the card's
 edges, the badge lensing).
+
+## Every CAS window brought up, stray ones removed (2026-12-23, Revision 1.170)
+
+By request: "you do all the updates on CAS, every single windoow" and "remove stray windows, streamline
+the connections between each page".
+
+**Gone.** The start screen (Home's Projects does that job; CAS with nothing open still goes there), the
+design-system spec sheet and its PNG download, the drawn template cards, the canvas foot's "Ad set overview"
+button (the Ad set tab's **Overview** is the one way in), the list of other studios, and 694 rules of CSS that
+nothing draws any more (`.p-br*`, `.p-ws*`, `.p-nav2*`, `.p-tcard`, `.hb-*`, `.gd-*` …). The rules were found
+by script: a selector went only if a class in it, outside brackets, appears in no markup and no script. `TPL`,
+`tplState` and `pickTpl` stay: the studio MCP server starts projects with them.
+
+**CAS with no project open** is two small pages, `.p-over.cs[data-view]`: `open` (Open a project file) and
+`use` (Component usage, linked from Home › Projects). Anything else (`rec`, and the old `rev`, `all`, `tpl`,
+`acc` addresses) shows "Opening…" and goes to Home. `shStView` is only ever `open | use | rec`.
+
+**One window** (`share-link.js`, beside `rsLink`). `openProj(sid, eng)` and `openCas(hash, eng)` open in the window
+you are in, each in a new `?ws=` workspace, so the browser's Back returns to the project as it was. ⌘, Ctrl or
+Shift with the click opens a new window (`newWin`, a capture click listener). `SP.goBack(route)` is the top bar's
+**Campaign** / **Projects**; `SP.leaveProject()` saves an ad set project first and asks only where work would be
+lost. Still their own tab: Google Drive links, CASV, and the content team's copy check from Home (2026-11-04, by
+request).
+
+**The top bar.** The mode switch is centred out of the row, so the status takes what is left between it and the
+buttons and shortens. Up to 1360px it shows the step's word without the four bars, and on the narrowest bars
+the switch gives it up to 48px. Do not let `.p-flow` back to its natural width: it ran under the switch at 1440.
+
+**Traps.** `.as-body`'s desk columns in `cas-skin.css` (`:root:root`) beat the document's own phone rules, so the
+review pages kept a 256px side column on a phone until this pass. A desk rule in a skin needs its phone
+rule in the skin too, AFTER it. The wait for a link that is still opening (`_link0`, 15 s) counted any `#view=`, so an old
+address held an empty page that long; `StudioBase.linkView` keeps the word and only `open` and `use` wait.
+`/* */` counts as nothing to `check.py`, but 1181px is not a system breakpoint.

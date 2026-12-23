@@ -249,7 +249,7 @@
       steps: [
         { t: 'Open **Share**, check the **Campaign name**, pick **JPEG**, **PNG**, **SVG** or **PDF**, then press the button (it says what it will do, e.g. **Export 6 JPEGs**).', f: 'cas-share', s: 'panel' },
         { t: 'Files land flat in the Source folder: `<name>_Variant A_feed.jpg`, `_Portrait_3x4`, `_Story`, `_Landscape_1.91x1`.' },
-        { t: 'The **Ad sets** chip under the canvas opens every audience you exported, with **Download** per audience and **Images | Edit text**.' }
+        { t: '**Share › View exported ads** opens every audience you exported, with **Download** per audience and **Images | Edit text**.' }
       ] },
 
     { id: 'cas-animated', area: 'cas', group: 'Export', who: ['design-cas'], min: 3,
