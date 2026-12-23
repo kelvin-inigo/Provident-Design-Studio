@@ -2075,3 +2075,37 @@ and assistant here" (right of it).
   reloads the page** instead of holding both. Undo does not reach back across a Reopen any more; Reopen again does.
 - Checked on 8799 (a copy with no Drive link) at 2000×1200, 1440×900, 1280×800, 1080×1920, 1440×2560 and 390×844,
   dark and light. Nothing was generated, so a voiceover made from the new form is not proven end to end.
+
+## ONE LAYOUT FOR EVERYTHING ON THE CANVAS (2026-12-23, Revision 1.156, by request)
+
+By request: "make these text work altogether, in current, they look like theyre from different library, so when you
+place from each they overlap, i want them recognize each other ... the qr code should not overlap".
+
+- **Why they overlapped:** three placers that did not know each other. `layoutText` put each text at its own edge,
+  `drawComps` stacked components only among themselves, `drawCta` took the centre; QR, captions, callouts and
+  mographs were fixed. All the bottom ones landed in the QR's corner, and their washes added up.
+- **One plan, `alPlan()`** (the AL block before `draw()`): a box per item for the whole video, memoised per size on
+  `alSig()`. Preview, export, Square preview, Send to CAS, hit-testing and the inspector read it. A new kind of
+  canvas item must join it (`alMake`) or be listed in `alFixed`.
+- **Who takes part:** items with `auto: 1` (`alJoin`, every add path incl. the script import and the bot). Reserved:
+  `alQr()` (QR or ADM & CN) and the wordmark's band (`alBounds`). Laid around: `hand` (per size: middle of the box,
+  % of the height), captions (`alCap`), callouts, mographs put by hand, older items.
+- **No jumps:** each item has ONE y for its whole life; only items that overlap in time push each other.
+- **Fit:** sizes step down, then the last one added is `held` (not drawn) and said in four places: `#alFit` over the
+  picture, dashed on the timeline, Selected, and `needsOk()` before export or send (`alMissing`, both sizes for CAS).
+  A word wider than its column steps down, then shrinks to it. Copy over 40% of the height steps down, then a note.
+- **End card:** centred, may drift 14%; what still meets it rests (`plan.rest`), fading just before and after.
+- **Washes:** `alWash` paints one scrim per edge however many items share it.
+- **Older videos are drawn as they were.** No `auto` and no `P.lay` = the old geometry. **Tidy layout** (`alTidy`)
+  converts one, as one undo step. Never convert on load.
+- **Paused with something selected,** what arrives with it is drawn settled too (`alStill`); otherwise a stack built
+  at the playhead showed only the last one added. Playing and exporting are unaffected.
+- **The Text tab is one library:** one head, four groups, one tile. The Headline text preset has no tile (the
+  component is the one Headline); `add_text preset: 'headline'` still works.
+- **Proof** (8796, headless Chrome): 514 single items (every kind, size, alignment, edge, both sizes): painted pixels
+  within 10 px of the box, and the gap is 36 to 45. 1,400 random layouts: no overlap, none on the QR or in the
+  wordmark's band. 288 frames of old-shaped projects against the old code: same, bar one frame mid-fade that also
+  differs from itself. Exported MP4s, 9:16 and 1:1, four frames each: mean difference under 1 of 255 from the preview.
+  `VideoStudio.layout()` returns the boxes for a test.
+- **By choice:** two things both put by hand may still meet; it is said, not moved. A mograph over 45% of the picture
+  is a backdrop and is not laid around. A mograph put by hand steps off the QR in new videos only.

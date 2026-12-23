@@ -208,14 +208,25 @@ press for anything it cannot do itself.
 
 ## Text
 
-- **Text › Add text** at the playhead: **Headline**, **Three lines**, **Caption**, **Centred**,
-  **Big number**; **End card**. **Add a component** (from CAS): Eyebrow, Headline, Hook, Body, Price,
-  Key facts, Tags, Bullets, Steps, Button, Divider, Spacer, each with CAS's **Style** tiles.
+- **Text › Add text** at the playhead is one library. **Ready made**: Three lines, Centred, Big number,
+  Caption, End card. **Text**: Eyebrow, Headline, Hook, Body. **Data**: Price, Key facts, Tags, Bullets,
+  Steps. **Action and structure**: Button, Divider, Spacer. Text, Data and Action have CAS's **Style** tiles.
+- **The layout is automatic.** Texts, components, the end card and mographs on screen together stack in
+  order (label, headline, line, figures, button) with one gap, and never cover each other, the
+  wordmark, the captions or the QR code, in 9:16 and 1:1. Add, remove, retime or reword one and the rest
+  move up. Each keeps its place for its whole life, so nothing jumps while the video plays.
+- **Order** (Selected): the up and down arrows move it in the stack. **Drag it on the picture** to put it
+  by hand; the rest lays out around it, and **Back to automatic** undoes that.
+- **No room?** Sizes step down first. What still does not fit is not shown: a note on the picture, a
+  dashed outline on the timeline, and a question before an export. Shorten or remove something, or move
+  it in time. **Copy covers over 40% of the picture** is a reminder of the brand rule.
+- While the end card shows, whatever it would cover rests, then comes back.
+- **Tidy layout** (top of the Text tab) lays out a video made before this, or one with texts put by hand.
+  An older video stays exactly as it was until you press it. ⌘Z undoes it.
 - **Selected** for a text: the words (**double asterisks** make bold), size (Small, Medium, Large,
   Jumbo), **Place and effect** (Top, Centre, Bottom; Left or Centre), **Effect** how it arrives
   (None, Fade, Rise, Line by line, Word by word, **Focus pull in**, **Focus pull out**, **Parallax push in**, **Parallax drift**, **Glued to a surface**, **Standing in the scene**, **Pinned to a point**, **3D swing in**, **3D tilt back**, **3D fly in**, **3D card turn**), **Wash behind it** (a scrim at the top or bottom, an
-  overlay when centred; colour and intensity), **Apply to all**. Several texts can show at once, never
-  in the same place.
+  overlay when centred; colour and intensity), **Apply to all**. Several texts can show at once.
 - **Focus pull** (a depth-of-field move, like a camera racking focus). **Focus pull in**: the text
   comes out of a blur as the picture behind it softens; it stays that way while the text is up, and
   reverses as it leaves. **Focus pull out**: the text arrives sharp on a soft picture, and at its end

@@ -1102,7 +1102,8 @@ settings** any more. Every ad set page, old or new, shows an **MVP video** secti
 the MVP video** placeholder, which opens Add video. Only the designer and the admin see it.
 
 **The designer adds it.**
-1. In the Video Studio press **Send to CAS**, name the video and press **Record and send**. It records
+1. In the Video Studio press **Send to CAS**, name the video and press **Record and send**. (If something has
+   no room in the Reel or the Square, it says which first. Texts, the logo and the QR code lay themselves out.) It records
    the **Reel 9:16** and then the **Square 1:1** (twice the video's length) and keeps both on that
    computer.
 2. In Status, open the ad set and press **Add video**. One window opens: **Name** and **Audience**

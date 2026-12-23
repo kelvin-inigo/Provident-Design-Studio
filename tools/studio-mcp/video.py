@@ -249,7 +249,7 @@ def tools(core):
                 "{op:'add_audio', media, track?:'music'|'sound', at?, volume?} — music starts at 0 and is cut to the video's length. "
                 "{op:'set', id, …the same fields} changes a clip, text or audio by its id (index moves a clip). {op:'remove', id}. "
                 "{op:'wordmark', on?, align?:'left'|'centre', vpos?:'top'|'bottom', ink?:'white'|'navy'}. {op:'size', size:'9:16'|'1:1'}. {op:'name', name}. "
-                "Brand rules: sentence-case headlines, no invented prices, permits or listing numbers; keep texts short and never two at the same place at once."
+                "Brand rules: sentence-case headlines, no invented prices, permits or listing numbers; keep texts short; texts on screen together lay themselves out (stacked, clear of the logo and QR), so do not move times or places to avoid an overlap; keep it to about three at once, because one with no room is not shown (notShown says so)."
             ),
             "inputSchema": {"type": "object", "properties": {
                 "path": path_p, "ops": {"type": "array", "items": {"type": "object"}}}, "required": ["path"]},

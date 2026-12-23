@@ -450,7 +450,10 @@ by https link › `video_edit` with a list of ops (`add_clip`, `add_text`, `add_
 - **It needs the Video Studio running on the studio Mac.** If a tool says it is not running, tell
   the user exactly that and stop.
 - Clips play one after another in the order you add them; a photo shows for 3 seconds unless you
-  say otherwise. Keep each text short, sentence case, and never two texts in the same place at once.
+  say otherwise. Keep each text short and in sentence case.
+- Texts on screen at the same time place themselves: stacked in order, clear of the wordmark and the
+  QR code. Keep it to about three at once. A text marked `notShown` had no room: shorten or remove one,
+  or give it another time.
 - The same ground rules hold: no invented prices, permits, listing numbers or names.
 - **Video Studio voices** are Higgsfield voices only; there are no Mac voices. Provident | Unbranded is left of the
   play bar, Brand and Assistant right of it.
