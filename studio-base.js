@@ -2119,6 +2119,82 @@ window.providentDrive = {
     location.assign(x.d.url);
     return new Promise(() => {});   // the page is leaving for Google
   },
+  // A PHONE SIGNS IN WITH A CODE (2026-12-23). On an iPhone another app can take over Google's
+  // sign-in half way and reopen Google's consent page without its session ("400 … malformed"),
+  // whichever flow started it. So the home-screen app asks for a one-time code made by a PDS that
+  // is already signed in (Home › your photo › Sign in a phone; pairCode), and Google's pages are
+  // the second choice. One dialog for every caller of signIn(), in Home and both studios.
+  dlg(html) {
+    const d = document.createElement('dialog');
+    d.className = 'pds pds-dialog pd-code'; d.innerHTML = '<style>' +
+      'dialog.pd-code{position:fixed;inset:0;margin:auto;width:min(92vw,400px);height:fit-content;max-height:92dvh;overflow:auto;box-sizing:border-box;transform:none;opacity:1;visibility:visible;border:0}' +
+      'dialog.pd-code:not([open]){display:none}dialog.pd-code::backdrop{background:rgba(10,14,22,.5)}' +
+      '.pd-code ol{margin:0;text-align:start;padding-inline-start:1.4em;list-style:decimal}.pd-code li+li{margin-top:6px}.pd-code form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.pd-code .pd-er{margin:0;color:var(--pds-bad,#B3261E)}' +
+      '.pd-code .pd-in,.pd-code .pd-big{font-size:24px;letter-spacing:.14em;text-align:center;font-variant-numeric:tabular-nums}' +
+      '.pd-code .pd-in{width:100%;box-sizing:border-box;min-height:52px;text-transform:uppercase}.pd-code .pd-big{font-size:34px;margin:4px 0;user-select:all;-webkit-user-select:all}' +
+      '.pd-code .pd-act{display:grid;gap:8px}.pd-code .pd-act .pds-btn{width:100%;justify-content:center;min-height:44px}.pd-code [hidden]{display:none!important}</style>' + html;
+    document.body.appendChild(d);
+    d.addEventListener('close', () => d.remove());
+    d.showModal();
+    return d;
+  },
+  phoneIn() {
+    return new Promise((res, rej) => {
+      const d = this.dlg('<form novalidate><h2 class="pds-title" id="pd-h">Sign in with a code</h2>' +
+        '<ol class="pds-body"><li>Open PDS where you are signed in: your computer, or Safari on this phone.</li><li>Tap your photo (<b>More</b> on a phone), then <b>Sign in a phone</b>.</li><li>Type the code here.</li></ol>' +
+        '<input class="pds-input pd-in" name="code" aria-label="Code" placeholder="XXXX-XXXX" maxlength="12" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false">' +
+        '<p class="pds-body pd-er" role="alert" hidden></p>' +
+        '<div class="pd-act"><button class="pds-btn is-solid" type="submit">Sign in</button><button class="pds-btn" type="button" data-g>Use Google instead</button><button class="pds-btn" type="button" data-x>Cancel</button></div></form>');
+      d.setAttribute('aria-labelledby', 'pd-h');
+      const f = d.querySelector('form'), er = d.querySelector('[role=alert]'), go = d.querySelector('[type=submit]');
+      const say = m => { er.hidden = !m; er.textContent = m; };
+      let done = false;
+      f.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (go.disabled) return;
+        const code = f.code.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (code.length !== 8) { say('The code has 8 letters and numbers.'); return f.code.focus(); }
+        go.disabled = true; go.textContent = 'Signing in…'; say('');
+        try {
+          const x = await this.gpost('claim', { code });
+          if (!x.ok || !x.d.access_token) throw new Error(x.d.error || 'The code could not be checked. Try again.');
+          try { localStorage.setItem(this.KEPT, '1'); } catch (e2) {}
+          this.tok = { at: x.d.access_token, exp: Date.now() + (Number(x.d.expires_in) || 3600) * 1000 };
+          this.keep(); await this.whoFetch();   // the account first: callers ask who() at once
+          done = true; d.close(); this.took(x.d.access_token, x.d.expires_in); res(x.d.access_token);
+        } catch (e2) { go.disabled = false; go.textContent = 'Sign in'; say(e2 instanceof TypeError ? 'No connection. Try again.' : e2.message); }
+      });
+      d.querySelector('[data-x]').onclick = () => d.close();
+      d.querySelector('[data-g]').onclick = () => { done = true; d.close(); this.codeRedirect(this.who()).then(res, rej); };
+      d.addEventListener('close', () => { if (!done) rej(new Error('Sign-in was cancelled.')); });
+    });
+  },
+  // The other half, from a signed-in browser: show a code for the phone.
+  async pairCode() {
+    const d = this.dlg('<h2 class="pds-title" id="pd-h">Sign in a phone</h2><p class="pds-body">Open PDS from the phone’s home screen, tap <b>Sign in with Google</b> and type this code.</p>' +
+      '<p class="pd-big" aria-live="polite">········</p><p class="pds-label" data-n>Making a code…</p><p class="pds-label">Anyone with this code is signed in as you. Do not share it.</p>' +
+      '<div class="pd-act"><button class="pds-btn" type="button" data-new hidden>New code</button><button class="pds-btn is-solid" type="button" data-x>Done</button></div>');
+    d.setAttribute('aria-labelledby', 'pd-h');
+    const big = d.querySelector('.pd-big'), n = d.querySelector('[data-n]'), nw = d.querySelector('[data-new]');
+    let t = 0;
+    const make = async () => {
+      clearInterval(t); nw.hidden = true; big.textContent = '········'; n.textContent = 'Making a code…';
+      let x; try { x = await this.gpost('pair'); } catch (e) { x = { ok: false, d: { error: 'No connection. Try again.' } }; }
+      if (!d.open) return;
+      if (!x.ok || !x.d.code) { n.textContent = x.d.error || 'A code could not be made. Try again.'; nw.hidden = false; return; }
+      big.textContent = x.d.code.slice(0, 4) + '-' + x.d.code.slice(4);
+      const end = Date.now() + x.d.sec * 1000;
+      const tick = () => {
+        const s = Math.ceil((end - Date.now()) / 1000);
+        if (s <= 0) { clearInterval(t); big.textContent = '········'; n.textContent = 'That code has run out.'; nw.hidden = false; return; }
+        n.textContent = 'Works once, for ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' more.';
+      };
+      tick(); t = setInterval(tick, 1000);
+    };
+    nw.onclick = make; d.querySelector('[data-x]').onclick = () => d.close();
+    d.addEventListener('close', () => clearInterval(t));
+    make();
+  },
   // Back from Google's page: read ?gauth= once, take it off the address, and renew.
   back() {
     let m = '', why = '';
@@ -2148,7 +2224,7 @@ window.providentDrive = {
     const id = this.clientId();
     if (!id) throw new Error('Google Drive is not set up on this computer yet — paste the OAuth client ID your admin gave you.');
     if (this.standalone()) {
-      if (await this.srvOn()) return this.codeRedirect(this.who());
+      if (await this.srvOn()) return this.phoneIn();
       throw new Error('Sign-in does not work in the home-screen app on this site. Open PDS in Safari to sign in.');
     }
     await this.load();

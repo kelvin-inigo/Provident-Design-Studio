@@ -876,6 +876,29 @@ access went unanswered, so the fix rests on that diagnosis.
   `initCodeClient({ux_mode:'popup'})`. **Not verified: a real iPhone / Simulator, Google's real
   page, ngrok's door on the callback.**
 
+# A PHONE SIGNS IN WITH A CODE (2026-12-23) — the redirect flow did not fix the iPhone either
+
+Reported again, with a screenshot from an iPhone on iOS 27: Google's "400 … malformed" after signing in.
+- **The page is Google's consent step without its session.** `accounts.google.com/signin/oauth/v3/consent`
+  opened bare returns that exact text. Our request is fine: in Chrome it reaches the consent page.
+- **Another app was on screen.** The status bar read "◀ PDS", and the sheet had ✓ and a dead back
+  arrow. PDS's own sheet has ✕ and a live one, and iOS shows that breadcrumb only when a different
+  app opens over the web app (both seen in the Simulator). **Inferred, not proved:** which app. The
+  only claim found in Apple's link records is YouTube's, on `accounts.google.com/devicephoneverification/begin`.
+- **The redirect flow is sound and had never finished on the live site**: the server log has four
+  `begin`s and no return. In the Simulator (iOS 27.0) a home-screen app keeps its cookies through
+  the redirect and lands back in the app. PDS cannot stop iOS or Google handing over half way.
+- **So the phone does not visit Google.** `op=pair` (needs `pgr`) makes a code, `op=claim` spends it
+  and sets the same sealed `pgr` on the phone. Client: `phoneIn()` (from `signIn()` when
+  `standalone()`), `pairCode()` (Home's account menu and the phone's More sheet, shown by
+  `canPair()`: signed in, `kept()`, not the home-screen app). Google's redirect stays behind **Use
+  Google instead**.
+- **Limits:** codes are in memory (one process; a restart forgets them). Both devices hold one
+  refresh token, so signing out on either ends both.
+- **Tested:** 15 server checks (single use, replaced, expired, tampered, revoked, rate limit), and a
+  real home-screen app in the Simulator with a wrong then a right code, against share-dev. Cookies
+  there had `Secure` stripped (Safari drops those on http). **Not tested: the reporter's iPhone.**
+
 # REVIEW LINKS' LIST WAS REDESIGNED (2026-10-27)
 
 Same brief as the setup widget: less text, a clear hierarchy (share-link.js, `ArchView`).

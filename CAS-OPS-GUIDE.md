@@ -244,10 +244,13 @@ say so and point to the step above.
 - **On an iPhone's home screen.** In Safari open the site, tap **Share**, then **Add to Home
   Screen**. The **PDS** icon opens the site full screen, without Safari's bars, and it works like
   an app: links between Home and the studios stay inside it, and swiping from the left edge goes
-  back. The app keeps its own sign-in, so sign in with Google once inside it: **Sign in with
-  Google** (or **Continue with Google**) opens Google's page in the app, and after you pick your
-  account and allow access it brings you back to where you were, signed in. If it says sign-in
-  does not work in the home-screen app on this site, open PDS in Safari and tell the admin.
+  back. The app keeps its own sign-in, and you sign in with a code. On a computer where you are
+  signed in to PDS, click your photo (top right) › **Sign in a phone** (in Safari on the phone:
+  **More** › **Sign in a phone**). In the app tap **Sign in with Google** (or **Continue as** your
+  name), type the code and tap **Sign in**. A code works once, for five minutes, and signs in as
+  you, so do not share it. The two stay linked: signing out on one signs out the other. **Use
+  Google instead** opens Google's own page; if that ends on "400. That's an error", use a code. If
+  **Sign in a phone** is not in the menu, sign out there and sign in again.
 - **On a computer, as a Chrome app.** In Chrome on the site, click your photo (top right) ›
   **Install PDS as an app**, or the install icon at the right of Chrome's address bar. PDS then
   opens in its own window with its own icon in the Dock and Launchpad, and CAS and OPS open inside

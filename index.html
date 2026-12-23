@@ -82,12 +82,12 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
 <script src="post-flow.js"></script>
 <script src="engine.js"></script>
 <!-- HELP (2026-11-18; rebuilt 2026-12-23): the support page, #/help: the guides each role sees, on the real screens -->
-<script src="help-content.js?v=2026122309"></script>
-<script src="help.js?v=2026122309"></script>
+<script src="help-content.js?v=2026122317"></script>
+<script src="help.js?v=2026122317"></script>
 
-<link rel="stylesheet" href="design-system/pds.css?v=2026122309">
-<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026122309">
-<link rel="stylesheet" href="design-system/skins/home.css?v=2026122309">
+<link rel="stylesheet" href="design-system/pds.css?v=2026122317">
+<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026122317">
+<link rel="stylesheet" href="design-system/skins/home.css?v=2026122317">
 <script src="design-system/pds.js"></script>
 <script>(function(){var r=document.documentElement;function f(){if(!r.hasAttribute("data-theme"))r.setAttribute("data-theme","dark")}f();new MutationObserver(f).observe(r,{attributes:true,attributeFilter:["data-theme"]})})()</script>
 </head>
@@ -171,6 +171,7 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
       <a class="pds-menu-item" href="#/access">Your access <span class="pds-badge" id="mn-acc-n" hidden></span></a>
       <a class="pds-menu-item" href="#/engine" id="mn-eng" hidden>Engine</a>
       <button class="pds-menu-item" type="button" id="mn-inst" title="Opens PDS in its own window, with its own icon in the Dock and Launchpad" hidden>Install PDS as an app</button>
+      <button class="pds-menu-item" type="button" id="mn-pair" data-pair hidden>Sign in a phone</button>
       <hr class="pds-divider">
       <span class="pds-label">Accent</span>
       <div class="pds-swatches" role="group" aria-label="Accent colour"><button class="pds-swatch" type="button" data-accent="orange" aria-label="Orange"></button><button class="pds-swatch" type="button" data-accent="navy" aria-label="Navy"></button><button class="pds-swatch" type="button" data-accent="blue" aria-label="Blue"></button><button class="pds-swatch" type="button" data-accent="teal" aria-label="Teal"></button><button class="pds-swatch" type="button" data-accent="green" aria-label="Green"></button><button class="pds-swatch" type="button" data-accent="violet" aria-label="Violet"></button><button class="pds-swatch" type="button" data-accent="rose" aria-label="Rose"></button></div>
@@ -1271,6 +1272,7 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
     $('mn-n').textContent = nm || 'Not signed in'; $('mn-e').textContent = me && me.email || 'Use your Provident Google account';
     $('mn-r').textContent = data.r ? (roleLabel(rawRole()) || roleLabel(data.r)) : 'No role yet'; $('mn-r').hidden = !(me && me.email);
     var mx = $('mn-x'); mx.hidden = !acc; mx.textContent = phase === 'in' ? 'Sign out' : 'Sign in with Google'; mx.dataset.sign = phase === 'in' ? 'out' : 'in';
+    $('mn-pair').hidden = !canPair();
     document.title = nav === 'gate' ? 'Sign in \u2014 Provident Design Studio' : { projects: 'Projects \u2014 Provident Design Studio', home: 'Provident Design Studio', tracker: 'All work \u2014 Provident Design Studio', new: 'New \u2014 Provident Design Studio', access: 'Access \u2014 Provident Design Studio', engine: 'Engine \u2014 Provident Design Studio', help: 'Help \u2014 Provident Design Studio' }[nav];
     // the ad set or post page is not the Tracker in the browser's tab list (2026-11-21, phone critique)
     if (nav !== 'gate' && /^#\/item\//.test(location.hash)) document.title = (/^#\/item\/ops\//.test(location.hash) ? 'Post' : 'Ad set') + ' \u2014 Provident Design Studio';
@@ -1329,6 +1331,9 @@ namePushed(host);
     clearTimeout(shtT); shtT = setTimeout(function(){ sh.hidden = true; $('sht-b').innerHTML = ''; }, now ? 0 : 420);
     if (shtLast && shtLast.focus && document.contains(shtLast)) try { shtLast.focus({ preventScroll: true }); } catch (x) {}
   }
+  // a signed-in PDS whose sign-in the server keeps can make a code for a phone (studio-base.js, pairCode);
+  // the home-screen app is the one that types it
+  function canPair(){ var d = window.providentDrive; return phase === 'in' && !!(d && d.pairCode && d.kept() && !d.standalone()); }
   function shRow(href, icon, label, tail, attr){
     var inner = ico(icon) + '<span class="pds-row-main"><b>' + label + '</b></span><span class="pds-row-end">' + (tail || '') + ico('chev') + '</span>';
     return href ? '<a class="pds-row" href="' + href + '"' + (attr || '') + '>' + inner + '</a>' : '<button class="pds-row" type="button"' + (attr || '') + '>' + inner + '</button>';
@@ -1347,6 +1352,7 @@ namePushed(host);
     h += '<div class="pds-list"><div class="pds-row">' + ico('sun') + '<span class="pds-row-main"><b>Appearance</b></span>' +
       '<span class="pds-segment" role="group" aria-label="Appearance"><button type="button" data-thm="light" aria-pressed="' + light + '">Light</button><button type="button" data-thm="dark" aria-pressed="' + !light + '">Dark</button></span></div>' +
       '<div class="pds-row"><span class="pds-row-main"><b>Accent</b></span><span class="pds-swatches" role="group" aria-label="Accent colour">' + PDS_ACCENTS.map(function(a){ return '<button class="pds-swatch" type="button" data-accent="' + a + '" aria-label="' + a.charAt(0).toUpperCase() + a.slice(1) + '"></button>'; }).join('') + '</span></div></div>';
+    if (canPair()) h += '<div class="pds-list"><button class="pds-row" type="button" data-pair><span class="pds-row-main"><b>Sign in a phone</b></span></button></div>';
     if (acc) h += '<div class="pds-list"><button class="pds-row" type="button" data-sign="' + (on ? 'out' : 'in') + '"><span class="pds-row-main"><b>' + (on ? 'Sign out' : 'Sign in with Google') + '</b></span></button></div>';
     return h;
   }
@@ -1371,7 +1377,7 @@ namePushed(host);
     if (t.closest('[data-shtx]')) { sheetClose(); return; }
     var th = t.closest('[data-thm]');
     if (th) { var light = document.documentElement.getAttribute('data-theme') === 'light'; if ((th.dataset.thm === 'light') !== light) $('themebtn').click(); sheetOpen(moreSheet()); return; }
-    if (t.closest('a[href],[data-sign]')) sheetClose(true);
+    if (t.closest('a[href],[data-sign],[data-pair]')) sheetClose(true);
   });
   document.addEventListener('keydown', function(e){
     if ($('sht').hidden) return;
@@ -1510,6 +1516,7 @@ namePushed(host);
     if (t.dataset.hubok){ hubOk(t); return; }
     if (t.dataset.dl){ download(t); return; }
     if (t.hasAttribute('data-endpv')){ if (acc && acc.preview) acc.preview(null); return; }
+    if (t.hasAttribute('data-pair')){ try { $('me-menu').hidePopover(); } catch (x) {} providentDrive.pairCode(); return; }
     if (t.dataset.sign){ try { $('me-menu').hidePopover(); } catch (x) {} if (acc) { if (t.dataset.sign === 'in') acc.signIn(); else if (t.dataset.sign === 'other') { acc.signOut(); acc.signIn(); } else acc.signOut(); } return; }
     if (t.closest('#me-menu') && !t.closest('.pds-swatch')) { try { $('me-menu').hidePopover(); } catch (x) {} }
   });

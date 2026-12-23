@@ -18,6 +18,13 @@ needs the OAuth client SECRET, which cannot live in a page. So:
                                                     <origin>/api/gauth): checks the state,
                                                     exchanges, sets the cookie and sends the
                                                     page back to `back` with ?gauth=ok|cancel|fail
+  POST /api/gauth?op=pair                          a signed-in browser (the cookie) -> {code, sec}:
+                                                    a one-time code that signs in a phone
+  POST /api/gauth?op=claim     {code}               the phone's half: the code -> the cookie and an
+                                                    access token. Google's own pages are not used:
+                                                    on an iPhone another app can take over Google's
+                                                    sign-in half way and reopen its consent page
+                                                    without its session ("400 ... malformed")
 
 The cookie (`pgr`) is HttpOnly, Secure, SameSite=Strict and scoped to /api/gauth, and its
 value is SEALED (encrypt-then-MAC, keyed from the client secret), so neither page scripts nor
@@ -29,6 +36,12 @@ The redirect flow's state lives in cookie `pgs` (sealed: state, redirect_uri, ba
 SameSite=Lax, because Google's redirect is a cross-site top-level navigation and a Strict cookie
 would not come with it). `<origin>/api/gauth` must be listed under Authorized redirect URIs on the
 OAuth client, or Google refuses with redirect_uri_mismatch.
+
+A code is 8 characters from 31 (about 40 bits), lives five minutes, works once, and only the
+newest one of a sign-in works. It is kept in this process's memory, by its hash, with the cookie's
+SEALED value, never a bare token; a restart forgets it. Wrong codes are counted for the whole site:
+after CLAIM_MAX in five minutes every claim waits. This needs one long-lived process (the office
+server), not serverless functions.
 
 Environment (the server's, never the repo): GOOGLE_CLIENT_SECRET (required to switch it on),
 GOOGLE_CLIENT_ID (defaults to the studios' public client id). GAUTH_TOKEN_URL, GAUTH_REVOKE_URL
@@ -42,6 +55,7 @@ import json
 import os
 import re
 import secrets
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -143,6 +157,45 @@ def set_cookie(value, age):
 
 def set_state(value, age):
     return ('Set-Cookie', '%s=%s; Path=/api/gauth; Max-Age=%d; HttpOnly; Secure; SameSite=Lax' % (STATE, value, age))
+
+
+# ---- a phone signs in with a code from a signed-in browser ----
+ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'   # no I, L, O, 0 or 1
+PAIR_AGE = 300
+CLAIM_MAX = 40
+PAIRS, MISSES, PAIR_LOCK = {}, [], threading.Lock()
+
+
+def pair_new(sealed, rt):
+    code = ''.join(secrets.choice(ABC) for _ in range(8))
+    who, now = hashlib.sha256(rt.encode()).digest(), time.time()
+    with PAIR_LOCK:
+        for k in [k for k, p in PAIRS.items() if p['t'] < now - PAIR_AGE or p['who'] == who]:
+            del PAIRS[k]
+        PAIRS[hashlib.sha256(code.encode()).digest()] = {'v': sealed, 'who': who, 't': now}
+    return code
+
+
+def pair_take(code):
+    # (sealed cookie value or None, True when too many wrong codes were tried)
+    code, now = re.sub(r'[^A-Z0-9]', '', code.upper()), time.time()
+    with PAIR_LOCK:
+        MISSES[:] = [t for t in MISSES if t > now - PAIR_AGE]
+        if len(MISSES) >= CLAIM_MAX:
+            return None, True
+        p = PAIRS.pop(hashlib.sha256(code.encode()).digest(), None)
+        if not p or p['t'] < now - PAIR_AGE:
+            MISSES.append(now)
+            return None, False
+        return p['v'], False
+
+
+def token_in(sealed):
+    raw = unseal(sealed) if sealed else None
+    try:
+        return json.loads(raw)['rt'] if raw else ''
+    except (ValueError, KeyError, TypeError):
+        return ''
 
 
 # ---- the redirect flow ----
@@ -262,6 +315,25 @@ def route(method, query, headers, body):
             # revoked, expired or the password changed: forget it, the next click signs in again
             return out(401, {'error': 'Google ended this sign-in — sign in again.'}, [set_cookie('', 0)])
         return out(502, {'error': 'Google did not answer (%s).' % (d.get('error') or st)})
+
+    if op == 'pair':
+        rt = token_in(cookie_of(headers))
+        if not rt:
+            return out(401, {'error': 'This browser’s Google sign-in has ended. Sign out, sign in again, then make a code.'})
+        return out(200, {'code': pair_new(cookie_of(headers), rt), 'sec': PAIR_AGE})
+
+    if op == 'claim':
+        sealed, wait = pair_take(str(b.get('code') or '')[:40])
+        if wait:
+            return out(429, {'error': 'Too many wrong codes were tried. Wait five minutes, then make a new code.'})
+        if not sealed:
+            return out(400, {'error': 'That code is wrong, used or older than five minutes. Make a new one.'})
+        st, d = google(token_url(), {'refresh_token': token_in(sealed), 'client_id': client_id(),
+                                    'client_secret': secret(), 'grant_type': 'refresh_token'})
+        if st != 200 or not d.get('access_token'):
+            return out(502, {'error': 'Google did not accept that sign-in. Sign in again on the computer, then make a new code.'})
+        return out(200, {'access_token': d['access_token'], 'expires_in': d.get('expires_in', 3600), 'kept': True},
+                   [set_cookie(sealed, MAX_AGE)])
 
     if op == 'signout':
         raw = unseal(cookie_of(headers)) if cookie_of(headers) else None
