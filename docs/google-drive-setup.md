@@ -156,7 +156,7 @@ signs in once more.
 | *"Not set up on this computer yet"* | Paste the client ID into the Google Drive box (Using it, step 2). |
 | The sign-in window does not open | Allow pop-ups for the site, then click **Open** again. |
 | Google says **Error 400: redirect_uri_mismatch** or **origin_mismatch** | The address in the browser bar is not in the client's **Authorised JavaScript origins** (step 4), or, from the iPhone home-screen app, `<that address>/api/gauth` is not in its **Authorised redirect URIs**. |
-| The iPhone home-screen app ends on Google's **400. That's an error … malformed** | Another app took over Google's sign-in. Use a code: on a signed-in PDS, your photo › **Sign in a phone**, and type it in the app. |
+| The iPhone home-screen app ends on Google's **400. That's an error … malformed** | Another app took over Google's sign-in. Use a code: on a signed-in PDS, your photo › **Sign in a phone**, and scan or type it in the app. |
 | The iPhone home-screen app says sign-in does not work there | The site has no client secret (Step 7). Sign in from Safari, or finish Step 7. |
 | Google says **access_denied**, or that the app is blocked | The account is not a providentestate.com account, or step 5 is needed. |
 | *"Drive cannot find that folder"* | That account has no access to the folder, or the link is to something else. |

@@ -2124,6 +2124,17 @@ window.providentDrive = {
   // whichever flow started it. So the home-screen app asks for a one-time code made by a PDS that
   // is already signed in (Home › your photo › Sign in a phone; pairCode), and Google's pages are
   // the second choice. One dialog for every caller of signIn(), in Home and both studios.
+  // The code can be scanned too: the desktop draws it as a QR and the app reads it with the camera.
+  // The scanner has to be in the app: the iPhone's own Camera app opens Safari, which would be the one
+  // signed in. So the QR holds "PDS-" and the code, not an address. The picture stays on the phone.
+  lib(src, name) {
+    if (window[name]) return Promise.resolve(window[name]);
+    return new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = src; s.onload = () => window[name] ? res(window[name]) : rej(new Error('Not loaded')); s.onerror = () => { s.remove(); rej(new TypeError('Not loaded')); };
+      document.head.appendChild(s);
+    });
+  },
   dlg(html) {
     const d = document.createElement('dialog');
     d.className = 'pds pds-dialog pd-code'; d.innerHTML = '<style>' +
@@ -2132,6 +2143,8 @@ window.providentDrive = {
       '.pd-code ol{margin:0;text-align:start;padding-inline-start:1.4em;list-style:decimal}.pd-code li+li{margin-top:6px}.pd-code form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.pd-code .pd-er{margin:0;color:var(--pds-bad,#B3261E)}' +
       '.pd-code .pd-in,.pd-code .pd-big{font-size:24px;letter-spacing:.14em;text-align:center;font-variant-numeric:tabular-nums}' +
       '.pd-code .pd-in{width:100%;box-sizing:border-box;min-height:52px;text-transform:uppercase}.pd-code .pd-big{font-size:34px;margin:4px 0;user-select:all;-webkit-user-select:all}' +
+      '.pd-code .pds-title:focus-visible{outline:none}.pd-code .pd-qr{display:block;width:200px;height:200px;margin:4px auto;background:#fff;border-radius:12px}.pd-code .pd-cam{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}' +
+      '.pd-code video{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:20px;background:#0B0B0C}' +
       '.pd-code .pd-act{display:grid;gap:8px}.pd-code .pd-act .pds-btn{width:100%;justify-content:center;min-height:44px}.pd-code [hidden]{display:none!important}</style>' + html;
     document.body.appendChild(d);
     d.addEventListener('close', () => d.remove());
@@ -2140,21 +2153,24 @@ window.providentDrive = {
   },
   phoneIn() {
     return new Promise((res, rej) => {
-      const d = this.dlg('<form novalidate><h2 class="pds-title" id="pd-h">Sign in with a code</h2>' +
-        '<ol class="pds-body"><li>Open PDS where you are signed in: your computer, or Safari on this phone.</li><li>Tap your photo (<b>More</b> on a phone), then <b>Sign in a phone</b>.</li><li>Type the code here.</li></ol>' +
+      const cam = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+      const d = this.dlg('<form novalidate><h2 class="pds-title" id="pd-h" tabindex="-1">Sign in with a code</h2>' +
+        '<ol class="pds-body"><li>Open PDS where you are signed in: your computer, or Safari on this phone.</li><li>Tap your photo (<b>More</b> on a phone), then <b>Sign in a phone</b>.</li><li>' + (cam ? 'Scan the code from the computer, or type it.' : 'Type the code here.') + '</li></ol>' +
+        (cam ? '<div class="pd-act"><button class="pds-btn is-solid" type="button" data-scan>Scan the code</button></div>' : '') +
         '<input class="pds-input pd-in" name="code" aria-label="Code" placeholder="XXXX-XXXX" maxlength="12" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false">' +
         '<p class="pds-body pd-er" role="alert" hidden></p>' +
-        '<div class="pd-act"><button class="pds-btn is-solid" type="submit">Sign in</button><button class="pds-btn" type="button" data-g>Use Google instead</button><button class="pds-btn" type="button" data-x>Cancel</button></div></form>');
+        '<div class="pd-act"><button class="pds-btn' + (cam ? '' : ' is-solid') + '" type="submit">Sign in</button><button class="pds-btn" type="button" data-g>Use Google instead</button><button class="pds-btn" type="button" data-x>Cancel</button></div></form>' +
+        '<div class="pd-cam" hidden><h2 class="pds-title">Scan the code</h2><video playsinline muted autoplay aria-label="Camera"></video><p class="pds-body" data-n role="status"></p>' +
+        '<div class="pd-act"><button class="pds-btn" type="button" data-back>Type it instead</button></div></div>');
       d.setAttribute('aria-labelledby', 'pd-h');
       const f = d.querySelector('form'), er = d.querySelector('[role=alert]'), go = d.querySelector('[type=submit]');
+      const box = d.querySelector('.pd-cam'), v = d.querySelector('video'), n = box.querySelector('[data-n]'), sc = d.querySelector('[data-scan]');
       const say = m => { er.hidden = !m; er.textContent = m; };
-      let done = false;
-      f.addEventListener('submit', async e => {
-        e.preventDefault();
+      let done = false, run = 0, st = null;
+      const off = () => { run++; if (st) st.getTracks().forEach(t => t.stop()); st = null; v.srcObject = null; box.hidden = true; f.hidden = false; };
+      const claim = async code => {
         if (go.disabled) return;
-        const code = f.code.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-        if (code.length !== 8) { say('The code has 8 letters and numbers.'); return f.code.focus(); }
-        go.disabled = true; go.textContent = 'Signing in…'; say('');
+        go.disabled = true; go.textContent = 'Signing in…'; if (sc) sc.disabled = true; say('');
         try {
           const x = await this.gpost('claim', { code });
           if (!x.ok || !x.d.access_token) throw new Error(x.d.error || 'The code could not be checked. Try again.');
@@ -2162,31 +2178,80 @@ window.providentDrive = {
           this.tok = { at: x.d.access_token, exp: Date.now() + (Number(x.d.expires_in) || 3600) * 1000 };
           this.keep(); await this.whoFetch();   // the account first: callers ask who() at once
           done = true; d.close(); this.took(x.d.access_token, x.d.expires_in); res(x.d.access_token);
-        } catch (e2) { go.disabled = false; go.textContent = 'Sign in'; say(e2 instanceof TypeError ? 'No connection. Try again.' : e2.message); }
+        } catch (e2) { go.disabled = false; go.textContent = 'Sign in'; if (sc) sc.disabled = false; say(e2 instanceof TypeError ? 'No connection. Try again.' : e2.message); }
+      };
+      f.addEventListener('submit', e => {
+        e.preventDefault();
+        const code = f.code.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (code.length !== 8) { say('The code has 8 letters and numbers.'); return f.code.focus(); }
+        claim(code);
       });
+      const scan = async () => {
+        off(); const me = run; say('');
+        f.hidden = true; box.hidden = false; n.textContent = 'Starting the camera…';
+        try {
+          const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } });
+          if (me !== run || !d.open) return s.getTracks().forEach(t => t.stop());   // closed while iOS was asking
+          st = s; v.srcObject = s; v.play().catch(() => {});
+          const read = await this.lib('vendor/qr/jsQR.js', 'jsQR');
+          if (me !== run) return;
+          n.textContent = 'Point the camera at the code on your computer.';
+          const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+          c.width = c.height = 560;
+          const look = () => {
+            if (me !== run) return;
+            const w = v.videoWidth, h = v.videoHeight, m = Math.min(w, h);
+            if (m && v.readyState > 1) {
+              g.drawImage(v, (w - m) / 2, (h - m) / 2, m, m, 0, 0, 560, 560);   // the square on show
+              const q = read(g.getImageData(0, 0, 560, 560).data, 560, 560, { inversionAttempts: 'dontInvert' });
+              const k = q && /^PDS-([A-Z0-9]{8})$/.exec(q.data);
+              if (k) { off(); return claim(k[1]); }
+              if (q && q.data) n.textContent = 'That is not a PDS sign-in code.';
+            }
+            setTimeout(look, 120);
+          };
+          look();
+        } catch (e) {
+          if (me !== run) return;
+          off();
+          say(e.name === 'NotAllowedError' ? 'PDS may not use the camera. Allow it when the phone asks, or type the code.' : e.name === 'NotFoundError' || e.name === 'OverconstrainedError' ? 'No camera was found. Type the code.' : 'The camera could not start. Type the code.');
+        }
+      };
+      if (sc) sc.onclick = scan;
+      d.querySelector('[data-back]').onclick = () => { off(); f.code.focus(); };
+      const hid = () => { if (document.hidden && !box.hidden) off(); };   // never leave the camera on behind another app
+      document.addEventListener('visibilitychange', hid);
       d.querySelector('[data-x]').onclick = () => d.close();
       d.querySelector('[data-g]').onclick = () => { done = true; d.close(); this.codeRedirect(this.who()).then(res, rej); };
-      d.addEventListener('close', () => { if (!done) rej(new Error('Sign-in was cancelled.')); });
+      d.addEventListener('close', () => { off(); document.removeEventListener('visibilitychange', hid); if (!done) rej(new Error('Sign-in was cancelled.')); });
+      if (cam) d.querySelector('#pd-h').focus();   // no keyboard over the Scan button
     });
   },
   // The other half, from a signed-in browser: show a code for the phone.
   async pairCode() {
-    const d = this.dlg('<h2 class="pds-title" id="pd-h">Sign in a phone</h2><p class="pds-body">Open PDS from the phone’s home screen, tap <b>Sign in with Google</b> and type this code.</p>' +
-      '<p class="pd-big" aria-live="polite">········</p><p class="pds-label" data-n>Making a code…</p><p class="pds-label">Anyone with this code is signed in as you. Do not share it.</p>' +
+    const d = this.dlg('<h2 class="pds-title" id="pd-h">Sign in a phone</h2><p class="pds-body">Open PDS from the phone’s home screen, tap <b>Sign in with Google</b>, then <b>Scan the code</b>.</p>' +
+      '<div data-qr hidden></div><p class="pds-label">Or type it:</p><p class="pd-big" aria-live="polite">········</p><p class="pds-label" data-n>Making a code…</p><p class="pds-label">Anyone with this code is signed in as you. Do not share it.</p>' +
       '<div class="pd-act"><button class="pds-btn" type="button" data-new hidden>New code</button><button class="pds-btn is-solid" type="button" data-x>Done</button></div>');
     d.setAttribute('aria-labelledby', 'pd-h');
-    const big = d.querySelector('.pd-big'), n = d.querySelector('[data-n]'), nw = d.querySelector('[data-new]');
+    const big = d.querySelector('.pd-big'), n = d.querySelector('[data-n]'), nw = d.querySelector('[data-new]'), qr = d.querySelector('[data-qr]');
     let t = 0;
     const make = async () => {
-      clearInterval(t); nw.hidden = true; big.textContent = '········'; n.textContent = 'Making a code…';
+      clearInterval(t); nw.hidden = true; qr.hidden = true; big.textContent = '········'; n.textContent = 'Making a code…';
       let x; try { x = await this.gpost('pair'); } catch (e) { x = { ok: false, d: { error: 'No connection. Try again.' } }; }
       if (!d.open) return;
       if (!x.ok || !x.d.code) { n.textContent = x.d.error || 'A code could not be made. Try again.'; nw.hidden = false; return; }
       big.textContent = x.d.code.slice(0, 4) + '-' + x.d.code.slice(4);
+      this.lib('vendor/qr/qrmake.js', 'qrMake').then(mk => {   // black on white in both themes, with its quiet edge
+        const r = mk('PDS-' + x.d.code), w = r.length + 8;
+        let p = ''; r.forEach((row, y) => row.forEach((on, k) => { if (on) p += 'M' + (k + 4) + ' ' + (y + 4) + 'h1v1h-1z'; }));
+        if (big.textContent.indexOf(x.d.code.slice(0, 4))) return;   // it ran out, or a newer one is up
+        qr.innerHTML = '<svg class="pd-qr" viewBox="0 0 ' + w + ' ' + w + '" role="img" aria-label="QR code to scan with the PDS app" shape-rendering="crispEdges"><path fill="#000" d="' + p + '"/></svg>';
+        qr.hidden = false;
+      }, () => {});
       const end = Date.now() + x.d.sec * 1000;
       const tick = () => {
         const s = Math.ceil((end - Date.now()) / 1000);
-        if (s <= 0) { clearInterval(t); big.textContent = '········'; n.textContent = 'That code has run out.'; nw.hidden = false; return; }
+        if (s <= 0) { clearInterval(t); qr.hidden = true; big.textContent = '········'; n.textContent = 'That code has run out.'; nw.hidden = false; return; }
         n.textContent = 'Works once, for ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' more.';
       };
       tick(); t = setInterval(tick, 1000);

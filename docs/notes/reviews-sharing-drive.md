@@ -899,6 +899,15 @@ Reported again, with a screenshot from an iPhone on iOS 27: Google's "400 … ma
   real home-screen app in the Simulator with a wrong then a right code, against share-dev. Cookies
   there had `Secure` stripped (Safari drops those on http). **Not tested: the reporter's iPhone.**
 
+**Scanned, not typed (2026-12-23, by request).** `pairCode()` draws the code as a QR, `phoneIn()` has
+**Scan the code**. The scanner is inside the app because the iPhone's Camera app opens Safari, whose
+cookies are not the home-screen app's; so the QR is `PDS-XXXXXXXX`, never an address. Safari on iPhone
+has no `BarcodeDetector`, hence `vendor/qr/jsQR.js`. The QR stays black on white in the dark theme.
+Tested with a fake camera in Chrome (tilted, skewed, blurred, small, upside down; another QR, a wrong
+code, camera refused, none, closed while asking). In the Simulator the home-screen
+app asks for the camera and shows its test pattern live, but cannot see a QR: **scanning with a real
+iPhone is not tested yet.**
+
 # REVIEW LINKS' LIST WAS REDESIGNED (2026-10-27)
 
 Same brief as the setup widget: less text, a clear hierarchy (share-link.js, `ArchView`).

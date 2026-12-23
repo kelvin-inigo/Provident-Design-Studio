@@ -247,7 +247,9 @@ say so and point to the step above.
   back. The app keeps its own sign-in, and you sign in with a code. On a computer where you are
   signed in to PDS, click your photo (top right) › **Sign in a phone** (in Safari on the phone:
   **More** › **Sign in a phone**). In the app tap **Sign in with Google** (or **Continue as** your
-  name), type the code and tap **Sign in**. A code works once, for five minutes, and signs in as
+  name), then **Scan the code**, allow the camera, and point the phone at the QR code on the
+  computer; or type the letters under it and tap **Sign in**. Scan from inside PDS, not with the
+  iPhone's Camera app. A code works once, for five minutes, and signs in as
   you, so do not share it. The two stay linked: signing out on one signs out the other. **Use
   Google instead** opens Google's own page; if that ends on "400. That's an error", use a code. If
   **Sign in a phone** is not in the menu, sign out there and sign in again.

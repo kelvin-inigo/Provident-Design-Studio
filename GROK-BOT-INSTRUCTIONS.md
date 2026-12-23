@@ -63,7 +63,7 @@ signing in. Chrome or Edge are best; Safari and Firefox work but can't use a **S
 exports download as a zip. The studios fit tablets and phones, and on a vertical (upright) monitor CAS and OPS put the canvas across the top and the same panels side by side under it, and the Video Studio puts its library, scenes or shots on the left, a tall picture on the right, and the timeline and settings across the bottom. On an iPhone, Safari's **Share › Add
 to Home Screen** puts a **PDS** icon on the home screen that opens the site full screen like an app.
 Signing in there takes a code: on a computer signed in to PDS, photo › **Sign in a phone** (More ›
-**Sign in a phone** in Safari on the phone), then **Sign in with Google** in the app and type it. It
+**Sign in a phone** in Safari on the phone), then **Sign in with Google** in the app and **Scan the code** (from inside PDS, not the Camera app) or type it. It
 works once, for five minutes, and must not be shared. If Google's page says "400", use a code.
 On a computer, Chrome's **Install PDS as an app** (the account menu, top right) and CASV's **Install
 CASV as an app** (its file menu) give each its own window and Dock icon; they are separate apps.
