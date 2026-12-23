@@ -199,13 +199,13 @@ html[data-pds-host]{text-size-adjust:100%}
 :where(html[data-pds-host]) body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--pds-bg);color:var(--pds-ink);
   font-family:var(--pds-font);-webkit-tap-highlight-color:transparent;padding:0 var(--pds-safe-r) var(--pds-safe-b) var(--pds-safe-l)}
 :where(html[data-pds-host]) button{font-family:inherit}
-:where(html[data-pds-host]) body :is(.p-ghost:not([data-on]),.p-in,.rvd-wc,.rvd-snd,.p-btn-q){background-color:transparent !important;
+:where(html[data-pds-host]) body :is(.p-ghost:not([data-on]),.p-in,.p-btn-q){background-color:transparent !important;
   box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;border-color:transparent !important}
-:where(html[data-pds-host]) body :is(.p-ghost:not([data-on]),.p-in,.rvd-wc,.rvd-snd,.p-btn-q):hover{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
+:where(html[data-pds-host]) body :is(.p-ghost:not([data-on]),.p-in,.p-btn-q):hover{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
 :where(html[data-pds-host]) body .p-in:focus{box-shadow:inset 0 0 0 var(--pds-sp-2) var(--pds-ink) !important;outline:none}
 :where(html[data-pds-host]) body :is(input,select).p-in{border-radius:var(--pds-r-full) !important}
 :where(html[data-pds-host]) body textarea.p-in{border-radius:var(--pds-r-md) !important}
-:where(html[data-pds-host]) body :is(.p-ghost,.rvd-wc,.rvd-snd,.p-btn){font-weight:var(--pds-fw-medium) !important}
+:where(html[data-pds-host]) body :is(.p-ghost,.p-btn){font-weight:var(--pds-fw-medium) !important}
 @media (pointer:coarse){
   html[data-pds-host]{touch-action:manipulation}
   :where(html[data-pds-host]) :is(input,textarea,select){font-size:var(--pds-fs-16)}
@@ -216,41 +216,6 @@ html[data-pds-host]{text-size-adjust:100%}
     scroll-padding-top:calc(var(--pds-sp-48) + var(--pds-safe-t) + var(--pds-sp-64) + var(--pds-sp-8))}
 }
 
-/* the ad set page's frame and its hero, as the old Home sheet set them (same selectors, so the
-   redesign below still wins where it speaks). Sums of tokens are old sizes kept to the pixel. */
-#cas-host{width:100%;max-width:calc(var(--pds-rail-w) * 3.5 + var(--pds-sp-64));margin:0 auto;box-sizing:border-box;
-  padding:calc(var(--pds-sp-24) + var(--pds-sp-4)) var(--pds-sp-32) var(--pds-sp-48);font-variant-numeric:tabular-nums}
-#cas-host .rva{max-width:none;display:flex;flex-direction:column}
-#cas-host :is(.rvd-phc,.rvd-au,.rvd-card,.rvd-act,.rva-tk){border-radius:calc(var(--pds-r-sm) + var(--pds-sp-4));background:var(--pds-panel);
-  box-shadow:0 0 0 var(--pds-bw) var(--pds-hair)}
-#cas-host .rva-back{height:calc(var(--pds-h) - var(--pds-sp-4));margin:0 0 var(--pds-sp-24);padding:0 var(--pds-sp-16) 0 var(--pds-sp-12)}
-#cas-host .rvd-h{border-radius:0;background:none;box-shadow:none;overflow:visible}
-#cas-host .rvd-hb{align-items:flex-start;gap:var(--pds-sp-24);padding:0;background:none}
-#cas-host .rvd-th{border-radius:var(--pds-r-sm);background:var(--pds-fill);box-shadow:0 0 0 var(--pds-bw) var(--pds-hair);
-  width:calc(var(--pds-sp-64) * 2);height:calc(var(--pds-sp-64) * 2)}
-#cas-host .rvd-ht{gap:var(--pds-sp-8)}
-#cas-host .rvd-ht h2{order:0;margin:0;font:var(--pds-fw-regular) clamp(calc(var(--pds-fs-28) - var(--pds-sp-2)),2.5vw,var(--pds-fs-34))/1.15 var(--pds-font);
-  letter-spacing:-0.022em;color:var(--pds-ink);text-wrap:balance}
-#cas-host .rvd-ht > .rvd-k{order:1;margin:0;font:var(--pds-fw-regular) calc(var(--pds-fs-13) + .5px)/1.4 var(--pds-font);color:var(--pds-ink-2)}
-#cas-host .rvd-ht > p{order:2}
-#cas-host .rvd-ha :is(.p-ghost,.p-btn){height:calc(var(--pds-h) - var(--pds-sp-4))}
-#cas-host :is(.rvd-main,.rva-body){gap:var(--pds-sp-24)}
-#cas-host .rva-hl{order:9;flex-flow:row wrap;align-items:center;gap:var(--pds-sp-8) var(--pds-sp-16);margin:var(--pds-sp-32) 0 0;
-  padding:var(--pds-sp-16) 0 0;border-radius:0;background:none;box-shadow:none;border-top:var(--pds-bw) solid var(--pds-hair)}
-#cas-host .rva-hl > .rva-foot{flex:1 1 100%;padding:0;background:none}
-#cas-host .rva-hl > :empty{display:none}
-@media (max-width:760px){
-  #cas-host{padding:var(--pds-sp-12) var(--pds-sp-16) calc(var(--pds-sp-24) + var(--pds-sp-4) + var(--tabbar-h))}
-  #cas-host .rva-back{display:none}
-  #cas-host:not([hidden]) > div{animation:hm-host-in 260ms cubic-bezier(.16,1,.3,1)}
-  #cas-host .rvd-hb{flex-wrap:wrap;gap:calc(var(--pds-sp-12) + var(--pds-sp-2));padding:0}
-  #cas-host .rvd-th{width:calc(var(--pds-sp-64) - var(--pds-sp-4));height:calc(var(--pds-sp-64) - var(--pds-sp-4));border-radius:var(--pds-sp-8)}
-  #cas-host .rvd-ht{flex:1 1 0;min-width:0;gap:var(--pds-sp-6)}
-  #cas-host .rvd-ht h2{font-size:var(--pds-sp-24);line-height:1.18}
-  #cas-host .rvd-ha{width:100%;max-width:none;gap:var(--pds-sp-8);flex-wrap:nowrap}
-  #cas-host .rvd-ha > *{flex:1 1 0;min-width:0;height:var(--pds-tap);justify-content:center}
-  #cas-host :is(.rvd-phc,.rvd-au,.rvd-card,.rvd-act){border-radius:calc(var(--pds-r-sm) + var(--pds-sp-2))}
-}
 @keyframes hm-host-in{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#cas-host > div{animation:none !important}}
 
@@ -502,190 +467,338 @@ main :is(h1,.h1):where(html[data-pds-host="engine"] #pg,html[data-pds-host="engi
 .b.b-g:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){background-color:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;border-color:transparent !important}
 .b.b-g:hover:where(html[data-pds-host="engine"] #pg,html[data-pds-host="engine"] #pg *){box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
 
-/* ═════ THE AD SET PAGE ═════
-   share-link.js draws this page and both studios share it, so its markup is not ours to change:
-   the page is redesigned from here, by its own class names, under #cas-host only.
-   Same language as All work: a hero on the ground, ONE glow panel (the phase, what matters most),
-   then sections as groups — the name down the left, a rule across, the content on the right.
-   Nothing boxed inside a box; a stroke is kept for what can be pressed (a project, a slot). */
-#cas-host .rva{max-width:calc(var(--pds-rail-w) * 4 + var(--pds-gutter) * 2);width:100%;gap:var(--pds-sp-32);font-family:var(--pds-font);color:var(--pds-ink)}
-#cas-host .rva .rva-back{margin-bottom:var(--pds-sp-32)}
-#cas-host .rva .rvd{max-width:none;gap:var(--pds-sp-40)}
-#cas-host .rva .rvd-cols{grid-template-columns:minmax(0,1fr);gap:var(--pds-sp-40)}
-#cas-host .rva .rvd-main{gap:var(--pds-sp-40)}
-/* hero: the artwork whole, the name in display type, the facts sitting back */
-#cas-host .rva .rvd-hb{align-items:flex-end;gap:var(--pds-sp-32)}
-#cas-host .rva .rvd-th{flex:none;width:auto;height:calc(var(--pds-sp-64) * 2.5);padding:0 var(--pds-sp-8) var(--pds-sp-8) 0;
-  background:none;box-shadow:none;border-radius:0;overflow:visible}
-#cas-host .rva .rvd-th > img{display:block;width:auto;height:100%;object-fit:contain;border-radius:var(--pds-r-sm);
-  box-shadow:0 0 0 var(--pds-bw) var(--pds-line),
-  var(--pds-sp-4) var(--pds-sp-4) 0 calc(var(--pds-bw) * -1) var(--pds-panel),var(--pds-sp-4) var(--pds-sp-4) 0 0 var(--pds-line),
-  var(--pds-sp-8) var(--pds-sp-8) 0 calc(var(--pds-bw) * -1) var(--pds-panel),var(--pds-sp-8) var(--pds-sp-8) 0 0 var(--pds-line)}
-#cas-host .rva .rvd-ht{gap:var(--pds-sp-8);padding-bottom:var(--pds-sp-8)}
-#cas-host .rva .rvd-ht > h2{margin:0;font:var(--pds-t-display);letter-spacing:-0.02em;color:var(--pds-ink)}
-#cas-host .rva .rvd-k{font:var(--pds-t-label);color:var(--pds-ink-3)}
-#cas-host .rva .rvd-ht > p{font:var(--pds-t-label);color:var(--pds-ink-3)}
-#cas-host .rva .rvd-fx{color:var(--pds-ink-3)}
-/* a state or a kind is a filled tag, never an outline: it cannot be pressed */
-#cas-host .rva :is(.rva-br,.rv-pill){height:var(--pds-sp-20);padding:0 var(--pds-sp-8);border-radius:var(--pds-r-full);
-  background:var(--pds-fill);box-shadow:none;font:var(--pds-t-micro);color:var(--pds-ink-2)}
-#cas-host .rva .rvd-ht .rv-pill{background:var(--pds-accent-wash);color:var(--pds-accent-strong)}
-/* the phase: the one glow on the page. Figures read as on All work: a name, a large light number, a bar */
-#cas-host .rva .rvd-phc{position:relative;isolation:isolate;overflow:hidden;padding:var(--pds-sp-24) var(--pds-sp-32) var(--pds-sp-32);
-  border-radius:var(--pds-r-lg);background:var(--pds-panel);box-shadow:none}
-#cas-host .rva .rvd-phc::before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-30%;
-  background:radial-gradient(closest-side at 32% 36%,oklch(from var(--pds-accent) l c h / var(--pds-glow-full)),transparent),
-    radial-gradient(closest-side at 68% 64%,oklch(from var(--pds-accent) calc(l + .08) c calc(h + 50) / var(--pds-glow-full)),transparent);
-  -webkit-filter:var(--pds-glow-blur);filter:var(--pds-glow-blur)}
-#cas-host .rva .rvd-phs{margin-bottom:var(--pds-sp-32);border:0;box-shadow:none}
-#cas-host .rva .rvd-steps{gap:var(--pds-sp-24) var(--pds-sp-40)}
-#cas-host .rva .rvd-steps > li{gap:var(--pds-sp-8)}
-#cas-host .rva .rvd-steps > li > span{font:var(--pds-t-label);color:var(--pds-ink-2)}
-#cas-host .rva .rvd-steps > li > b{font:var(--pds-t-value);letter-spacing:-0.01em;font-variant-numeric:tabular-nums;color:var(--pds-ink)}
-#cas-host .rva .rvd-steps > li > b > s{font:var(--pds-t-label);color:var(--pds-ink-2);text-decoration:none}
-#cas-host .rva .rvd-steps > li > em{background:color-mix(in oklab,var(--pds-ink) 12%,transparent)}
-#cas-host .rva :is(.rvd-also,.rvd-now){margin-top:var(--pds-sp-32);padding-top:0;border:0}
-#cas-host .rva .rvd-alk{font:var(--pds-t-label);letter-spacing:0;text-transform:none;color:var(--pds-ink-2)}
-#cas-host .rva .rvd-now{font:var(--pds-t-label);color:var(--pds-ink-2)}
-/* a section is a group: its name and count down the left, a rule across, its content on the right */
-#cas-host .rva :is(.rvd-sec,.rvd-bf){display:grid;grid-template-columns:var(--pds-card-w) minmax(0,1fr);column-gap:var(--pds-sp-24);align-items:start;
-  padding:var(--pds-sp-20) var(--pds-sp-4) 0;border-top:var(--pds-bw) solid var(--pds-line);border-radius:0;background:none;box-shadow:none}
-#cas-host .rva :is(.rvd-sec,.rvd-bf) > h3{grid-column:1;grid-row:1 / span 12;flex-direction:column;align-items:flex-start;gap:var(--pds-sp-4);
-  margin:0;font:var(--pds-t-title);color:var(--pds-ink)}
-#cas-host .rva :is(.rvd-sec,.rvd-bf) > h3 > s{font:var(--pds-t-label);color:var(--pds-ink-3);text-decoration:none}
-#cas-host .rva :is(.rvd-sec,.rvd-bf) > h3 > .rvd-add{margin:var(--pds-sp-12) 0 0}
-#cas-host .rva :is(.rvd-sec,.rvd-bf) > :not(h3){grid-column:2;min-width:0}
-#cas-host .rva .rvd-bf > .rva-bt{max-width:var(--pds-measure);margin:0;font:var(--pds-t-body);color:var(--pds-ink-2)}
-#cas-host .rva .rvd-need{max-width:var(--pds-measure);margin:0 0 var(--pds-sp-20);font:var(--pds-t-label);color:var(--pds-ink-3)}
-/* an audience: on the ground, a hairline between one and the next */
-#cas-host .rva .rvd-auds{gap:0}
-#cas-host .rva :is(.rvd-au,.vdo-card){padding:0;border-radius:0;background:none;box-shadow:none}
-#cas-host .rva .rvd-au + .rvd-au{margin-top:var(--pds-sp-24);padding-top:var(--pds-sp-24);border-top:var(--pds-bw) solid var(--pds-line)}
-#cas-host .rva .rvd-auh{padding:0 0 var(--pds-sp-12)}
-#cas-host .rva .rvd-aun > s{font:var(--pds-t-label);color:var(--pds-ink-3);text-decoration:none}
-#cas-host .rva .rvd-aun > b{font:var(--pds-t-heading);color:var(--pds-ink)}
-#cas-host .rva .rvd-aur{font:var(--pds-t-label);color:var(--pds-ink-3)}
-#cas-host .rva .rvd-dzb{padding:var(--pds-sp-8) 0 var(--pds-sp-12);border:0}
-#cas-host .rva .rvd-dzh{font:var(--pds-t-label);color:var(--pds-ink-3)}
-#cas-host .rva .rvd-lk{grid-template-columns:calc(var(--pds-sp-64) * 2.5) minmax(0,1fr);gap:var(--pds-sp-24);margin-top:var(--pds-sp-12)}
-#cas-host .rva .rvd-lkc{gap:var(--pds-sp-12)}
-#cas-host .rva .rvd-lkm{font:var(--pds-t-label);color:var(--pds-ink-3)}
-/* what can be pressed keeps its edge: a project, an empty slot */
-#cas-host .rva .rva-lt{border-radius:var(--pds-r-md);background:var(--pds-panel);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong)}
-#cas-host .rva .rvd-ph{border-radius:var(--pds-r-md)}
-#cas-host .rva .rva-lt-th{background:none;border-radius:var(--pds-r-xs)}
-#cas-host .rva .rva-lt-th > img{width:100%;height:100%;object-fit:contain;border-radius:var(--pds-r-xs)}
-#cas-host .rva .rvd-dza{padding:var(--pds-sp-4) 0 0;border:0}
-#cas-host .rva .rvd-dz{padding-left:0}
-#cas-host .rva .rvd-act{padding-bottom:0}
-#cas-host .rva .rvd-out{margin:0;padding:var(--pds-sp-16) var(--pds-sp-4) 0;border-top:var(--pds-bw) solid var(--pds-line);font:var(--pds-t-label);color:var(--pds-ink-3)}
-/* ── the ad set page, second pass: the hero and the phase share the top, as on All work ── */
-#cas-host .rva .rvd{display:grid;grid-template-columns:minmax(0,1fr) calc(var(--pds-rail-w) * 1.5);gap:var(--pds-sp-32) var(--pds-sp-40);align-items:start}
-#cas-host .rva :is(.rvd-cols,.rvd-main){display:contents}
-#cas-host .rva .rvd > *,#cas-host .rva .rvd-cols > *,#cas-host .rva .rvd-main > *{grid-column:1 / -1}
-#cas-host .rva .rvd > .rvd-h{grid-column:1;grid-row:1}
-#cas-host .rva .rvd-main > .rvd-bf{grid-column:1;grid-row:2;align-self:end}
-#cas-host .rva .rvd-main > .rvd-phc{grid-column:2;grid-row:1 / span 2;align-self:stretch;display:flex;flex-direction:column}
-#cas-host .rva .rvd-hb{flex-wrap:wrap}
-#cas-host .rva .rvd-ha{flex-basis:100%;order:3;justify-content:flex-start;margin:0}
-#cas-host .rva .rvd-bf{grid-template-columns:minmax(0,1fr);row-gap:var(--pds-sp-8)}
-#cas-host .rva .rvd-bf > h3{grid-row:auto;flex-direction:row;align-items:baseline;gap:var(--pds-sp-8);font:var(--pds-t-label);color:var(--pds-ink)}
-#cas-host .rva .rvd-bf > :not(h3){grid-column:1}
-/* the phase panel, narrow: two figures across, the step in hand the only one at full strength */
-#cas-host .rva .rvd-phc{padding:var(--pds-sp-20) var(--pds-sp-24) var(--pds-sp-24)}
-#cas-host .rva .rvd-phs{gap:var(--pds-sp-8);margin-bottom:var(--pds-sp-24)}
-#cas-host .rva .rvd-pt{height:var(--pds-h-sm);margin:0;padding:0 var(--pds-sp-12);border:0;border-radius:var(--pds-r-full);box-shadow:none;font:var(--pds-t-control);color:var(--pds-ink-2)}
-/* the phase in hand is CHOSEN (light fill, one hairline), not a solid: the page's one solid is its Send */
-#cas-host .rva .rvd-pt[aria-selected="true"]{background:var(--pds-selected);color:var(--pds-ink);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line)}
-#cas-host .rva .rvd-pt > s{color:var(--pds-ink-3)}
-#cas-host .rva .rvd-pt::after,#cas-host .rva .rvd-pt::before{display:none}
-#cas-host .rva .rvd-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pds-sp-20) var(--pds-sp-24)}
-#cas-host .rva .rvd-steps > li:not([data-cur]) > b{color:var(--pds-ink-2)}
-#cas-host .rva .rvd-steps > li[data-cur] > span{font-weight:var(--pds-fw-medium);color:var(--pds-ink)}
-#cas-host .rva .rvd-steps > li > em > s{background:var(--pds-ink)}
-#cas-host .rva :is(.rvd-also,.rvd-now){margin-top:var(--pds-sp-24)}
-#cas-host .rva .rvd-now{margin-top:auto;padding-top:var(--pds-sp-24);flex-wrap:wrap}
-/* the name of a group stays in view while its content scrolls past */
-#cas-host .rva .rvd-sec > h3{position:sticky;top:calc(var(--pds-nav-h) + var(--pds-sp-24));align-self:start}
-/* an audience: its name at title size, its count a tag */
-#cas-host .rva .rvd-aun > b{font:var(--pds-t-title)}
-#cas-host .rva .rvd-ausm{display:inline-flex;align-items:center;gap:var(--pds-sp-4);height:var(--pds-sp-20);padding:0 var(--pds-sp-8);
-  border-radius:var(--pds-r-full);background:var(--pds-fill);font:var(--pds-t-micro);color:var(--pds-ink-2)}
-/* a project: larger artwork, a lift under the pointer, its one next move a solid button */
-#cas-host .rva .rva-lt{transition:transform var(--pds-dur-base) var(--pds-ease),box-shadow var(--pds-dur-base) var(--pds-ease)}
-#cas-host .rva .rva-lt:hover{transform:translateY(calc(var(--pds-sp-2) * -1));box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong),var(--pds-shadow-pop)}
-#cas-host .rva .rva-pj{gap:var(--pds-sp-12);padding:var(--pds-sp-12)}
-#cas-host .rva .rva-pj > .rva-lt-th{width:var(--pds-sp-64);height:var(--pds-sp-64)}
-#cas-host .rva .rva-lt-t > b{font:var(--pds-t-heading);color:var(--pds-ink)}
-#cas-host .rva .rva-lt-t > :is(s,u){font:var(--pds-t-label);color:var(--pds-ink-3);text-decoration:none}
-#cas-host .rva .rva-lt .rvd-snd{height:var(--pds-h);margin:0 var(--pds-sp-12) var(--pds-sp-12);background-color:var(--pds-solid) !important;
-  box-shadow:none !important;font:var(--pds-t-control);color:var(--pds-on-solid)}
-#cas-host .rva .rva-lt .rvd-snd:hover{background-color:var(--pds-solid-hover) !important}
-#cas-host .rva .rvd-ph{transition:var(--pds-tr)}
-#cas-host .rva .rvd-ph .rva-lt-t > s{color:var(--pds-ink-3)}
-/* ── the ad set page, third pass (2026-12-11, by request: "keep visual but try different layout";
-   the tiles "are too much"). The top reads down, not across: the hero, then the phase as one wide
-   glow band (its tabs, the four steps and Also delivers in ONE row of figures, what waits under
-   them), then the brief as a section like Audiences. A project tile is one row: the artwork whole,
-   the language and its state, Send to… as an outlined pill and ⋯ — no solid per tile. */
-#cas-host .rva .rvd{grid-template-columns:minmax(0,1fr)}
-#cas-host .rva .rvd > .rvd-h{grid-column:1;grid-row:1}
-#cas-host .rva .rvd-main > .rvd-phc{grid-column:1;grid-row:2;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);
-  column-gap:var(--pds-sp-40);align-items:end}
-#cas-host .rva .rvd-main > .rvd-bf{grid-column:1;grid-row:3;align-self:start}
-#cas-host .rva .rvd-phc > :is(.rvd-phs,.rvd-now,.rvd-sent){grid-column:1 / -1}
-#cas-host .rva .rvd-phc > .rvd-steps{grid-column:1;grid-template-columns:repeat(4,minmax(0,1fr))}
-#cas-host .rva .rvd-phc > .rvd-also{grid-column:2;position:relative;margin:0;padding-left:var(--pds-sp-40);
-  border-left:var(--pds-bw) solid color-mix(in oklab,var(--pds-ink) 12%,transparent)}
-#cas-host .rva .rvd-phc > .rvd-also > .rvd-alk{position:absolute;left:var(--pds-sp-40);bottom:calc(100% + var(--pds-sp-8))}
-#cas-host .rva .rvd-phc > .rvd-also > .rvd-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
-#cas-host .rva .rvd-phc > .rvd-phs{margin-bottom:var(--pds-sp-40)}
-#cas-host .rva .rvd-phc > .rvd-now{margin-top:var(--pds-sp-24);padding-top:0}
-/* the brief: a section like Audiences, its name down the left, the words in two columns */
-#cas-host .rva .rvd-main > .rvd-bf{grid-template-columns:var(--pds-card-w) minmax(0,1fr);row-gap:0}
-#cas-host .rva .rvd-main > .rvd-bf > h3{grid-row:1 / span 12;flex-direction:column;align-items:flex-start;gap:var(--pds-sp-4);font:var(--pds-t-title);color:var(--pds-ink)}
-#cas-host .rva .rvd-main > .rvd-bf > :not(h3){grid-column:2}
-#cas-host .rva .rvd-bf .rva-bt{max-width:none;margin:0}
-#cas-host .rva .rvd-bf .rva-bt p{max-height:none;overflow:visible;column-count:2;column-gap:var(--pds-sp-40);
-  font:var(--pds-t-body);color:var(--pds-ink-2)}
-#cas-host .rva .rvd-bf .rva-bt summary{font:var(--pds-t-body);color:var(--pds-ink-2)}
-/* a project: one row */
-#cas-host .rva .rva-lt:has(> .rva-pj){display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;
-  gap:var(--pds-sp-4);padding:0 var(--pds-sp-8) 0 0;background:transparent;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line)}
-#cas-host .rva .rva-lt:has(> .rva-pj):hover{transform:none;background:var(--pds-fill);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong)}
-#cas-host .rva .rva-lt > .rva-pj{grid-column:1;grid-row:1;min-width:0;padding:var(--pds-sp-8);gap:var(--pds-sp-12)}
-#cas-host .rva .rva-lt > .rva-pj > .rva-lt-th{width:var(--pds-h-lg);height:var(--pds-h-lg)}
-#cas-host .rva .rva-lt > .rva-pj > svg{display:none}
-#cas-host .rva .rva-pj .rva-lt-t{gap:var(--pds-sp-2);min-width:0}
-#cas-host .rva .rva-pj .rva-lt-t > b{font:var(--pds-t-control);font-weight:var(--pds-fw-regular)}
-#cas-host .rva .rva-pj .rva-lt-t > s{display:none}
-#cas-host .rva .rva-pj .rva-lt-t > u{display:flex;align-items:baseline;gap:var(--pds-sp-6);min-width:0}
-#cas-host .rva .rva-pj .rva-lt-t > u > i{flex:none;align-self:center}
-/* a slot that cannot be pressed ("Not needed for this audience") is words on the ground, no edge */
-#cas-host .rva .rva-lt[data-empty]{background:none;box-shadow:none}
-#cas-host .rva .rva-lt[data-empty]:hover{transform:none;box-shadow:none}
-#cas-host .rva .rva-lt[data-empty] > .rva-lt-th{display:none}
-#cas-host .rva .rva-lt > .rvd-snd{grid-column:2;grid-row:1;width:var(--pds-h-sm);height:var(--pds-h-sm);margin:0;padding:0;gap:0;justify-content:center;
-  border-radius:var(--pds-r-full);background-color:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important;
-  font:var(--pds-t-control);font-size:var(--pds-fs-13);color:var(--pds-ink)}
-#cas-host .rva .rva-lt > .rvd-snd:hover{background-color:var(--pds-raised) !important}
-#cas-host .rva .rva-lt > .rvd-snd > svg{width:var(--pds-sp-16);height:var(--pds-sp-16)}
-#cas-host .rva .rva-lt > .rvd-snd > span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#cas-host .rva .rva-lt > .rvd-mn{grid-column:3;grid-row:1}
-@media (max-width:1024px){
-  #cas-host .rva .rvd-main > .rvd-phc{grid-template-columns:minmax(0,1fr)}
-  #cas-host .rva .rvd-phc > .rvd-also{grid-column:1;margin-top:var(--pds-sp-48);padding-left:0;border-left:0}
-  #cas-host .rva .rvd-phc > .rvd-also > .rvd-alk{left:0}
-  #cas-host .rva .rvd-bf .rva-bt p{column-count:1}
+/* ═════ THE AD SET PAGE (#cas-host, rebuilt 2026-12-23, by request, from an approved mock-up) ═════
+   share-link.js draws it (AV.detHtml, AV.ticketHtml) in the system's own .pds-* parts; .adp-* below is
+   its layout. It stays a host page only for the token bridge: the dialogs it opens are still drawn
+   with the old token names. Rhythm, top to bottom:
+     1 open   the campaign's name alone, one line under it
+     2 now    who it waits on, large; how far it is, small beside it
+     3 work   the designs themselves, with the brief they answer to beside them
+     4 rest   the video, who is let in, what happened */
+#cas-host{width:100%;max-width:calc(var(--pds-rail-w) * 4);margin-inline:auto;padding:0 var(--pds-gutter) var(--pds-sp-64);box-sizing:border-box}
+#cas-host .rva{max-width:none;display:flex;flex-direction:column;font-family:var(--pds-font);color:var(--pds-ink)}
+.adp{display:flex;flex-direction:column;background:none}
+.adp-x{text-align:inherit}
+.adp-h2{font:var(--pds-t-title);color:var(--pds-ink)}
+.adp-sub{font:var(--pds-t-label);color:var(--pds-ink-3)}
+.adp-lab{font:var(--pds-t-label);color:var(--pds-ink-2)}
+.adp-none{font:var(--pds-t-body);color:var(--pds-ink-2)}
+.adp-btns{display:flex;flex-wrap:wrap;gap:var(--pds-sp-8);margin-top:var(--pds-sp-24) !important}
+.adp-err{max-width:var(--pds-measure);font:var(--pds-t-body);color:var(--pds-ink-2);overflow-wrap:anywhere}
+
+/* 1 · OPEN: the way back and what you can do to the campaign, one row, edge to edge */
+.adp-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--pds-sp-16);min-height:var(--pds-tap);margin-top:var(--pds-sp-8)}
+.adp-back{display:inline-flex;align-items:center;gap:var(--pds-sp-8);min-height:var(--pds-tap);font:var(--pds-t-label);color:var(--pds-ink-2);transition:var(--pds-tr)}
+.adp-back:hover{color:var(--pds-ink)}
+.adp-acts{display:flex;align-items:center;gap:var(--pds-sp-8)}
+.adp-open{padding:var(--pds-sp-48) 0 var(--pds-sp-40)}
+.adp-h1{max-width:22ch;font:var(--pds-t-display);letter-spacing:-0.02em;color:var(--pds-ink);text-wrap:balance;overflow-wrap:anywhere}
+.adp-line{display:flex;flex-wrap:wrap;align-items:center;gap:var(--pds-sp-8) var(--pds-sp-12);margin-top:var(--pds-sp-16) !important;font:var(--pds-t-body);color:var(--pds-ink-2)}
+
+/* 2 · NOW: the one glow on the page */
+.adp-now{padding:var(--pds-sp-24) var(--pds-sp-32) var(--pds-sp-32);border-radius:var(--pds-r-lg);background:var(--pds-panel)}
+.adp-ph{display:flex;flex-wrap:wrap;align-items:center;gap:var(--pds-sp-8);margin-bottom:var(--pds-sp-32)}
+.adp-ph .pds-segment{min-width:0;overflow-x:auto;scrollbar-width:none}
+.adp-ph .pds-segment small{color:var(--pds-ink-2)}
+.adp-pha{display:inline-flex;align-items:center;gap:var(--pds-sp-8);min-width:0}
+.adp-pha > .pds-input{width:var(--pds-card-w);min-width:0}
+.adp-nowg{display:grid;grid-template-columns:minmax(0,1fr) calc(var(--pds-rail-w) + var(--pds-sp-20));gap:var(--pds-sp-32) var(--pds-sp-64)}
+.adp-wait > ul{margin-top:var(--pds-sp-8)}
+.adp-wait > ul > li{display:grid;grid-template-columns:minmax(0,1fr) fit-content(60%);align-items:center;gap:var(--pds-sp-12) var(--pds-sp-24);padding:var(--pds-sp-16) 0}
+.adp-wait > ul > li + li{border-top:var(--pds-bw) solid var(--pds-hair)}
+.adp-who{display:block;font:var(--pds-t-title);font-size:var(--pds-fs-22);letter-spacing:-0.01em;color:var(--pds-ink);overflow-wrap:anywhere}
+.adp-what{display:block;margin-top:var(--pds-sp-2);font:var(--pds-t-body);color:var(--pds-ink-2)}
+.adp-wds{display:flex;flex-wrap:wrap;gap:var(--pds-sp-12)}
+.adp-wd{display:flex;flex-direction:column;align-items:center;gap:var(--pds-sp-6);max-width:calc(var(--pds-sp-64) + var(--pds-sp-24));font:var(--pds-t-label) !important;text-align:center;color:var(--pds-ink-2) !important;transition:var(--pds-tr)}
+button.adp-wd:hover{color:var(--pds-ink) !important}
+.adp-wd > .pds-preview{transition:transform var(--pds-dur-base) var(--pds-ease-spring)}
+button.adp-wd:hover > .pds-preview{transform:translateY(calc(var(--pds-sp-2) * -1))}
+.adp-wm{align-self:center;font:var(--pds-t-label);color:var(--pds-ink-2)}
+.adp-free{margin-top:var(--pds-sp-8) !important;font:var(--pds-t-title);font-size:var(--pds-fs-22);letter-spacing:-0.01em;color:var(--pds-ink);text-wrap:balance;overflow-wrap:anywhere}
+.adp-free + p{max-width:var(--pds-measure);margin-top:var(--pds-sp-8);font:var(--pds-t-body);color:var(--pds-ink-2);text-wrap:pretty}
+/* the counts: a row each, one block a design, so the gap shows how many are missing */
+.adp-tot{display:flex;align-items:baseline;gap:var(--pds-sp-8);font:var(--pds-t-label);color:var(--pds-ink-2)}
+.adp-tot > b{font:var(--pds-t-value);letter-spacing:-0.01em;color:var(--pds-ink)}
+.adp-cnt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 var(--pds-sp-16);margin-top:var(--pds-sp-12) !important}
+.adp-cnt > li{display:grid;grid-column:1 / -1;grid-template-columns:subgrid;align-items:center;min-height:var(--pds-sp-32);font:var(--pds-t-body);color:var(--pds-ink-2)}
+.adp-cnt > .is-also{min-height:var(--pds-h);margin-top:var(--pds-sp-8);padding-top:var(--pds-sp-8);border-top:var(--pds-bw) solid var(--pds-hair)}
+.adp-cnt b{font-weight:var(--pds-fw-regular);text-align:right;color:var(--pds-ink)}
+.adp-cnt b > small{font-size:inherit;color:var(--pds-ink-2)}
+.adp-cnt b.is-none{grid-column:2 / -1}
+.adp-seg{display:flex;gap:var(--pds-sp-2)}
+.adp-seg > i{flex:1;height:var(--pds-bar);border-radius:var(--pds-r-full);background:var(--pds-line)}
+.adp-seg > .is-on{background:var(--pds-ink)}
+.adp-seg > .is-part{background:linear-gradient(to right,var(--pds-ink) var(--w),var(--pds-line) 0)}
+/* a ticket: what it plans, one row an audience */
+.adp-make > li{display:flex;align-items:baseline;justify-content:space-between;gap:var(--pds-sp-16);padding:var(--pds-sp-12) 0;font:var(--pds-t-body);color:var(--pds-ink-2)}
+.adp-make > li + li{border-top:var(--pds-bw) solid var(--pds-hair)}
+.adp-make span{color:var(--pds-ink)}
+.adp-make small{margin-left:var(--pds-sp-4);font-size:inherit;color:var(--pds-ink-2)}
+.adp-make b{font-weight:var(--pds-fw-regular);text-align:right}
+
+/* someone asks to see it: an answer is due, so it stands above the work */
+.adp-asks{margin-top:var(--pds-sp-32)}
+.adp-asks li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--pds-sp-12) var(--pds-sp-16);padding:var(--pds-sp-16) 0;border-bottom:var(--pds-bw) solid var(--pds-line)}
+.adp-asks li:first-child{border-top:var(--pds-bw) solid var(--pds-line)}
+.adp-asks b{display:block;font:var(--pds-t-heading);color:var(--pds-ink);overflow-wrap:anywhere}
+.adp-asks li > div > span{font:var(--pds-t-label);color:var(--pds-ink-2)}
+.adp-asks li > p{display:flex;gap:var(--pds-sp-8)}
+
+/* 3 · WORK */
+.adp-cols{display:grid;grid-template-columns:minmax(0,1fr) var(--pds-rail-w);gap:0 var(--pds-sp-64);margin-top:var(--pds-sp-64)}
+.adp-main{grid-column:1;grid-row:1;min-width:0}
+.adp-rail{grid-column:2;grid-row:1;align-self:start;position:sticky;top:calc(var(--pds-nav-h) + var(--pds-sp-16));min-width:0}
+.adp-aud + .adp-aud{margin-top:var(--pds-sp-64)}
+.adp-audh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--pds-sp-4) var(--pds-sp-24);padding-bottom:var(--pds-sp-16)}
+.adp-audh > h2{font:var(--pds-t-value);letter-spacing:-0.01em;color:var(--pds-ink)}
+.adp-audh > h2 > small{margin-left:var(--pds-sp-8);font:var(--pds-t-body);letter-spacing:0;color:var(--pds-ink-3)}
+.adp-audh > p{font:var(--pds-t-body);color:var(--pds-ink-2)}
+/* the quiet lines that open: two designs Meta would treat as one, what is not started, the way out */
+.adp :is(.adp-sim,.adp-later,.adp-out) > summary{display:flex;align-items:center;gap:var(--pds-sp-8);min-height:var(--pds-h-lg);font:var(--pds-t-body);color:var(--pds-ink-2);cursor:pointer;list-style:none}
+.adp :is(.adp-sim,.adp-later,.adp-out,.adp-fold,.adp-mn,.adp-chg) > summary::-webkit-details-marker{display:none}
+.adp :is(.adp-sim,.adp-later,.adp-out) > summary > .pds-ico{width:var(--pds-sp-16);height:var(--pds-sp-16);color:var(--pds-ink-2);transition:transform var(--pds-dur-base) var(--pds-ease-spring)}
+.adp :is(.adp-sim,.adp-later,.adp-out)[open] > summary > .pds-ico{transform:rotate(180deg)}
+.adp-sim,.adp-later{border-top:var(--pds-bw) solid var(--pds-line)}
+.adp .adp-sim > summary{color:var(--pds-ink)}
+.adp-sim > summary > small{margin-left:auto;font:var(--pds-t-label);color:var(--pds-ink-3)}
+.adp-simb{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--pds-sp-20);padding:var(--pds-sp-4) 0 var(--pds-sp-20)}
+.adp-simb > span{display:flex;gap:var(--pds-sp-8)}
+.adp-simb > p,.adp-simn{max-width:56ch;font:var(--pds-t-body);color:var(--pds-ink-2);text-wrap:pretty}
+.adp-simb > p > b{font-weight:var(--pds-fw-regular);color:var(--pds-ink)}
+.adp-simn{padding-bottom:var(--pds-sp-16) !important}
+/* a design: its name and step, then its two languages in fixed columns */
+.adp-d{border-top:var(--pds-bw) solid var(--pds-line)}
+.adp-lk{display:grid;grid-template-columns:calc(var(--pds-sp-64) * 2) minmax(0,1fr);gap:var(--pds-sp-24);padding:var(--pds-sp-24) 0;scroll-margin-top:calc(var(--pds-nav-h) + var(--pds-sp-16))}
+.adp-lk + .adp-lk{padding-top:0}
+.adp-ts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pds-sp-24);min-width:0}
+.adp-dn{min-width:0}
+.adp-dn > h3{font:var(--pds-t-title);color:var(--pds-ink)}
+.adp-dn > p{font:var(--pds-t-label);color:var(--pds-ink-2)}
+.adp-dn > h3 + p{margin-top:var(--pds-sp-4)}
+.adp-dn > p > span{display:block}
+.adp-t{position:relative;display:grid;grid-template-columns:calc(var(--pds-sp-64) + var(--pds-sp-48)) minmax(0,1fr);gap:var(--pds-sp-12);min-width:0}
+.adp-t::before{content:"";position:absolute;inset:calc(var(--pds-sp-8) * -1);border-radius:var(--pds-r-md);background:var(--pds-raised);opacity:0;transition:opacity var(--pds-dur-fast) var(--pds-ease)}
+.adp-t:has(.adp-th:enabled:hover)::before,.adp-t[data-hit]::before{opacity:1}
+.adp-th{display:block;align-self:start}
+.adp .adp-th:focus-visible{outline:none}
+.adp-th::after{content:"";position:absolute;inset:calc(var(--pds-sp-8) * -1);border-radius:var(--pds-r-md)}
+.adp-th:focus-visible::after{outline:2px solid var(--pds-focus);outline-offset:0}
+.adp-th:disabled{cursor:default}
+.adp-pic{position:relative;display:block;aspect-ratio:1;border-radius:var(--pds-r-sm);overflow:hidden;background:var(--pds-fill)}
+.adp-pic > img{display:block;width:100%;height:100%;object-fit:cover}
+.adp-pic > .pds-ico{position:absolute;inset:0;margin:auto;color:var(--pds-ink-2)}
+.adp-pic.is-tall{aspect-ratio:9/16}
+.adp-tt{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0;pointer-events:none}
+.adp-tt :is(button,a,summary){pointer-events:auto}
+.adp-tt > b{padding-right:calc(var(--pds-sp-64) + var(--pds-sp-4));font:var(--pds-t-heading);color:var(--pds-ink);overflow-wrap:anywhere}
+.adp-st{display:flex;align-items:baseline;gap:var(--pds-sp-6);margin-top:var(--pds-sp-4);font:var(--pds-t-label);color:var(--pds-ink-2)}
+.adp-st > .pds-dot{width:var(--pds-sp-6);height:var(--pds-sp-6);transform:translateY(calc(var(--pds-bw) * -1))}
+.adp-tt > q{margin-top:var(--pds-sp-4);font:var(--pds-t-label);color:var(--pds-ink-2);quotes:"\201C" "\201D";overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.adp-an{display:inline-flex;align-items:center;gap:var(--pds-sp-4);margin-top:var(--pds-sp-2);font:var(--pds-t-label);color:var(--pds-ink-2)}
+.adp-an > .pds-ico{width:var(--pds-thumb);height:var(--pds-thumb)}
+.adp-ta{position:absolute;top:calc(var(--pds-sp-6) * -1);right:calc(var(--pds-sp-6) * -1);display:flex}
+.adp-ta .pds-icon-btn{color:var(--pds-ink-2)}
+.adp-ta .pds-icon-btn:hover,.adp-mn[open] > summary{color:var(--pds-ink)}
+.adp-tn{margin-top:auto}
+.adp-tn:not(:last-child){margin-bottom:0}
+.adp-snd[aria-busy]{opacity:.6}
+.adp-mn{position:relative}
+.adp-mn > summary{list-style:none}
+.adp-mn[open] > summary{background:var(--pds-fill)}
+.adp-mn > .pds-menu{position:absolute;top:calc(100% + var(--pds-sp-8));right:0;width:max-content}
+.adp-mn[data-up] > .pds-menu{top:auto;bottom:calc(100% + var(--pds-sp-8))}
+.adp-mn .pds-divider{margin:var(--pds-sp-4) var(--pds-sp-12)}
+/* a place nothing fills yet: dashed, and it says how it starts */
+.adp-t.is-new .adp-pic{border:var(--pds-bw) dashed var(--pds-line-strong);background:none;transition:var(--pds-tr)}
+.adp-t.is-new:has(.adp-th:hover) .adp-pic{border-color:var(--pds-ink)}
+.adp-t.is-new:has(.adp-th:hover) .adp-pic > .pds-ico{color:var(--pds-ink)}
+.adp-t:is(.is-new,.is-off) .adp-tt{align-self:start;justify-content:center;min-height:calc(var(--pds-sp-64) + var(--pds-sp-48))}
+.adp-t:is(.is-new,.is-off) .adp-tt > b{padding-right:0}
+.adp-upl{margin:var(--pds-sp-4) 0 0 calc(var(--pds-px-sm) * -1)}
+.adp-t.is-off > .adp-pic{background:none;border:var(--pds-bw) solid var(--pds-hair)}
+.adp-t.is-off b{color:var(--pds-ink-3)}
+/* Change audience: a row under the design's two languages */
+.adp-t[data-ed]::before{opacity:1}
+.adp-ed{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:var(--pds-sp-8);padding:var(--pds-sp-16);border-radius:var(--pds-r-md);background:var(--pds-panel)}
+.adp-ed > .pds-select{min-width:0;max-width:100%;background:var(--pds-bg)}
+.adp-ed > .pds-select > select{min-width:0;text-overflow:ellipsis}
+.adp-foot{display:flex;flex-wrap:wrap;align-items:center;gap:var(--pds-sp-4);border-top:var(--pds-bw) solid var(--pds-line);padding-top:var(--pds-sp-8)}
+.adp-foot > .pds-btn:first-child{margin-left:calc(var(--pds-px-sm) * -1)}
+/* performance marketing and the content team: pictures to look at, nothing to press */
+.adp-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--pds-sp-64) * 2.5),1fr));gap:var(--pds-sp-24) var(--pds-sp-20);padding-top:var(--pds-sp-24) !important;border-top:var(--pds-bw) solid var(--pds-line)}
+.adp-gal b{display:block;margin-top:var(--pds-sp-8);font:var(--pds-t-heading);color:var(--pds-ink)}
+.adp-gal li > span:last-child{font:var(--pds-t-label);color:var(--pds-ink-2)}
+
+/* the brief: each ad on its own sheet, so its words are never cut across a column */
+.adp-brh{display:flex;align-items:baseline;justify-content:space-between;gap:var(--pds-sp-12);min-height:var(--pds-sp-32);padding-bottom:var(--pds-sp-16)}
+.adp-ads{display:flex;flex-direction:column;gap:var(--pds-sp-8)}
+.adp-ads > li{min-width:0;padding:var(--pds-sp-20);border-radius:var(--pds-r-md);background:var(--pds-panel)}
+.adp-ads p{font:var(--pds-t-body);color:var(--pds-ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.adp-ads p.is-head{margin-bottom:var(--pds-sp-8);font:var(--pds-t-label);color:var(--pds-ink-3)}
+.adp-ads p > s{text-decoration:none;color:var(--pds-ink-3)}
+.adp-ads p + p.is-cta{margin-top:var(--pds-sp-8);padding-top:var(--pds-sp-8);border-top:var(--pds-bw) solid var(--pds-hair)}
+.adp-files:not(:first-child){margin-top:var(--pds-sp-8) !important}
+.adp-files :is(a,li > span){display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--pds-sp-12);min-height:var(--pds-h-lg);padding:var(--pds-sp-8) var(--pds-sp-20);border-radius:var(--pds-r-md);font:var(--pds-t-body);color:var(--pds-ink);text-decoration:none;overflow-wrap:anywhere;transition:var(--pds-tr)}
+.adp-files a:hover{background:var(--pds-fill)}
+.adp-files .pds-ico{color:var(--pds-ink-2)}
+.adp-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--pds-sp-8) var(--pds-sp-20);margin:0;padding:var(--pds-sp-20) var(--pds-sp-20) 0;font:var(--pds-t-label)}
+.adp-facts:not(:first-child,summary + .adp-facts){margin-top:var(--pds-sp-32);border-top:var(--pds-bw) solid var(--pds-line)}
+.adp-facts dt{color:var(--pds-ink-3)}
+.adp-facts dd{margin:0;color:var(--pds-ink);overflow-wrap:anywhere}
+.adp-fold > summary{display:none}
+/* a ticket's brief is the page: its ads side by side, its files and facts in the rail */
+.is-tk .adp-facts:first-child{padding:var(--pds-sp-4) 0 0}
+.is-tk .adp-ads{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--pds-card-w),1fr))}
+
+/* 4 · REST: the same first column as the designs, so the page keeps one left edge */
+.adp-sec{display:grid;grid-template-columns:calc(var(--pds-sp-64) * 2) minmax(0,1fr);gap:var(--pds-sp-24);margin-top:var(--pds-sp-64);padding-top:var(--pds-sp-24);border-top:var(--pds-bw) solid var(--pds-line-strong)}
+.adp-sech > .adp-sub{margin-top:var(--pds-sp-4)}
+.adp-vids{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pds-sp-24)}
+.adp-lets > li{display:flex;align-items:center;justify-content:space-between;gap:var(--pds-sp-16);min-height:var(--pds-row-h)}
+.adp-lets > li + li{border-top:var(--pds-bw) solid var(--pds-hair)}
+.adp-lets b{display:block;font:var(--pds-t-body);color:var(--pds-ink);overflow-wrap:anywhere}
+.adp-lets span{font:var(--pds-t-label);color:var(--pds-ink-2)}
+.adp-log > .adp-day{padding:var(--pds-sp-20) 0 var(--pds-sp-4);font:var(--pds-t-label);color:var(--pds-ink-3)}
+.adp-log > li:not(.adp-day,.adp-none){display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:var(--pds-sp-12);padding:var(--pds-sp-8) 0}
+.adp-log > .adp-none{padding-top:var(--pds-sp-12)}
+.adp-log p{font:var(--pds-t-body);color:var(--pds-ink-2);text-wrap:pretty;overflow-wrap:anywhere}
+.adp-log div > p:first-child{padding-top:var(--pds-sp-6)}
+.adp-log p.adp-sub{font:var(--pds-t-label);color:var(--pds-ink-3)}
+.adp-log p > b{font-weight:var(--pds-fw-regular);color:var(--pds-ink)}
+.adp-log time{padding-top:var(--pds-sp-8);font:var(--pds-t-label);color:var(--pds-ink-3);font-variant-numeric:tabular-nums}
+.adp-chg > summary{display:inline-flex;align-items:center;min-height:var(--pds-sp-24);font:var(--pds-t-label);color:var(--pds-ink-2);text-decoration:underline;text-underline-offset:var(--pds-sp-4);text-decoration-color:var(--pds-line-strong);cursor:pointer;list-style:none}
+.adp-chg > summary:hover{color:var(--pds-ink)}
+.adp-chg .lg-h{display:none}
+.adp-kinds{display:flex;gap:var(--pds-sp-6);overflow-x:auto;scrollbar-width:none}
+.adp-kinds > .pds-chip{flex:none}
+.adp-kinds > .pds-chip > small{font-size:inherit;color:var(--pds-ink-3)}
+.adp-kinds > .pds-chip[aria-pressed="true"]{background:var(--pds-selected);border-color:var(--pds-line-strong)}
+.adp-more{margin:var(--pds-sp-8) 0 0 calc(var(--pds-px-sm) * -1)}
+.adp-out{margin-top:var(--pds-sp-64);border-top:var(--pds-bw) solid var(--pds-line)}
+.adp .adp-out > summary{font:var(--pds-t-label)}
+.adp-out > div{display:flex;flex-wrap:wrap;align-items:center;gap:var(--pds-sp-8);padding:var(--pds-sp-8) 0 var(--pds-sp-16)}
+.adp-drv{flex:1 1 var(--pds-rail-w);display:flex;gap:var(--pds-sp-8);min-width:0}
+.adp-drv > .pds-input{flex:1;min-width:0}
+/* the receipt of a send: at the foot of the window until it is put away */
+.adp-sent{position:fixed;z-index:var(--pds-z-toast);left:50%;bottom:calc(var(--pds-sp-24) + var(--pds-safe-b));transform:translateX(-50%);display:flex;align-items:center;gap:var(--pds-sp-8);box-sizing:border-box;
+  width:max-content;max-width:min(calc(100% - var(--pds-sp-32)),calc(var(--pds-rail-w) * 2));padding:var(--pds-sp-6) var(--pds-sp-6) var(--pds-sp-6) var(--pds-sp-20);border-radius:calc(var(--pds-h) / 2 + var(--pds-sp-6));
+  background:var(--pds-solid);color:var(--pds-on-solid);font:var(--pds-t-body);box-shadow:var(--pds-shadow-pop)}
+.adp-sent > span{flex:1;min-width:0;overflow-wrap:anywhere;text-wrap:pretty}
+.adp-sent > button{flex:none;height:var(--pds-h);padding:0 var(--pds-sp-16);border-radius:var(--pds-r-full);font:var(--pds-t-control);transition:var(--pds-tr)}
+.adp-sent > button:not(.is-x){box-shadow:inset 0 0 0 var(--pds-bw) color-mix(in oklab,currentColor 40%,transparent)}
+.adp-sent > button:hover{background:color-mix(in oklab,currentColor 14%,transparent)}
+.adp-sent > .is-x{display:grid;place-items:center;width:var(--pds-h);padding:0}
+.adp .adp-sent > button:focus-visible{outline-color:currentColor;outline-offset:-4px}
+.adp-load .pds-skeleton{display:block}
+/* Home's own line about the Drive connection sits under the page, quiet */
+#cas-host .rva-hl{order:9;flex-flow:row wrap;align-items:center;gap:var(--pds-sp-8) var(--pds-sp-16);margin:var(--pds-sp-32) 0 0;
+  padding:var(--pds-sp-16) 0 0;border-radius:0;background:none;box-shadow:none;border-top:var(--pds-bw) solid var(--pds-hair)}
+#cas-host .rva-hl > .rva-foot{flex:1 1 100%;padding:0;background:none}
+#cas-host .rva-hl > :empty{display:none}
+
+/* ONE REVEAL, on arrival only (share-link.js marks the page for its first second, and a redraw inside it
+   carries on from where it was, --ent). Opacity and transform; with reduced motion it does not run. */
+@media (prefers-reduced-motion:no-preference){
+  [data-enter] .adp-in{animation:nc-rise var(--pds-dur-sheet) var(--pds-ease-spring) backwards;animation-delay:calc(var(--pds-dur-press) / 2 * var(--i,0) + var(--ent,0ms))}
+  [data-enter] .adp-seg > .is-on{animation:nc-draw var(--pds-dur-sheet) var(--pds-ease-spring) backwards;animation-delay:calc(var(--pds-dur-press) * 3 + var(--pds-dur-press) / 3 * var(--n,0) + var(--ent,0ms));transform-origin:0 50%}
+  .adp-sent{animation:adp-up var(--pds-dur-base) var(--pds-ease-spring) backwards}
 }
-/* activity: a line down through the faces, the time sitting back */
-#cas-host .rva .act-r{position:relative;border:0}
-#cas-host .rva .act-r + .act-r::before{content:"";position:absolute;left:calc(var(--pds-sp-12) - var(--pds-bw) / 2);bottom:calc(100% - var(--pds-sp-8));
-  width:var(--pds-bw);height:var(--pds-sp-16);background:var(--pds-line-strong)}
-#cas-host .rva .act-r > time{font:var(--pds-t-label);color:var(--pds-ink-3)}
-#cas-host .rva .act-day{font:var(--pds-t-label);color:var(--pds-ink-3)}
-#cas-host .rva .act-t > p{font:var(--pds-t-body);color:var(--pds-ink-2)}
-#cas-host .rva .act-t > p > b{font-weight:var(--pds-fw-medium);color:var(--pds-ink)}
+@keyframes adp-up{from{opacity:0;transform:translate(-50%,var(--pds-sp-16))}}
+
+@media (max-width:1360px){
+  .adp-cols{grid-template-columns:minmax(0,1fr) calc(var(--pds-rail-w) - var(--pds-sp-40));gap:0 var(--pds-sp-40)}
+  .adp-nowg{column-gap:var(--pds-sp-48)}
+  .adp-t{grid-template-columns:calc(var(--pds-sp-48) * 2) minmax(0,1fr)}
+  .adp-t:is(.is-new,.is-off) .adp-tt{min-height:calc(var(--pds-sp-48) * 2)}
+}
+@media (max-width:1024px){
+  .adp-nowg{grid-template-columns:minmax(0,1fr) calc(var(--pds-card-w) + var(--pds-sp-64));column-gap:var(--pds-sp-32)}
+  .adp-cols{grid-template-columns:minmax(0,1fr)}
+  .adp-main{grid-row:auto}
+  .adp-rail{position:static;grid-column:1;grid-row:auto;margin-bottom:var(--pds-sp-48)}
+  .is-tk > .adp-rail{margin:var(--pds-sp-32) 0 0}
+  .adp-fold > summary{display:flex;align-items:center;gap:var(--pds-sp-8);min-height:var(--pds-row-h);border-block:var(--pds-bw) solid var(--pds-line);font:var(--pds-t-title);color:var(--pds-ink);cursor:pointer;list-style:none}
+  .adp-fold > summary > small{margin-left:auto;font:var(--pds-t-label);color:var(--pds-ink-3)}
+  .adp-fold > summary > .pds-ico{color:var(--pds-ink-3);transition:transform var(--pds-dur-base) var(--pds-ease-spring)}
+  .adp-fold[open] > summary > .pds-ico{transform:rotate(180deg)}
+  .adp-fold .adp-brh{padding-top:var(--pds-sp-16)}
+  .adp-fold .adp-brh > .adp-h2{display:none}
+  .adp-ads{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(var(--pds-card-w) + var(--pds-sp-64)),1fr))}
+}
+@media (max-width:760px){
+  #cas-host{padding:var(--pds-sp-12) var(--pds-gutter) calc(var(--pds-sp-32) + var(--tabbar-h))}
+  .adp-open{order:-1;padding:var(--pds-sp-8) 0 0}
+  .adp-line{margin-top:var(--pds-sp-12) !important}
+  .adp-back,.adp-bar:not(:has(.adp-acts)){display:none}
+  .adp-bar{margin:var(--pds-sp-16) 0 var(--pds-sp-24)}
+  .adp-acts{flex:1}
+  .adp-acts > .pds-btn{flex:1 1 auto;height:var(--pds-tap);padding:0 var(--pds-sp-8)}
+  :is(.adp-acts > .pds-btn,.adp-upl) > .pds-ico{display:none}
+  .adp-acts > .pds-icon-btn{width:var(--pds-tap);height:var(--pds-tap)}
+  .adp-btns > .pds-btn{flex:1 1 100%}
+  .adp-bar:not(:has(.adp-acts)) + .adp-open{margin-bottom:var(--pds-sp-24)}
+  .adp-now{padding:var(--pds-sp-20)}
+  .adp-ph{margin-bottom:var(--pds-sp-24)}
+  .adp-ph .pds-segment > button,.adp-ph :is(.pds-btn,.pds-input){height:var(--pds-tap)}
+  .adp-ph > .pds-btn{margin-left:calc(var(--pds-px) * -1)}
+  .adp-pha{flex:1 1 100%}
+  .adp-pha > .pds-input{flex:1}
+  .adp-nowg{grid-template-columns:minmax(0,1fr);gap:var(--pds-sp-24)}
+  .adp-wait > ul{margin-top:0}
+  .adp-wait > ul > li{grid-template-columns:minmax(0,1fr) auto;gap:var(--pds-sp-12);padding:var(--pds-sp-12) 0}
+  .adp-wds{justify-content:flex-end;gap:var(--pds-sp-8) var(--pds-sp-12);max-width:calc(var(--pds-tap) * 3 + var(--pds-sp-32))}
+  .adp-wd{max-width:calc(var(--pds-sp-64) + var(--pds-sp-8))}
+  .adp-wd > .pds-preview{height:var(--pds-tap)}
+  .adp-count{padding-top:var(--pds-sp-20);border-top:var(--pds-bw) solid var(--pds-line)}
+  .adp-asks li{grid-template-columns:auto minmax(0,1fr)}
+  .adp-asks li > p{grid-column:1 / -1}
+  .adp-asks li > p > .pds-btn{flex:1;height:var(--pds-tap)}
+  .adp-cols{margin-top:var(--pds-sp-32)}
+  .adp-rail{margin-bottom:var(--pds-sp-32)}
+  .adp-fold > summary{font:var(--pds-t-heading)}
+  .adp-ads,.is-tk .adp-ads{display:flex}
+  .adp-audh{padding-bottom:var(--pds-sp-12)}
+  .adp-audh > h2 > small{font:var(--pds-t-label)}
+  .adp .adp-sim > summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--pds-sp-2) var(--pds-sp-8);padding:var(--pds-sp-12) 0}
+  .adp-sim > summary > small{grid-column:2;margin-left:0}
+  .adp-simb{grid-template-columns:minmax(0,1fr);gap:var(--pds-sp-12)}
+  .adp-lk{grid-template-columns:minmax(0,1fr);gap:var(--pds-sp-16);padding:var(--pds-sp-20) 0}
+  .adp-ts{gap:var(--pds-sp-20) var(--pds-sp-12)}
+  .adp-dn{display:flex;align-items:baseline;justify-content:space-between;gap:var(--pds-sp-12)}
+  .adp-dn > h3 + p{margin-top:0}
+  .adp-dn > p > span{display:inline}
+  .adp-dn > p > span::after{content:", "}
+  .adp-t{grid-template-columns:minmax(0,1fr);align-content:start;grid-template-rows:auto 1fr;gap:var(--pds-sp-8)}
+  .adp-t::before,.adp-th::after{inset:calc(var(--pds-sp-4) * -1)}
+  .adp-tt > b{padding-right:calc(var(--pds-tap) * 2 - var(--pds-sp-12))}
+  .adp-ta{top:calc(var(--pds-sp-12) * -1);right:calc(var(--pds-sp-12) * -1)}
+  .adp-ta .pds-icon-btn{width:var(--pds-tap);height:var(--pds-tap)}
+  .adp-tt > :is(.adp-tn,.adp-upl){height:auto;min-height:var(--pds-tap);margin-top:var(--pds-sp-8);white-space:normal}
+  .adp-tt > .adp-tn{padding:var(--pds-sp-8);line-height:1.15}
+  .adp-tt > .adp-upl{margin-top:0}
+  .adp-t:is(.is-new,.is-off) .adp-tt{justify-content:flex-start;min-height:0}
+  .adp-ed > .pds-select{flex:1 1 100%;height:var(--pds-tap)}
+  .adp-ed > .pds-btn{flex:1;height:var(--pds-tap)}
+  .adp-foot > .pds-btn,.adp .adp-more,.adp-lets .pds-btn{height:var(--pds-tap)}
+  .adp-foot > .pds-btn{margin-left:calc(var(--pds-px-sm) * -1);margin-right:var(--pds-px-sm)}
+  .adp-sec{grid-template-columns:minmax(0,1fr);gap:var(--pds-sp-16);margin-top:var(--pds-sp-48);padding-top:var(--pds-sp-20)}
+  .adp-vids{gap:var(--pds-sp-16) var(--pds-sp-12)}
+  .adp-kinds{margin-inline:calc(var(--pds-gutter) * -1);padding-inline:var(--pds-gutter)}
+  .adp-kinds > .pds-chip{height:var(--pds-tap)}
+  .adp-log > li:not(.adp-day,.adp-none){grid-template-columns:auto minmax(0,1fr);row-gap:0}
+  .adp-log time{grid-column:2;padding-top:var(--pds-sp-2)}
+  .adp-chg > summary{min-height:var(--pds-tap)}
+  .adp-out{margin-top:var(--pds-sp-32);border-top:0}
+  .adp-out > div > *{flex:1 1 100%}
+  .adp-out :is(.pds-btn,.pds-input){height:var(--pds-tap)}
+  .adp-gal{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pds-sp-20) var(--pds-sp-12)}
+  .adp-sent{bottom:calc(var(--tabbar-h) + var(--pds-sp-12));width:calc(100% - var(--pds-sp-32))}
+  .adp-sent > button{height:var(--pds-tap)}
+  .adp-sent > .is-x{width:var(--pds-tap)}
+  /* the pressed state speaks for a finger; the jump's mark still shows where it landed */
+  .adp-t:has(.adp-th:active)::before{opacity:1}
+}
+
 /* ═════ THE POST PAGE ═════
    post-flow.js draws it; redesigned from here the same way as the ad set page, under #ops-host only.
    Hero on the left (artwork whole, name, where it stands, its moves), the four steps as the one glow
@@ -934,9 +1047,6 @@ html[data-acc-lim] #plan-host .rsp-tk:hover{background:var(--pds-solid-hover)}
   #ops-host .ps-det .psd-h{grid-template-columns:auto minmax(0,1fr);grid-template-rows:none}
   #ops-host .ps-det .psd-steps{grid-column:1 / -1;grid-row:auto;margin-top:var(--pds-sp-24)}
   #ops-host .ps-det .psd-th{grid-row:1 / span 5}
-  #cas-host .rva .rvd{grid-template-columns:minmax(0,1fr)}
-  #cas-host .rva .rvd > .rvd-h,#cas-host .rva .rvd-main > :is(.rvd-bf,.rvd-phc){grid-column:1;grid-row:auto}
-  #cas-host .rva .rvd-steps{grid-template-columns:repeat(4,minmax(0,1fr))}
   .hm-wk-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .hm-hero{grid-template-columns:minmax(0,1fr) var(--pds-rail-w)}
   .hm-hero > .pds-timeline{display:none}
@@ -951,15 +1061,6 @@ html[data-acc-lim] #plan-host .rsp-tk:hover{background:var(--pds-solid-hover)}
   #ops-host .ps-det .psd-card{grid-template-columns:minmax(0,1fr);row-gap:var(--pds-sp-12)}
   #ops-host .ps-det .psd-card > h3{grid-row:auto}
   #ops-host .ps-det .psd-card > :not(h3){grid-column:1}
-  #cas-host .rva :is(.rvd-sec,.rvd-bf){grid-template-columns:minmax(0,1fr);row-gap:var(--pds-sp-12)}
-  #cas-host .rva :is(.rvd-sec,.rvd-bf) > h3{grid-row:auto}
-  #cas-host .rva :is(.rvd-sec,.rvd-bf) > :not(h3){grid-column:1}
-  #cas-host .rva .rvd-hb{flex-direction:column;align-items:flex-start;gap:var(--pds-sp-20)}
-  #cas-host .rva .rvd-th{height:calc(var(--pds-sp-64) * 2)}
-  #cas-host .rva .rvd-phc{padding:var(--pds-sp-20)}
-  #cas-host .rva .rvd-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #cas-host .rva .rvd-sec > h3{position:static}
-  #cas-host .rva :is(.rvd-lk,.rvd-lkc){grid-template-columns:minmax(0,1fr)}
   /* the page clears the floating tab bar */
   .hm-page{padding-bottom:calc(var(--pds-tab-h) + var(--pds-sp-32) + var(--pds-safe-b))}
   .hm-doors{grid-template-columns:minmax(0,1fr)}
@@ -1524,13 +1625,6 @@ section.acc-adm .ac .ac-ev > time{font:var(--pds-t-label);color:var(--pds-ink-3)
    One look for all of them: a panel with a soft shadow and no outline, on a veil; the title, then the fields.
    Inside, only what is pressed carries a stroke, and the forward move is the one solid button. */
 /* the three-dot menu on an ad set's project */
-#cas-host .rva .rvd-mn > summary{width:var(--pds-h-sm);height:var(--pds-h-sm);color:var(--pds-ink-2);transition:var(--pds-tr)}
-#cas-host .rva .rvd-mn > summary:hover,#cas-host .rva .rvd-mn[open] > summary{background:var(--pds-fill);color:var(--pds-ink)}
-#cas-host .rva .rvd-mnl{top:calc(100% + var(--pds-sp-8));min-width:var(--pds-menu-w);padding:var(--pds-sp-6);border-radius:var(--pds-r-md);background:var(--pds-raised);box-shadow:var(--pds-shadow-pop)}
-#cas-host .rva .rvd-mnl button{height:var(--pds-h);padding:0 var(--pds-sp-12);border-radius:var(--pds-r-sm);font:var(--pds-t-body);color:var(--pds-ink);transition:var(--pds-tr)}
-#cas-host .rva .rvd-mnl button:is(:hover,:focus-visible){background:var(--pds-fill)}
-#cas-host .rva .rvd-mnl .rva-dng:is(:hover,:focus-visible){background:var(--pds-bad-wash)}
-#cas-host .rva .rvd-mnd{height:var(--pds-bw);margin:var(--pds-sp-4) var(--pds-sp-12);background:var(--pds-line)}
 /* Add a project */
 #cas-host .rva .rva-mod{background:var(--pds-veil)}
 #cas-host .rva .rva-mod-in{padding:var(--pds-sp-24);border-radius:var(--pds-r-lg);background:var(--pds-raised);box-shadow:var(--pds-shadow-sheet)}
@@ -1688,17 +1782,16 @@ body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !importa
 @media (max-width:760px){
   /* ── reach ── */
   body .pds-segment > :is(button,a),body .pds-swatch,body .pds-btn.is-sm,body .hm-wk-id a,body .hm-queue .pds-row b a,
-  #cas-host .rva :is(.rvd-pt,.act-f,.rvd-dz,.rvd-wc,.rvd-snd,.rva-gd-b,.rva-gd-sw,.rva-rm,.p-ghost,summary),
+  #cas-host .rva :is(.rva-gd-b,.rva-gd-sw,.p-ghost,summary),
   #ops-host :is(summary,.pf-a),
   section.acc-adm .ac .ac-tabs button,#pg .hp :is(.hp-sw button,summary,.flt button),
-  #pg .eg :is(.eg-seg button,.eg-f button,.sh button),.hm-page :is(.pds-heading a,.hm-fresh a),#cas-host .rva .act-f button,#ops-host .psd-more{position:relative}
+  #pg .eg :is(.eg-seg button,.eg-f button,.sh button),.hm-page :is(.pds-heading a,.hm-fresh a),#ops-host .psd-more{position:relative}
   body .pds-segment > :is(button,a)::after,body .pds-swatch::after,body .pds-btn.is-sm::after,body .hm-wk-id a::after,
-  #cas-host .rva :is(.rvd-pt,.act-f,.rvd-wc,.rvd-snd,.rva-gd-b,.rva-gd-sw,.rva-rm,summary)::after,
+  #cas-host .rva :is(.rva-gd-b,.rva-gd-sw,summary)::after,
   section.acc-adm .ac .ac-tabs button::after,#pg .hp :is(.hp-sw button,.flt button)::after,
-  #pg .eg :is(.eg-seg button,.eg-f button,.sh button)::after,.hm-page :is(.pds-heading a,.hm-fresh a)::after,#cas-host .rva .act-f button::after,#ops-host .psd-more::after{content:"";position:absolute;left:0;right:0;top:50%;height:var(--pds-tap);transform:translateY(-50%)}
+  #pg .eg :is(.eg-seg button,.eg-f button,.sh button)::after,.hm-page :is(.pds-heading a,.hm-fresh a)::after,#ops-host .psd-more::after{content:"";position:absolute;left:0;right:0;top:50%;height:var(--pds-tap);transform:translateY(-50%)}
 
-  #cas-host .rva :is(.act-m,.rvd-dz),#pg .hp summary,.hm-page .pds-user{min-height:var(--pds-tap)}
-  #cas-host .rva :is(.rvd-snd,.rvd-mn > summary){min-width:var(--pds-tap)}
+  #pg .hp summary,.hm-page .pds-user{min-height:var(--pds-tap)}
   /* a commit's link: the row's height is the target */
   #pg .eg .eg-sha{display:inline-flex;align-items:center;min-height:var(--pds-tap);margin-block:calc(var(--pds-sp-12) * -1)}
 
@@ -1711,7 +1804,7 @@ body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !importa
   .hm-hero-main > :is(.pds-label,.pds-body){order:1;margin-top:var(--pds-sp-4);text-wrap:pretty}
   .hm-hero-main > :not(.pds-display,.pds-label,.pds-body){order:2}
   .hm-hero-main > .pds-label{font:var(--pds-t-heading);color:var(--pds-ink-3)}
-  body :is(.pds-tag,.pds-badge),#cas-host .rva :is(.rvd-ausm,.rvd-ausm b,.shl-av,.rva-tkt span),#pg .eg .eg-ep-p small{font-size:var(--pds-fs-12)}
+  body :is(.pds-tag,.pds-badge),#cas-host .rva .shl-av,#pg .eg .eg-ep-p small{font-size:var(--pds-fs-12)}
   #pg .hp .hp-hd-t > .h1{order:0}
   #pg .hp .hp-hd-t > .lede{order:1}
   #pg .hp .hp-hd-t > .hp-who{order:2}
@@ -1749,35 +1842,14 @@ body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !importa
   [id="sht-p"] .pds-sheet-head .pds-btn{min-height:var(--pds-tap)}
 
   /* ── an ad set ── the brief runs the width of the page; the picture stands beside the name */
-  #cas-host .rva .rvd-main > .rvd-bf{grid-template-columns:minmax(0,1fr);row-gap:var(--pds-sp-8)}
   /* every child, the attached files too: one left in column 2 squeezes the brief to a word a line */
-  #cas-host .rva .rvd-main > .rvd-bf > :is(*,.rva-bt,.rva-fls){grid-column:1;grid-row:auto}
-  #cas-host .rva .rvd-main > .rvd-bf > h3{flex-flow:row wrap;align-items:baseline;gap:0 var(--pds-sp-8)}
   /* a pasted link breaks instead of widening the page; a file is a full-height row to tap */
-  #cas-host .rva .rva-bt p,#ops-host .ps-det .psd-brief{min-width:0;overflow-wrap:anywhere}
+  #ops-host .ps-det .psd-brief{min-width:0;overflow-wrap:anywhere}
   #ops-host .ps-det .psd-cols > *,#ops-host .ps-det .psd-card{min-width:0}
-  #cas-host .rva .rva-brief .rva-fls{display:flex;flex-direction:column;align-items:stretch;gap:var(--pds-sp-8);margin:0}
-  #cas-host .rva .rva-brief .rva-fl{height:var(--pds-tap);padding:0 var(--pds-sp-16);font:var(--pds-t-label)}
   #ops-host .ps-det .psd-files{gap:var(--pds-sp-8);margin-top:var(--pds-sp-16)}
   #ops-host .ps-det .psd-files a{display:block;box-sizing:border-box;height:var(--pds-tap);padding:0 var(--pds-sp-16);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-radius:var(--pds-r-full);background:var(--pds-fill);color:var(--pds-ink);font:var(--pds-t-label);line-height:var(--pds-tap);text-decoration:none}
-  #cas-host .rva .rvd-phc > .rvd-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #cas-host .rva .rvd-hb{flex-flow:row wrap;align-items:center;gap:var(--pds-sp-16)}
-  #cas-host .rva .rvd-hb > .rvd-th{width:calc(var(--pds-sp-64) + var(--pds-sp-20));height:calc(var(--pds-sp-64) + var(--pds-sp-20))}
-  #cas-host .rva .rvd-hb > .rvd-ht{flex:1 1 0;min-width:0}
-  #cas-host .rva .rvd-ht h2{font:var(--pds-fw-regular) var(--pds-fs-22)/1.2 var(--pds-font);letter-spacing:-.01em}
-  #cas-host .rva .rvd-ht > .rvd-fx{display:none}
-  #cas-host .rva :is(.rv-pill,.rva-br){font-size:var(--pds-fs-12)}
 
   /* ── a ticket ── one surface a section, not a box in a box in a box */
-  #cas-host .rva .rva-tk{padding:0;background:none;box-shadow:none;border:0;gap:var(--pds-sp-12)}
-  #cas-host .rva .rva-tk .rva-tks{gap:0}
-  #cas-host .rva .rva-tk .rva-tkt{padding:var(--pds-sp-12) 0;border:0;border-radius:0;background:none;box-shadow:none}
-  #cas-host .rva .rva-tk .rva-tkt + .rva-tkt{border-top:var(--pds-bw) solid var(--pds-line)}
-  #cas-host .rva .rva-tk .rva-tools{padding-inline:0;row-gap:var(--pds-sp-12)}
-  #cas-host .rva .rva-dh{flex-flow:row wrap;align-items:center;gap:var(--pds-sp-16)}
-  #cas-host .rva .rva-dh > .rva-dt{flex:1 1 0;min-width:0}
-  #cas-host .rva .rva-dh > .rva-da{flex:1 1 100%}
-  #cas-host .rva .rva-dt h2{font:var(--pds-fw-regular) var(--pds-fs-22)/1.2 var(--pds-font)}
 
   /* ── a post ── its two actions are the page's bar: the tabs give way (Back is at the top), and
      the move the page asks for is the one solid */
@@ -1878,37 +1950,6 @@ body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !importa
   #pj .pj-s{gap:var(--pds-sp-4)}
 
   /* ── an ad set ── its name and state, the phase in one card, then rows */
-  #cas-host .rva .rvd-k,#cas-host .rva .rvd-ht > p > span:last-child:not(:first-child),#cas-host .rva .rvd-need{display:none}
-  #cas-host .rva .rvd-hb{position:relative}
-  #cas-host .rva .rvd-ha{position:absolute;z-index:calc(var(--pds-z-bar) + 1);right:0;bottom:calc(100% + var(--pds-sp-16) + var(--pds-sp-2));width:auto;flex:none;gap:var(--pds-sp-8)}
-  #cas-host .rva .rvd-ha > a.p-ghost,#cas-host .rva .rvd-ha > .rvd-ic{width:var(--pds-tap);flex:none;padding:0;gap:0;font-size:0 !important}
-  #cas-host .rva .rvd-ha .rvd-icl{display:none}
-  #cas-host .rva .rvd,#cas-host .rva .rvd-cols{gap:var(--pds-sp-20)}
-  #cas-host .rva .rvd-main{display:flex;flex-direction:column;gap:0}
-  #cas-host .rva .rvd-main > .rvd-phc{order:-1;margin-bottom:var(--pds-sp-12)}
-  #cas-host .rva .rvd-main > .rvd-sec:not([data-phfold]){display:block;margin:0;padding:var(--pds-sp-24) 0 0;border:0}
-  #cas-host .rva .rvd-main > .rvd-sec:not([data-phfold]) > h3{display:flex;flex-direction:row;align-items:center;justify-content:space-between;margin:0 0 var(--pds-sp-4);font:var(--pds-t-title)}
-  #cas-host .rva .rvd-main > .rvd-sec:not([data-phfold]) > h3 > s{display:none}
-  #cas-host .rva .rvd-main > .rvd-sec > h3 > .rvd-add{flex:0 0 auto;font-size:0 !important;width:var(--pds-tap);justify-content:flex-end;gap:0;margin:0;border:0;box-shadow:none !important;padding:0 var(--pds-sp-8)}
-  #cas-host .rva .rvd-auds{display:block;margin:0;padding:0}
-  #cas-host .rva .rvd-phc > .rvd-phs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:var(--pds-sp-20)}
-  #cas-host .rva .rvd-phc > .rvd-phs > *{flex:none}
-  #cas-host .rva .rvd-phc > .rvd-steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--pds-sp-8)}
-  #cas-host .rva .rvd-phc > .rvd-steps > li{overflow:visible}
-  #cas-host .rva .rvd-phc > .rvd-steps > li{display:flex;flex-direction:column;gap:var(--pds-sp-4)}
-  #cas-host .rva .rvd-phc > .rvd-steps > li > b{order:-1}
-  #cas-host .rva .rvd-phc > .rvd-steps > li > span > i,#cas-host .rva .rvd-steps > li > em{display:none}
-  #cas-host .rva .rvd-phc > .rvd-steps > li > span{white-space:normal;line-height:1.2}
-  #cas-host .rva .rvd-phc > .rvd-also{margin-top:var(--pds-sp-20)}
-  #cas-host .rva .rvd-phc > .rvd-also > .rvd-alk{display:none}
-  #cas-host .rva .rvd-phc > .rvd-also > .rvd-steps{display:flex;flex-wrap:wrap;gap:var(--pds-sp-4) var(--pds-sp-20)}
-  #cas-host .rva .rvd-phc > .rvd-also > .rvd-steps > li{display:flex;flex-direction:row;align-items:baseline;gap:var(--pds-sp-6)}
-  #cas-host .rva .rvd-phc > .rvd-also > .rvd-steps > li > span > i{display:none}
-  #cas-host .rva .rvd-phc > .rvd-also > .rvd-steps > li > b{font:var(--pds-t-label);color:var(--pds-ink)}
-  #cas-host .rva .rvd-phc > .rvd-now{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:var(--pds-sp-12);padding-top:0}
-  #cas-host .rva .rvd-phc > .rvd-now > *{flex:none}
-  #cas-host .rva .rvd-dzh{font:var(--pds-t-label)}
-  #cas-host .rva .rvd-auh{min-height:0;margin:0}
 
   /* ── a post ── where it stands is one line and four marks */
   #ops-host .ps-det .psd-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--pds-sp-8);margin:var(--pds-sp-12) 0 var(--pds-sp-8);padding:0;background:none;box-shadow:none;border-radius:0;overflow:visible}
@@ -1942,10 +1983,6 @@ body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !importa
   #pg .eg .eg-cols{display:block;margin:0;padding:0;border:0}
 
   /* ── a ticket ── the brief is the page; the rest is rows */
-  #cas-host .rva .rva-tk{gap:0}
-  #cas-host .rva .rva-tk > .rva-brief{padding:var(--pds-sp-20) 0;border:0;border-top:var(--pds-bw) solid var(--pds-line);border-bottom:var(--pds-bw) solid var(--pds-line);border-radius:0;background:none;box-shadow:none}
-  #cas-host .rva .rva-tk .rva-bt p{max-height:none;overflow:visible;font:var(--pds-t-body);color:var(--pds-ink-2)}
-  #cas-host .rva .rva-dt > p,#cas-host .rva .rva-dt > p *,#cas-host .rva .rva-tk .rva-brief > h3 *{font-size:var(--pds-fs-13)}
 
   /* ── Access ── a person is two lines; the role is the second */
   section.acc-adm .ac .ac-t:not(.ac-rl) tr{row-gap:0;padding-block:var(--pds-sp-12) var(--pds-sp-4)}
@@ -1953,8 +1990,8 @@ body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !importa
   section.acc-adm .ac .ac-t:not(.ac-rl) td .ac-sel{font:var(--pds-t-label);color:var(--pds-ink-2)}
 
   /* ── one size for each kind of small text the pages still set themselves ── */
-  #cas-host .rva :is(.rv-pill,.rva-br,.rvd-wc,.rvd-wc *,.rvd-now,.rvd-wk,.rvd-pt s,.rvd-lkm,.rvd-lkm *,.rva-lt-t s,.rva-lt-t u,.rva-tkt s,.rva-tkt span,.rva-fl,.act-t *,.rvd-out summary,.rva-gd *){font-size:var(--pds-fs-13)}
-  #cas-host .rva :is(.rvd-pt,.rvd-lkn,.rva-lt-t b,.rva-tkt b,.p-btn,.p-ghost:not(.rvd-ic)){font-size:var(--pds-fs-16)}
+  #cas-host .rva :is(.rva-gd *){font-size:var(--pds-fs-13)}
+  #cas-host .rva :is(.p-btn,.p-ghost:not(.rvd-ic)){font-size:var(--pds-fs-16)}
   #ops-host .ps-det .psd-acts > *{font-size:var(--pds-fs-16)}
   body .pds-badge,body .pds-tag{font-size:var(--pds-fs-13)}
   .hm-page > .pds-segment[id="pj-f"] > button{font-size:var(--pds-fs-16)}

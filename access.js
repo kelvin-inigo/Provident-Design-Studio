@@ -1025,7 +1025,7 @@ html[data-acc-lim] .p-sbf,html[data-acc-lim] .p-home-side,
 html[data-acc-lim] .rsp-go,
 html[data-acc-lim] [data-a=pick],html[data-acc-lim] [data-a=startcell],html[data-acc-lim] [data-a=addopen],html[data-acc-lim] [data-a=approve],
 html[data-acc-lim] [data-a=relab],html[data-acc-lim] [data-a=rmproj],html[data-acc-lim] [data-a=delset],html[data-acc-lim] [data-a=overview],
-html[data-acc-lim] .rvd-ph,html[data-acc-lim] [data-a=settings]{display:none !important}
+html[data-acc-lim] .rvd-ph,html[data-acc-lim] .adp-t.is-new,html[data-acc-lim] .adp-foot,html[data-acc-lim] [data-a=settings]{display:none !important}
 /* the content team's CAS is its copy requests on Status: no Home, no tickets */
 html[data-acc-role="ct"][data-acc-only] .p-sbn .p-nav2:first-child,html[data-acc-role="ct"][data-acc-only] .rva-new{display:none !important}
 html[data-acc-lim] [data-a=proj]{pointer-events:none;cursor:default}

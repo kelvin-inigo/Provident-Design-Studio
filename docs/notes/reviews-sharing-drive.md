@@ -3104,6 +3104,9 @@ tab's `data-opn`). **Not run in a browser**: the editor does not open on the dev
 
 ## The ad set page, quieter (2026-11-27, branch home/streamline, NOT on main)
 
+(The page was rebuilt on 2026-12-23 with `adp-*` classes: see THE AD SET PAGE, REBUILT in
+`chrome-and-design-system.md`. The `rvd-*` classes named in this file are gone from Home.)
+
 By request, after My work and All work. `AV` detail page only; the structure of 2026-11-16
 (audience > design > look > language) is kept, and less of it is drawn at once.
 

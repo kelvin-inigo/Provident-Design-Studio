@@ -197,10 +197,10 @@
       title: 'Run the ad set on Status',
       sum: 'Phases, audiences, designs and looks, laid out the way the ad set is built.',
       steps: [
-        { t: 'Open the ad set on **Status**. At the top: its name, status, dates, **Drive folder** and **Ad set settings**.', f: 'item-cas', s: 'head' },
-        { t: 'A tab per phase, and **Add phase**. Under it, **Waiting on** chips jump to each audience still open.', f: 'item-cas', s: 'phases' },
-        { t: 'One card per market and audience. A project is a tile that opens it; a dashed slot says how it starts: **Start the English**, **Start the Arabic**, **Start the unbranded**.', f: 'item-cas', s: 'aud' },
-        { t: 'The **⋯** on a tile holds **Change audience**, **Mark as animated** and **Remove**. There are no team links: everyone opens the app and finds the campaign under **My work**.' }
+        { t: 'Open the ad set on **Status**. At the top: its name, status and dates, then **Drive folder**, **Add a project** and **Ad set settings** at the right.', f: 'item-cas', s: 'head' },
+        { t: 'A tab per phase, and **Add phase**. **Waiting on** names each person and shows the designs they have; press one to jump to it. The counts are at the right.', f: 'item-cas', s: 'phases' },
+        { t: 'One section per audience, English and Arabic side by side. Press a picture to open the design; press **Send to copy check** to hand it on. A dashed place says how it starts: **Start the English**, **Start the Arabic**, **Start the unbranded**.', f: 'item-cas-aud', s: 'aud' },
+        { t: 'The **⋯** beside a design holds **Change audience**, **Mark as animated** and **Remove**. There are no team links: everyone opens the app and finds the campaign under **My work**.' }
       ],
       more: ['Reach is set per phase: press **Broad** on a phase for one Broad audience.', 'Drive follows Status: moving, renaming and removing change the Drive folder too.'] },
 
@@ -208,7 +208,7 @@
       title: 'Add a design made outside CAS',
       sum: 'Upload finished images into an audience slot; they follow the same steps.',
       steps: [
-        { t: 'On the ad set page, press **Upload** beside **Start the English** or **Start the Arabic**.', f: 'item-cas', s: 'aud' },
+        { t: 'On the ad set page, press **Upload instead** under **Start the English** or **Start the Arabic**.', f: 'item-cas-start', s: 'up' },
         { t: 'Name it, then drop a PNG or JPG into each shape the ad runs in: **Feed 1:1**, **Portrait 3:4**, **Story 9:16**, **Horizontal 1.91:1**. The Feed and Story also take **Add the animated MP4**.' },
         { t: 'A file that is not the slot\u2019s shape says **Meta may crop it**; it still uploads. Press **Upload design**.' },
         { t: 'The tile says **Made outside CAS**. Send it to copy check as usual; click it to replace its files.' }
@@ -302,7 +302,7 @@
       steps: [
         { t: 'Every campaign has an **MVP video** section on its page; there is no switch to turn on. Its placeholder says **Make the MVP video**.' },
         { t: 'In CASV press **Send to CAS**, name the video and press **Record and send**. It records the Reel and then the Square.', f: 'casv', s: 'top' },
-        { t: 'On the ad set page press **Make the MVP video**, pick it under **From CASV**, choose its **Audience** and press **Add video**.', f: 'item-cas', s: 'aud' },
+        { t: 'On the ad set page press **Make the MVP video**, pick it under **From CASV**, choose its **Audience** and press **Add video**.', f: 'item-cas-vid', s: 'vid' },
         { t: 'Comments made on the ad set come back to CASV as numbered pins on its timeline. Fix, **Send to CAS** again, then **Replace video**.' }
       ] },
 
@@ -310,7 +310,7 @@
       title: 'Review a video on the ad set',
       sum: 'Play it, comment on the timeline, download both sizes.',
       steps: [
-        { t: 'Click the video’s tile on the ad set page. **Reel 9:16 | Square 1:1** switches size.', f: 'item-cas', s: 'aud' },
+        { t: 'Click the video’s picture on the ad set page. **Reel 9:16 | Square 1:1** switches size.', f: 'item-cas-vid', s: 'vid' },
         { t: 'Pause where something should change, write under **Comment at 0:12** and press **Add comment**. Each comment is a pin on the bar under the video.' },
         { t: '**Download Reel 9:16** and **Download Square 1:1** save the MP4s. Performance marketing also has **Video** in **Open the package**.' }
       ] },
@@ -413,9 +413,13 @@
       ['tools', 'Narrow it', 'Only what waits on me, Find by name, the kind chips, Filter.'],
       ['board', 'The board', 'New, Design, Copy check, Ready. Click a card for its page.']] },
     { id: 'v-adset', area: 'cas', n: 'An ad set page', who: ['design-cas', 'tickets', 'pm', 'view-adsets', 'ct'], f: 'item-cas', pins: [
-      ['head', 'The campaign', 'Name, status, dates, Drive folder, Ad set settings.'],
-      ['phases', 'Phases', 'A tab per phase; Waiting on chips under it.'],
-      ['aud', 'Audiences', 'One card per market and audience, a row per look.']] },
+      ['head', 'The campaign', 'Name, status and dates.'],
+      ['acts', 'Drive and settings', 'Drive folder, Add a project, Ad set settings.'],
+      ['phases', 'Who it waits on', 'A tab per phase, each person and their designs, the counts.']] },
+    { id: 'v-adset-aud', area: 'cas', n: 'An ad set page: the designs', who: ['design-cas', 'tickets', 'pm', 'view-adsets', 'ct'], f: 'item-cas-aud', pins: [
+      ['aud', 'An audience', 'A row per design and look, English and Arabic side by side.'],
+      ['send', 'The next step', 'Hands the design on; an arrow when nothing is due.'],
+      ['brief', 'The brief', 'As it was filed, then the files and details.']] },
     { id: 'v-cas', area: 'cas', n: 'The CAS editor', who: ['design-cas'], f: 'cas-design', pins: [
       ['rail', 'On this ad', 'What is on the canvas, in reading order.'],
       ['plates', 'The canvases', 'One row per variant: 1:1, 3:4, 9:16, 1.91:1.'],

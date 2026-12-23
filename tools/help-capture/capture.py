@@ -102,9 +102,9 @@ def hash_to(route, ms=3000): ev("location.hash=%s; %s window.scrollTo(0,0);" % (
 
 
 def card(name):
-    """a campaign's or post's page on Status, found by its name"""
-    hash_to('#/status', 3000)
-    return ev("const a=[...document.querySelectorAll('a.cd')].find(a=>a.innerText.indexOf(%s)>=0); return a?a.getAttribute('href'):null;" % json.dumps(name))
+    """a campaign's or post's page, found by its name on All work"""
+    hash_to('#/tracker?v=kanban', 3000)
+    return ev("const a=[...document.querySelectorAll('a[href*=\"#/item/\"]')].find(a=>a.innerText.indexOf(%s)>=0); return a?a.getAttribute('href'):null;" % json.dumps(name))
 
 
 def drop(sel):
@@ -165,7 +165,7 @@ try:
     if want('gate'):
         signin('designer'); click('.uh-me', .6); click('#mn-x', 3); go(B + '/index.html#/', 5)
         cap('gate', {'signin': 'text:Sign in with Google'})
-    if want('home', 'home-list', 'home-desk', 'status', 'status-filter', 'status-list', 'item-cas', 'item-ticket', 'new', 'new-cas', 'projects', 'menu'):
+    if want('home', 'home-list', 'home-desk', 'status', 'status-filter', 'status-list', 'item-cas', 'item-cas-aud', 'item-cas-start', 'item-cas-vid', 'item-ticket', 'new', 'new-cas', 'projects', 'menu'):
         signin('designer'); time.sleep(2)
         cap('home', {'next': 'article.nx', 'flip': 'span.pgr', 'where': 'aside.hm-side section.pan', 'new': '#newbtn', 'nav': 'nav.uh-nav'})
         scroll('section.ib'); cap('home-list', {'also': 'section.ib'})
@@ -174,7 +174,13 @@ try:
         click('.pp .pb'); cap('status-filter', {'menu': '.pp > :not(button)'})
         click('.pp .pb', .5); click('text:List'); cap('status-list', {'list': '#bd'}); click('text:Board', .8)
         h = card('Palm Springs by Nakheel')
-        if h: hash_to(h, 5000); cap('item-cas', {'head': 'header.rvd-h', 'phases': 'section.rvd-phc', 'aud': 'ul.rvd-auds > li'})
+        if h:
+            hash_to(h, 5000); cap('item-cas', {'head': '.adp-open', 'acts': '.adp-acts', 'phases': '.adp-now'})
+            # the designs, a place to start and the video sit below the fold: a frame each, clear of the bar
+            under = "const e=F(%s); if(e) window.scrollTo({top:e.getBoundingClientRect().top+scrollY-96,behavior:'instant'});"
+            ev(FIND + under % json.dumps('.adp-cols')); time.sleep(.8); cap('item-cas-aud', {'aud': '.adp-main > .adp-aud', 'send': '.adp-tn', 'brief': '.adp-rail'})
+            scroll('[data-a=extadd]'); cap('item-cas-start', {'up': '[data-a=extadd]', 'start': '.adp-t.is-new'})
+            scroll('.adp-vid'); cap('item-cas-vid', {'vid': '.adp-vid'})
         h = card('Emaar Beachfront')
         if h: hash_to(h, 4500); cap('item-ticket', {'pick': 'text:Pick up'})
         hash_to('#/new', 2500); cap('new', {'ops': '.doors > a.door:last-child'})

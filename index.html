@@ -85,9 +85,9 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
 <script src="help-content.js"></script>
 <script src="help.js"></script>
 
-<link rel="stylesheet" href="design-system/pds.css?v=2026122306">
-<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026122306">
-<link rel="stylesheet" href="design-system/skins/home.css?v=2026122306">
+<link rel="stylesheet" href="design-system/pds.css?v=2026122307">
+<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026122307">
+<link rel="stylesheet" href="design-system/skins/home.css?v=2026122307">
 <script src="design-system/pds.js"></script>
 <script>(function(){var r=document.documentElement;function f(){if(!r.hasAttribute("data-theme"))r.setAttribute("data-theme","dark")}f();new MutationObserver(f).observe(r,{attributes:true,attributeFilter:["data-theme"]})})()</script>
 </head>
@@ -125,7 +125,7 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
 <symbol id="g-home" viewBox="0 0 24 24"><path d="M4 10.6 12 4l8 6.6V19a1 1 0 0 1-1 1h-4.6v-5.6H9.6V20H5a1 1 0 0 1-1-1z"/></symbol>
 <symbol id="g-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.7a2.4 2.4 0 1 1 3.5 2.1c-.8.4-1.2 1-1.2 1.9M12 16.7v.1"/></symbol>
 <symbol id="g-eng" viewBox="0 0 24 24"><circle cx="6" cy="6.5" r="2.3"/><circle cx="18" cy="6.5" r="2.3"/><circle cx="12" cy="17.5" r="2.3"/><path d="M8.3 6.5h7.4M7.2 8.5l3.7 7M16.8 8.5l-3.7 7"/></symbol>
-<symbol id="g-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.5"/><path d="M10.5 12.5L19 4M16 7l2.5 2.5M14 9l2 2"/></symbol>
+<symbol id="g-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10.2 8.8l5 3.2-5 3.2z"/></symbol><symbol id="g-up" viewBox="0 0 24 24"><path d="M12 15V5M8 9l4-4 4 4M5 15v2.5A1.5 1.5 0 0 0 6.5 19h11a1.5 1.5 0 0 0 1.5-1.5V15"/></symbol><symbol id="g-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.5"/><path d="M10.5 12.5L19 4M16 7l2.5 2.5M14 9l2 2"/></symbol>
 </defs>
 </svg>
 
@@ -1303,7 +1303,7 @@ namePushed(host);
   function namePushed(host){
     if (pushT) { pushT.disconnect(); pushT = null; }
     var el = host && host !== 'plan' && $(host + '-host'); if (!el) return;
-    var put = function(){ var t = el.querySelector(':is(.rvd-ht,.rva-dt,.psd-t) h2'), n = t && t.textContent.trim(); if (n && $('uh-ttl').textContent !== n) $('uh-ttl').textContent = n; };
+    var put = function(){ var t = el.querySelector('.adp-h1,.psd-t h2'), n = t && t.textContent.trim(); if (n && $('uh-ttl').textContent !== n) $('uh-ttl').textContent = n; };
     put(); pushT = new MutationObserver(put); pushT.observe(el, { childList: true, subtree: true });
   }
   window.addEventListener('hashchange', function(){ route(true); });
@@ -1424,10 +1424,11 @@ namePushed(host);
   // open. The pages redraw as HTML, so the rows are put back whenever a host's children change;
   // what is open is kept for this visit, per page. Above 760px nothing here shows.
   var FOLD = [
-    { s: '#cas-host .rvd-bf', h: 'h3', n: 'Brief', sum: function(b){ var f = b.querySelectorAll('.rva-fl').length, t = foldT(b.querySelector('.rva-bt summary')); return f ? f + (f === 1 ? ' file' : ' files') : t; } },
-    { s: '#cas-host .rvd-auds > .rvd-au', h: '.rvd-aun, .rvd-ausm', n: function(b){ return foldT(b.querySelector('.rvd-aun b')) || 'Project'; }, sum: function(b){ return [foldT(b.querySelector('.rvd-aun s')), foldT(b.querySelector('.rvd-ausm')).replace(/^\d+ designs? · /, '')].filter(Boolean).join(' · '); }, open: function(b){ return b.parentNode.children.length === 1; } },
-    { s: '#cas-host .vdo-sec', h: 'h3', n: 'MVP video', sum: function(b){ return b.querySelector('video,.vdo-p') ? 'Added' : 'Not added yet'; } },
-    { s: '#cas-host .rvd-act', h: 'h3', n: 'Activity', sum: function(b){ return foldT(b.querySelector('.act-day')); } },
+    // (a campaign with one audience has nothing to choose between: its designs are simply there. The brief folds itself)
+    { s: '#cas-host .adp-main > .adp-aud', h: '.adp-audh', n: function(b){ var h = b.querySelector('.adp-audh > h2'); return b.parentNode.children.length > 1 && h ? [h.firstChild.textContent, foldT(h.querySelector('small'))].filter(Boolean).join(' · ') : ''; }, sum: function(b){ return foldT(b.querySelector('.adp-audh > p')).replace(/,.*$/, ''); } },
+    { s: '#cas-host .adp-vid', h: '.adp-sech', n: 'MVP video', sum: function(b){ return b.querySelector('[data-a="vid"]') ? 'Added' : 'Not added yet'; } },
+    { s: '#cas-host .adp-can', h: '.adp-sech', n: 'Let in', sum: function(b){ return String(b.querySelectorAll('li').length); } },
+    { s: '#cas-host .adp-act', h: '.adp-sech', n: 'Activity', sum: function(b){ return foldT(b.querySelector('.adp-day')); } },
     { s: '#ops-host .psd-cols > div > .psd-card', h: 'h3', n: 'Brief', sum: function(b){ var f = b.querySelectorAll('.psd-files li').length; return f ? f + (f === 1 ? ' file' : ' files') : foldT(b.querySelector('.psd-brief')); } },
     { s: '#ops-host .psd-cols > aside > .psd-card', h: 'h3', n: 'Activity', sum: function(b){ return foldT(b.querySelector('.psd-log s')); } },
     { s: '#ops-host .psd-or', h: 'span', n: 'Other steps', sum: function(b){ return [].map.call(b.querySelectorAll('.pf-a'), foldT).join(', '); } },
@@ -1435,8 +1436,6 @@ namePushed(host);
     { s: '#pg [aria-labelledby="h-oth"]', h: '.hm-sec', n: function(b){ return foldT(b.querySelector('h2')).replace(/\s*\d+$/, ''); }, sum: function(b){ return foldT(b.querySelector('h2 .pds-badge')); } },
     { s: '#pg .hm-groups > .hm-pjg', h: '.pds-kv', n: function(b){ return b.getAttribute('aria-label'); }, sum: function(b){ return String(b.querySelectorAll('.ph-wk').length); }, open: function(b){ return !b.previousElementSibling || sxQ || sxMine || sxF !== 'all'; } },
     { s: '#pj .hm-pjg', h: '.pds-kv', n: function(b){ return foldT(b.querySelector('.pds-title')); }, sum: function(b){ return String(b.querySelectorAll('.hm-pjs > li').length); }, open: function(b){ return pjQ || b === document.querySelector('#pj .hm-pjg'); } },
-    { s: '#cas-host .rva-tk > .rva-card:not(.rva-brief)', h: 'h3', n: 'Audiences', sum: function(b){ return [].map.call(b.querySelectorAll('.rva-tkt b'), foldT).join(', '); } },
-    { s: '#cas-host .rva-tk > .rva-tools', h: '', n: 'Settings and removal', sum: function(){ return ''; } },
     { s: '#acc-adm .ac-pv', h: 'label', n: 'Preview the home as', sum: function(){ return ''; } },
     { s: '#acc-adm .ac-add', h: '', n: 'Add someone', sum: function(){ return ''; } },
     { s: '#pg .eg-lane', h: '.eg-lane-h', n: function(b){ return foldT(b.querySelector('.eg-lane-h b')); }, sum: function(b){ var bad = b.querySelectorAll('.eg-n[data-s="bad"]').length, n = b.querySelectorAll('.eg-n').length; return bad ? bad + ' not working' : n + (n === 1 ? ' part' : ' parts'); } },
@@ -1450,13 +1449,13 @@ namePushed(host);
   function foldApply(){
     if (!foldMq.matches) return;
     // the phase in hand is in view when the tabs run past the edge
-    var pt = document.querySelector('#cas-host .rvd-phs [aria-selected="true"]'), ps = pt && pt.parentNode;
+    var pt = document.querySelector('#cas-host .adp-ph [aria-pressed="true"]'), ps = pt && pt.parentNode;
     if (ps && ps._pt !== pt) { ps._pt = pt; ps.scrollLeft = Math.max(0, pt.offsetLeft - ps.offsetLeft - 40); }
     FOLD.forEach(function(f){
       [].forEach.call(document.querySelectorAll(f.s), function(b){
         if (b.hidden) return;
         var n = typeof f.n === 'function' ? f.n(b) : f.n; if (!n) return;
-        var k = location.hash + '|' + f.s + '|' + n + '|' + (f.s.indexOf('.rvd-au') > 0 ? foldT(b.querySelector('.rvd-aun s')) : '');
+        var k = location.hash + '|' + f.s + '|' + n + '|' + (b.dataset.g || '');
         var on = k in folds ? folds[k] : !!(f.open && f.open(b)), r = b.querySelector(':scope > .ph-f');
         if (!r) {
           r = document.createElement('div'); r.className = 'ph-f'; r.setAttribute('role', 'heading'); r.setAttribute('aria-level', '3');
@@ -1477,7 +1476,7 @@ namePushed(host);
     var t = e.target.closest && e.target.closest('.ph-f > button');
     if (t) { folds[t._k] = t.getAttribute('aria-expanded') !== 'true'; foldApply(); return; }
     // a jump to an audience opens its row first
-    var j = e.target.closest && e.target.closest('[data-a="jump"]'), l = j && foldMq.matches && [].filter.call(document.querySelectorAll('#cas-host .rvd-lk'), function(x){ return x.dataset.k === j.dataset.k; })[0], a = l && l.closest('.rvd-au[data-phfold]');
+    var j = e.target.closest && e.target.closest('[data-a="jump"]'), l = j && foldMq.matches && [].filter.call(document.querySelectorAll('#cas-host .adp-lk'), function(x){ return x.dataset.k === j.dataset.k; })[0], a = l && l.closest('.adp-aud[data-phfold]');
     if (a) { folds[a.querySelector('.ph-f > button')._k] = true; foldApply(); }
   }, true);
   if (window.MutationObserver) ['pg', 'cas-host', 'ops-host', 'acc-adm'].forEach(function(id){ var el = $(id); if (el) new MutationObserver(foldApply).observe(el, { childList: true, subtree: true }); });
@@ -1877,7 +1876,7 @@ namePushed(host);
   // ONE DESK (2026-11-27): the ad set and post pages load after the route is painted, so the bar's
   // title takes their name when it arrives
   ['cas-host', 'ops-host'].forEach(function(id){ var el = document.getElementById(id); if (!el || !window.MutationObserver) return;
-    new MutationObserver(function(){ if (el.hidden) return; var h = el.querySelector('h2'), t = document.getElementById('uh-ttl'); if (h && h.textContent && t && t.textContent !== h.textContent) t.textContent = h.textContent; }).observe(el, { childList: true, subtree: true }); });
+    new MutationObserver(function(){ if (el.hidden) return; var h = el.querySelector('.adp-h1,h2'), t = document.getElementById('uh-ttl'); if (h && h.textContent && t && t.textContent !== h.textContent) t.textContent = h.textContent; }).observe(el, { childList: true, subtree: true }); });
   // PDS AS A CHROME APP (2026-11-27): Chrome installs it from manifest.json into its own window
   // and Dock icon, apart from CASV (its own app, on the designer's localhost). The account menu
   // offers it once Chrome says the page qualifies, and never inside the installed window.

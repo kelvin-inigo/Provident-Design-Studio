@@ -5984,7 +5984,7 @@
     drop(id) { this.save(this.list().filter(x => x.id !== id)); lsSet(ARCH_HIDE, JSON.stringify([id].concat(hidden().filter(x => x !== id)).slice(0, 400))); },
     mount(eng) { document.querySelectorAll('[data-rv-arch]').forEach(el => {
       if (!el._rva) el._rva = new ArchView(el, eng);
-      else if (this.want) { const w = this.want; this.want = null; el._rva.edit = null; el._rva.open(w); }
+      else if (this.want) { const w = this.want; this.want = null; el._rva.edit = null; el._rva.sentNote = null; el._rva.entId = null; el._rva.open(w); }
     }); },
     // the Home page's subtitle: how many campaigns are open tickets, in design, ready to run —
     // the counts Status last read, refreshed in the background (never with a sign-in prompt)
@@ -6403,21 +6403,25 @@
     setTimeout(() => { const h = eng.host; if (h && h.hlBind) h.hlBind(); }, 0);
     el.addEventListener('click', e => this.click(e));
     // a folded "not started yet" list stays as the person left it across the page's redraws
-    el.addEventListener('toggle', e => { const t = e.target; if (t && t.dataset && t.dataset.ns) (this.nsOpen = this.nsOpen || {})[t.dataset.ns] = t.open; }, true);
-    el.addEventListener('keydown', e => { if (e.key === 'Escape' && this.addOpen) { this.addOpen = false; this.draw(); } });
+    el.addEventListener('toggle', e => { const t = e.target; if (!t || !t.dataset) return;
+      // (on a desktop the brief is always open, which says nothing about how a phone should find it)
+      if (t.dataset.ns && (t.dataset.ns !== 'brief' || window.matchMedia(NC_TAB).matches)) (this.nsOpen = this.nsOpen || {})[t.dataset.ns] = t.open;
+      if (t.open && t.classList.contains('adp-mn')) this.menuFit(t); }, true);
+    window.addEventListener('resize', () => { if (el.isConnected) this.fit(); });
+    el.addEventListener('keydown', e => { if (e.key === 'Escape' && this.addOpen) { this.addOpen = false; this.draw(); const o = this.el.querySelector('[data-a="addopen"]'); if (o) o.focus(); } });
     // a project's actions menu: Escape closes it and hands focus back to its button
-    el.addEventListener('keydown', e => { const m = e.key === 'Escape' && el.querySelector('details.rvd-mn[open]'); if (m) { m.open = false; m.querySelector('summary').focus(); } });
+    el.addEventListener('keydown', e => { const m = e.key === 'Escape' && el.querySelector('details.adp-mn[open]'); if (m) { m.open = false; m.querySelector('summary').focus(); } });
     // the Add phase menu's own-name field: kept across redraws, Enter adds it
     el.addEventListener('input', e => { if (e.target.matches && e.target.matches('[data-phx-st]')) this.phTyped = e.target.value; });
     // Change audience's ad set field: the phase field lists the picked ad set's phases (shown
     // when it has more than one), and Save says Move
     el.addEventListener('change', e => {
-      const sel = e.target; if (!(sel.matches && sel.matches('.rva-rl [data-f="dd"]'))) return;
-      const f = sel.closest('.rva-rl'), ph = f.querySelector('[data-f="ph"]'), o = sel.selectedOptions[0];
+      const sel = e.target; if (!(sel.matches && sel.matches('.adp-ed [data-f="dd"]'))) return;
+      const f = sel.closest('.adp-ed'), ph = f.querySelector('[data-f="ph"]'), o = sel.selectedOptions[0];
       let list = []; try { list = JSON.parse((o && o.dataset.ph) || '[]'); } catch (er) {}
       const cur = !sel.value && f.dataset.ph;
       ph.innerHTML = list.map((p, i) => '<option value="' + esc(p[0]) + '"' + ((cur ? p[0] === cur : i === list.length - 1) ? ' selected' : '') + '>' + esc(p[1]) + '</option>').join('');
-      ph.hidden = list.length < 2;
+      ph.parentNode.hidden = list.length < 2;
       const b = f.querySelector('[data-a="relabsave"]'); if (b) b.textContent = sel.value ? 'Move' : 'Save';
     });
     el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-phx-st]')) { e.preventDefault(); const b = this.el.querySelector('[data-a="phtype"]'); if (b && !b.disabled) b.click(); } });
@@ -6473,7 +6477,7 @@
   AV.refresh = function () {
     if (!this.sel) return this.load(true);
     // the detail page is redrawn whole, so not while someone is typing in it
-    const f = document.activeElement, drv = this.el.querySelector('.rva-drv input');
+    const f = document.activeElement, drv = this.el.querySelector('.adp-drv input');
     if (this.edit || (f && this.el.contains(f) && /INPUT|SELECT|TEXTAREA/.test(f.tagName))) return;
     if (drv && this.det && this.det.rs && drv.value.trim() !== (this.det.rs.drive || '')) return;
     return this.open(this.sel, true);
@@ -6670,21 +6674,26 @@
       if (!o.proj || !Object.keys(o.proj).length) o.proj = (prevAll()[id] || {}).proj || {};
       return o;
     };
-    this.sel = id; if (!quiet) { this.det = known(id); if (this.det) this.healPaint([this.det]); this.draw(); }
+    // an action on the page reads it again: what is on screen stays until the answer lands
+    const same = this.sel === id && this.det && this.det.rs && !this.det.part;
+    this.sel = id; if (!quiet && !same) { this.det = known(id); if (this.det) this.healPaint([this.det]); this.draw(); }
     try { const r = await api('rsinfo', { ids: id, full: '1' }); this.det = (r.items || [])[0] || { id, gone: true }; this.at = Date.now(); this.healPaint([this.det]); prevKeep([this.det]); }
     catch (e) { if (!quiet) this.det = { id, error: e.message || String(e), auth: !!e.gdAuth }; }
-    if (this.sel === id) this.draw();
+    if (this.sel === id) this.draw(quiet);
     if (this.det && this.det.stale) this.heal([this.det]);
   };
   AV.click = async function (e) {
-    this.el.querySelectorAll('details.rvd-mn[open]').forEach(m => { if (!m.contains(e.target)) m.open = false; });
+    this.el.querySelectorAll('details.adp-mn[open]').forEach(m => { if (!m.contains(e.target)) m.open = false; });
     let t = e.target.closest('button,[data-id],.rva-mod'); if (!t || !this.el.contains(t)) return;
-    if (t.dataset.a === 'actcat') { this.actCat = t.dataset.c; this.actAll = false; this.draw(); const b = this.el.querySelector('.act-f [data-c="' + t.dataset.c + '"]'); if (b) b.focus(); return; }
-    if (t.dataset.a === 'actmore') { this.actAll = !this.actAll; this.draw(); const b = this.el.querySelector('.act-m'); if (b) b.focus(); return; }
+    // a choice in a ⋯ menu closes it, and the focus goes back to the ⋯ it came from
+    const mn = t.matches('.pds-menu-item') && t.closest('.adp-mn'); if (mn) { mn.open = false; mn.firstElementChild.focus(); }
+    if (t.dataset.a === 'actcat') { this.actCat = t.dataset.c; this.actAll = false; this.draw(); const b = this.el.querySelector('.adp-kinds [data-c="' + t.dataset.c + '"]'); if (b) b.focus(); return; }
+    if (t.dataset.a === 'actmore') { this.actAll = !this.actAll; this.draw(); const b = this.el.querySelector('.adp-more'); if (b) b.focus(); return; }
     if (t.dataset.a === 'jump') {
-      const r = [...this.el.querySelectorAll('.rvd-lk[data-k]')].find(x => x.dataset.k === t.dataset.k); if (!r) return;
+      const r = [...this.el.querySelectorAll('.adp-lk[data-k]')].find(x => x.dataset.k === t.dataset.k); if (!r) return;
+      const at = [...r.querySelectorAll('.adp-t[data-sid]')].find(x => x.dataset.sid === t.dataset.sid) || r.querySelector('.adp-t'), th = at && at.querySelector('.adp-th');
       let calm = false; try { calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (er) {}
-      r.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }); r.setAttribute('data-hit', '1'); setTimeout(() => r.removeAttribute('data-hit'), 1800);
+      r.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }); if (th) th.focus({ preventScroll: true }); if (at) { at.setAttribute('data-hit', ''); setTimeout(() => at.removeAttribute('data-hit'), 1800); }
       return;
     }
     if (t.dataset.copy && viewOnly()) return;
@@ -6721,8 +6730,8 @@
     const by = StudioBase.shareName() || 'Designer', again = () => this.open(this.sel);
     if (a === 'startub') { const [market, aud, lang, phase] = (t.dataset.cell || '').split('|'); ubStart(t.dataset.sid, [market, aud, lang, phase].join('|')); return; }
     if (a === 'startcell') { const [market, aud, lang, phase] = (t.dataset.cell || '').split('|'), dd = (this.det && this.det.dd) || this.sel; startCell(dd, { market, aud, lang, phase: phase || undefined }); return; }
-    if (a === 'phtab') { (this.phTabs || (this.phTabs = {}))[this.sel] = t.dataset.ph; this.phMenu = false; this.draw(); const b = this.el.querySelector('.rvd-pt[aria-selected="true"]'); if (b) b.focus(); return; }
-    if (a === 'phadd') { this.phMenu = !this.phMenu; this.draw(); const f = this.el.querySelector('[data-phx-st]'); if (f) f.focus(); return; }
+    if (a === 'phtab') { (this.phTabs || (this.phTabs = {}))[this.sel] = t.dataset.ph; this.phMenu = false; this.draw(); const b = this.el.querySelector('.adp-ph [aria-pressed="true"]'); if (b) b.focus(); return; }
+    if (a === 'phadd') { this.phMenu = !this.phMenu; this.draw(); const f = this.el.querySelector('[data-phx-st],[data-a="phadd"]'); if (f) f.focus(); return; }
     if (a === 'phtype') {
       const rs = this.det && this.det.rs, i = this.el.querySelector('[data-phx-st]'), k = phKey(i ? i.value : '');
       if (!rs) return;
@@ -6790,7 +6799,7 @@
       // WHILE IT SAVES, AND AFTER (2026-11-21, second critique): the tile's button says Sending…; the
       // receipt stays until the page is left or the next send (no timer), a failure shows there in
       // place of a browser alert, and focus lands back on the tile the work left from
-      const sb = this.el.querySelector('.rvd-snd[data-sid="' + CSS.escape(it.sid) + '"]'); if (sb) { sb.disabled = true; sb.lastChild.textContent = 'Sending…'; }
+      const sb = this.el.querySelector('.adp-snd[data-sid="' + CSS.escape(it.sid) + '"]'); if (sb) { sb.disabled = true; sb.setAttribute('aria-busy', 'true'); if (!sb.firstElementChild) sb.textContent = 'Sending…'; }
       try {
         const out = await api('rsstep', { id: this.sel }, Object.assign({ act: tkk ? 'task' : r.act, p: it.sid, by }, tkk ? { k: tkk } : {}, r.ho));
         const ni = ((out.rs || {}).items || []).find(x => x.sid === it.sid);
@@ -6801,10 +6810,10 @@
         if (roamWorthy(r.act, r.ho)) roamNote(out.rs || rs, it.sid, r.ho, msg => { this.sentNote = { sid: it.sid, t: msg, bad: true }; this.draw(); }, /^data:image\/(png|jpeg|webp);base64,/.test(th) ? th : undefined, r.act, out.links);
       } catch (er) { this.sentNote = { sid: it.sid, t: 'Not sent: ' + (er.message || String(er)), bad: true }; }
       await again();
-      const f = this.el.querySelector('.rvd-snd[data-sid="' + CSS.escape(it.sid) + '"]') || this.el.querySelector('.rvd-sent'); if (f) f.focus();
+      const f = this.el.querySelector('.adp-snd[data-sid="' + CSS.escape(it.sid) + '"]') || this.el.querySelector('.adp-sent'); if (f) f.focus();
       return;
     }
-    // on a phone the receipt is a bar at the foot of the screen: its × puts it away
+    // the receipt is a bar at the foot of the window: its × puts it away
     if (a === 'sentx') { this.sentNote = null; this.draw(); return; }
     // UNDO (2026-11-21, by request): the receipt's own button puts the project back where it was
     if (a === 'undo') {
@@ -6815,13 +6824,13 @@
         this.sentNote = { sid, t: 'Undone · ' + (it ? itemLabel(it) : 'the project') + ' is back where it was' + (roam ? '. The Paid Ads Hub message stays' : '') };
       } catch (er) { this.sentNote = { sid, t: 'Not undone: ' + (er.message || String(er)), bad: true }; }
       await again();
-      const f = this.el.querySelector('.rvd-snd[data-sid="' + CSS.escape(sid) + '"]') || this.el.querySelector('.rvd-sent'); if (f) f.focus();
+      const f = this.el.querySelector('.adp-snd[data-sid="' + CSS.escape(sid) + '"]') || this.el.querySelector('.adp-sent'); if (f) f.focus();
       return;
     }
-    if (a === 'relab') { this.edit = t.dataset.sid; this.draw(); }
-    if (a === 'relabx') { this.edit = null; this.draw(); }
+    if (a === 'relab') { this.edit = t.dataset.sid; this.draw(); const f = this.el.querySelector('.adp-ed select'); if (f) f.focus(); return; }
+    if (a === 'relabx') { const s = this.edit; this.edit = null; this.draw(); const m = [...this.el.querySelectorAll('.adp-t')].find(x => x.dataset.sid === s), b = m && m.querySelector('summary'); if (b) b.focus(); return; }
     if (a === 'relabsave') {
-      const f = t.closest('.rva-rl'), v = k => f.querySelector('[data-f="' + k + '"]').value;
+      const f = t.closest('.adp-ed'), v = k => f.querySelector('[data-f="' + k + '"]').value;
       t.disabled = true; t.textContent = 'Saving…';
       const to = f.querySelector('[data-f="dd"]') ? v('dd') : '';
       const body = to ? { by, move: { sid: t.dataset.sid, dd: to, market: v('market'), aud: v('aud'), lang: v('lang'), phase: v('ph') } }
@@ -6857,12 +6866,12 @@
         const r = await api('rsset', { id: this.sel }, { by: StudioBase.shareName() || 'Designer', dl: { key, id, on } });
         if (this.det && r && r.rs) this.det.rs.dl = r.rs.dl;
         this.draw();
-        const f = [...this.el.querySelectorAll('.rvd-dlc[data-dl="' + id + '"]')].find(b => b.dataset.dlk === key); if (f) f.focus();
+        const f = [...this.el.querySelectorAll('[data-a="dltick"][data-dl="' + id + '"]')].find(b => b.dataset.dlk === key); if (f) f.closest('details').firstElementChild.focus();
       } catch (er) { t.disabled = false; this.sentNote = { sid: '', t: 'Not saved: ' + (er.message || String(er)), bad: true }; window.alert(er.message || String(er)); }
       return;
     }
     if (a === 'drive') {
-      const v = this.el.querySelector('.rva-drv input').value.trim();
+      const v = this.el.querySelector('.adp-drv input').value.trim();
       t.disabled = true;
       try {
         const r = await api('rsset', { id: this.sel }, { drive: v }); if (this.det && this.det.rs) this.det.rs.drive = r.rs.drive;
@@ -6896,7 +6905,22 @@
     this.at = 0;
     if (this.sel) await this.open(this.sel, true); else await this.load(true);
   };
-  AV.draw = function () {
+  // A menu stays inside the window: it opens upward near the foot, and slides in from a near edge
+  AV.menuFit = function (m) {
+    const b = m.querySelector('summary').getBoundingClientRect(), p = m.querySelector('.pds-menu'), h = p.offsetHeight + 16;
+    m.toggleAttribute('data-up', b.bottom + h > window.innerHeight && b.top > h);
+    p.style.right = ''; const x = p.getBoundingClientRect().left; if (x < 12) p.style.right = (x - 12) + 'px';
+    if (!m.contains(document.activeElement) || document.activeElement === m.querySelector('summary')) { const f = p.querySelector('button'); if (f) f.focus({ preventScroll: true }); }
+  };
+  // THE BRIEF stays beside the designs as they scroll: held by its top, or by its foot when it is
+  // taller than the window. On a tablet or a phone it is a fold.
+  AV.fit = function () {
+    const f = this.el.querySelector('.adp-fold'), r = this.el.querySelector('.adp-rail'), open = !window.matchMedia(NC_TAB).matches || !!(this.nsOpen || {}).brief;
+    if (f && f.open !== open) f.open = open;
+    if (r) { r.style.top = ''; const t = window.innerHeight - r.offsetHeight - 24; if (t < (parseFloat(getComputedStyle(r).top) || 0)) r.style.top = t + 'px'; }
+  };
+  // soft: the clock's own redraw. When nothing on the page has changed it is left as it is.
+  AV.draw = function (soft) {
     this.drawGd();
     const body = this.el.querySelector('.rva-body'), errHtml = this.err ? '<p class="rva-err" role="alert">' + esc(this.err) + '</p>' : '';
     this.el.querySelector('.rva-bar').hidden = !!this.sel;
@@ -6904,9 +6928,17 @@
     if (this.sel) {
       // a redraw (a refresh, the clock) keeps the caret in the Add phase field
       const f = document.activeElement, keep = f && f.matches && f.matches('[data-phx-st]') ? [f.selectionStart, f.selectionEnd] : null;
-      const mo = body.querySelector('details.rvd-mn[open] [data-sid]'), moSid = mo && mo.dataset.sid;
-      body.innerHTML = this.detHtml();
-      if (moSid) { const b = [...body.querySelectorAll('details.rvd-mn [data-a="relab"]')].find(x => x.dataset.sid === moSid); if (b) b.closest('details').open = true; }
+      const mo = body.querySelector('details.adp-mn[open] [data-sid],details.adp-mn[open] [data-vid]'), html = this.detHtml();
+      if (soft && html === this.html && body.firstChild) return;
+      // (a summary has no action of its own: it is known by the fold's name, or by its menu's first item)
+      const sig = x => { if (x && x.tagName === 'SUMMARY') { const p = x.parentNode; return 'S' + (p.dataset.ns || JSON.stringify((p.querySelector('[data-a]') || p).dataset)); } return x && x.dataset && x.dataset.a ? JSON.stringify(x.dataset) : ''; }, was = f && body.contains(f) ? sig(f) : '';
+      // ONE REVEAL, when the page arrives: a redraw in its first second carries it on, a later one shows none
+      const real = !!(this.det && (this.det.rs || this.det.error)); if (real && this.entId !== this.sel) { this.entId = this.sel; this.entAt = Date.now(); }
+      const ent = real ? Date.now() - this.entAt : 0;
+      body.toggleAttribute('data-enter', real && ent < 1200); body.style.setProperty('--ent', -ent + 'ms');
+      this.html = html; body.innerHTML = html; this.fit();
+      if (mo) { const b = [...body.querySelectorAll('details.adp-mn button')].find(x => sig(x) === sig(mo)); if (b) b.closest('details').open = true; }
+      if (was) { const b = [...body.querySelectorAll('[data-a],summary')].find(x => sig(x) === was); if (b) b.focus({ preventScroll: true }); }
       if (keep) { const i = body.querySelector('[data-phx-st]'); if (i) { i.focus(); try { i.setSelectionRange(keep[0], keep[1]); } catch (e) {} } }
       return;
     }
@@ -6981,24 +7013,6 @@
   const EYE = '<svg class="rva-i" viewBox="0 -960 960 960" aria-hidden="true"><path d="M480.09-336.92q62.76 0 106.79-43.93 44.04-43.92 44.04-106.68 0-62.76-43.93-106.8-43.92-44.03-106.68-44.03-62.77 0-106.8 43.92-44.03 43.93-44.03 106.69 0 62.76 43.92 106.79 43.93 44.04 106.69 44.04ZM480-392q-38 0-64.5-26.5T389-483q0-38 26.5-64.5T480-574q38 0 64.5 26.5T571-483q0 38-26.5 64.5T480-392Zm.11 172q-129.96 0-237.38-71.08-107.42-71.07-164.27-189.38-3-5.39-4.5-11.06-1.5-5.67-1.5-11.99 0-6.33 1.5-12 1.5-5.67 4.5-11.06 56.85-118.31 164.16-189.38 107.3-71.07 237.27-71.07 129.96 0 237.38 71.07 107.42 71.07 164.27 189.38 3 5.39 4.5 11.06 1.5 5.67 1.5 12 0 6.32-1.5 11.99t-4.5 11.06q-56.85 118.31-164.16 189.38Q610.08-220 480.11-220Z"/></svg>';
   const MORE = '<svg class="rva-i" viewBox="0 -960 960 960" aria-hidden="true"><path d="M240-420q-25 0-42.500-17.500T180-480q0-25 17.500-42.500T240-540q25 0 42.500 17.500T300-480q0 25-17.500 42.500T240-420Zm240 0q-25 0-42.500-17.500T420-480q0-25 17.500-42.500T480-540q25 0 42.500 17.500T540-480q0 25-17.500 42.500T480-420Zm240 0q-25 0-42.500-17.500T660-480q0-25 17.500-42.500T720-540q25 0 42.500 17.500T780-480q0 25-17.500 42.500T720-420Z"/></svg>';
   const ico = (k, c) => '<svg class="' + (c || 'rva-i') + '" viewBox="0 -960 960 960" aria-hidden="true"><path d="' + ICO[k] + '"/></svg>';
-  // The phase tabs on an ad set's page: one per package, its done/planned count, and (for the
-  // designer, on a Drive ad set) "Add phase", a menu of the phases not added yet.
-  AV.phTabsHtml = function (d, rs, phs, tab, allAuds) {
-    const plan = rsCells(rs), n = plan.length || 0;
-    const r = accRole(), canAdd = isDs(d.id) && (!r || r === 'designer' || r === 'admin');
-    const t = phs.map(k => {
-      const au = allAuds.filter(a => a.phase === k), dn = au.filter(a => a.done).length, tot = Math.max(rsCellsIn(rs, k).length, au.length);
-      const st = tot && dn === tot ? 'done' : au.length ? 'prog' : 'new';
-      return '<button type="button" role="tab" class="rvd-pt" data-a="phtab" data-ph="' + k + '" aria-selected="' + (k === tab) + '" data-s="' + st + '" title="' + esc(phN(k) + ' — ' + (au.length ? dn + ' of ' + tot + ' audiences done' : 'not started')) + '">' +
-        '<i></i>' + esc(phN(k)) + '<s>' + dn + '/' + tot + '</s></button>';
-    }).join('');
-    const add = canAdd ? '<span class="rvd-pa"><button type="button" class="rvd-pt rvd-padd" data-a="phadd" aria-expanded="' + !!this.phMenu + '" title="Add another package to this ad set — its audiences start empty, in their own Drive folder">' + ico('add') + 'Add phase</button>' +
-      // a field for the new phase's name, typed (2026-11-06); rename one in Ad set settings
-      (this.phMenu ? '<span class="rvd-pm">' +
-        '<span class="rvd-pmx" data-only="1"><input class="p-in" data-phx-st maxlength="40" placeholder="Name a phase" aria-label="A phase of your own" autocomplete="off" spellcheck="false" value="' + esc(this.phTyped || '') + '">' +
-        '<button type="button" class="p-ghost" data-a="phtype">Add</button></span></span>' : '') + '</span>' : '';
-    return '<div class="rvd-phs" role="tablist" aria-label="Phases">' + t + add + '</div>';
-  };
   // ════ VIDEO ON AN AD SET (2026-11-13, CASV) ═══════════════════════════════════════════
   // The Video Studio (CASV) runs on the designer's own computer; this page holds the Google
   // sign-in. So the designer's "Add video" FETCHES the two recorded sizes from CASV's local server
@@ -7901,349 +7915,357 @@
     }).catch(() => {});
     return was;
   };
-  // A card's Variety row: how many genuinely different designs it holds, then each pair over the
-  // line, opening to both previews and what to change. Nothing until there are two designs to compare.
-  AV.simRow = function (sim, rs, proj, tab, g) {
-    const vr = sim && g.market && sim.groups[tab + '|' + g.market + '|' + g.root];
-    if (!vr || !vr.pairs.length) return '';
-    const own = vr.items.length, k = simDistinct(vr), bad = vr.pairs.filter(p => p.n >= SIM_LINE);
-    const head = own > 1 ? (k === own ? own + ' distinct designs' : k + ' distinct of ' + own + ' designs') : '1 design';
-    const fix = p => { const w = p.why.join(' '), ch = [];
-      if (/photo/.test(w)) ch.push('the photo'); if (/layout|looks/.test(w)) ch.push('the layout'); if (/angle|headline/.test(w)) ch.push('the angle');
-      return ch.length ? ' Change ' + ch.join(', ').replace(/, ([^,]*)$/, ' or $1') + ' of one of them.' : ''; };
-    const th = it => '<span class="rvd-vpi">' + ((proj[it.sid] || {}).thumb ? '<img src="' + esc(proj[it.sid].thumb) + '" alt="">' : '') + '<s>' + esc(simName(rs, it)) + (phOf(rs, it) !== tab ? ' · ' + esc(phN(phOf(rs, it))) : '') + '</s></span>';
-    const rows = bad.map(p => '<details class="rvd-vp"><summary><b>' + p.n + '%</b>' + esc(simName(rs, p.a, p.b) + ' and ' + simName(rs, p.b, p.a)) + ' look alike</summary>' +
-      '<div class="rvd-vpb"><span class="rvd-vpt">' + th(p.a) + th(p.b) + '</span><p>' + esc((p.why.length ? p.why.join(', ').replace(/^./, c => c.toUpperCase()) + '. ' : '') +
-        'Meta shows ads over ' + SIM_LINE + '% alike to the same people, so one of them buys no new reach.' + fix(p)) + '</p></div></details>').join('');
-    // within the card, then against the phase before (a refresh that looks like what it refreshes)
-    const bIn = bad.filter(p => !p.cross).length, bX = bad.length - bIn, prevPh = bX ? phN(phOf(rs, bad.find(p => p.cross).b)) : '';
-    const tail = !bad.length ? ' · none over ' + SIM_LINE + '% alike'
-      : (bIn ? ' · ' + bIn + (bIn === 1 ? ' pair' : ' pairs') + ' over ' + SIM_LINE + '% alike' : '') + (bX ? ' · ' + bX + (bX === 1 ? ' match' : ' matches') + ' with ' + prevPh : '');
-    return '<div class="rvd-vr"' + (bad.length ? ' data-bad="1"' : '') + '><p class="rvd-vrh" title="Likeness: our estimate of how alike the designs that run together are, from their preview, photo, layout and message. Meta treats ads over ' + SIM_LINE + '% alike as one.">' +
-      '<i></i><b>Variety</b><s>' + esc(head + tail) + '</s></p>' + rows + '</div>';
-  };
+
+  // ═════ THE AD SET PAGE (rebuilt 2026-12-23, by request: "Build it live", from an approved mock-up) ═════
+  // Home draws it (CAS has the host element and never shows it), so it is made of the design system's
+  // own .pds-* parts and Home's g- icons; .adp-* in design-system/skins/home.css is its layout.
+  // Top to bottom: the name · who it waits on, and how far it is · the designs, with the brief they
+  // answer to beside them · the video · who can open it · what happened · where it lives.
+  const audShow = r => AUD_PL[r] || r;   // the words New campaign uses: Broad reach, Families, Investors
+  const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  const adpBar = acts => '<div class="adp-bar adp-in" style="--i:0"><button type="button" class="adp-x adp-back" data-a="back">' + nico('l') + 'All work</button>' + (acts ? '<div class="adp-acts">' + acts + '</div>' : '') + '</div>';
+  const adpHead = (name, line) => '<header class="adp-open"><h1 class="adp-h1 adp-in" style="--i:1">' + esc(name) + '</h1>' + (line ? '<p class="adp-line adp-in" style="--i:2">' + line + '</p>' : '') + '</header>';
+  const adpTag = (t, on) => '<span class="pds-tag' + (on ? ' is-accent' : '') + '">' + esc(t) + '</span>';
+  const adpPic = (src, inner, tall) => '<span class="adp-pic' + (tall ? ' is-tall' : '') + '">' + (src ? '<img src="' + esc(src) + '" alt="">' : inner || '') + '</span>';
+  const adpDrive = url => '<a class="pds-btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + nico('out') + 'Drive folder</a>';
+  const adpGear = say => '<button type="button" class="pds-icon-btn" data-a="settings" title="' + esc(say) + '" aria-label="' + esc(say.split(':')[0]) + '">' + nico('tune') + '</button>';
+  const ADP_RO = '<span class="pds-tag" title="Your role follows ad sets: their designs, steps and activity. Nothing here can be changed or downloaded.">View only</span>';
+  // the counts: one block a design, so the gap shows how many are missing; one bar when they are too many to count
+  const adpSeg = (on, of) => '<span class="adp-seg" aria-hidden="true">' + (of > 12 ? '<i class="is-part" style="--w:' + Math.round(on / of * 100) + '%"></i>'
+    : Array.from({ length: of }, (x, i) => '<i' + (i < on ? ' class="is-on" style="--n:' + i + '"' : '') + '></i>').join('')) + '</span>';
+  // WHO AN OPEN DESIGN WAITS ON: the person it was handed to, else whoever is making it, else the team
+  function adpWaits(a) {
+    const me = myEmail(), mine = StudioBase.shareName() ? dsWho(StudioBase.shareName()) : '', e = a.eng, r = a.arb;
+    const to = (it, team) => it && it.to ? (it.to.email === me ? 'You' : toName(it)) : team;
+    const maker = it => it && it.by ? (it.by === mine ? 'You' : firstName(it.by)) : 'Designers';
+    const tk = a.now.task && a.items.filter(x => taskOf(x) === a.now.task).sort((x, y) => y.task.at - x.task.at)[0], i = STEP_LABELS.indexOf(a.now.label);
+    if (tk) return { it: tk, who: to(tk, 'Designers'), k: 'task-' + a.now.task, i: 4 };
+    if (i === 1) return { it: e, who: to(e, 'Content team'), k: 'copy', i };
+    if (i === 2) return !r ? { it: e, who: maker(e), k: 'arb', i } : !r.design ? { it: r, who: to(r, maker(r)), k: 'lay', i } : { it: r, who: to(r, 'Content team'), k: 'trans', i };
+    return e ? { it: e, who: to(e, maker(e)), k: 'design', i: 0 } : { it: r, who: maker(r), k: 'eng', i: 0 };
+  }
+  const ADP_WHAT = { eng: 'English to start for ', copy: 'English copy check for ', arb: 'Arabic to start for ', lay: 'Arabic being laid out for ', trans: 'Arabic translation for ',
+    'task-arabic': 'Arabic for ', 'task-animated': 'Animated version for ', 'task-video': 'MVP video for ' };
+  // the same tasks on the design itself ("Animated" is the mark of one that is; this one is not yet)
+  const ADP_TK = { design: 'In design', arabic: 'Arabic being made', animated: 'Being animated', video: 'MVP video being made' };
+  const adpWhat = (k, n) => k === 'design' ? (n === 1 ? 'Still designing' : 'Still designing these ' + n) : ADP_WHAT[k] + plural(n, 'design');
+  // THE BRIEF, SPLIT WHERE THE TEAM RULED IT OFF: a line of underscores between two ads makes two
+  // sheets. Its words are printed as they were filed, every line of them, in their order.
+  function adpAds(t) {
+    const key = l => esc(l).replace(/^(\s*(?:Header|CTA))(\s*:)/i, '<s>$1$2</s>');
+    return String(t || '').split(/\n\s*_{3,}[ \t]*(?=\n|$)/).map(b => {
+      let ls = b.replace(/^\s*\n/, '').replace(/\s+$/, '').split('\n'), head = '', cta = '';
+      const h = ls.findIndex(l => /AD CREATIVE/i.test(l));
+      if (h >= 0 && h < 6) { head = '<p class="is-head">' + esc(ls.slice(0, h + 1).filter(l => l.trim()).join('\n')) + '</p>'; ls = ls.slice(h + 1); while (ls.length && !ls[0].trim()) ls.shift(); }
+      const c = ls.findIndex(l => /^\s*CTA\s*:/i.test(l));
+      if (c >= 0) { cta = '<p class="is-cta">' + ls.slice(c).map(key).join('\n') + '</p>'; ls = ls.slice(0, c); }
+      const words = ls.map(key).join('\n').replace(/\s+$/, '');
+      return head || words || cta ? '<li>' + head + (words ? '<p>' + words + '</p>' : '') + cta + '</li>' : '';
+    }).join('');
+  }
+  // view only: the files are named, not linked (a Drive link is a download)
+  const adpFiles = (tk, ro) => (tk.files || []).length ? '<ul class="adp-files">' + tk.files.map(f => { const n = nico(/^image\//.test(f.type) ? 'img' : 'file') + '<span>' + esc(f.name) + '</span>';
+    return '<li>' + (ro ? '<span>' + n + '</span>' : '<a href="' + esc(fileUrl(f)) + '" target="_blank" rel="noopener" title="Opens in Google Drive">' + n + nico('out') + '</a>') + '</li>'; }).join('') + '</ul>' : '';
+  const adpFacts = fs => { const on = fs.filter(f => f[1]); return on.length ? '<dl class="adp-facts">' + on.map(f => '<dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd>').join('') + '</dl>' : ''; };
+  const adpWord = v => { const b = (v || {}).provident, u = (v || {}).unbranded; return b && u ? 'branded and unbranded' : u ? 'unbranded' : b ? 'branded' : ''; };
+  // the ⋯ menu of a design or a video
+  const adpMenu = (name, items) => '<details class="adp-mn" name="adp-mn"><summary class="pds-icon-btn is-sm is-quiet" title="More" aria-label="' + esc('More for ' + name) + '">' + nico('more') + '</summary><div class="pds-menu">' + items + '</div></details>';
+  const adpItem = (a, attrs, label, bad) => '<button type="button" class="pds-menu-item' + (bad ? ' is-danger' : '') + '" data-a="' + a + '" ' + attrs + '>' + label + '</button>';
+
   AV.detHtml = function () {
-    const d = this.det, back = '<button type="button" class="p-ghost rva-back" data-a="back">' + ico('back') + 'All campaigns</button>';
-    if (!d) return back + '<p class="rva-wait">Reading the ad set…</p>';
-    if (d.auth) return back + '<div class="rva-sign"><span><b>This ad set is stored on Google Drive.</b><s>Sign in with your Provident Google account to open it. Your account needs access to the ad set’s folder.</s></span><button type="button" class="p-btn" data-a="gsign">Sign in with Google</button></div>';
+    const d = this.det, wrap = (h, out) => '<div class="pds adp">' + h + '</div>' + (out || '');
+    if (!d) return wrap(adpLoading());
+    if (d.auth) return wrap(adpBar() + adpHead('Sign in to open this campaign', 'It is stored on Google Drive. Use your Provident Google account; it needs access to the campaign’s folder.') + '<p class="adp-btns"><button type="button" class="pds-btn is-solid is-lg" data-a="gsign">Sign in with Google</button></p>');
     const ro = viewOnly();
-    if (d.error || d.gone) return back + '<p class="rva-err" role="alert">' + esc(d.error || (isDs(d.id) ? 'This ad set’s Ad set.json was not found in Google Drive, or your account has no access to its folder.' : 'This ad set has no record on the share store.')) + '</p>' + (ro ? '' : '<button type="button" class="rva-rm" data-a="rm">' + ico('del') + 'Remove from this list</button>');
-    const rs = d.rs || {}, name = rs.name || 'Ad set';
-    const drv = rs.drive || '', url = /^https?:\/\//.test(drv), proj = d.proj || {}, live = d.live || {};
-    if (isOpen(rs)) return back + this.ticketHtml(d);
+    if (d.error || d.gone) return wrap(adpBar() + adpHead('This campaign did not open', '') + '<p class="adp-err" role="alert">' + esc(d.error || (isDs(d.id) ? 'This ad set’s Ad set.json was not found in Google Drive, or your account has no access to its folder.' : 'This ad set has no record on the share store.')) + '</p>' + (ro ? '' : '<p class="adp-btns"><button type="button" class="pds-btn" data-a="rm">Remove from this list</button></p>'));
+    const rs = d.rs || {}, name = rs.name || 'Ad set', drv = rs.drive || '', url = /^https?:\/\//.test(drv), proj = d.proj || {}, live = d.live || {};
+    if (isOpen(rs)) return this.ticketHtml(d);
     // PHASES: a tab per package (Teaser, Launch, Ad Fatigue 01…); everything below the title is the
     // tab's own. Opens on the latest phase that has projects.
     const phs = phList(rs), allAuds = rsAuds(rs), tabs = this.phTabs || (this.phTabs = {});
     const used = phs.filter(k => allAuds.some(a => a.phase === k));
     const tab = phs.indexOf(tabs[d.id]) >= 0 ? tabs[d.id] : (used[used.length - 1] || phs[0]);
     this.curTab = tab;
-    const auds = allAuds.filter(a => a.phase === tab), all = rsOverall(auds);
-    const log = (d.log || []).concat((d.plog || []).filter(e => (e.changes || []).some(c => c.kind !== 'note')).map(e => Object.assign({}, e, { changes: (e.changes || []).map(c => Object.assign({}, c, { page: e.page + (c.page ? ' · ' + c.page : '') })) })))
-      .sort((a, b) => b.at - a.at);
-    const sizes = []; Object.keys(proj).forEach(s => ((proj[s].sum || {}).sizes || []).forEach(z => { if (sizes.indexOf(z) < 0) sizes.push(z); }));
-    // REDESIGNED 2026-10-29. One header card says what the campaign is and where it stands (the
-    // four steps as counts, the audiences still waiting); the audiences are the main column, a
-    // row each; the links, details, brief and Drive location sit in a narrow column beside them.
-    // Translation counts only the audiences that have an Arabic version (2026-11-03): an English-only
-    // campaign read "Translation 1/1" with nothing ever translated
+    const auds = allAuds.filter(a => a.phase === tab), all = rsOverall(auds), whole = rsOverall(allAuds), lv = whole.ready ? rsLive(rs) : null;
+    const lr = accRole(), pmV = lr === 'pm' || lr === 'ct', canDz = isDs(d.id) && !ro && !pmV, canDl = !!(rs.tok && rs.tok.dd) && !ro && !pmV;
+    const cells = rsCellsIn(rs, tab), started = c => auds.some(a => a.market === c.market && a.aud === c.aud), idle = cells.filter(c => !started(c));
     // THE DESIGNS' ANIMATED BADGES (sid → true): the read's own map, and any project summary that has one
     const anM = Object.assign({}, d.anim || {}); Object.keys(proj).forEach(s => { if ((proj[s].sum || {}).anim) anM[s] = true; });
-    // ALSO DELIVERS, COUNTED BY ITSELF (2026-12-04, by request: "shouldnt it be included here? then it
-    // auto updates what deliverables are ready on this adset?"): under the four steps, Animated —
-    // every started design's Animated version, English and Arabic where Arabic applies, off its
-    // Animated badge or a hand mark for one animated outside PDS — and the campaign's one MVP video,
-    // English only, done once the MVP video section holds a video. These replace the tick boxes
-    // under each design ("Also to deliver", 27 Nov).
-    const anC = auds.reduce((z, a) => { dlRows(rs, a, anM).filter(r => r.k === 'anim').forEach(r => r.cells.forEach(c => { if (!c.na) { z.n++; if (c.on) z.on++; } })); return z; }, { on: 0, n: 0 });
-    const vOn = dlVid(rs) ? 1 : 0;
-    const dlLi = (l, on, n, tip) => '<li data-i="3"' + (n && on === n ? ' data-done="1"' : '') + ' title="' + esc(tip) + '"><span><i></i>' + esc(l) + '</span><b>' + on + '<s>/' + n + '</s></b><em><s style="width:' + (n ? Math.round(on / n * 100) : 0) + '%"></s></em></li>';
-    const alsoDl = auds.length ? '<div class="rvd-also"><span class="rvd-alk">Also delivers</span><ol class="rvd-steps">' +
-      (anC.n ? dlLi('Animated', anC.on, anC.n, 'Each started design’s Animated version, in English and in Arabic where it has Arabic. Counted from its Animated badge; one animated outside PDS is marked from its ⋯ menu.') : '') +
-      dlLi('MVP video · English', vOn, 1, 'One for the whole campaign, in English only. Counted once a video is in the MVP video section below.') + '</ol></div>' : '';
-    const need = i => i === 2 ? auds.filter(a => !a.engOnly) : auds;
-    const cnt = i => need(i).filter(a => a.steps[i].s === 'done').length;
-    const cur = all.ready ? 4 : STEP_LABELS.findIndex((l, i) => cnt(i) < need(i).length);
-    const steps = '<ol class="rvd-steps">' + STEP_LABELS.map((l, i) => { const n = need(i).length;
-      return '<li data-i="' + i + '"' + (i === cur ? ' data-cur="1"' : '') + (n && cnt(i) === n ? ' data-done="1"' : '') + '>' +
-      '<span><i></i>' + esc(l) + '</span><b>' + (auds.length && !n ? '<s>Not needed</s>' : cnt(i) + '<s>/' + n + '</s>') + '</b><em><s style="width:' + (n ? Math.round(cnt(i) / n * 100) : 0) + '%"></s></em></li>'; }).join('') + '</ol>' + alsoDl;
-    const lr = accRole(), pmV = lr === 'pm' || lr === 'ct';
-    // the tab already names the phase: a chip says only market · audience (· design · look)
-    const audName = a => [a.market, a.aud].filter(Boolean).join(' · ') || 'Project';
-    const waiting = auds.filter(a => !a.done);
-    const lv = all.ready ? rsLive(rs) : null;
-    const nowLine = lv ? '<p class="rvd-now" data-s="ready"><i></i>Launched ' + esc(dayS(lv.at)) + ' by ' + esc(lv.by) + '.</p>'
-      : all.ready ? '<p class="rvd-now" data-s="ready"><i></i>Package ready since ' + esc(dayS(all.at)) + ' — performance marketing can download it.</p>'
-      : !auds.length ? '<p class="rvd-now"><i></i>' + (rsCellsIn(rs, tab).length ? 'Nothing started' + (phs.length > 1 ? ' in ' + esc(phN(tab)) : '') + ' yet' + (ro ? '.' : ' — start each audience below.') : ro ? 'No projects yet.' : 'No projects yet — add the first one.') + '</p>'
-        : '<p class="rvd-now"><span class="rvd-wk">Waiting on</span>' + waiting.map(a => { const i = a.steps.indexOf(a.now);
-          const tip = esc(a.now.label + ' — ' + a.now.sub), in_ = '<i></i>' + esc(audName(a)) + '<s>' + esc(a.now.sub) + '</s>';
-          return pmV ? '<span class="rvd-wc" data-i="' + i + '" title="' + tip + '">' + in_ + '</span>'
-            : '<button type="button" class="rvd-wc" data-a="jump" data-k="' + esc(a.key) + '" data-i="' + i + '" title="' + tip + ' · shows it below">' + in_ + '</button>'; }).join('') + '</p>';
-    const changed = modOf({ rs, mod: d.mod });
-    const meta = [rs.by ? 'Created ' + dayS(rs.created) + ' by ' + rs.by : 'Created ' + dayS(rs.created), changed ? 'changed ' + ago(changed) : ''].filter(Boolean).join(' · ');
-    const mk = [...new Set((rs.items || []).map(x => x.market).filter(Boolean))].join(', '), nP = (rs.items || []).length;
-    const fx = [mk, nP ? nP + (nP === 1 ? ' project' : ' projects') + ' across ' + allAuds.length + (allAuds.length === 1 ? ' audience' : ' audiences') : '', sizes.join(', ')].filter(Boolean).join(' · ');
-    const head = '<header class="rvd-h"><div class="rvd-hb">' +
-      '<span class="rvd-th">' + (d.thumb ? '<img src="' + esc(d.thumb) + '" alt="">' : '') + '</span>' +
-      '<div class="rvd-ht"><span class="rvd-k">' + esc(PRODUCT_NAME[rs.product] || 'Ad set') + brandHtml(d.brands) + '</span>' +
-      '<h2>' + esc(name) + '</h2><p>' + pillHtml(all.ready, lv ? 'Launched' : '') + '<span>' + esc(meta) + '</span></p>' + (fx ? '<p class="rvd-fx">' + esc(fx) + '</p>' : '') + '</div>' +
-      '<div class="rvd-ha">' + (() => {
-        let r = null; try { r = window.providentAccess && window.providentAccess.now().role; } catch (e) {}
-        const tk = rs.tok || {};
-        if (r === 'ct' && tk.ct) return '<a class="p-btn" href="' + esc(rsLink(tk.ct)) + '" target="_blank" rel="noopener" title="Opens the words of every project beside its images, to check and approve">' + ico('ct') + (rsMine(rs) ? 'Check the copy' : 'Open the copy') + '</a>';
-        if (r === 'pm' && tk.pm) return '<a class="p-btn" href="' + esc(rsLink(tk.pm)) + '" target="_blank" rel="noopener" title="Every project’s images, always the latest; download each audience when it is done">' + ico('pm') + 'Open the package</a>';
-        return '';
-      })() +
-      (ro ? '<span class="rvd-ro" title="Your role follows ad sets: their designs, steps and activity. Nothing here can be changed or downloaded.">' + EYE + 'View only</span>'
-        : (url ? '<a class="p-ghost" href="' + esc(drv) + '" target="_blank" rel="noopener">' + ico('ext') + 'Drive folder</a>' : '') +
-      '<button type="button" class="p-ghost rvd-ic" data-a="settings" title="Ad set settings — name, product, deadline, brief, markets, audiences and Arabic" aria-label="Ad set settings">' + PICO.tune.replace('<svg', '<svg class="rva-i"') + '<span class="rvd-icl">Settings</span></button>') + '</div></div>' +
-      '</header>';
-    // THE PHASE (2026-11-16): its tabs, the four steps and what waits lead the column they govern
-    const sent = this.sentNote && (rs.items || []).some(x => x.sid === this.sentNote.sid) ? '<p class="rvd-sent" tabindex="-1" role="' + (this.sentNote.bad ? 'alert' : 'status') + '"' + (this.sentNote.bad ? ' data-bad="1"' : '') + '><i></i><span>' + esc(this.sentNote.t) + '</span>' +
-      (() => { const ui = this.sentNote.at && (rs.items || []).find(x => x.sid === this.sentNote.sid); return ui && canUndo(ui) && ui.undo.at === this.sentNote.at && !ro ? '<button type="button" class="rvd-undo" data-a="undo" data-sid="' + esc(ui.sid) + '" data-at="' + ui.undo.at + '">Undo</button>' : ''; })() +
-      '<button type="button" class="rvd-sentx" data-a="sentx" aria-label="Dismiss">' + ico('x') + '</button></p>' : '';
-    // THE STEP COUNTS ARE BACK (2026-11-30, by request: "Yes, bring them back" after they left in
-    // 9545064): Design · ENG copy check · Translation · Done for this phase, between the tabs and Waiting on
-    const phase = '<section class="rvd-phc" aria-label="' + esc(phN(tab)) + '">' + this.phTabsHtml(d, rs, phs, tab, allAuds) + (auds.length ? steps : '') + nowLine + sent + '</section>';
-    // AUDIENCES: one row each — who, where it stands, then a tile per language
-    // A TILE SAYS WHO HAS IT (2026-11-21, /impeccable critique): the task it was sent to and the person
-    // A HAND-OFF'S NOTE (2026-11-21, by request) under the tile's state, until the next step moves it
-    const itNote = it => it.note && it.note.t ? '<q class="rvd-nt" title="' + esc('Note from ' + (it.note.by || 'the sender') + ': ' + it.note.t) + '">' + esc(it.note.t) + '</q>' : '';
-    const itState = it => { const tk = taskOf(it), w = it.to ? ' · with ' + (it.to.email === myEmail() ? 'you' : toName(it)) : '';
-      return tk ? (tk === 'done' ? 'Done' : TASK_L[tk] + w) : !it.design ? 'In design' + w : it.copy ? 'Done' : it.design ? (it.lang === 'ARB' ? 'Translation check' : 'Copy check') + w : 'In design' + w; };
-    const cells = rsCellsIn(rs, tab);
-    // (a view-only role sees a slot nothing fills yet as a plain "Not made yet", never a way to start it)
-    const roSlot = (lab, why) => '<div class="rva-lt" data-empty="1"><span class="rva-lt-th"></span><span class="rva-lt-t"><b>' + lab + '</b><s>' + (why || 'Not made yet') + '</s></span></div>';
-    // UPLOAD A DESIGN MADE OUTSIDE CAS (2026-12-04, by request): beside every Start, the other way to
-    // fill the slot — the finished images, uploaded (extAdd)
-    const ph = (market, aud, lang) => ro ? roSlot(lang === 'ARB' ? 'Arabic' : 'English') : '<div class="rvd-phw"><button type="button" class="rvd-ph" data-a="startcell" data-cell="' + esc(market + '|' + aud + '|' + lang + '|' + tab) + '" title="Opens a new window on the Ad set tab, where you paste the copy">' +
-      '<span class="rvd-phi">' + ico('add') + '</span><span class="rva-lt-t"><b>Start the ' + (lang === 'ARB' ? 'Arabic' : 'English') + '</b><s>' + (rs.brand === 'mixed' && lang !== 'ARB' ? (isUb(aud) ? 'Unbranded' : 'Branded') + ' · ' : '') + 'New window · paste the copy</s></span>' + ico('ext') + '</button>' +
-      '<button type="button" class="rvd-up" data-a="extadd" data-cell="' + esc(market + '|' + aud + '|' + lang + '|' + tab) + '" title="Upload a design made outside CAS: its finished images, one per shape" aria-label="' + esc('Upload a design made outside CAS for ' + [market, aud, lang === 'ARB' ? 'Arabic' : 'English'].join(' · ')) + '">' + EXT_UP + '<span>Upload</span></button></div>';
-    // A DESIGN ANIMATED OUTSIDE PDS (2026-12-04): its hand mark (rs.dl[audience]['anim-ENG'/'anim-ARB'])
-    // shows the same Animated badge, and the ⋯ menu sets or clears it; a design with a video behind
-    // it in CAS has the badge already and no such item
-    const anHand = (a, it) => { const t = (((rs.dl || {})[a.key]) || {})['anim-' + (it.lang === 'ARB' ? 'ARB' : 'ENG')]; return t || null; };
-    const anBadge = (a, it, pj) => (pj.sum || {}).anim ? '<em class="rvd-anim" title="' + (it.ext ? 'It has an animated MP4 for the 1:1 and 9:16' : 'This design plays a video behind it on the 1:1 and 9:16') + '">' + PLAY_I + 'Animated</em>'
-      : anHand(a, it) ? '<em class="rvd-anim" title="' + esc('Animated outside PDS · marked by ' + (anHand(a, it).by || 'someone')) + '">' + PLAY_I + 'Animated</em>' : '';
-    const anMark = (a, it, pj) => !canDl || (pj.sum || {}).anim ? '' : '<button type="button" data-a="dltick" data-dl="anim-' + (it.lang === 'ARB' ? 'ARB' : 'ENG') + '" data-dlk="' + esc(a.key) + '" aria-pressed="' + !!anHand(a, it) + '" title="' + (anHand(a, it) ? 'Takes away the Animated mark' : 'For an Animated version made outside PDS: counts it as delivered') + '">' + (anHand(a, it) ? 'Not animated' : 'Mark as animated') + '</button>';
-    const tile = (a, it, lang) => {
-      const cl = !it && cells.find(c => c.market === a.market && c.aud === a.aud);
-      // START THE ARABIC once the English exists (2026-11-05, by request): the English project opens
-      // in a new window and a copy of its design becomes the Arabic — the Arabic layout on and the
-      // words through Google Translate — the same as its own Make the Arabic (`startub` → rsNext)
-      if (cl && lang === 'Arabic' && arbIn(cl, tab) && !a.engOnly && a.eng && !ro) return '<button type="button" class="rvd-ph" data-a="startub" data-sid="' + esc(a.eng.sid) + '" data-cell="' + esc(a.market + '|' + a.aud + '|ARB|' + tab) + '" title="Opens the English project in a new window and saves a copy of its design as the Arabic, laid out right to left, its words through Google Translate">' +
-        '<span class="rvd-phi">' + ico('add') + '</span><span class="rva-lt-t"><b>Start the Arabic</b><s>Copies the English · Arabic layout · Google Translate</s></span>' + ico('ext') + '</button>';
-      if (cl && (lang === 'English' || (arbIn(cl, tab) && !a.engOnly))) return ph(a.market, a.aud, lang === 'Arabic' ? 'ARB' : 'ENG');
-      if (!it) return '<div class="rva-lt" data-empty="1"><span class="rva-lt-th"></span><span class="rva-lt-t"><b>' + lang + '</b><s>' + (lang === 'Arabic' ? (a.phOff ? 'Not needed in ' + esc(phN(tab)) : a.engOnly ? 'Not needed for this audience' : 'Not made yet') : 'Not made yet') + '</s></span></div>';
-      const pj = proj[it.sid] || {}, dead = live[it.sid] === false;
-      // view only: the same tile, as a picture and its state — not a button, no way into the studio, no menu
-      if (ro) return '<div class="rva-lt"' + (it.copy ? ' data-ok="1"' : '') + '><span class="rva-pj rva-pj-ro">' +
-        '<span class="rva-lt-th">' + (pj.thumb ? '<img src="' + esc(pj.thumb) + '" alt="">' : '') + '</span>' +
-        '<span class="rva-lt-t"><b>' + lang + '</b><s>' + esc((pj.sum || {}).campaign || (d.part ? '' : 'Untitled')) + '</s><u><i></i>' + itState(it) + '</u>' + itNote(it) +
-        (it.ext ? EXT_TAG : '') + anBadge(a, it, pj) + '</span></span></div>';
-      return '<div class="rva-lt"' + (it.copy ? ' data-ok="1"' : '') + (this.edit === it.sid ? ' data-ed="1"' : '') + '><button type="button" class="rva-pj" data-a="' + (it.ext ? 'extopen' : 'proj') + '" data-sid="' + esc(it.sid) + '"' + (dead ? ' disabled title="This project has expired; the record is kept"' : it.ext ? ' title="See or replace the files of this design made outside CAS"' : ' title="Open in the studio"') + '>' +
-        '<span class="rva-lt-th">' + (pj.thumb ? '<img src="' + esc(pj.thumb) + '" alt="">' : '') + '</span>' +
-        '<span class="rva-lt-t"><b>' + lang + '</b><s>' + esc((pj.sum || {}).campaign || (d.part ? '' : 'Untitled')) + '</s><u><i></i>' + itState(it) + '</u>' + itNote(it) +
-        (it.ext ? EXT_TAG : '') + anBadge(a, it, pj) + '</span>' + (it.ext ? '' : ico('ext')) + '</button>' +
-        (this.edit === it.sid ? this.relabHtml(it, rs)
-          : '<details class="rvd-mn" name="rvd-mn"><summary title="Change its audience, or remove it" aria-label="' + esc('Actions for ' + itemLabel(it)) + '">' + MORE + '</summary><span class="rvd-mnl"><button type="button" data-a="relab" data-sid="' + esc(it.sid) + '">' + (it.market && it.aud ? 'Change audience' : 'Set its audience') + '</button>' +
-            anMark(a, it, pj) +
-            '<span class="rvd-mnd" role="separator"></span><button type="button" class="rva-dng" data-a="rmproj" data-sid="' + esc(it.sid) + '" data-lab="' + esc(itemLabel(it)) + '">Remove</button></span></details>') +
-        // SEND TO… IN VIEW (2026-11-21, second critique): the step that moves the work on is a button on
-        // the tile, not the first line of its ⋯ menu beside Remove
-        ((rs.tok || {}).dd && this.edit !== it.sid && !dead ? '<button type="button" class="rvd-snd" data-a="sendto" data-sid="' + esc(it.sid) + '" aria-label="' + esc(usualTask(it) ? usualLabel(it, usualTask(it)) + ' · ' + itemLabel(it) : 'Send ' + itemLabel(it) + ' to…') + '" title="' + esc(usualTask(it) ? usualLabel(it, usualTask(it)) : 'Send to…') + '">' + PICO.go.replace('<svg', '<svg aria-hidden="true"') + '<span>' + esc(usualLabel(it, usualTask(it))) + '</span></button>' : '') + '</div>';
-    };
-    // A MIXED AD SET: every branded audience can also run unbranded. Until it does, the card ends
-    // on one placeholder that copies its English design (in a new window) onto the unbranded look
-    const ubTile = a => {
-      if (rs.brand !== 'mixed' || !a.market || isUb(a.aud) || auds.some(x => x.market === a.market && x.aud === a.aud + UB)) return '';
-      if (ro) return roSlot('Unbranded').replace('class="rva-lt"', 'class="rva-lt rvd-ub"');
-      if (!a.eng) return '<div class="rva-lt rvd-ub" data-empty="1"><span class="rva-lt-th"></span><span class="rva-lt-t"><b>Unbranded</b><s>Start the English first — the unbranded version is a copy of its design</s></span></div>';
-      return '<button type="button" class="rvd-ph rvd-ub" data-a="startub" data-sid="' + esc(a.eng.sid) + '" data-cell="' + esc(a.market + '|' + a.aud + UB + '|ENG|' + tab) + '" title="Opens the English project in a new window and saves a copy of its design, on the unbranded look, as ' + esc(a.market + ' · ' + a.aud + UB) + '">' +
-        '<span class="rvd-phi">' + ico('add') + '</span><span class="rva-lt-t"><b>Start the unbranded</b><s>Copies this English design onto the unbranded look · its own copy, check and Arabic</s></span>' + ico('ext') + '</button>';
-    };
-    // THE STRUCTURE, DRAWN AS IT IS (2026-11-16, /impeccable): audience › design › look › language.
-    // One card per market · audience, in the plan's order whether started or not. Inside it a block
-    // per design ("Design 1", "Design 2"…); inside a design one ROW per look (Branded, and Unbranded
-    // in a mixed ad set), each with its own four steps at the left and its English and Arabic in two
-    // fixed columns. A slot nothing fills yet is dashed and says how it starts, so Start the Arabic
-    // and Start the unbranded read as empty places in the grid, not as finished designs.
-    // A LOOK'S HEAD (2026-11-16, by request: "why did you cramp all the text here"): two lines, not
-    // five — the look's name with its four segments beside it, then the step and who it is with
-    const stage = a => ({ i: a.done ? 3 : a.steps.indexOf(a.now), step: a.done ? 'Done' : a.now.label, sub: esc(a.done ? 'Ready to run · ' + dayS(a.at) : a.now.sub), seg: segHtml(a.steps) });
-    const stage0 = sub => ({ i: 0, step: 'Not started', sub, seg: segHtml(STEP_LABELS.map(l => ({ label: l, s: 'pend' }))) });
-    const noArb = c => '<div class="rva-lt" data-empty="1"><span class="rva-lt-th"></span><span class="rva-lt-t"><b>Arabic</b><s>' + (c.arb ? 'Not needed in ' + esc(phN(tab)) : 'Not needed for this audience') + '</s></span></div>';
-    // a: this look's projects in this phase · c: its planned cell · base: the branded part of the same design
-    // THE TICK BOXES UNDER EACH DESIGN ("Also to deliver", 2026-11-27) WENT ON 2026-12-04: Animated is
-    // counted off each design's badge and the MVP video once for the campaign, in the phase strip's
-    // Also delivers row. A design animated outside PDS is marked from its tile's ⋯ menu (anMark).
-    const canDl = !!(rs.tok && rs.tok.dd) && !ro && !pmV;
-    const lookRow = (market, aud, a, c, base, lab) => {
-      let st, tiles;
-      if (a) { const extra = a.items.filter(it => it !== a.eng && it !== a.arb);
-        st = stage(a); tiles = tile(a, a.eng, 'English') + tile(a, a.arb, 'Arabic') + extra.map(it => tile(a, it, it.lang === 'ARB' ? 'Arabic' : 'English')).join(''); }
-      else if (rs.brand === 'mixed' && isUb(aud) && base && base.eng) { st = stage0('A copy of the branded English'); tiles = ubTile(base); }
-      else if (c) { st = stage0(phs.length > 1 ? 'No ' + esc(phN(tab)) + ' project yet' : 'Planned in Ad set settings'); tiles = ph(market, aud, 'ENG') + (arbIn(c, tab) ? ph(market, aud, 'ARB') : noArb(c)); }
-      else { st = stage0('After the branded English'); tiles = ubTile({ market, aud: ubBase(aud), eng: null }); }
-      const head = '<div class="rvd-lkh" data-i="' + st.i + '"><span class="rvd-lkl">' + (lab ? '<b class="rvd-lkn">' + lab + '</b>' : '<b class="rvd-lkn"><i></i>' + esc(st.step) + '</b>') + '</span>' +
-        '<span class="rvd-lkm" title="' + (lab ? esc(st.step) + ' — ' : '') + st.sub + '">' + (lab ? '<i></i><b>' + esc(st.step) + '</b> · ' : '') + st.sub + '</span></div>';
-      return '<div class="rvd-lk"' + (a ? ' data-k="' + esc(a.key) + '"' : '') + '>' + head + '<div class="rvd-lkc">' + tiles + '</div></div>';
-    };
+
+    // THE GROUPS: one per audience in a market, in the plan's order whether started or not. Inside it
+    // a design ("Design 1", "Design 2"…); inside a design a row per look (Branded, and Unbranded in a
+    // mixed ad set), its English and Arabic in two fixed columns.
     const groups = [];
     const grp = (market, aud, key) => { const k = market ? market + '|' + audRoot(aud) : 'p:' + key; let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, market, root: market ? audRoot(aud) : '', ds: [], solo: null }); return g; };
     const look = (g, aud) => { const n = dsgOf(aud), u = isUb(aud) ? 'u' : 'b'; let ds = g.ds.find(x => x.n === n); if (!ds) g.ds.push(ds = { n }); return ds[u] || (ds[u] = { aud }); };
     cells.forEach(c => { look(grp(c.market, c.aud), c.aud).c = c; });
     auds.forEach(a => { const g = grp(a.market, a.aud, a.key); if (a.market) look(g, a.aud).a = a; else g.solo = a; });
-    const canDz = isDs(d.id) && !ro;
-    const sim = this.simOf(d);
+    groups.forEach(g => g.ds.sort((x, y) => x.n - y.n));
     const partsOf = g => g.solo ? [g.solo] : g.ds.flatMap(x => [x.b, x.u]).filter(x => x && x.a).map(x => x.a);
-    const tot = { on: 0, n: 0 };
-    const audRows = groups.map(g => {
-      const parts = partsOf(g), dn = parts.filter(a => a.done).length;
-      // k of n ready: every deliverable of every design in this audience; a planned design nobody
-      // has started still owes its whole minimum (Static and Animated: 2 in English only, 4 with
-      // Arabic). The campaign's one MVP video is counted once, in the section's total, not here.
-      const cnt = parts.reduce((z, a) => { const c = dlCount(dlRows(rs, a, anM)); return { on: z.on + c.on, n: z.n + c.n }; }, { on: 0, n: 0 });
-      g.ds.forEach(x => { if (x.b && !x.b.a && x.b.c) cnt.n += arbIn(x.b.c, tab) ? 4 : 2; });
-      tot.on += cnt.on; tot.n += cnt.n;
-      const rdy = cnt.n ? '<b>' + cnt.on + ' of ' + cnt.n + '</b> ready' : '';
-      const sum = !parts.length ? 'Not started' : dn === parts.length ? 'Done' : parts.length > 1 ? dn + ' of ' + parts.length + ' done' : '';
-      const li = '<li class="rvd-au"' + (parts.length && dn === parts.length ? ' data-done="1"' : '') + (parts.length ? '' : ' data-plan="1"') + '>';
-      if (g.solo) return li + '<div class="rvd-auh"><h4 class="rvd-aun"><b>' + esc(audRoot(g.solo.aud) || g.solo.label) + '</b></h4></div><div class="rvd-dzb">' + lookRow('', g.solo.aud, g.solo, null, null, '') + '</div></li>';
-      g.ds.sort((x, y) => x.n - y.n);
-      // WHAT IS NOT STARTED STEPS BACK (2026-11-27, branch home/streamline): once an audience has
-      // work in it, a design or an unbranded look nobody has started is not drawn as an empty row
-      // among the real ones; they wait together under one quiet line at the audience's foot. An
-      // audience with nothing started keeps its Start tiles in view: starting it is the action.
+    const twice = r => groups.filter(g => g.root === r).length > 1;   // the same audience in two markets
+    // what a design is called: "Design 2", or "Families 2" where the page holds more than one audience
+    const dName = a => (!a.market ? 'Project' : groups.length > 1 ? (twice(audRoot(a.aud)) ? a.market + ' ' : '') + audShow(audRoot(a.aud)) + '\u00a0' + dsgOf(a.aud) : 'Design\u00a0' + dsgOf(a.aud)) + (isUb(a.aud) ? ' unbranded' : '');
+
+    // THE COUNTS. A deliverable is a Static and an Animated version of each design, in English and in
+    // Arabic where it has Arabic, and the campaign's one MVP video. Every count is out of what is
+    // PLANNED for the phase, started or not, as the phase tab's is (2026-12-23: the steps counted the
+    // started designs only, so a phase with three designs to start read "1 of 1").
+    const vOn = dlVid(rs) ? 1 : 0, tot = { on: vOn, n: 1 }, anC = { on: 0, n: 0 };
+    const cntOf = g => { const z = { on: 0, n: 0 };
+      partsOf(g).forEach(a => { const r = dlRows(rs, a, anM), c = dlCount(r), an = dlCount(r.filter(x => x.k === 'anim')); z.on += c.on; z.n += c.n; anC.on += an.on; anC.n += an.n; });
+      g.ds.forEach(x => ['b', 'u'].forEach(l => { const y = x[l]; if (y && !y.a && y.c) { const m = arbIn(y.c, tab) ? 2 : 1; z.n += m * 2; anC.n += m; } }));
+      tot.on += z.on; tot.n += z.n; return z; };
+    groups.forEach(g => { g.cnt = cntOf(g); });
+    const steps = STEP_LABELS.map((l, i) => { const on = i === 2 ? auds.filter(a => !a.engOnly) : auds, more = i === 2 ? idle.filter(c => arbIn(c, tab)) : idle;
+      return { l, on: on.filter(a => a.steps[i].s === 'done').length, n: on.length + more.length }; });
+    const cRow = (l, on, n, cls, tip) => '<li' + (cls ? ' class="' + cls + '"' : '') + (tip ? ' title="' + esc(tip) + '"' : '') + '><span>' + esc(l) + '</span>' + (n ? adpSeg(on, n) + '<b>' + on + '<small> of ' + n + '</small></b>' : '<b class="is-none"><small>Not needed</small></b>') + '</li>';
+    const counts = '<div class="adp-count"><p class="adp-tot"><b>' + tot.on + ' of ' + tot.n + '</b>deliverables ready</p><ul class="adp-cnt">' + steps.map(s => cRow(s.l, s.on, s.n)).join('') +
+      cRow('Animated', anC.on, anC.n, 'is-also', 'Each design’s Animated version, in English and in Arabic where it has Arabic. Counted from its Animated mark; one animated outside PDS is marked from its ⋯ menu.') +
+      cRow('MVP video', vOn, 1, '', 'One for the whole campaign, in English only. Counted once the campaign has a video.') + '</ul></div>';
+
+    // WHO IT WAITS ON, first: you, then whoever holds the most
+    const wait = [];
+    auds.filter(a => !a.done).forEach(a => { const w = adpWaits(a), k = w.who + '|' + w.k; let g = wait.find(x => x.key === k); if (!g) wait.push(g = { key: k, who: w.who, k: w.k, i: w.i, ds: [] }); g.ds.push({ a, it: w.it }); });
+    wait.forEach(w => w.ds.sort((x, y) => dsgOf(x.a.aud) - dsgOf(y.a.aud)));
+    wait.sort((x, y) => (y.who === 'You') - (x.who === 'You') || y.ds.length - x.ds.length || x.i - y.i);
+    const pic = it => (proj[(it || {}).sid] || {}).thumb || '';
+    const chip = x => { const src = pic(x.it) || pic(x.a.eng), h = '<span class="pds-preview is-lg">' + (src ? '<img src="' + esc(src) + '" alt="">' : '') + '</span><span>' + esc(dName(x.a)) + '</span>';
+      return pmV ? '<span class="adp-wd">' + h + '</span>' : '<button type="button" class="adp-x adp-wd" data-a="jump" data-k="' + esc(x.a.key) + '" data-sid="' + esc((x.it || {}).sid || '') + '" title="Shows it below">' + h + '</button>'; };
+    const inPh = phs.length > 1 ? ' in ' + phN(tab) : '', left = idle.length ? ' ' + plural(idle.length, 'more design') + (idle.length === 1 ? ' is' : ' are') + ' planned and not started.' : '';
+    const free = (h, p) => '<div class="adp-wait"><h2 class="adp-lab">Where it stands</h2><p class="adp-free">' + esc(h) + '</p>' + (p ? '<p>' + esc(p) + '</p>' : '') + '</div>';
+    const tkf = rs.ticket && (rs.ticket.brief || (rs.ticket.files || []).length);
+    const waits = lv && all.ready ? free('Launched', lv.by + ' launched it on ' + dayS(lv.at) + '.' + left)
+      : all.ready ? free('Ready to run' + inPh, 'Everything started was approved by ' + dayS(all.at) + '. ' + (lr === 'pm' ? 'You' : 'Performance marketing') + ' can download it.' + left)
+      : !auds.length ? (cells.length ? free('Nothing started' + inPh + ' yet', ro || pmV ? 'It opens here as soon as a design is started.' : (tkf ? 'The brief is here. ' : '') + 'Start the English first: the Arabic can then copy its design.') : free('No projects' + inPh + ' yet', ro || pmV ? '' : 'Add a project you already have, or choose the audiences in the settings.'))
+      : '<div class="adp-wait"><h2 class="adp-lab">Waiting on</h2><ul>' + wait.map(w => '<li><div><b class="adp-who">' + esc(w.who) + '</b><span class="adp-what">' + esc(adpWhat(w.k, w.ds.length)) + '</span></div><div class="adp-wds">' +
+          w.ds.slice(0, 8).map(chip).join('') + (w.ds.length > 8 ? '<span class="adp-wm">and ' + (w.ds.length - 8) + ' more</span>' : '') + '</div></li>').join('') + '</ul></div>';
+    const now = '<section class="adp-now pds-glow is-full adp-in" style="--i:3" aria-label="Progress">' + this.phTabsHtml(d, rs, phs, tab, allAuds) + '<div class="adp-nowg">' + waits + counts + '</div></section>';
+
+    // A DESIGN'S LANGUAGE: its picture opens it, its state says who has it, and the step that moves it
+    // on is a worded button (2026-11-21, /impeccable critique), or an arrow when no step is due
+    const itState = it => { const tk = taskOf(it), w = it.to ? (it.to.email === myEmail() ? 'you' : toName(it)) : '', arb = it.lang === 'ARB';
+      return tk === 'done' || (!tk && it.design && it.copy) ? { t: 'Done', s: 'good' } : tk ? { t: (ADP_TK[tk] || TASK_L[tk]) + (w ? ', with ' + w : ''), s: 'warn' }
+        : !it.design ? (it.copy ? { t: 'Done', s: 'good' } : { t: 'In design' + (w ? ', with ' + w : ''), s: 'warn' }) : { t: w ? 'With ' + w : 'With the content team', s: 'warn', tip: arb ? 'Translation check' : 'Copy check' }; };
+    // A DESIGN ANIMATED OUTSIDE PDS (2026-12-04): its hand mark (rs.dl[audience]['anim-ENG'/'anim-ARB'])
+    // shows the same Animated line, and the ⋯ menu sets or clears it
+    const anHand = (a, it) => (((rs.dl || {})[a.key]) || {})['anim-' + (it.lang === 'ARB' ? 'ARB' : 'ENG')] || null;
+    const slot = (lang, why) => '<div class="adp-t is-off"><span class="adp-pic"></span><div class="adp-tt"><b>' + lang + '</b><span class="adp-st">' + esc(why) + '</span></div></div>';
+    const start = (act, attrs, title, sub, tip, full, up) => '<div class="adp-t is-new"><button type="button" class="adp-x adp-th" data-a="' + act + '" ' + attrs + ' title="' + esc(tip) + '" aria-label="' + esc(title + ', ' + full) + '">' + adpPic('', nico('plus')) + '</button>' +
+      '<div class="adp-tt"><b>' + esc(title) + '</b><span class="adp-st">' + esc(sub) + '</span>' + (up || '') + '</div></div>';
+    // UPLOAD A DESIGN MADE OUTSIDE CAS (2026-12-04, by request): the other way to fill the place
+    const blank = (market, aud, lang, full) => { const l = lang === 'ARB' ? 'Arabic' : 'English', at = 'data-cell="' + esc([market, aud, lang, tab].join('|')) + '"';
+      return ro ? slot(l, 'Not made yet') : start('startcell', at, 'Start the ' + l, 'You paste the copy', 'Opens a new window on the Ad set tab, where you paste the copy', full,
+        '<button type="button" class="pds-btn is-sm is-quiet adp-upl" data-a="extadd" ' + at + ' title="Upload a design made outside CAS: its finished images, one per shape" aria-label="' + esc('Upload a finished design, ' + full + ', ' + l) + '">' + nico('up') + 'Upload instead</button>'); };
+    const tile = (a, it, lang, full) => {
+      const cl = !it && cells.find(c => c.market === a.market && c.aud === a.aud);
+      // START THE ARABIC once the English exists (2026-11-05, by request): a copy of its design, laid
+      // out right to left, its words through Google Translate (`startub` → rsNext)
+      if (cl && lang === 'Arabic' && arbIn(cl, tab) && !a.engOnly && a.eng && !ro) return start('startub', 'data-sid="' + esc(a.eng.sid) + '" data-cell="' + esc([a.market, a.aud, 'ARB', tab].join('|')) + '"', 'Start the Arabic', 'Copies the English design',
+        'Opens the English project in a new window and saves a copy of its design as the Arabic, laid out right to left, its words through Google Translate', full);
+      if (cl && (lang === 'English' || (arbIn(cl, tab) && !a.engOnly))) return blank(a.market, a.aud, lang === 'Arabic' ? 'ARB' : 'ENG', full);
+      if (!it) return slot(lang, lang === 'Arabic' && a.phOff ? 'Not needed in ' + phN(tab) : lang === 'Arabic' && a.engOnly ? 'Not needed here' : 'Not made yet');
+      const pj = proj[it.sid] || {}, dead = live[it.sid] === false, st = itState(it), nm = full + ', ' + lang, hand = anHand(a, it), anim = (pj.sum || {}).anim || anM[it.sid], u = usualTask(it);
+      const body = '<b>' + lang + '</b><span class="adp-st"' + (st.tip ? ' title="' + st.tip + '"' : '') + '><i class="pds-dot is-' + st.s + '"></i>' + esc(st.t) + '</span>' +
+        (anim || hand ? '<span class="adp-an" title="' + esc(anim ? (it.ext ? 'It has an animated MP4 for the 1:1 and 9:16' : 'This design plays a video behind it on the 1:1 and 9:16') : 'Animated outside PDS, marked by ' + (hand.by || 'someone')) + '">' + nico('play') + 'Animated</span>' : '') +
+        (it.ext ? '<span class="adp-an">Made outside CAS</span>' : '') + (dead ? '<span class="adp-an">Expired. The record is kept</span>' : '') +
+        (it.note && it.note.t ? '<q title="' + esc('Note from ' + (it.note.by || 'the sender')) + '">' + esc(it.note.t) + '</q>' : '');
+      if (ro) return '<div class="adp-t">' + adpPic(pj.thumb) + '<div class="adp-tt">' + body + '</div></div>';
+      const menu = adpItem('relab', 'data-sid="' + esc(it.sid) + '"', it.market && it.aud ? 'Change audience' : 'Set its audience') +
+        (!canDl || anim ? '' : adpItem('dltick', 'data-dl="anim-' + (it.lang === 'ARB' ? 'ARB' : 'ENG') + '" data-dlk="' + esc(a.key) + '" aria-pressed="' + !!hand + '" title="' + (hand ? 'Takes away the Animated mark' : 'For an Animated version made outside PDS: counts it as delivered') + '"', hand ? 'Not animated' : 'Mark as animated')) +
+        '<hr class="pds-divider">' + adpItem('rmproj', 'data-sid="' + esc(it.sid) + '" data-lab="' + esc(itemLabel(it)) + '"', 'Remove', true);
+      const can = (rs.tok || {}).dd && !dead, camp = (pj.sum || {}).campaign;
+      return '<div class="adp-t"' + (this.edit === it.sid ? ' data-ed' : '') + ' data-sid="' + esc(it.sid) + '"><button type="button" class="adp-x adp-th" data-a="' + (it.ext ? 'extopen' : 'proj') + '" data-sid="' + esc(it.sid) + '"' + (dead ? ' disabled' : '') +
+        ' title="' + esc(dead ? 'This project has expired; the record is kept' : it.ext ? 'See or replace the files of this design made outside CAS' : 'Open in the studio' + (camp && camp !== name ? ': ' + camp : '')) + '" aria-label="' + esc((it.ext ? 'See the files of ' : 'Open ') + nm + (it.ext ? '' : ' in the studio')) + '">' + adpPic(pj.thumb) + '</button><div class="adp-tt">' + body +
+        (can && u ? '<button type="button" class="pds-btn is-sm adp-tn adp-snd" data-a="sendto" data-sid="' + esc(it.sid) + '" aria-label="' + esc(usualLabel(it, u) + ', ' + nm) + '">' + esc(usualLabel(it, u)) + '</button>' : '') +
+        '<div class="adp-ta">' + (can && !u ? '<button type="button" class="pds-icon-btn is-sm is-quiet adp-snd" data-a="sendto" data-sid="' + esc(it.sid) + '" title="Send to…" aria-label="' + esc('Send ' + nm + ' to…') + '">' + nico('r') + '</button>' : '') + adpMenu(nm, menu) + '</div></div></div>';
+    };
+    // A MIXED AD SET: every branded audience can also run unbranded; until it does, its row holds the
+    // place that copies the English design onto the unbranded look
+    const ubTile = (market, aud, eng, full) => ro ? slot('Unbranded', 'Not made yet') : !eng ? slot('Unbranded', 'Copies the English once it is started')
+      : start('startub', 'data-sid="' + esc(eng.sid) + '" data-cell="' + esc([market, aud, 'ENG', tab].join('|')) + '"', 'Start the unbranded', 'Copies the English design',
+        'Opens the English project in a new window and saves a copy of its design, on the unbranded look, as ' + market + ' · ' + aud, full);
+    const STEP_W = { Design: 'In design', 'ENG copy check': 'Copy check' };
+    // a: this look's projects in this phase · c: its planned cell · base: the branded part of the same design
+    const lookRow = (h, market, aud, a, c, base, lab) => {
+      const full = dName(a || { market, aud }), step = !a ? 'Not started' : a.done ? 'Ready to run' : STEP_W[a.now.label] || a.now.label;
+      const tiles = a ? tile(a, a.eng, 'English', full) + tile(a, a.arb, 'Arabic', full) + a.items.filter(it => it !== a.eng && it !== a.arb).map(it => tile(a, it, it.lang === 'ARB' ? 'Arabic' : 'English', full)).join('')
+        : rs.brand === 'mixed' && isUb(aud) && base && base.eng ? ubTile(market, aud, base.eng, full)
+        : c ? blank(market, aud, 'ENG', full) + (arbIn(c, tab) ? blank(market, aud, 'ARB', full) : slot('Arabic', c.arb ? 'Not needed in ' + phN(tab) : 'Not needed here'))
+        : ubTile(market, isUb(aud) ? aud : aud + UB, null, full);
+      const ed = a && a.items.find(it => it.sid === this.edit);
+      return '<div class="adp-lk"' + (a ? ' data-k="' + esc(a.key) + '"' : '') + '><div class="adp-dn">' + (h ? '<h3>' + esc(h) + '</h3>' : '') + '<p title="' + esc(a ? (a.done ? 'Approved ' + dayS(a.at) : a.now.sub) : '') + '">' + (lab ? '<span>' + lab + '</span>' : '') + esc(step) + '</p></div>' +
+        '<div class="adp-ts">' + tiles + (ed ? this.relabHtml(ed, rs) : '') + '</div></div>';
+    };
+    const sim = this.simOf(d);
+    const audience = (g, gi) => {
+      const parts = partsOf(g), any = parts.length > 0, v = this.simRow(sim, rs, proj, tab, g), dz = h => h ? '<article class="adp-d">' + h + '</article>' : '';
+      const say = !any ? 'Not started' : g.cnt.n ? g.cnt.on + ' of ' + g.cnt.n + ' ready' + (v.note ? ', ' + v.note : '') : '';
+      const head = '<header class="adp-audh"><h2>' + esc(g.solo ? audShow(audRoot(g.solo.aud)) || 'No audience yet' : audShow(g.root)) + (g.market ? '<small>' + esc(g.market) + '</small>' : '') + '</h2><p>' + esc(say) + '</p></header>';
+      const box = h => '<section class="adp-aud adp-in" style="--i:' + Math.min(6 + gi, 10) + '" data-g="' + esc(g.k) + '">' + head + h + '</section>';
+      if (g.solo) return box(dz(lookRow('Project', '', g.solo.aud, g.solo, null, null, '')));
+      // WHAT IS NOT STARTED STEPS BACK (2026-11-27): once an audience has work in it, a design or an
+      // unbranded look nobody has started waits under one quiet line at its foot. An audience with
+      // nothing started keeps its Start places in view: starting it is the action.
       const later = [];
-      const body = g.ds.map(x => { const b = x.b, u = x.u, two = rs.brand === 'mixed' || !!u, bOn = !!(b && b.a), uOn = !!(u && u.a), any = parts.length > 0;
-        const hd = '<h5 class="rvd-dzh">Design ' + x.n + '</h5>';
-        const bRow = b ? lookRow(g.market, b.aud, b.a, b.c, null, two ? 'Branded' : '') : '';
-        const uRow = u ? lookRow(g.market, u.aud, u.a, u.c, b && b.a, 'Unbranded') : two ? lookRow(g.market, b.aud + UB, null, null, b.a, 'Unbranded') : '';
-        if (any && !bOn && !uOn) { later.push('<div class="rvd-dzb">' + hd + bRow + uRow + '</div>'); return ''; }
-        if (any && uRow && !uOn) { later.push('<div class="rvd-dzb">' + hd + uRow + '</div>'); return '<div class="rvd-dzb">' + hd + bRow + '</div>'; }
-        // nothing started in this audience: an unbranded row that can only say "start the English first" is left out
-        if (!any && uRow && !(u && u.c)) return '<div class="rvd-dzb">' + hd + bRow + '</div>';
-        return '<div class="rvd-dzb">' + hd + bRow + uRow + '</div>'; }).join('') +
-        (later.length ? '<details class="rvd-ns"' + ((this.nsOpen || {})[g.k] ? ' open' : '') + ' data-ns="' + esc(g.k) + '"><summary>' + later.length + ' not started yet</summary>' + later.join('') + '</details>' : '');
-      const nx = g.root + DSG + (Math.max(...g.ds.map(x => x.n)) + 1);
-      const add = canDz ? '<div class="rvd-dza"><button type="button" class="rvd-dz" data-a="startcell" data-cell="' + esc(g.market + '|' + nx + '|ENG|' + tab) + '" title="' + esc('Another design for ' + g.market + ' · ' + g.root + ': ' + nx + ', a new project in a new window, with its own copy check and Arabic') + '">' + ico('add') + 'Add a design</button></div>' : '';
+      const body = g.ds.map(x => { const b = x.b, u = x.u, two = rs.brand === 'mixed' || !!u, bOn = !!(b && b.a), uOn = !!(u && u.a), h = 'Design ' + x.n;
+        const bRow = t => b ? lookRow(t, g.market, b.aud, b.a, b.c, null, two ? 'Branded' : '') : '';
+        const uRow = t => u ? lookRow(t, g.market, u.aud, u.a, u.c, b && b.a, 'Unbranded') : two && b ? lookRow(t, g.market, b.aud + UB, null, null, b.a, 'Unbranded') : '';
+        if (any && !bOn && !uOn) { later.push(dz(bRow(h) + uRow(b ? '' : h))); return ''; }
+        if (any && !uOn && uRow('')) { later.push(dz(uRow(h))); return dz(bRow(h)); }
+        // nothing started in this audience: an unbranded row that can only wait for the English is left out
+        if (!any && !(u && u.c)) return dz(bRow(h));
+        return dz(bRow(h) + uRow(b ? '' : h)); }).join('') +
+        (later.length ? '<details class="adp-later"' + ((this.nsOpen || {})[g.k] ? ' open' : '') + ' data-ns="' + esc(g.k) + '"><summary>' + nico('chevd') + later.length + ' not started yet</summary>' + later.join('') + '</details>' : '');
+      const nx = g.root + DSG + (Math.max(...g.ds.map(x => x.n)) + 1), an = audShow(g.root);
       // an empty market whose audience another market has already designed: copy those designs in
       // (or one still missing designs another market has: a copy cut short, a design added there since)
       const dsrc = canDz ? dupFrom(rs, tab, [g.market], g.root) : '', dleft = dsrc ? dupJobs(rs, tab, dsrc, [g.market], g.root).length : 0;
-      const dup = dleft ? '<button type="button" class="p-ghost rvd-dup" data-a="dupmkt" data-from="' + esc(dsrc) + '" data-to="' + esc(g.market) + '" data-root="' + esc(g.root) + '" data-ph="' + esc(tab) + '" title="' + esc((parts.length ? dleft + ' ' + dsrc + ' · ' + g.root + ' project' + (dleft === 1 ? ' is' : 's are') + ' not in ' + g.market + ' yet. Copies ' + (dleft === 1 ? 'it' : 'them') : 'Copies every ' + dsrc + ' · ' + g.root + ' design') + ', with pictures and video background, as its own projects') + '">' + ico('copy') + (parts.length ? 'Copy the rest from ' : 'Copy from ') + esc(dsrc) + '</button>' : '';
-      return li + '<div class="rvd-auh"><h4 class="rvd-aun"><s>' + esc(g.market) + '</s><b>' + esc(g.root) + '</b></h4>' +
-        '<span class="rvd-aur">' + dup + '<span class="rvd-ausm">' + (g.ds.length > 1 ? g.ds.length + ' designs' + (rdy || sum ? ' · ' : '') : '') + (rdy || sum) + '</span></span></div>' + this.simRow(sim, rs, proj, tab, g) + body + add + '</li>';
-    }).join('');
-    const nNew = groups.filter(g => !partsOf(g).length).length;
-    if (tot.n) { tot.n++; tot.on += vOn; }
-    const audiences = '<section class="rvd-sec"><h3>' + (phs.length > 1 ? esc(phN(tab)) + ' audiences' : 'Audiences') + ' <s>' + groups.length + (tot.n ? ' · ' + tot.on + ' of ' + tot.n + ' deliverables ready' : nNew ? ' · ' + nNew + ' not started' : '') + '</s>' + (ro ? '' : '<button type="button" class="p-ghost rvd-add" data-a="addopen">' + ico('add') + 'Add a project</button>') + '</h3>' +
-      (groups.length ? '<p class="rvd-need">Each design delivers a Static in English' + (cells.some(c => arbIn(c, tab)) || auds.some(a => !a.engOnly) ? ' and Arabic' : '') + ', and an Animated version. The campaign delivers one MVP video, in English. The counts above update by themselves.</p>' : '') + '<ul class="rvd-auds">' + (audRows || '<li class="shl-empty">' + (ro ? 'No projects yet.' : 'No projects yet. Add the first one.') + '</li>') + '</ul></section>';
-    // ACTIVITY, COMPRESSED (2026-11-16, by request): a row per entry under its day, a filter by kind
-    // (Progress · Projects · Edits · Video and downloads, each only when it has entries), and the
-    // latest six until Show all. A project's own edits are one line, their words behind Show changes.
-    const actOf = e => { const c = e.changes || [], t = String((c[0] || {}).text || '');
+      const foot = !canDz ? '' : '<div class="adp-foot"><button type="button" class="pds-btn is-sm is-quiet" data-a="startcell" data-cell="' + esc([g.market, nx, 'ENG', tab].join('|')) + '" title="' + esc('Another design for ' + an + ', ' + g.market + ': a new project in a new window, with its own copy check and Arabic') + '">' + nico('plus') + 'Add a design</button>' +
+        (dleft ? '<button type="button" class="pds-btn is-sm is-quiet" data-a="dupmkt" data-from="' + esc(dsrc) + '" data-to="' + esc(g.market) + '" data-root="' + esc(g.root) + '" data-ph="' + esc(tab) + '" title="' + esc((any ? plural(dleft, dsrc + ' ' + an + ' project') + (dleft === 1 ? ' is' : ' are') + ' not in ' + g.market + ' yet. Copies ' + (dleft === 1 ? 'it' : 'them') : 'Copies every ' + dsrc + ' ' + an + ' design') + ', with pictures and video background, as its own projects') + '">' + nico('copy') + (any ? 'Copy the rest from ' + esc(dsrc) : 'Copy the ' + esc(dsrc) + ' designs') + '</button>' : '') + '</div>';
+      return box(v.html + body + foot);
+    };
+    // PERFORMANCE MARKETING AND THE CONTENT TEAM SEE THE DESIGNS (2026-11-23, by request): the phase's
+    // projects as previews, with their language and Animated if they are, and nothing to press
+    const gallery = (g, gi) => { const its = []; partsOf(g).forEach(a => [a.eng, a.arb].concat(a.items).forEach(it => { if (it && its.every(x => x.it !== it)) its.push({ a, it }); }));
+      const an = x => !!(anM[x.it.sid] || anHand(x.a, x.it)), nAn = its.filter(an).length;
+      return !its.length ? '' : '<section class="adp-aud adp-in" style="--i:' + Math.min(6 + gi, 10) + '" data-g="' + esc(g.k) + '"><header class="adp-audh"><h2>' + esc(g.solo ? 'No audience yet' : audShow(g.root)) + (g.market ? '<small>' + esc(g.market) + '</small>' : '') + '</h2><p>' + plural(its.length, 'version') + (nAn ? ', ' + nAn + ' animated' : '') + '</p></header><ul class="adp-gal">' +
+        its.map(x => '<li>' + adpPic(pic(x.it)) + '<b>' + esc(x.a.market ? 'Design ' + dsgOf(x.a.aud) + (isUb(x.a.aud) ? ' unbranded' : '') : 'Project') + '</b><span>' + (x.it.lang === 'ARB' ? 'Arabic' : 'English') + (an(x) ? ', animated' : '') + '</span></li>').join('') + '</ul></section>'; };
+    const work = groups.map(pmV ? gallery : audience).join('') || '<p class="adp-none">' + (pmV && groups.length ? 'No designs to see yet.' : 'No projects yet.') + '</p>';
+
+    // THE BRIEF AND THE FACTS, beside the designs: a fold on a tablet or a phone
+    const tk = rs.ticket || {}, sizes = []; Object.keys(proj).forEach(s => ((proj[s].sum || {}).sizes || []).forEach(z => { if (sizes.indexOf(z) < 0) sizes.push(z); }));
+    const mk = [...new Set(rsCells(rs).map(c => c.market).concat((rs.items || []).map(x => x.market)).filter(Boolean))], nP = (rs.items || []).length, nD = new Set(allAuds.map(a => a.key.replace(UB, ''))).size, bw = adpWord(d.brands);
+    const facts = adpFacts([['Product', [PRODUCT_NAME[rs.product], bw].filter(Boolean).join(', ')], [mk.length > 1 ? 'Markets' : 'Market', mk.join(', ')], ['Shapes', sizes.join(', ')], ['Projects', nP ? nP + ', for ' + plural(nD, 'design') : ''], ['Created', dayS(rs.created) + (rs.by ? ' by ' + rs.by : '')]]);
+    const nF = (tk.files || []).length, narrow = window.matchMedia(NC_TAB).matches;
+    const rail = '<aside class="adp-rail adp-in" style="--i:7" aria-label="' + (tkf ? 'Brief and details' : 'Details') + '"><details class="adp-fold" data-ns="brief"' + (!narrow || (this.nsOpen || {}).brief ? ' open' : '') + '><summary>' + (tkf ? 'Brief and details' : 'Details') + '<small>' + (nF ? plural(nF, 'file') : '') + '</small>' + nico('chevd') + '</summary>' +
+      (tkf ? '<header class="adp-brh"><h2 class="adp-h2">Brief</h2>' + (tk.by ? '<p class="adp-sub">From ' + esc(tk.by) + '</p>' : '') + '</header>' + (tk.brief ? '<ul class="adp-ads">' + adpAds(tk.brief) + '</ul>' : '') + adpFiles(tk, ro) : '') + facts + '</details></aside>';
+
+    // ACCESS (2026-11-16): who asked for a view of this ad set that isn't their role's (linkGate) waits
+    // for an answer above the designs; who has been let in is listed near the foot
+    const rqs = pmV || ro ? [] : rs.areq || [], grs = pmV || ro ? [] : Object.keys(rs.grant || {}).flatMap(r => (rs.grant[r] || []).map(em => ({ em, role: r })));
+    const rName = r => { const A = window.providentAccess; return A && A.roleName ? A.roleName(r) : r; }, gBtn = (g, em, r, l, cls) => '<button type="button" class="pds-btn' + cls + '" data-a="grant" data-g="' + g + '" data-em="' + esc(em) + '" data-r="' + esc(r) + '" aria-label="' + esc(l + ', ' + em) + '">' + l + '</button>';
+    const asks = rqs.length ? '<section class="adp-asks adp-in" style="--i:5" aria-label="Access requests"><ul>' + rqs.map(q => '<li><span class="pds-avatar" aria-hidden="true">' + avIn(q.name, String(q.name || q.em || '?').trim().charAt(0).toUpperCase(), q.em) + '</span><div><b>' + esc(q.name || q.em) + ' asks to see this campaign</b><span>As ' + esc(LINK_WHO[q.role] || q.role) + (q.have ? '. Their role is ' + esc(rName(q.have)) : '') + '. Asked ' + esc(ago(q.at)) + '</span></div><p>' +
+      gBtn('allow', q.em, q.role, 'Allow', '') + gBtn('decline', q.em, q.role, 'Decline', ' is-quiet') + '</p></li>').join('') + '</ul></section>' : '';
+    const letIn = grs.length ? '<section class="adp-sec adp-can"><div class="adp-sech"><h2 class="adp-h2">Let in</h2><p class="adp-sub">Beyond their role</p></div><ul class="adp-lets">' + grs.map(g => '<li><div><b>' + esc(g.em) + '</b><span>Opens it as ' + esc(LINK_WHO[g.role] || g.role) + '</span></div>' + gBtn('revoke', g.em, g.role, 'Remove', ' is-sm is-quiet') + '</li>').join('') + '</ul></section>' : '';
+
+    // the page's own actions, at the right edge: a role that checks or downloads has one solid step
+    const tok = rs.tok || {}, go = (id, ic, l, tip) => '<a class="pds-btn is-solid" href="' + esc(rsLink(id)) + '" target="_blank" rel="noopener" title="' + esc(tip) + '">' + nico(ic) + l + '</a>';
+    const acts = (lr === 'ct' && tok.ct ? go(tok.ct, 'check', rsMine(rs) ? 'Check the copy' : 'Open the copy', 'Opens the words of every project beside its images, to check and approve')
+        : lr === 'pm' && tok.pm ? go(tok.pm, 'tray', 'Open the package', 'Every project’s images, always the latest; download each audience when it is done') : '') +
+      (ro ? ADP_RO : (url ? adpDrive(drv) : '') + (pmV ? '' : '<button type="button" class="pds-btn" data-a="addopen" title="Adds a project saved on this computer to this campaign">' + nico('plus') + 'Add a project</button>' + adpGear('Ad set settings: name, product, deadline, brief, markets, audiences and Arabic')));
+    const changed = modOf({ rs, mod: d.mod }), due = !whole.ready && tk.deadline, over = due && tk.deadline < new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    const line = adpTag(lv ? 'Launched' : whole.ready ? 'Ready' : 'In progress', !whole.ready) + '<span>' + esc([lv ? 'Launched ' + dayS(lv.at) + ' by ' + lv.by : whole.ready ? 'Everything approved ' + dayS(whole.at) : due ? (over ? 'Was due ' : 'Due ') + dueLabel(tk.deadline) : '', changed ? 'Changed ' + ago(changed) : ''].filter(Boolean).join('. ')) + '</span>';
+    return wrap(adpBar(acts) + adpHead(name, line) + now + asks + '<div class="adp-cols">' + rail + '<div class="adp-main">' + work + '</div></div>' + adpVideo(rs, ro || pmV) + letIn + this.actHtml(d) +
+      (ro ? '' : this.outHtml(rs, pmV ? 'Drive location and removal' : 'Drive location, remove or delete', pmV)) + this.sentHtml(rs, ro),
+      this.addOpen && !ro ? this.addHtml(proj) : '');
+  };
+  // reading: the page's own shape, so nothing jumps when it lands
+  function adpLoading() {
+    const k = (w, h, r) => '<span class="pds-skeleton" style="width:' + w + ';height:' + h + ';border-radius:var(--pds-r-' + (r || 'sm') + ')"></span>';
+    const t = '<div class="adp-t"><span>' + k('100%', 'calc(var(--pds-sp-48) * 2)') + '</span><div class="adp-tt">' + k('50%', 'var(--pds-sp-16)', 'xs') + '</div></div>';
+    const row = '<div class="adp-d"><div class="adp-lk"><div class="adp-dn">' + k('60%', 'var(--pds-sp-20)', 'xs') + '</div><div class="adp-ts">' + t + t + '</div></div></div>';
+    return '<div class="adp-load" role="status"><span class="pds-sr">Reading the campaign</span>' + adpBar() + '<div class="adp-open">' + k('min(100%,var(--pds-sheet-w))', 'var(--pds-sp-48)') + '</div>' + k('100%', 'calc(var(--pds-sp-64) * 5)', 'lg') +
+      '<div class="adp-cols"><div class="adp-rail">' + k('100%', 'calc(var(--pds-sp-64) * 6)', 'md') + '</div><div class="adp-main">' + row + row + row + '</div></div></div>';
+  }
+  // the campaign's one video: a tile that plays it, and for a designer the way to make or change it
+  function adpVideo(rs, look) {
+    if (!vidOn(rs)) return '';
+    vidCss(); vidTell(rs);
+    const can = vidCan() && !look, list = vidList(rs);
+    const card = v => { const all = v.notes || [], open = all.filter(n => !n.done).length, id = 'data-vid="' + esc(v.id) + '"';
+      return '<div class="adp-t"><button type="button" class="adp-x adp-th" data-a="vid" ' + id + ' title="' + (viewOnly() ? 'Play it and read its comments' : 'Play it, comment on its timeline, download the Reel and the Square') + '" aria-label="' + esc('Watch ' + v.title) + '">' + adpPic(v.thumb, nico('play'), true) + '</button><div class="adp-tt"><b>' + esc(v.title) + '</b><span class="adp-st">' + esc(vidT(v.dur) + ', ' + (v.aud ? audShow(v.aud) : 'all audiences')) + '</span>' +
+        '<span class="adp-st"><i class="pds-dot is-' + (open ? 'warn' : all.length ? 'good' : 'off') + '"></i>' + (open ? plural(open, 'comment') + ' open' : all.length ? 'Comments dealt with' : 'No comments yet') + '</span>' +
+        (can ? '<div class="adp-ta">' + adpMenu(v.title, adpItem('vidrep', id, 'Replace video') + '<hr class="pds-divider">' + adpItem('vidrm', id, 'Remove', true)) + '</div>' : '') + '</div></div>'; };
+    const add = can ? '<div class="adp-t is-new"><button type="button" class="adp-x adp-th" data-a="vidadd" title="Takes the two sizes from the Video Studio on this computer, or two files you choose, into this ad set’s Drive folder" aria-label="' + (list.length ? 'Add another video' : 'Make the MVP video') + '">' + adpPic('', nico('plus'), true) + '</button><div class="adp-tt"><b>' + (list.length ? 'Add another video' : 'Make the MVP video') + '</b><span class="adp-st">In CASV, or your own two files</span></div></div>'
+      : list.length ? '' : '<p class="adp-none">Not added yet. The designer makes it in the Video Studio.</p>';
+    return '<section class="adp-sec adp-vid"><div class="adp-sech"><h2 class="adp-h2">MVP video</h2><p class="adp-sub">One per campaign, in English</p></div><div class="adp-vids">' + list.map(card).join('') + add + '</div></section>';
+  }
+  // ACTIVITY (2026-11-16, by request): a row per entry under its day, a filter by kind (each only when
+  // it has entries), and the latest three until Show all. A project's own edits are one line, their
+  // words behind Show the changes.
+  AV.actHtml = function (d) {
+    const log = (d.log || []).concat((d.plog || []).filter(e => (e.changes || []).some(c => c.kind !== 'note')).map(e => Object.assign({}, e, { changes: (e.changes || []).map(c => Object.assign({}, c, { page: e.page + (c.page ? ' · ' + c.page : '') })) })))
+      .sort((a, b) => b.at - a.at);
+    const kind = e => { const c = e.changes || [], t = String((c[0] || {}).text || '');
       if (c.some(x => x.kind !== 'step' && x.kind !== 'note') || !c.length) return 'edit';
       if (/^(Downloaded|Commented on the video|Removed the video)/.test(t)) return 'file';
       if (/^(Added|Removed|Moved|Changed |Filed the ticket|Picked up|Launched|Shared)/.test(t)) return 'proj';
       return 'prog'; };
-    const ACTS = [['all', 'All'], ['prog', 'Progress'], ['proj', 'Projects'], ['edit', 'Edits'], ['file', 'Video and downloads']];
-    const actN = k => k === 'all' ? log.length : log.filter(e => actOf(e) === k).length;
-    const aCat = ACTS.some(([k]) => k === this.actCat && actN(k)) ? this.actCat : 'all';
-    const aList = aCat === 'all' ? log : log.filter(e => actOf(e) === aCat), aCap = this.actAll ? 300 : 3;
+    const KINDS = [['all', 'All'], ['prog', 'Progress'], ['proj', 'Projects'], ['edit', 'Edits'], ['file', 'Video and downloads']];
+    const nOf = k => k === 'all' ? log.length : log.filter(e => kind(e) === k).length;
+    const cat = KINDS.some(([k]) => k === this.actCat && nOf(k)) ? this.actCat : 'all', list = cat === 'all' ? log : log.filter(e => kind(e) === cat);
     const dayOf = ms => { const x = new Date(ms), n = new Date(), y = new Date(n - 864e5), same = (a, b) => a.toDateString() === b.toDateString();
-      return same(x, n) ? 'Today' : same(x, y) ? 'Yesterday' : x.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }); };
-    const hm = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      return same(x, n) ? 'Today' : same(x, y) ? 'Yesterday' : x.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }); };
     const cap1 = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
-    const actRow = e => { const c = e.changes || [], k = actOf(e), c0 = c[0] || {};
-      const what = k === 'edit' ? (c.length === 1 ? cap1(line(c0, true)) : c.length + ' changes') : c.map(x => x.text || '').filter(Boolean).join(' · ');
-      const where = String(c0.page || '') || (k === 'edit' ? '' : String(c0.label || ''));
-      return '<li class="act-r" data-c="' + k + '"><span class="shl-av">' + avIn(e.by, (e.by || '?').trim().charAt(0).toUpperCase()) + '</span>' +
-        '<div class="act-t"><p><b>' + esc(e.by || 'Someone') + '</b> ' + esc(what) + '</p>' + (where ? '<p class="act-w">' + esc(where) + '</p>' : '') +
-        (k === 'edit' ? '<details class="act-d"><summary>Show ' + (c.length === 1 ? 'the change' : 'the changes') + '</summary><ol class="shl-list rva-log">' + logEntryHtml(e, { max: 20 }) + '</ol></details>' : '') +
-        '</div><time datetime="' + new Date(e.at).toISOString() + '" title="' + esc(new Date(e.at).toLocaleString()) + '">' + esc(hm(e.at)) + '</time></li>'; };
-    let aDay = '';
-    const actRows = aList.slice(0, aCap).map(e => { const dd = dayOf(e.at), h = dd !== aDay ? '<li class="act-day">' + esc(dd) + '</li>' : ''; aDay = dd; return h + actRow(e); }).join('');
-    const actChips = log.length > 1 ? '<div class="act-f" role="group" aria-label="Show activity of one kind">' + ACTS.filter(([k]) => actN(k)).map(([k, l]) =>
-      '<button type="button" data-a="actcat" data-c="' + k + '" aria-pressed="' + (k === aCat) + '">' + l + '<s>' + actN(k) + '</s></button>').join('') + '</div>' : '';
-    const activity = '<section class="rvd-sec rvd-act"><h3>Activity <s>' + (d.part ? '' : log.length) + '</s></h3>' + actChips + '<ol class="act-l">' +
-      (actRows || '<li class="shl-empty">' + (d.part ? 'Reading…' : 'Nothing yet.') + '</li>') + '</ol>' +
-      (aList.length > 3 ? '<button type="button" class="act-m" data-a="actmore" aria-expanded="' + !!this.actAll + '">' + (this.actAll ? 'Show the latest 3' : 'Show all ' + aList.length) + '</button>' : '') + '</section>';
-    // THE SIDE: the team links (copy, the URL in its tooltip), then the reference details
-    const LSHORT = { dd: 'This page, with every project', ct: 'Approves the copy and the translation', pm: 'Downloads each finished audience' };
-    const LSAY = { ct: 'Content Review', pm: 'AdSet Overview' };
-    // the designer's link opens the whole ad set: only designers (and the admin) are given it
-    const rows = !lr || lr === 'designer' || lr === 'admin' ? LINK_ROWS : LINK_ROWS.filter(([r]) => r !== 'dd');
-    const links = '<section class="rvd-card"><h3>Team links</h3><ul class="rvd-lks">' + rows.map(([r, who, what]) => {
-      const link = rsLink((rs.tok || {})[r] || '');
-      // COPY PASTES READY TO SEND (2026-11-05, by request): the content team's and performance
-      // marketing's links go out as "Content Review: <link>" / "AdSet Overview: <link>"; each also
-      // opens in a new tab, to see the ad set as that team does
-      const say = LSAY[r] ? LSAY[r] + ': ' + link : link;
-      return '<li title="' + esc(what) + '"><span class="rvd-lki">' + ico(r) + '</span><span class="rvd-lkt"><b>' + who + '</b><s>' + LSHORT[r] + '</s></span><span class="rvd-lka">' +
-        (LSAY[r] ? '<a class="p-ghost rvd-op" href="' + esc(link) + '" target="_blank" rel="noopener" title="Opens the ' + esc(who.toLowerCase()) + ' view in a new tab" aria-label="Open the ' + esc(who.toLowerCase()) + ' view">' + ico('ext') + '</a>' : '') +
-        '<button type="button" class="p-ghost rvd-cp" data-copy="' + esc(say) + '" title="' + esc(say) + '" aria-label="Copy the ' + who.toLowerCase() + ' link">' + ico('copy') + '<span>Copy</span></button></span></li>';
-    }).join('') + '</ul></section>';
-    // PERFORMANCE MARKETING'S DETAILS (2026-11-04, by request): no audiences and no team links —
-    // the package itself is behind Open the package
-    // and the content team's (same day): their copy check is behind Check the copy
-    // ACCESS (2026-11-16): who asked for a view of this ad set that isn't their role's (linkGate),
-    // and who has been let in; allowed here, for this ad set only
-    const rqs = rs.areq || [], grs = Object.keys(rs.grant || {}).flatMap(r => (rs.grant[r] || []).map(em => ({ em, role: r })));
-    const rName = r => { const A = window.providentAccess; return A && A.roleName ? A.roleName(r) : r; };
-    const access = pmV || !(rqs.length || grs.length) ? '' : '<section class="rvd-card rvd-acc"><h3>Access' + (rqs.length ? ' <s>' + rqs.length + ' waiting</s>' : '') + '</h3><ul class="rvd-acl">' +
-      rqs.map(q => '<li><span class="rvd-acn"><b>' + esc(q.name || q.em) + '</b><s>Asks for the ' + esc(LINK_WHO[q.role] || q.role) + ' view' + (q.have ? ' · ' + esc(rName(q.have)) : '') + ' · ' + esc(ago(q.at)) + '</s></span>' +
-        '<span class="rvd-acb"><button type="button" class="p-btn" data-a="grant" data-g="allow" data-em="' + esc(q.em) + '" data-r="' + esc(q.role) + '">Allow</button>' +
-        '<button type="button" class="p-ghost" data-a="grant" data-g="decline" data-em="' + esc(q.em) + '" data-r="' + esc(q.role) + '">Decline</button></span></li>').join('') +
-      grs.map(g => '<li><span class="rvd-acn"><b>' + esc(g.em) + '</b><s>Can open the ' + esc(LINK_WHO[g.role] || g.role) + ' view</s></span>' +
-        '<span class="rvd-acb"><button type="button" class="p-ghost" data-a="grant" data-g="revoke" data-em="' + esc(g.em) + '" data-r="' + esc(g.role) + '">Remove</button></span></li>').join('') + '</ul></section>';
-    if (ro) return back + '<div class="rvd">' + head + '<div class="rvd-cols"><div class="rvd-main">' + phase + audiences +
-      vidSecHtml(rs, false).replace('<div class="rvd-aut">', '<div class="rvd-au vdo-card"><div class="rvd-lkc">').replace(/<\/section>$/, '</div></section>') + activity + '</div>' +
-      '<aside class="rvd-side">' + briefHtml(rs.ticket, false, true).replace('rva-card rva-brief', 'rvd-card rva-brief') + '</aside></div></div>';
-    const side = '<aside class="rvd-side">' + (pmV ? '' : access) +
-      (pmV ? briefHtml(rs.ticket).replace('rva-card rva-brief', 'rvd-card rva-brief') : '') +
-      // REMOVE AND DELETE, FOLDED AWAY (2026-11-21, /impeccable critique): they sat right under the
-      // Drive location's Save; now they wait behind one quiet summary, the delete last
-      '<details class="rvd-out"><summary>Drive location, remove or delete</summary><div><label class="rva-drv"><span class="rva-vh">Google Drive location</span><input class="p-in" value="' + esc(drv) + '" placeholder="Folder link or path"><button type="button" class="p-ghost" data-a="drive">Save</button></label><button type="button" class="rva-rm" data-a="rm">' + ico('del') + 'Remove from this list</button>' +
-      '<button type="button" class="rva-rm rva-dng" data-a="delset">' + ico('del') + 'Delete for everyone</button></div></details>' +
-      '</aside>';
-    // PERFORMANCE MARKETING AND THE CONTENT TEAM SEE THE DESIGNS (2026-11-23, by request: "on PM view,
-    // have all the designs here as just preview names and thumbnails and animated if they are"): the
-    // phase's projects as a grid of previews — name, language, Animated — and nothing to press
-    const gal = !pmV ? '' : (() => {
-      const its = []; auds.forEach(a => [a.eng, a.arb].concat(a.items.filter(it => it !== a.eng && it !== a.arb)).forEach(it => { if (it && its.every(x => x.it !== it)) its.push({ a, it }); }));
-      if (!its.length) return '';
-      const nAn = its.filter(x => ((proj[x.it.sid] || {}).sum || {}).anim || (d.anim || {})[x.it.sid]).length;
-      return '<section class="rvd-card rvd-gal" aria-label="Designs"><h3>Designs <s>' + its.length + (nAn ? ' · ' + nAn + ' animated' : '') + '</s></h3><ul>' + its.map(({ a, it }) => {
-        const pj = proj[it.sid] || {}, an = !!(pj.sum || {}).anim || !!(d.anim || {})[it.sid], ar = it.lang === 'ARB';
-        return '<li><span class="rvd-gth">' + (pj.thumb ? '<img src="' + esc(pj.thumb) + '" alt="" loading="lazy">' : '') + '</span>' +
-          '<b>' + esc(audName(a)) + '</b><span class="rvd-gk"><i title="' + (ar ? 'Arabic' : 'English') + '">' + (ar ? 'AR' : 'EN') + '</i>' +
-          (an ? '<em class="rvd-anim" title="This design plays a video behind it on the 1:1 and 9:16">' + PLAY_I + 'Animated</em>' : '<i title="Still images only">Static</i>') + '</span></li>';
-      }).join('') + '</ul></section>';
-    })();
-    // ONE COLUMN when the side has nothing but the fold (no team links any more, no access request)
-    const one = !pmV && !access;
-    return back + '<div class="rvd">' + head + '<div class="rvd-cols"' + (one ? ' data-one="1"' : '') + '><div class="rvd-main">' + (pmV ? '' : briefHtml(rs.ticket, true).replace('rva-card rva-brief', 'rvd-card rva-brief rvd-bf')) + phase + (pmV ? gal : audiences) + vidSecHtml(rs, true).replace('<div class="rvd-aut">', '<div class="rvd-au vdo-card"><div class="rvd-lkc">').replace(/<\/section>$/, '</div></section>') + activity + (one ? side.replace('<aside class="rvd-side">', '<div class="rvd-side">').replace(/<\/aside>$/, '</div>') : '') + '</div>' + (one ? '' : side) + '</div></div>' +
-      (this.addOpen ? this.addHtml(proj) : '');
+    const row = e => { const c = e.changes || [], k = kind(e), c0 = c[0] || {};
+      const what = k === 'edit' ? (c.length === 1 ? cap1(line(c0, true)) : c.length + ' changes') : c.map(x => x.text || '').filter(Boolean).join('. '), where = String(c0.page || '') || (k === 'edit' ? '' : String(c0.label || ''));
+      return '<li><span class="pds-avatar is-sm" aria-hidden="true">' + avIn(e.by, (e.by || '?').trim().charAt(0).toUpperCase()) + '</span><div><p><b>' + esc(e.by || 'Someone') + '</b> ' + esc(what) + '</p>' + (where ? '<p class="adp-sub">' + esc(where) + '</p>' : '') +
+        (k === 'edit' ? '<details class="adp-chg"' + ((this.nsOpen || {})['log' + e.at] ? ' open' : '') + ' data-ns="log' + e.at + '"><summary>Show ' + (c.length === 1 ? 'the change' : 'the changes') + '</summary><ol class="shl-list rva-log">' + logEntryHtml(e, { max: 20 }) + '</ol></details>' : '') +
+        '</div><time datetime="' + new Date(e.at).toISOString() + '" title="' + esc(new Date(e.at).toLocaleString()) + '">' + esc(new Date(e.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) + '</time></li>'; };
+    let day0 = '';
+    const rows = list.slice(0, this.actAll ? 300 : 3).map(e => { const x = dayOf(e.at), h = x !== day0 ? '<li class="adp-day">' + esc(x) + '</li>' : ''; day0 = x; return h + row(e); }).join('');
+    return '<section class="adp-sec adp-act"><div class="adp-sech"><h2 class="adp-h2">Activity</h2></div><div>' + (log.length > 1 ? '<div class="adp-kinds" role="group" aria-label="Show one kind">' + KINDS.filter(([k]) => nOf(k)).map(([k, l]) =>
+      '<button type="button" class="pds-chip" data-a="actcat" data-c="' + k + '" aria-pressed="' + (k === cat) + '">' + l + ' <small>' + nOf(k) + '</small></button>').join('') + '</div>' : '') +
+      '<ol class="adp-log">' + (rows || '<li class="adp-none">' + (d.part ? 'Reading…' : 'Nothing yet.') + '</li>') + '</ol>' +
+      (list.length > 3 ? '<button type="button" class="pds-btn is-sm is-quiet adp-more" data-a="actmore" aria-expanded="' + !!this.actAll + '">' + (this.actAll ? 'Show the latest 3' : 'Show all ' + list.length) + '</button>' : '') + '</div></section>';
   };
-  // AN OPEN TICKET: what was asked for, and one action — pick it up.
+  // REMOVE AND DELETE, FOLDED AWAY (2026-11-21, /impeccable critique): behind one quiet line, the delete last
+  AV.outHtml = function (rs, say, few) {
+    return '<details class="adp-out" data-ns="out"' + ((this.nsOpen || {}).out ? ' open' : '') + '><summary>' + nico('chevd') + esc(say) + '</summary><div>' +
+      (isOpen(rs) ? '' : '<div class="adp-drv"><input class="pds-input" aria-label="Google Drive location" value="' + esc(rs.drive || '') + '" placeholder="Folder link or path"><button type="button" class="pds-btn" data-a="drive">Save</button></div>') +
+      '<button type="button" class="pds-btn is-quiet" data-a="rm">Remove from this list</button>' + (few ? '' : '<button type="button" class="pds-btn is-quiet is-danger" data-a="delset">' + (isOpen(rs) ? 'Delete the ticket' : 'Delete for everyone') + '</button>') + '</div></details>';
+  };
+  // THE RECEIPT of a send: a bar at the foot of the window at every width, since the design it is about
+  // may be anywhere on the page. It stays until it is put away, undone or replaced by the next send.
+  AV.sentHtml = function (rs, ro) {
+    const s = this.sentNote, it = s && (rs.items || []).find(x => x.sid === s.sid); if (!it) return '';
+    return '<div class="adp-sent" tabindex="-1" role="' + (s.bad ? 'alert' : 'status') + '"' + (s.bad ? ' data-bad' : '') + '><span>' + esc(s.t) + '</span>' +
+      (s.at && canUndo(it) && it.undo.at === s.at && !ro ? '<button type="button" data-a="undo" data-sid="' + esc(it.sid) + '" data-at="' + it.undo.at + '">Undo</button>' : '') +
+      '<button type="button" class="is-x" data-a="sentx" aria-label="Dismiss">' + nico('x') + '</button></div>';
+  };
+  // The phases, one per package, each with its done of planned count, and for the designer (on a Drive
+  // ad set) Add phase: a field for the new phase's name, typed; rename one in the settings.
+  AV.phTabsHtml = function (d, rs, phs, tab, allAuds) {
+    const r = accRole(), canAdd = isDs(d.id) && (!r || r === 'designer' || r === 'admin');
+    const t = phs.map(k => { const au = allAuds.filter(a => a.phase === k), dn = au.filter(a => a.done).length, tot = Math.max(rsCellsIn(rs, k).length, au.length);
+      return '<button type="button" data-a="phtab" data-ph="' + esc(k) + '" aria-pressed="' + (k === tab) + '" title="' + esc(phN(k) + ': ' + (au.length ? dn + ' of ' + plural(tot, 'design') + ' ready' : 'not started')) + '">' + esc(phN(k)) + '<small>' + dn + '/' + tot + '</small></button>'; }).join('');
+    return '<div class="adp-ph"><div class="pds-segment" role="group" aria-label="Phase">' + t + '</div>' + (!canAdd ? '' : this.phMenu
+      ? '<span class="adp-pha"><input class="pds-input" data-phx-st maxlength="40" placeholder="Name the phase" aria-label="Name of the new phase" autocomplete="off" spellcheck="false" value="' + esc(this.phTyped || '') + '"><button type="button" class="pds-btn" data-a="phtype">Add</button><button type="button" class="pds-btn is-quiet" data-a="phadd">Cancel</button></span>'
+      : '<button type="button" class="pds-btn is-quiet" data-a="phadd" title="Adds another package to this ad set. Its audiences start empty, in their own Drive folder">' + nico('plus') + 'Add phase</button>') + '</div>';
+  };
+  // LIKENESS (2026-11-25): each pair over the line is one line, opened when you want to know why; more
+  // than two share one. When none are, the audience's own line says its designs are distinct.
+  AV.simRow = function (sim, rs, proj, tab, g) {
+    const vr = sim && g.market && sim.groups[tab + '|' + g.market + '|' + g.root];
+    if (!vr || !vr.pairs.length) return { html: '', note: '' };
+    const own = vr.items.length, k = simDistinct(vr), bad = vr.pairs.filter(p => p.n >= SIM_LINE);
+    if (!bad.length) return { html: '', note: own > 1 ? 'all ' + own + ' designs distinct' : '' };
+    const nm = (it, o) => simName(rs, it, o).replace(' · Unbranded', ' unbranded').replace(' · ', ' '), im = it => '<i class="pds-preview is-lg">' + ((proj[it.sid] || {}).thumb ? '<img src="' + esc(proj[it.sid].thumb) + '" alt="' + esc(nm(it)) + '">' : '') + '</i>';
+    const say = p => nm(p.a, p.b) + ' and ' + nm(p.b, p.a) + ' look ' + p.n + '% alike';
+    const fix = p => { const w = p.why.join(' '), ch = [];
+      if (/photo/.test(w)) ch.push('the photo'); if (/layout|looks/.test(w)) ch.push('the layout'); if (/angle|headline/.test(w)) ch.push('the angle');
+      return ch.length ? ' Change ' + ch.join(', ').replace(/, ([^,]*)$/, ' or $1') + ' of one of them.' : ''; };
+    const why = (p, head) => '<div class="adp-simb"><span>' + im(p.a) + im(p.b) + '</span><p>' + (head ? '<b>' + esc(say(p)) + '.</b> ' : '') + esc((p.why.length ? p.why.join(', ').replace(/^./, c => c.toUpperCase()) + '. ' : '') + (head ? '' : 'Meta shows ads over ' + SIM_LINE + '% alike to the same people, so one of them buys no new reach.') + fix(p)) + '</p></div>';
+    const box = (id, h, side, body) => '<details class="adp-sim"' + ((this.nsOpen || {})[id] ? ' open' : '') + ' data-ns="' + esc(id) + '"><summary title="Our estimate of how alike the designs that run together are, from their preview, photo, layout and message"><i class="pds-dot is-warn"></i><span>' + esc(h) + '</span>' + nico('chevd') + (side ? '<small>' + esc(side) + '</small>' : '') + '</summary>' + body + '</details>';
+    const dis = own > 1 ? k + ' of ' + own + ' designs are distinct' : '';
+    return { note: '', html: bad.length > 2 ? box('sim:' + g.k + tab, bad.length + ' pairs of designs look over ' + SIM_LINE + '% alike', dis, '<p class="adp-simn">Meta shows ads over ' + SIM_LINE + '% alike to the same people, so one of each pair buys no new reach.</p>' + bad.map(p => why(p, true)).join(''))
+      : bad.map((p, i) => box('sim:' + p.a.sid + p.b.sid, say(p), i ? '' : dis, why(p))).join('') };
+  };
+  // AN OPEN TICKET: what was asked for, and one action, pick it up.
   AV.ticketHtml = function (d) {
-    const rs = d.rs || {}, tk = rs.ticket || {}, cells = planCells(planOf(rs)), ro = viewOnly(), url = !ro && /^https?:\/\//.test(rs.drive || '');
-    const facts = [rs.product ? PRODUCT_NAME[rs.product] : '', tk.deadline ? 'Due ' + dueLabel(tk.deadline) : '', 'Filed ' + dayS(tk.at || rs.created) + (tk.by ? ' by ' + tk.by : '')].filter(Boolean);
-    const tiles = cells.map(c => '<li class="rva-tkt"><s>' + esc(c.market) + '</s><b>' + esc(c.aud) + '</b><span>' + (c.arb ? 'EN · AR' : 'EN') + '</span></li>').join('');
-    return '<header class="rva-dh"><span class="rva-th rva-th-l rva-th-t">' + ico('ticket', 'rva-ti') + '</span>' +
-      '<div class="rva-dt"><span class="rv-k">Open ticket</span><h2>' + esc(rs.name || 'Campaign') + '</h2>' +
-      '<div class="rva-st"><span class="rv-pill" data-s="open">' + (tk.to ? 'Waiting for ' + esc(tk.to.email === myEmail() ? 'you' : firstName(tk.to.name, tk.to.email)) : 'Waiting for a designer') + '</span><span>' + facts.map(esc).join(' · ') + '</span></div></div>' +
-      '<div class="rva-da">' + (url ? '<a class="p-ghost rva-a" href="' + esc(rs.drive) + '" target="_blank" rel="noopener">' + ico('ext') + 'Drive folder</a>' : '') +
-      (ro ? '<span class="rvd-ro" title="Your role follows ad sets. Nothing here can be changed or downloaded.">' + EYE + 'View only</span>'
-        : '<button type="button" class="p-ghost rva-a" data-a="addopen" title="Pick up the ticket with a design that already exists: a project saved in the studio, or a project folder on this computer">' + ico('add') + 'Use an existing design</button>' +
-      '<button type="button" class="p-btn" data-a="pick" title="Opens the campaign’s first audience in a new project, ready to design">' + ico('go') + '<span>Pick up</span></button>') + '</div></header>' +
-      '<div class="rva-det rva-tk">' +
-      (briefHtml(tk, true, ro) || '<section class="rva-card"><h3>Brief</h3><p class="rva-sub">No brief or files were filed with this ticket.</p></section>') +
-      '<section class="rva-card"><h3>Audiences <s>' + cells.length + '</s></h3><ul class="rva-tks">' + (tiles || '<li class="shl-empty">None chosen — the designer sets them up.</li>') + '</ul></section>' +
-      (ro ? '</div>' : '<div class="rva-tools"><button type="button" class="p-ghost rva-tl" data-a="settings" title="Name, product, deadline, brief, markets, audiences and Arabic">' + PICO.tune.replace('<svg', '<svg class="rva-i"') + 'Ticket settings</button>' +
-      '<span class="rva-tools-r"><button type="button" class="rva-rm" data-a="rm">' + ico('del') + 'Remove from this list</button>' +
-      '<button type="button" class="rva-rm rva-dng" data-a="delset">' + ico('del') + 'Delete the ticket</button></span></div></div>') +
-      (this.addOpen && !ro ? this.addHtml({}, true) : '');
+    const rs = d.rs || {}, tk = rs.ticket || {}, cells = planCells(planOf(rs)), ro = viewOnly(), lr = accRole(), can = !ro && lr !== 'pm' && lr !== 'ct', url = !ro && /^https?:\/\//.test(rs.drive || '');
+    const mine = tk.to && tk.to.email === myEmail(), who = !tk.to ? 'A designer' : mine ? 'You' : firstName(tk.to.name, tk.to.email);
+    const say = (tk.to ? (mine ? 'It was filed for you.' : 'It was filed for ' + who + '.') : 'Nobody has picked it up yet.') + (can ? ' Picking it up opens the first design in CAS, with this brief in its Ad set tab.' : '');
+    const rows = cells.map(c => '<li><span>' + esc(audShow(audRoot(c.aud))) + (dsgOf(c.aud) > 1 ? ' ' + dsgOf(c.aud) : '') + (isUb(c.aud) ? ', unbranded' : '') + ' <small>' + esc(c.market) + '</small></span><b>' + (c.arb ? 'English and Arabic' : 'English') + '</b></li>').join('');
+    const acts = (url ? adpDrive(rs.drive) : '') + (ro ? ADP_RO : can ? adpGear('Ticket settings: name, product, deadline, brief, markets, audiences and Arabic') : '');
+    const mk = [...new Set(cells.map(c => c.market))], hasB = tk.brief || (tk.files || []).length;
+    return '<div class="pds adp">' + adpBar(acts) + adpHead(rs.name || 'Campaign', adpTag('Open ticket', true) + '<span>' + esc([tk.deadline ? 'Due ' + dueLabel(tk.deadline) : '', 'Filed ' + dayS(tk.at || rs.created) + (tk.by ? ' by ' + tk.by : '')].filter(Boolean).join('. ')) + '</span>') +
+      '<section class="adp-now pds-glow is-full adp-in" style="--i:3" aria-label="Who picks it up"><div class="adp-nowg"><div class="adp-wait"><h2 class="adp-lab">Waiting on</h2><p class="adp-free">' + esc(who) + '</p><p>' + esc(say) + '</p>' +
+        (can ? '<p class="adp-btns"><button type="button" class="pds-btn is-solid is-lg" data-a="pick" title="Opens the campaign’s first audience in a new project, ready to design"><span>Pick up</span></button><button type="button" class="pds-btn is-lg" data-a="addopen" title="Pick up the ticket with a design that already exists: a project saved in the studio, or a project folder on this computer">Use an existing design</button></p>' : '') + '</div>' +
+      '<div class="adp-count"><h2 class="adp-lab">To make</h2>' + (rows ? '<ul class="adp-make">' + rows + '</ul>' : '<p class="adp-none">No audiences chosen yet. The designer sets them up.</p>') + '</div></div></section>' +
+      '<div class="adp-cols is-tk"><div class="adp-main adp-in" style="--i:5"><header class="adp-brh"><h2 class="adp-h2">Brief</h2>' + (tk.by && hasB ? '<p class="adp-sub">From ' + esc(tk.by) + '</p>' : '') + '</header>' + (tk.brief ? '<ul class="adp-ads">' + adpAds(tk.brief) + '</ul>' : '<p class="adp-none">' + (hasB ? 'The files hold the brief.' : 'No brief or files were filed with this ticket.') + '</p>') + '</div>' +
+      '<aside class="adp-rail adp-in" style="--i:6" aria-label="Files and details">' + adpFiles(tk, ro) + adpFacts([['Product', PRODUCT_NAME[rs.product]], [mk.length > 1 ? 'Markets' : 'Market', mk.join(', ')], ['Due', tk.deadline ? dueLabel(tk.deadline) : ''], ['Filed', dayS(tk.at || rs.created) + (tk.by ? ' by ' + tk.by : '')]]) + '</aside></div>' +
+      (ro ? '' : this.outHtml(rs, can ? 'Remove or delete the ticket' : 'Remove the ticket', !can)) + '</div>' + (this.addOpen && !ro ? this.addHtml({}, true) : '');
   };
   // a project's market, audience and language, edited in place
   AV.relabHtml = function (it, rs) {
@@ -8258,17 +8280,19 @@
     // the other Drive ad sets on this computer's list that can still take a design
     const phs = phList(rs), phJ = r => JSON.stringify(phList(r).map(k => [k, phN(k)]));
     const sets = isDs(this.sel) ? (this.items || []).filter(x => x.id !== this.sel && isDs(x.id) && x.id[0] === 'R' && x.rs && !x.rs.deleted && !isPost(x.rs) && x.rs.folder) : [];
-    return '<span class="rva-rl" data-sid="' + esc(it.sid) + '" data-ph="' + esc(phOf(rs, it)) + '">' +
-      '<select class="p-in" data-f="market" aria-label="Market">' + MARKETS.map(m => opt(m, m, m === (it.market || MARKETS[0]))).join('') + '</select>' +
-      '<select class="p-in" data-f="aud" aria-label="Audience">' + auds.map(a => opt(a, a, a === it.aud)).join('') + '</select>' +
-      '<select class="p-in" data-f="lang" aria-label="Language">' + opt('ENG', 'English', it.lang !== 'ARB') + opt('ARB', 'Arabic', it.lang === 'ARB') + '</select>' +
+    const word = a => audShow(audRoot(a)) + (dsgOf(a) > 1 ? ', Design ' + dsgOf(a) : '') + (isUb(a) ? ', unbranded' : '');
+    const field = (f, label, opts, tip, hide) => '<span class="pds-select"' + (hide ? ' hidden' : '') + '><select data-f="' + f + '" aria-label="' + label + '"' + (tip ? ' title="' + tip + '"' : '') + '>' + opts + '</select>' + nico('chevd') + '</span>';
+    return '<div class="adp-ed" role="group" aria-label="Change audience" data-ph="' + esc(phOf(rs, it)) + '">' +
+      field('market', 'Market', MARKETS.map(m => opt(m, m, m === (it.market || MARKETS[0]))).join('')) +
+      field('aud', 'Audience', auds.map(a => opt(a, word(a), a === it.aud)).join('')) +
+      field('lang', 'Language', opt('ENG', 'English', it.lang !== 'ARB') + opt('ARB', 'Arabic', it.lang === 'ARB')) +
       // ANOTHER AD SET (2026-11-11, by request): the project moves there — its Drive folder too.
       // Each option carries its phases, so picking one lists them in the phase field.
+      (sets.length ? field('dd', 'Ad set', '<option value="" data-ph="' + esc(phJ(rs)) + '">This ad set</option>' + sets.map(x => '<option value="' + esc(x.id) + '" data-ph="' + esc(phJ(x.rs)) + '">' + esc('Move to ' + (x.rs.name || 'Ad set')) + '</option>').join(''),
+        'Move the project to another ad set: it leaves this one, and its Drive folder moves into the other ad set’s folder') : '') +
       // its PHASE (2026-11-11): a project filed in the wrong phase moves to another one here
-      (sets.length ? '<select class="p-in" data-f="dd" aria-label="Ad set" title="Move the project to another ad set: it leaves this one, and its Drive folder moves into the other ad set’s folder">' +
-        '<option value="" data-ph="' + esc(phJ(rs)) + '">This ad set</option>' + sets.map(x => '<option value="' + esc(x.id) + '" data-ph="' + esc(phJ(x.rs)) + '">' + esc('Move to ' + (x.rs.name || 'Ad set')) + '</option>').join('') + '</select>' : '') +
-      '<select class="p-in" data-f="ph" aria-label="Phase" title="The phase the project is in"' + (phs.length > 1 ? '' : ' hidden') + '>' + phs.map(k => opt(k, phN(k), k === phOf(rs, it))).join('') + '</select>' +
-      '<button type="button" class="p-btn p-sm" data-a="relabsave" data-sid="' + esc(it.sid) + '">Save</button><button type="button" class="p-ghost p-sm" data-a="relabx">Cancel</button></span>';
+      field('ph', 'Phase', phs.map(k => opt(k, phN(k), k === phOf(rs, it))).join(''), 'The phase the project is in', phs.length < 2) +
+      '<button type="button" class="pds-btn is-solid" data-a="relabsave" data-sid="' + esc(it.sid) + '">Save</button><button type="button" class="pds-btn is-quiet" data-a="relabx">Cancel</button></div>';
   };
   // Add a project: this computer's saved Campaign projects that are not in the ad set yet. The
   // one picked opens in a new tab, which asks for its market, audience and language.
@@ -8924,11 +8948,7 @@
 .shl-share .p-ghost{display:flex;align-items:center;gap:6px;flex:none;height:36px}
 .shl-share svg{width:16px;height:16px;fill:currentColor}
 html.rv-pm .shl-pill,html.rv-pm .shl-panel{display:none!important}
-.rva-pjw{display:flex;flex-direction:column;gap:6px;min-width:0}
-.rva-pja{display:flex;gap:6px;flex-wrap:wrap}
 .rva-dng{color:var(--ps-bad)!important}
-.rva-rl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.rva-rl .p-in{height:32px;width:auto;min-width:0;flex:1 1 90px;font-size:13px;padding:0 8px}
 .rva-addf{display:inline-flex;align-items:center;gap:8px;height:40px;margin:0 0 6px}
 .rva-addf .rva-i{width:18px;height:18px;fill:currentColor}
 .rva-addl{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
@@ -9217,12 +9237,6 @@ html.rs-on .shl-pill{z-index:210}html.rs-on .shl-panel{z-index:211;top:0}html.rs
 .rsd-cap{margin:4px 0 -4px;font:600 13px/1.3 var(--ps-font);color:var(--ps-ink)}
 .rsd-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .rsd select.p-in{height:36px}
-.rva-aus{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.rva-au{display:flex;flex-direction:column;gap:14px;padding:18px 0;box-shadow:inset 0 -1px 0 var(--ps-hair)}
-.rva-au:first-child{padding-top:0}.rva-au:last-child{padding-bottom:0;box-shadow:none}
-.rva-au-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.rva-au-h b{font:600 14.5px/1.3 var(--ps-font)}
-.rva-au-p{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .rva-pj{display:inline-flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border:none;border-radius:12px;background:var(--ps-fill);color:var(--ps-ink);font:inherit;text-align:left;cursor:pointer}
 .rva-pj:hover{box-shadow:0 0 0 2px var(--ps-link)}
 .rva-pj:disabled{opacity:.5;cursor:default;box-shadow:none}
@@ -9254,32 +9268,7 @@ html.rs-on .shl-pill{z-index:210}html.rs-on .shl-panel{z-index:211;top:0}html.rs
 .rva-gd-sw:disabled,.rva-gd-a button:disabled{opacity:.5;cursor:default}
 .rva-hl{display:flex;flex-direction:column;gap:14px;padding:18px 20px;border-radius:16px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-hair)}
 .rva-hl[hidden]{display:none}
-.rva-sx-h{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.rva-sx-h>b{font:500 14px/1.3 var(--ps-font);color:var(--ps-ink)}
-.rva-sx-ts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.rva-sx-t{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:12px;background:var(--ps-fill)}
-.rva-sx-t b{font:400 28px/1.1 var(--ps-font);color:var(--ps-ink);font-variant-numeric:tabular-nums}
-.rva-sx-t b i{font-style:normal;font-size:16px;color:var(--ps-dim)}
-.rva-sx-t span{font:500 13px/1.3 var(--ps-font);color:var(--ps-ink)}
-.rva-sx-t s{text-decoration:none;font:400 12px/1.4 var(--ps-font);color:var(--ps-ink-2)}
-.rva-sx-bar{display:flex;gap:2px;height:8px;border-radius:9999px;overflow:hidden;background:var(--ps-fill)}
-.rva-sx-bar i{display:block;height:100%}
-.rva-sx-bar i[data-i="0"],.rva-sx-lg li[data-i="0"] i{background:var(--ps-dim)}
-.rva-sx-bar i[data-i="1"],.rva-sx-lg li[data-i="1"] i{background:var(--ps-warn)}
-.rva-sx-bar i[data-i="2"],.rva-sx-lg li[data-i="2"] i{background:var(--ps-link)}
-.rva-sx-bar i[data-i="3"],.rva-sx-lg li[data-i="3"] i{background:var(--ps-good)}
-.rva-sx-lg{display:flex;flex-wrap:wrap;gap:6px 18px;margin:-6px 0 0;padding:0;list-style:none;font:400 12.5px/1.4 var(--ps-font);color:var(--ps-ink-2)}
-.rva-sx-lg li{display:flex;align-items:center;gap:6px}
-.rva-sx-lg i{width:8px;height:8px;border-radius:50%}
-.rva-sx-lg b{font-weight:500;color:var(--ps-ink);font-variant-numeric:tabular-nums}
-.rva-sx-wt{display:flex;gap:12px;flex-wrap:wrap;font:400 12.5px/1.5 var(--ps-font);color:var(--ps-ink-2)}
-.rva-sx-wt>span{flex:none;color:var(--ps-dim);padding-top:1px}
-.rva-sx-wt ul{flex:1 1 300px;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px}
-.rva-sx-wt b{font-weight:500;color:var(--ps-ink)}
-.rva-sx-wt s{text-decoration:none;color:var(--ps-ink-2);margin-left:6px}
-.rva-sx-more{color:var(--ps-dim)}
 .rva-sx-w{margin:0;font:400 12.5px/1.4 var(--ps-font);color:var(--ps-dim);font-style:italic}
-.rva-hl-up{display:flex;align-items:center;gap:8px;font:400 12.5px/1.3 var(--ps-font);color:var(--ps-ink-2);white-space:nowrap}
 .rva-bar p{flex:1 1 300px;margin:0;font:400 13.5px/1.5 var(--ps-font);color:var(--ps-ink-2)}
 .rva-add{flex:1 1 360px;display:flex;gap:8px}
 .rva-add .p-in{flex:1;min-width:0;height:36px}
@@ -9290,82 +9279,28 @@ body:has(.rva-sign) .ds-sign{display:none}
 .rva-sign b{font:500 14px/1.4 var(--ps-font);color:var(--ps-ink)}
 .rva-sign s{text-decoration:none;font:400 13px/1.5 var(--ps-font);color:var(--ps-ink-2)}
 .rva-err{color:var(--ps-bad)}
-.rva-g h3,.rva-sec h3{margin:0 0 12px;font:600 15px/1.3 var(--ps-font);color:var(--ps-ink)}
-.rva-g h3 s,.rva-sec h3 s{margin-left:4px;text-decoration:none;font-weight:400;color:var(--ps-dim)}
-.rva-g+.rva-g{margin-top:28px}
-.rva-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
-.rva-c{display:flex;align-items:center;gap:14px;padding:12px;border:none;border-radius:16px;background:var(--ps-card);box-shadow:0 0 0 1px var(--ps-line);color:var(--ps-ink);font:inherit;text-align:left;cursor:pointer}
-.rva-c:hover{box-shadow:0 0 0 2px var(--ps-link)}
-.rva-c:focus-visible,.rva button:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
+.rva button:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
 .rva-th{flex:none;width:72px;height:72px;overflow:hidden;border-radius:10px;background:var(--ps-fill)}
 .rva-th img{display:block;width:100%;height:100%;object-fit:cover}
-.rva-ct{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
-.rva-n{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.rva-n b{overflow:hidden;font:600 14.5px/1.3 var(--ps-font);white-space:nowrap;text-overflow:ellipsis}
-.rva-mini{display:flex;flex-wrap:wrap;gap:4px 12px;font:400 12px/1.3 var(--ps-font);color:var(--ps-ink-2)}
-.rva-mini span{display:inline-flex;align-items:center;gap:5px}
-.rva-mini i{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ps-line)}
-.rva-mini [data-s="done"] i{background:var(--ps-link);box-shadow:none}
-.rva-mini [data-s="cur"] i{box-shadow:inset 0 0 0 1.5px var(--ps-link)}
 .rva-m{font:400 12px/1.35 var(--ps-font);color:var(--ps-dim)}
 .rva-i{width:18px;height:18px;flex:none;fill:currentColor}
-.rva-back{display:inline-flex;align-items:center;gap:6px;height:32px;margin-bottom:20px;padding:0 14px 0 10px}
-.rva-dh{display:flex;align-items:center;flex-wrap:wrap;gap:16px 20px;max-width:1240px;margin-bottom:24px}
-.rva-th-l{width:88px;height:88px;border-radius:12px;box-shadow:0 0 0 1px var(--ps-hair)}
-.rva-dt{flex:1 1 300px;display:flex;flex-direction:column;gap:6px;min-width:0}
-.rva-dt h2{margin:0;font:600 26px/1.2 var(--ps-font);letter-spacing:-.01em;overflow-wrap:anywhere}
-.rva-st{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;font:400 13px/1.3 var(--ps-font);color:var(--ps-ink-2)}
-.rva-da{display:flex;flex-wrap:wrap;gap:8px}
-.rva-da .p-btn,.rva-da .rva-a{display:inline-flex;align-items:center;gap:8px;height:40px;text-decoration:none}
-.rva-cols{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start;max-width:1240px}
-.rva-main,.rva-side{display:flex;flex-direction:column;gap:20px;min-width:0}
 .rva-card{padding:20px;border-radius:16px;background:var(--ps-card);box-shadow:0 0 0 1px var(--ps-line)}
 .rva-card h3{margin:0 0 16px;font:600 15px/1.3 var(--ps-font);color:var(--ps-ink)}
 .rva-card h3 s{margin-left:4px;text-decoration:none;font-weight:400;color:var(--ps-dim)}
 .rva-sub{margin:-10px 0 14px;font:400 12.5px/1.45 var(--ps-font);color:var(--ps-dim)}
-.rva-next{margin:20px 0 0;padding:12px 14px;border-radius:10px;background:var(--ps-fill);font:500 13px/1.45 var(--ps-font);color:var(--ps-ink)}
-.rva-next[data-s="ready"]{background:var(--ps-good-q)}
-.rva-since{margin:10px 0 0;font:400 12.5px/1.45 var(--ps-font);color:var(--ps-ink-2)}
-.rva-lks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.rva-lk{display:flex;align-items:center;gap:14px;padding:14px 0;box-shadow:inset 0 -1px 0 var(--ps-hair)}
-.rva-lk:first-child{padding-top:0}.rva-lk:last-child{padding-bottom:0;box-shadow:none}
-.rva-lk-i{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--ps-fill);color:var(--ps-ink-2)}
-.rva-lk-t{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
-.rva-lk-t b{font:600 13.5px/1.3 var(--ps-font);color:var(--ps-ink)}
-.rva-lk-t s{text-decoration:none;font:400 12.5px/1.4 var(--ps-font);color:var(--ps-ink-2)}
-.rva-lk-t code{margin-top:2px;overflow:hidden;font:400 11.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ps-dim);white-space:nowrap;text-overflow:ellipsis}
-.rva-cp{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 12px}
-.rva-cp .rva-i{width:16px;height:16px}
-.rva-cp[data-done="1"]{color:var(--ps-good)}
 .rva-log{flex:none;padding:0;overflow:visible;box-shadow:none}
 .rva-log>li:first-child{padding-top:0}.rva-log>li:last-child{padding-bottom:0;box-shadow:none}
-.rva-dl{display:flex;flex-direction:column;margin:0}
-.rva-dl div{display:flex;flex-direction:column;gap:4px;padding:12px 0;box-shadow:inset 0 -1px 0 var(--ps-hair)}
-.rva-dl div:first-child{padding-top:0}.rva-dl div:last-child{padding-bottom:0;box-shadow:none}
-.rva-dl dt{font:500 12px/1.3 var(--ps-font);color:var(--ps-dim)}
-.rva-dl dd{margin:0;font:400 13.5px/1.45 var(--ps-font);color:var(--ps-ink);overflow-wrap:anywhere}
-.rva-chips{display:flex;flex-wrap:wrap;gap:6px}
-.rva-chips span{padding:3px 9px;border-radius:9999px;background:var(--ps-fill);font:500 12px/1.4 var(--ps-font);color:var(--ps-ink)}
-.rva-live{display:inline-flex;align-items:center;gap:7px}
-.rva-live::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--ps-good)}
-.rva-drv{display:flex;gap:8px}
-.rva-drv .p-in{flex:1;min-width:0;height:36px}.rva-drv .p-ghost{flex:none;height:36px}
-.rva-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.rva-rm{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;border:none;background:none;padding:4px 2px;color:var(--ps-dim);font:500 12.5px/1.4 var(--ps-font);cursor:pointer}
-.rva-rm .rva-i{width:16px;height:16px}
-.rva-rm:hover{color:var(--ps-bad)}
-@media (max-width:1100px){.rva-cols{grid-template-columns:1fr}}
-@media (max-width:760px){.rva-grid{grid-template-columns:1fr}.rva-dt h2{font-size:21px}.rva-th-l{width:64px;height:64px}.rva-da{width:100%;flex-direction:column-reverse}.rva-da .p-btn,.rva-da .rva-a{justify-content:center;white-space:nowrap}.rva-card{padding:16px}.rva-cp span{display:none}.rva-cp{padding:0 10px}}
+@media (max-width:760px){.rva-card{padding:16px}}
 /* TYPE HIERARCHY for the review surfaces (2026-10-27, by request: "too text heavy… too many
    bold… introduce muted colours… don't use bold"). One layer over everything above, so it wins
    by order: nothing here is 600 any more. Titles and names are Medium 500 in ink; everything
    else is Regular 400, and the colour carries the rank — ink for what you read, ink-2 for what
    explains it, dim for dates, counts and metadata. Size steps down with importance. */
-.shl-panel h2,.shl-dlg h2,.rvh-dh h2,.rva-dt h2{font-weight:500}
+.shl-panel h2,.shl-dlg h2,.rvh-dh h2{font-weight:500}
 .rvh-t b{font-weight:500}
-.rva-g h3,.rva-sec h3,.rva-card h3,.rvh-db h3,.rsd-cap{font:500 14px/1.3 var(--ps-font);color:var(--ps-ink-2)}
-.rva-card h3 s,.rvh-db h3 s,.rva-g h3 s{color:var(--ps-dim)}
-.shl-who b,.shl-av,.rv-h b,.rv-lk-t b,.rva-lk-t b,.rvh-ah b,.rva-au-h b,.rva-n b,.rs-ah b,.rs-cur b,.rvh-auds b,.rv-dd summary{font-weight:500}
+.rva-card h3,.rvh-db h3,.rsd-cap{font:500 14px/1.3 var(--ps-font);color:var(--ps-ink-2)}
+.rva-card h3 s,.rvh-db h3 s{color:var(--ps-dim)}
+.shl-who b,.shl-av,.rv-h b,.rv-lk-t b,.rvh-ah b,.rs-ah b,.rs-cur b,.rvh-auds b,.rv-dd summary{font-weight:500}
 .shl-who b{font-size:13px;color:var(--ps-ink)}
 .shl-who b s{color:var(--ps-dim)}
 .shl-av{color:var(--ps-ink-2)}
@@ -9384,18 +9319,16 @@ body:has(.rva-sign) .ds-sign{display:none}
 .rv-pill{font-weight:500}
 .rs-it>span,.rva-pj b{font-weight:500}
 .rva-pj b{color:var(--ps-ink)}
-.rva-pj s,.rvh-now,.rva-lk-t s,.rv-lk-t s{color:var(--ps-dim)}
+.rva-pj s,.rvh-now,.rv-lk-t s{color:var(--ps-dim)}
 .rvh-ah{margin-bottom:12px}
-.rva-dl dt{font-weight:400}
-.rva-chips span{font-weight:400;color:var(--ps-ink-2)}
-.rva .p-btn,.rva .p-ghost,.rvh button,.rvh-dlg button,.shl-panel button,.shl-dlg button,.rva-rm{font-weight:500}
+.rva .p-btn,.rva .p-ghost,.rvh button,.rvh-dlg button,.shl-panel button,.shl-dlg button{font-weight:500}
 .rv-st b,.rvh-st [data-s="cur"] b{font-weight:400}
 .rv-st [data-s="done"] b{color:var(--ps-ink-2)}
 .rv-st [data-s="pend"] b{color:var(--ps-dim)}
-.rva-next,.rvh-now{font-weight:400;color:var(--ps-ink-2)}
+.rvh-now{font-weight:400;color:var(--ps-ink-2)}
 .rv-k,.rvh-k{font-weight:400;color:var(--ps-dim)}
 .shl-av,.rv-pill{font-weight:400}
-.rva-au-h b,.rvh-ah b,.rs-ah b{color:var(--ps-ink)}
+.rvh-ah b,.rs-ah b{color:var(--ps-ink)}
 
 /* ACTIVITY (2026-10-27): designed rather than listed. An entry is a person and a time, then
    one group per place. Medium 500 is the person only; the place is a small dim kicker; a field
@@ -9484,16 +9417,10 @@ body:has(.rva-sign) .ds-sign{display:none}
 .rvo-steps [data-zero] b{color:var(--ps-dim)}
 .rvo-steps em{display:block;height:4px;border-radius:9999px;background:var(--ps-fill);overflow:hidden}
 .rvo-steps em s{display:block;height:100%;border-radius:inherit;text-decoration:none}
-.rvo-steps [data-i="0"] i,.rvo-steps [data-i="0"] s,.rva-now[data-i="0"] i{background:var(--ps-dim)}
-.rvo-steps [data-i="1"] i,.rvo-steps [data-i="1"] s,.rva-now[data-i="1"] i{background:var(--ps-warn)}
-.rvo-steps [data-i="2"] i,.rvo-steps [data-i="2"] s,.rva-now[data-i="2"] i{background:var(--ps-link)}
-.rvo-steps [data-i="3"] i,.rvo-steps [data-i="3"] s,.rva-now[data-i="3"] i{background:var(--ps-good)}
-.rva-g h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font:500 14px/1.3 var(--ps-font);color:var(--ps-ink-2)}
-.rva-g h3 s{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 7px;box-sizing:border-box;margin:0;border-radius:9999px;background:var(--ps-fill);font:500 12px/1 var(--ps-font);color:var(--ps-ink-2);text-decoration:none}
-.rva-grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
-.rva-c{align-items:stretch;gap:16px;padding:14px 12px 14px 14px;border-radius:16px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-line)}
-.rva-c:hover{box-shadow:inset 0 0 0 1px var(--ps-ink-2)}
-.rva-c:hover .rva-go{color:var(--ps-ink);transform:translateX(2px)}
+.rvo-steps [data-i="0"] i,.rvo-steps [data-i="0"] s{background:var(--ps-dim)}
+.rvo-steps [data-i="1"] i,.rvo-steps [data-i="1"] s{background:var(--ps-warn)}
+.rvo-steps [data-i="2"] i,.rvo-steps [data-i="2"] s{background:var(--ps-link)}
+.rvo-steps [data-i="3"] i,.rvo-steps [data-i="3"] s{background:var(--ps-good)}
 .rva-th{width:95px;height:95px;border-radius:10px;align-self:center}
 .rva-br{display:inline-flex;align-items:center;gap:5px;margin-right:8px;padding:1px 8px;border-radius:9999px;font-size:11.5px;font-weight:500;font-style:normal;color:var(--ps-ink);box-shadow:inset 0 0 0 1px var(--ps-line)}
 .rva-br::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--ps-ink-2)}
@@ -9582,70 +9509,11 @@ body:has(.rva-sign) .ds-sign{display:none}
 .rva-hl[data-mode="det"]:has(.rva-gd[hidden]){display:none}
 @container (max-width:700px){.rva-hl .rvo-h{flex-direction:row;align-items:center;flex-wrap:wrap;padding:16px}.rva-hl .rvo-fig{width:56px}.rva-hl .rvo-ht{flex:1 1 200px}.rva-hl .rva-bar{flex:1 1 100%}.rva-hl .rva-new{width:100%;justify-content:center}.rva-foot{padding:12px 16px}.rva-foot .rva-add{flex:1 1 100%}}
 
-
-.rva-br[data-k="mixed"]::before{background:none;box-shadow:inset 0 0 0 1.5px #F3793C}
-.rva-ct{gap:8px;justify-content:center}
-.rva-n b{font:500 16px/1.25 var(--ps-font);color:var(--ps-ink)}
-.rva-now{display:flex;align-items:center;gap:7px;min-width:0;font:400 13px/1.3 var(--ps-font);color:var(--ps-ink-2)}
-.rva-now i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ps-dim)}
-.rva-now b{flex:none;font-weight:500;color:var(--ps-ink)}
-.rva-now b::after{content:'·';margin-left:7px;color:var(--ps-dim);font-weight:400}
-.rva-now b:last-child::after{content:none}
-.rva-now u{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-decoration:none}
-.rva-now s{flex:none;padding:2px 6px;border-radius:9999px;background:var(--ps-fill);font:500 11px/1 var(--ps-font);color:var(--ps-ink-2);text-decoration:none}
-.rva-segs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-width:220px}
-.rva-segs i{height:4px;border-radius:9999px;background:var(--ps-fill-h)}
-.rva-segs i[data-s="done"]{background:var(--ps-link)}
-.rva-segs i[data-s="cur"]{box-shadow:inset 0 0 0 1px var(--ps-link)}   /* no gradient fills in the chrome */
-.rva-c[data-ready] .rva-segs i{background:var(--ps-good)}
+.rva-br[data-k="mixed"]::before{background:none;box-shadow:inset 0 0 0 1.5px #F3793C}   /* no gradient fills in the chrome */
 .rva-m{font:400 12.5px/1.3 var(--ps-font);color:var(--ps-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rva-n b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.rva-go{flex:none;align-self:center;width:20px;height:20px;fill:currentColor;color:var(--ps-dim);transition:transform var(--ps-motion,.15s) var(--ps-ease,ease)}
-@media (max-width:760px){.rvo-top{gap:20px}.rvo-hero{flex-basis:100%}.rvo-hero b{font-size:40px}.rvo-steps{grid-template-columns:repeat(2,1fr);row-gap:18px}.rva-add{flex-basis:100%}.rva-grid{grid-template-columns:minmax(0,1fr)}.rva-c{min-width:0}.rva-th{width:76px;height:76px}}
-@media (prefers-reduced-motion:reduce){.rva-go{transition:none}}
-/* THE AD SET PAGE, REORDERED (2026-10-27, by request): header, then its controls (Add a
-   project opens a pop-up; Remove / Delete sit quietly at the right), Progress edge to edge,
-   the three team links side by side, Audiences beside Details + Google Drive, Activity last. */
-.rva-dh{max-width:none;margin-bottom:0}
-.rva-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin:14px 0 24px;padding:10px 0 0;box-shadow:inset 0 1px 0 var(--ps-hair)}
-.rva-tl{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 10px}
-.rva-tl .rva-i{width:18px;height:18px}
-.rva-tools-r{display:flex;flex-wrap:wrap;gap:4px 18px}
-.rva-tools .rva-rm{align-self:center}
-.rva-det{display:flex;flex-direction:column;gap:20px;min-width:0}
-.rva-det .rva-cols{max-width:none}
-/* Activity sits under Audiences, at its width, with Details + Google Drive beside both. */
-.rva-det .rva-cols{grid-template-areas:'au side' 'act side'}
-.rva-det .rva-auc{grid-area:au}.rva-det .rva-side{grid-area:side}.rva-det .rva-actc{grid-area:act}
-@media (max-width:1100px){.rva-det .rva-cols{grid-template-areas:'au' 'side' 'act'}}
-.rva-prog{padding:24px 28px}
-.rva-ph{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 24px;margin-bottom:22px}
-.rva-ph h3{margin:0!important}
-.rva-ph .rva-next{margin:0;padding:6px 12px;font:400 13px/1.45 var(--ps-font);color:var(--ps-ink-2)}
-.rva-ph .rva-next[data-s="ready"]{color:var(--ps-ink)}
-.rva-prog .rv-st b{font-size:14px}
-.rva-lnk h3{display:flex;align-items:baseline;gap:10px;margin:0 0 12px;font:500 14px/1.3 var(--ps-font);color:var(--ps-ink-2)}
-.rva-lnk h3 s{text-decoration:none;font:400 12.5px/1.3 var(--ps-font);color:var(--ps-dim)}
-.rva-det .rva-lks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.rva-det .rva-lk{flex-direction:column;align-items:stretch;gap:8px;padding:16px!important;border-radius:16px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-line)!important}
-.rva-lk-h{display:flex;align-items:center;gap:10px}
-.rva-lk-h b{font:500 14px/1.3 var(--ps-font);color:var(--ps-ink)}
-.rva-det .rva-lk-i{width:32px;height:32px;border-radius:9px}
-.rva-det .rva-lk-i .rva-i{width:18px;height:18px}
-.rva-det .rva-lk>s{flex:1;text-decoration:none;font:400 12.5px/1.45 var(--ps-font);color:var(--ps-dim)}
-.rva-lk-r{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 12px;border-radius:10px;background:var(--ps-fill)}
-.rva-lk-r code{flex:1;min-width:0;overflow:hidden;font:400 11.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ps-ink-2);white-space:nowrap;text-overflow:ellipsis}
-.rva-lk-r .rva-cp{height:32px}
-.rva-det .rva-aus{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(460px,100%),1fr));gap:14px}
-.rva-det .rva-au{gap:16px;padding:16px!important;border-radius:14px;background:var(--ps-fill);box-shadow:none!important}
-.rva-det .rva-au[data-done]{box-shadow:inset 0 0 0 1px var(--ps-good)!important}
-.rva-au-n{display:flex;flex-direction:column;gap:2px;min-width:0}
-.rva-au-n s{text-decoration:none;font:400 12px/1.3 var(--ps-font);color:var(--ps-dim)}
-.rva-au-n b{font:500 16px/1.25 var(--ps-font);color:var(--ps-ink)}
-.rva-au .rv-st b{font-size:12px}.rva-au .rv-st s{font-size:11px}
-.rva-au .rv-dot{background:var(--ps-fill)}
-.rva-det .rva-au .rv-pill[data-s="ready"]{color:var(--ps-ink)}   /* the green wash sits on the card's fill here, where green ink drops under 4.5 */
-.rva-det .rva-au-p{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+@media (max-width:760px){.rvo-top{gap:20px}.rvo-hero{flex-basis:100%}.rvo-hero b{font-size:40px}.rvo-steps{grid-template-columns:repeat(2,1fr);row-gap:18px}.rva-add{flex-basis:100%}.rva-th{width:76px;height:76px}}
+/* THE AD SET PAGE on Home is drawn with adp-* classes, styled in design-system/skins/home.css
+   (2026-12-23). What is left here is what CAS's Ad set tab and the dialogs still draw. */
 .rva-lt{display:flex;flex-direction:column;gap:6px;min-width:0}
 .rva-lt .rva-pj{width:100%;display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-line)}
 .rva-lt .rva-pj:hover:not(:disabled){box-shadow:inset 0 0 0 2px var(--ps-link)}
@@ -9655,27 +9523,12 @@ body:has(.rva-sign) .ds-sign{display:none}
 .rva-lt-t b{font:500 13px/1.3 var(--ps-font);color:var(--ps-ink)}
 .rva-lt-t s{overflow:hidden;text-decoration:none;font:400 12px/1.3 var(--ps-font);color:var(--ps-ink-2);white-space:nowrap;text-overflow:ellipsis;max-width:none}
 .rva-lt-t u{display:inline-flex;align-items:center;gap:5px;text-decoration:none;font:400 11.5px/1.3 var(--ps-font);color:var(--ps-dim)}
-.rvd-anim{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;margin-top:4px;padding:2px 8px 2px 6px;border-radius:var(--ps-pill);background:var(--ps-fill);color:var(--ps-ink);font:500 11px/1.4 var(--ps-font);font-style:normal}
-.rvd-anim svg{width:12px;height:12px;fill:currentColor}
-.rvd-gal ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:16px}
-.rvd-gal li{display:flex;flex-direction:column;gap:6px;min-width:0}
-.rvd-gth{display:block;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--ps-fill-h)}
-.rvd-gth img{width:100%;height:100%;object-fit:cover;display:block}
-.rvd-gal li>b{font:400 13px/1.3 var(--ps-font);color:var(--ps-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rvd-gk{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-.rvd-gk i,.rvd-gk .rvd-anim{margin:0;font:500 11px/1.4 var(--ps-font);font-style:normal;padding:2px 8px;border-radius:var(--ps-pill);background:var(--ps-fill);color:var(--ps-ink-2)}
-.rvd-gk .rvd-anim{color:var(--ps-ink);padding-left:6px}
 .rva-lt-t u i{width:6px;height:6px;border-radius:50%;background:var(--ps-warn)}
 .rva-lt[data-ok] .rva-lt-t u i{background:var(--ps-good)}
 .rva-lt .rva-pj>.rva-i{flex:none;width:16px;height:16px;fill:currentColor;color:var(--ps-dim)}
 .rva-lt[data-empty]{flex-direction:row;align-items:center;gap:10px;padding:8px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--ps-line)}
 .rva-lt[data-empty] .rva-lt-th{background:none;box-shadow:inset 0 0 0 1px var(--ps-line)}
 .rva-lt[data-empty] .rva-lt-t s{white-space:normal;color:var(--ps-dim)}
-.rva-lt .rva-pja{gap:4px 12px;padding:0 4px}
-.rva-lkb{border:none;background:none;padding:2px 0;font:400 12px/1.3 var(--ps-font);color:var(--ps-ink-2);cursor:pointer}
-.rva-lkb:hover{color:var(--ps-ink);text-decoration:underline}
-.rva-lt .rva-rl{display:flex;flex-wrap:wrap;gap:6px}
-.rva-lt .rva-rl select.p-in{flex:1 1 90px;height:32px}
 .rva-mod{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.5)}
 .rva-mod-in{width:min(520px,100%);max-height:min(640px,calc(100vh - 32px));overflow:auto;padding:20px 22px 22px;box-sizing:border-box;border-radius:16px;background:var(--ps-card);box-shadow:0 0 0 1px var(--ps-line)}
 .rva-mod-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
@@ -9685,8 +9538,6 @@ body:has(.rva-sign) .ds-sign{display:none}
 .rva-mod-x .rva-i{width:20px;height:20px}
 .rva-mod .rva-sub{margin:0 0 14px}
 .rva-mod-e{white-space:normal}
-@media (max-width:1100px){.rva-det .rva-lks{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:760px){.rva-prog{padding:18px 16px}.rva-prog .rv-st b{font-size:12px}.rva-det .rva-aus{grid-template-columns:minmax(0,1fr)}.rva-det .rva-au-p{grid-template-columns:minmax(0,1fr)}.rva-tools-r{width:100%;justify-content:flex-start}}
 /* REVIEW PANEL AND DETAILS WINDOW, REFINED (2026-10-28): one thing per tier. The ad set's
    name is the panel's title; where it stands is ONE line (step n of 4, the step, four
    segments); explanations live in an "i" or a step's tooltip. No step carries a sub-line. */
@@ -9848,11 +9699,6 @@ html[data-rv-role="ct"] .as-nav-a[data-st="prog"] s{color:var(--ps-ink)}
 /* Status */
 .rva-new{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 18px 0 12px;margin-right:auto;white-space:nowrap}
 .rva-new svg{width:18px;height:18px;fill:currentColor}
-.rva-th-t{display:grid;place-items:center;background:var(--ps-fill)}
-.rva-ti{width:30px;height:30px;fill:var(--ps-ink-2)}
-.rva-th-l.rva-th-t .rva-ti{width:44px;height:44px}
-.rva-now[data-i="o"] i{background:var(--ps-link)}
-.rva-c[data-open] .rva-now b{color:var(--ps-ink)}
 .rv-pill[data-s="open"]{background:var(--ps-accent);color:var(--ps-accent-i)}
 .rv-pill[data-s="open"]::before{background:var(--ps-link)}
 .rva-brief .rva-bt{margin:0 0 12px}
@@ -9865,15 +9711,6 @@ html[data-rv-role="ct"] .as-nav-a[data-st="prog"] s{color:var(--ps-ink)}
 .rva-fl:hover{background:var(--ps-fill-h)}
 .rva-fl span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rva-fi{width:18px;height:18px;flex:none;fill:var(--ps-ink-2)}
-.rva-tk{display:flex;flex-direction:column;gap:16px;max-width:1240px}
-.rva-dh + .rva-tk{margin-top:28px}   /* the open ticket: room between its header and the brief (a later rule zeroes .rva-dh's margin) */
-.rva-tks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:10px}
-.rva-tkt{display:flex;flex-direction:column;gap:3px;padding:14px 16px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--ps-line)}
-.rva-tkt s{text-decoration:none;font:400 12px/1.2 var(--ps-font);color:var(--ps-dim)}
-.rva-tkt b{font:500 16px/1.2 var(--ps-font);color:var(--ps-ink)}
-.rva-tkt span{margin-top:6px;font:600 11px/1 var(--ps-font);letter-spacing:.04em;color:var(--ps-ink-2)}
-.rva-da .p-btn{display:inline-flex;align-items:center;gap:8px}
-.rva-da .p-btn svg{width:18px;height:18px;fill:currentColor}
 /* a campaign project's Changes pill and panel step aside: the Ad set tab carries both */
 .shl[data-camp] .shl-pill,.shl[data-camp] .shl-panel{display:none!important}
 /* the Ad set tab */
@@ -9989,146 +9826,14 @@ html[data-rv-role="ct"] .as-nav-a[data-st="prog"] s{color:var(--ps-ink)}
    designs are blocks and whose looks are rows of two language cells. Links and reference beside.
    audiences as the main column, and a narrow column of links and reference beside them. */
 .rvd{display:flex;flex-direction:column;gap:28px;max-width:1280px;min-width:0;container-type:inline-size}
-.rvd-h{border-radius:20px;background:var(--ps-card);box-shadow:0 0 0 1px var(--ps-line);overflow:hidden}
-.rvd-hb{display:flex;align-items:center;gap:24px;padding:24px 28px;background:var(--ps-card-h)}
-.rvd-th{flex:none;width:104px;height:104px;border-radius:14px;overflow:hidden;background:var(--ps-fill);box-shadow:0 0 0 1px var(--ps-hair)}
-.rvd-th img{display:block;width:100%;height:100%;object-fit:cover}
-.rvd-ht{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
-.rvd-k{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font:500 12.5px/1.3 var(--ps-font);color:var(--ps-dim)}
-.rvd-ht h2{margin:0;font:500 30px/1.15 var(--ps-font);letter-spacing:-.01em;color:var(--ps-ink);overflow-wrap:anywhere}
-.rvd-ht p{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:0;font:400 13px/1.4 var(--ps-font);color:var(--ps-dim)}
-.rvd-ha{flex:none;display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:440px}
-.rvd-ha .p-btn,.rvd-ha .p-ghost{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 16px;white-space:nowrap;text-decoration:none}
-.rvd-ha .rva-i{width:17px;height:17px;fill:currentColor}
-.rvd-ha .rvd-ic{width:36px;padding:0;justify-content:center}
-.rvd-ht p.rvd-fx{color:var(--ps-ink-2);max-width:62ch}
-.rvd-phc{padding:12px 24px 20px;border-radius:16px;background:var(--ps-card);box-shadow:0 0 0 1px var(--ps-line)}
-.rvd-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin:0;padding:0;list-style:none}
-.rvd-steps li{display:flex;flex-direction:column;gap:8px;min-width:0}
-.rvd-steps span{display:flex;align-items:center;gap:8px;font:400 13px/1.2 var(--ps-font);color:var(--ps-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rvd-steps span i{flex:none;width:8px;height:8px;border-radius:50%}
-.rvd-steps b{font:400 22px/1 var(--ps-font);color:var(--ps-dim);font-variant-numeric:tabular-nums}
-.rvd-steps b s{text-decoration:none;font-size:13.5px;color:var(--ps-dim)}
-.rvd-steps [data-done] b,.rvd-steps [data-cur] b{color:var(--ps-ink)}
-.rvd-steps [data-cur] span{color:var(--ps-ink);font-weight:500}
-.rvd-steps em{display:block;height:4px;border-radius:9999px;background:var(--ps-fill);overflow:hidden}
-.rvd-steps em s{display:block;height:100%;border-radius:inherit;text-decoration:none}
-.rvd-also{display:grid;gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid var(--ps-line)}
-.rvd-alk{font:500 11.5px/1 var(--ps-font);letter-spacing:.08em;text-transform:uppercase;color:var(--ps-ink-2)}
-.rvd-steps [data-i="0"] i,.rvd-steps [data-i="0"] em s,.rvd-wc[data-i="0"] i,.rvd-lkh[data-i="0"] :is(.rvd-lkn,.rvd-lkm)>i{background:var(--ps-dim)}
-.rvd-steps [data-i="1"] i,.rvd-steps [data-i="1"] em s,.rvd-wc[data-i="1"] i,.rvd-lkh[data-i="1"] :is(.rvd-lkn,.rvd-lkm)>i{background:var(--ps-warn)}
-.rvd-steps [data-i="2"] i,.rvd-steps [data-i="2"] em s,.rvd-wc[data-i="2"] i,.rvd-lkh[data-i="2"] :is(.rvd-lkn,.rvd-lkm)>i{background:var(--ps-link)}
-.rvd-steps [data-i="3"] i,.rvd-steps [data-i="3"] em s,.rvd-wc[data-i="3"] i,.rvd-lkh[data-i="3"] :is(.rvd-lkn,.rvd-lkm)>i{background:var(--ps-good)}
-.rvd-now{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:16px 0 0;border-top:1px solid var(--ps-hair);font:400 13px/1.4 var(--ps-font);color:var(--ps-ink-2)}
-.rvd-sent{display:flex;align-items:center;gap:8px;margin:12px 0 0;padding:10px 14px;border-radius:12px;background:var(--ps-fill);font:500 13.5px/1.4 var(--ps-font);color:var(--ps-ink)}
-.rvd-sent i{width:8px;height:8px;flex:none;border-radius:50%;background:var(--ps-good)}
-.rvd-sent[data-bad] i{background:var(--ps-bad)}
-.rvd-sent span{flex:1 1 auto;min-width:0}
-.rvd-undo{flex:none;margin:-4px -6px -4px 0;padding:4px 10px;border:0;border-radius:9999px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-line);font:500 13px/1.3 var(--ps-font);color:var(--ps-ink);cursor:pointer}
-.rvd-undo:hover{background:var(--ps-fill-h)}
-.rvd-undo:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
-.rvd-undo[disabled]{opacity:.6;cursor:default}
-.rvd-nt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:4px 0 0;font:400 12px/1.4 var(--ps-font);font-style:normal;color:var(--ps-ink-2);quotes:'“' '”'}
-.rvd-sent:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
-.rvd-snd{flex:1 1 100%;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;margin:0 8px 8px;padding:0 14px;border:none;border-radius:9999px;background:var(--ps-fill);color:var(--ps-ink);font:600 13.5px/1 var(--ps-font);cursor:pointer;transition:background-color var(--ps-motion,.15s) var(--ps-ease,ease)}
-.rvd-snd:hover:not(:disabled){background:var(--ps-fill-h)}
-.rvd-snd:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
-.rvd-snd:disabled{opacity:.6;cursor:default}
-.rvd-snd svg{width:16px;height:16px;fill:currentColor}
-.rvd-mnd{display:block;height:1px;margin:4px 6px;background:var(--ps-hair)}
 @media (min-width:700px){.shl-dlg-c.rss{height:min(760px,calc(100vh - 32px))}}
-.rvd-now>i{width:8px;height:8px;border-radius:50%;background:var(--ps-dim)}
-.rvd-now[data-s="ready"]>i{background:var(--ps-good)}
-.rvd-wk{margin-right:4px;color:var(--ps-dim)}
-.rvd-wc{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%;height:30px;margin:0;white-space:nowrap;padding:0 12px;border:none;border-radius:9999px;background:var(--ps-fill);font:500 12.5px/1 var(--ps-font);color:var(--ps-ink)}
-button.rvd-wc{cursor:pointer;transition:background-color var(--ps-motion,.15s) var(--ps-ease,ease)}
-button.rvd-wc:hover{background:var(--ps-fill-h)}
-button.rvd-wc:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
-.rvd-wc i{flex:none;width:7px;height:7px;border-radius:50%}
-.rvd-wc s{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none;font-weight:400;color:var(--ps-ink-2)}
-.rvd-cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
-.rvd-main{display:flex;flex-direction:column;gap:28px;min-width:0}
-.rvd-sec h3,.rvd-card h3{display:flex;align-items:baseline;gap:6px;margin:0 0 14px;font:500 15px/1.3 var(--ps-font);color:var(--ps-ink)}
-.rvd-sec h3 s,.rvd-card h3 s{text-decoration:none;font-weight:400;color:var(--ps-dim)}
-.rvd-auds{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none}
-.rvd-au{border-radius:16px;background:var(--ps-card);box-shadow:0 0 0 1px var(--ps-line)}
-.rvd-auh{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:16px 20px 14px}
-.rvd-aun{display:flex;flex-direction:column;gap:3px;min-width:0;margin:0;font:inherit}
-.rvd-aur{display:flex;align-items:center;gap:14px;flex:none}
-.rvd-dup{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px 0 10px;font-size:13px;white-space:nowrap}
-.rvd-dup .rva-i{width:16px;height:16px;fill:currentColor}
-.rvd-ausm{flex:none;padding-bottom:2px;font:400 13px/1.3 var(--ps-font);color:var(--ps-ink-2);font-variant-numeric:tabular-nums}
-.rvd-aun s{text-decoration:none;font:400 12px/1.3 var(--ps-font);color:var(--ps-dim)}
-.rvd-aun b{font:500 18px/1.25 var(--ps-font);color:var(--ps-ink);overflow-wrap:anywhere}
-.rvd-vr{display:flex;flex-direction:column;gap:6px;margin:0 20px 12px;padding:10px 14px;border-radius:12px;background:var(--ps-fill)}
-.rvd-vr[data-bad="1"]{background:var(--ps-warn-q)}
-.rvd-vrh{display:flex;align-items:center;gap:8px;margin:0;font:400 13px/1.4 var(--ps-font);color:var(--ps-ink-2)}
-.rvd-vrh i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ps-good)}
-.rvd-vr[data-bad="1"] .rvd-vrh i{background:var(--ps-warn)}
-.rvd-vrh b{font-weight:500;color:var(--ps-ink)}
-.rvd-vrh s{text-decoration:none}
-.rvd-vp summary{display:flex;align-items:baseline;gap:8px;cursor:pointer;font:400 13px/1.4 var(--ps-font);color:var(--ps-ink);list-style:none;border-radius:6px}
-.rvd-vp summary::-webkit-details-marker{display:none}
-.rvd-vp summary::before{content:'';flex:none;align-self:center;width:6px;height:6px;border-right:1.5px solid var(--ps-ink-2);border-bottom:1.5px solid var(--ps-ink-2);transform:rotate(-45deg);margin:0 2px 0 3px;transition:transform .15s var(--ps-ease)}
-.rvd-vp[open] summary::before{transform:rotate(45deg)}
-.rvd-vp summary:focus-visible{outline:2px solid var(--ps-link);outline-offset:2px}
-.rvd-vp summary b{font-weight:500;font-variant-numeric:tabular-nums}
-.rvd-vpb{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;padding:10px 0 4px 17px}
-.rvd-vpt{display:flex;gap:8px;flex:none}
-.rvd-vpi{display:flex;flex-direction:column;gap:4px;width:96px}
-.rvd-vpi img{width:96px;height:96px;object-fit:cover;border-radius:8px;box-shadow:0 0 0 1px var(--ps-line)}
-.rvd-vpi s{text-decoration:none;font:400 11px/1.3 var(--ps-font);color:var(--ps-ink-2)}
-.rvd-vpb p{flex:1 1 220px;margin:0;font:400 13px/1.5 var(--ps-font);color:var(--ps-ink)}
-
-
-
-
-
-
-.rvd-lkh .rv-seg i{background:var(--ps-fill-h)}
-.rvd-lkh .rv-seg i[data-s="done"]{background:var(--ps-ink-2)}
-.rvd-lkh[data-i="0"] .rv-seg i[data-s="cur"]{background:var(--ps-dim)}
-.rvd-lkh[data-i="1"] .rv-seg i[data-s="cur"]{background:var(--ps-warn)}
-.rvd-lkh[data-i="2"] .rv-seg i[data-s="cur"]{background:var(--ps-link)}
-.rvd-lkh[data-i="3"] .rv-seg i{background:var(--ps-good)}
-.rvd-sec h3 .rvd-add{display:inline-flex;align-items:center;gap:6px;height:32px;margin-left:auto;padding:0 14px 0 10px;font-size:13px;flex:none;white-space:nowrap}
-.rvd-sec h3 .rvd-add .rva-i{width:16px;height:16px;fill:currentColor}
+.rvd-sec h3{display:flex;align-items:baseline;gap:6px;margin:0 0 14px;font:500 15px/1.3 var(--ps-font);color:var(--ps-ink)}
+.rvd-sec h3 s{text-decoration:none;font-weight:400;color:var(--ps-dim)}
 .rvd-sec h3{align-items:center}
 /* the Video section's grid of cards (vidSecHtml) */
 .rvd-aut{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--ps-hair)}
-/* a design: its name, then a row per look — the look and its steps at the left, English and Arabic
-   in two fixed columns */
-.rvd-dzb{padding:14px 20px 18px;border-top:1px solid var(--ps-hair)}
-.rvd-dzh{margin:0;font:500 13.5px/1.3 var(--ps-font);color:var(--ps-ink)}
-.rvd-lk{display:grid;grid-template-columns:208px minmax(0,1fr);gap:24px;align-items:center;margin-top:14px;border-radius:12px;transition:background-color .3s var(--ps-ease,ease),box-shadow .3s var(--ps-ease,ease)}
-.rvd-lk+.rvd-lk{margin-top:20px}
-.rvd-lk[data-hit]{background:var(--ps-fill);box-shadow:0 0 0 8px var(--ps-fill)}
-.rvd-lkh{display:flex;flex-direction:column;gap:6px;min-width:0}
-.rvd-lkl{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
-.rvd-lkl .rv-seg{flex:none;width:68px;gap:3px}
-.rvd-lkh :is(.rvd-lkn,.rvd-lkm)>i{flex:none;display:inline-block;width:8px;height:8px;border-radius:50%}
-.rvd-lkm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:400 13px/1.45 var(--ps-font);color:var(--ps-ink-2);overflow-wrap:anywhere}
-.rvd-lkm i{margin:0 7px 1px 0;vertical-align:middle}
-.rvd-lkm b{font-weight:400;color:var(--ps-ink)}
-.rvd-lkn{display:inline-flex;align-items:center;gap:8px;min-width:0;font:500 14px/1.3 var(--ps-font);color:var(--ps-ink)}
-.rvd-lkc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
-/* a project: one ringed tile that opens it, its actions behind the menu at its end */
-.rvd-lkc .rva-lt{position:relative;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0;border-radius:12px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-line)}
-.rvd-lkc .rva-lt .rva-pj{flex:1 1 0;width:auto;min-width:0;background:none;box-shadow:none}
-.rvd-lkc .rva-lt .rva-pj:hover:not(:disabled){box-shadow:none}
-.rvd-lkc .rva-lt:has(>button.rva-pj:hover:not(:disabled)){box-shadow:inset 0 0 0 2px var(--ps-link)}
-.rva-pj-ro{cursor:default}
 span.rva-fl,span.rva-fl:hover{background:var(--ps-fill);cursor:default}
-.rvd-ro{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px 0 12px;border-radius:9999px;background:var(--ps-fill);color:var(--ps-ink-2);font:500 13px/1 var(--ps-font);white-space:nowrap;cursor:default}
-.rvd-ro .rva-i{width:17px;height:17px;fill:currentColor}
-.rvd-lkc .rva-lt .rva-pj:focus-visible{outline:2px solid var(--ps-ink);outline-offset:-2px}
-.rvd-lkc .rva-lt[data-ed]{grid-column:1 / -1;padding-bottom:10px}
-.rvd-lkc .rva-lt .rva-rl{flex:1 1 100%;padding:2px 10px 0}
-/* nothing goes here (Arabic not needed, or the English comes first): words alone, no box */
-.rvd-lkc .rva-lt[data-empty]{box-sizing:border-box;min-height:71px;padding:8px 12px;background:none;box-shadow:none}
-.rvd-lkc .rva-lt[data-empty] .rva-lt-th{display:none}
-.rvd-lkc .rva-lt[data-empty] .rva-lt-t b{font-weight:400;color:var(--ps-ink-2)}
-.rvd-lkc .rvd-ub[data-empty] .rva-lt-t b{display:none}   /* its row already says Unbranded */
+/* a video's or a file's actions, behind the menu at its end */
 .rvd-mn{position:relative;flex:none;margin-right:6px}
 .rvd-mn>summary{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;list-style:none;color:var(--ps-ink-2);cursor:pointer;transition:background-color var(--ps-motion,.15s) var(--ps-ease,ease)}
 .rvd-mn>summary::-webkit-details-marker{display:none}
@@ -10138,71 +9843,10 @@ span.rva-fl,span.rva-fl:hover{background:var(--ps-fill);cursor:default}
 .rvd-mnl{position:absolute;right:0;top:calc(100% + 4px);z-index:6;display:flex;flex-direction:column;min-width:184px;padding:6px;border-radius:12px;background:var(--ps-card-h);box-shadow:inset 0 0 0 1px var(--ps-line)}
 .rvd-mnl button{height:36px;padding:0 12px;border:none;border-radius:8px;background:none;color:var(--ps-ink);font:400 14px/1 var(--ps-font);text-align:left;white-space:nowrap;cursor:pointer}
 .rvd-mnl button:hover,.rvd-mnl button:focus-visible{background:var(--ps-fill-h);outline:none}
-.rvd-act{padding:20px 20px 12px;border-radius:16px;background:var(--ps-card);box-shadow:0 0 0 1px var(--ps-line)}
-.rvd-act h3{margin-bottom:12px}
-.act-f{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
-.act-f button{display:inline-flex;align-items:center;gap:6px;height:32px;margin:0;padding:0 12px;border:none;border-radius:9999px;background:none;box-shadow:inset 0 0 0 1px var(--ps-line);color:var(--ps-ink-2);font:500 13px/1 var(--ps-font);cursor:pointer;transition:background-color var(--ps-motion,.15s) var(--ps-ease,ease)}
-.act-f button:hover{background:var(--ps-fill);color:var(--ps-ink)}
-.act-f button[aria-pressed="true"]{background:var(--ps-fill-on);color:var(--ps-ink);box-shadow:none}
-.act-f button s{text-decoration:none;font-weight:400;color:var(--ps-ink-2);font-variant-numeric:tabular-nums}
-.act-f button:focus-visible,.act-m:focus-visible,.act-d summary:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
-.act-l{list-style:none;margin:0;padding:0}
-.act-day{padding:16px 0 6px;font:500 12.5px/1.3 var(--ps-font);color:var(--ps-ink-2)}
-.act-r{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:start;padding:8px 0}
-.act-r+.act-r{box-shadow:inset 0 1px 0 var(--ps-hair)}
-.act-r .shl-av{width:24px;height:24px;font-size:11px}
-.act-t{min-width:0}
-.act-t p{margin:0;font:400 13.5px/1.45 var(--ps-font);color:var(--ps-ink-2);overflow-wrap:anywhere}
-.act-t p b{font-weight:500;color:var(--ps-ink)}
-.act-t p.act-w{font-size:12.5px;color:var(--ps-ink-2)}
-.act-r time{padding-top:2px;font:400 12.5px/1.3 var(--ps-font);color:var(--ps-ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
-.act-d{margin-top:4px}
-.act-d summary{display:inline-flex;align-items:center;min-height:28px;border-radius:6px;list-style:none;font:500 12.5px/1.3 var(--ps-font);color:var(--ps-link);cursor:pointer}
-.act-d summary::-webkit-details-marker{display:none}
-.act-d summary:hover{text-decoration:underline;text-underline-offset:3px}
-.act-d .lg-h{display:none}
-.act-d .rva-log>li{padding:4px 0 0;box-shadow:none}
-.act-d .shl-list ul{padding-left:0}
-.act-m{display:block;width:100%;height:40px;margin:6px 0 0;border:none;border-top:1px solid var(--ps-hair);background:none;color:var(--ps-ink-2);font:500 13px/1 var(--ps-font);cursor:pointer}
-.act-m:hover{color:var(--ps-ink)}
 /* the Video section: a card like an audience's, its tiles in the same cells */
 .vdo-card{padding:16px 20px}
-.vdo-card .rvd-lkc .rva-lt[data-empty] .rva-lt-t b{display:inline}
-.rvd-side{display:flex;flex-direction:column;gap:16px;min-width:0}
-.rvd-card{padding:20px;border-radius:16px;background:var(--ps-card);box-shadow:0 0 0 1px var(--ps-line)}
-.rvd-lks{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
-.rvd-lks li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--ps-hair)}
-.rvd-lks li:first-child{padding-top:0;border-top:none}.rvd-lks li:last-child{padding-bottom:0}
-.rvd-lki{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--ps-fill)}
-.rvd-lki .rva-i{width:17px;height:17px;fill:var(--ps-ink-2)}
-.rvd-lkt{display:flex;flex-direction:column;gap:2px;min-width:0}
-.rvd-lkt b{font:500 13.5px/1.3 var(--ps-font);color:var(--ps-ink)}
-.rvd-lkt s{text-decoration:none;font:400 12px/1.35 var(--ps-font);color:var(--ps-dim)}
-.rvd-cp{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;white-space:nowrap}
-.rvd-lka{display:inline-flex;align-items:center;gap:6px}
-.rvd-op{display:inline-grid;place-items:center;width:32px;height:32px;padding:0;text-decoration:none}
-.rvd-op .rva-i{width:16px;height:16px;fill:currentColor}
-.rvd-cp .rva-i{width:15px;height:15px;fill:currentColor}
-.rvd-out{margin:8px 0 0;padding:12px 6px 0;border-top:1px solid var(--ps-hair)}
-.rvd-out summary{list-style:none;cursor:pointer;width:max-content;padding:4px 2px;border-radius:6px;font:500 12.5px/1.4 var(--ps-font);color:var(--ps-dim)}
-.rvd-out summary::-webkit-details-marker{display:none}
-.rvd-out summary:hover{color:var(--ps-ink)}
-.rvd-out summary:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
-.rvd-out > div{display:flex;flex-direction:column;gap:2px;padding:8px 0 0}
-.rvd-acl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
-.rvd-acl li{display:flex;flex-direction:column;gap:8px}
-.rvd-acn{display:flex;flex-direction:column;gap:2px;min-width:0}
-.rvd-acn b{font:500 14px/1.3 var(--ps-font);color:var(--ps-ink);overflow-wrap:anywhere}
-.rvd-acn s{text-decoration:none;font:400 13px/1.4 var(--ps-font);color:var(--ps-ink-2)}
-.rvd-acb{display:flex;flex-wrap:wrap;gap:8px}
-.rvd-card .rva-sub{margin-top:-8px}
 .rvd-ph{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-width:0;min-height:71px;padding:8px 12px 8px 14px;border:none;border-radius:12px;background:none;outline:1px dashed var(--ps-line);outline-offset:-1px;color:var(--ps-ink);font:inherit;text-align:left;cursor:pointer}
 .rvd-ph:hover{background:var(--ps-fill)}
-/* a mixed ad set's unbranded version: one placeholder across the foot of the branded card */
-.rvd-ub{grid-column:1 / -1}
-/* ...and once made, the second part of that card: a hairline, its own head and tiles */
-.rvd-dza{display:flex;padding:8px 12px;border-top:1px solid var(--ps-hair)}
-.rvd-cols[data-one]{grid-template-columns:minmax(0,1fr)}
 .adt-dl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--ps-hair)}
 .adt-dl .rvd-dl{padding-top:0}
 .adt-host[data-adt="top"] .rva-brief{margin-top:16px}
@@ -10226,7 +9870,6 @@ span.rva-fl,span.rva-fl:hover{background:var(--ps-fill);cursor:default}
 .shl-dlg-c.rss{box-shadow:0 0 0 1px var(--ps-hair)}
 /* the Copy box's own placeholder shows the format; the paragraph and numbered list under it repeated it */
 .cw-br .cw-key{display:none}
-.rvd-need{margin:-4px 0 14px;font:400 13.5px/1.5 var(--ps-font);color:var(--ps-ink-2);max-width:72ch}
 .rvd-dl{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:2px}
 .rvd-dlk{margin-right:6px;font:500 12.5px/1.3 var(--ps-font);color:var(--ps-ink-2)}
 .rvd-dlc{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px 0 10px;border:none;border-radius:8px;background:var(--ps-fill);color:var(--ps-ink);font:400 13px/1 var(--ps-font)}
@@ -10247,42 +9890,15 @@ button.rvd-dlc>i{width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0
 button.rvd-dlc:hover:not(:disabled)>i{box-shadow:inset 0 0 0 1.5px var(--ps-ink)}
 button.rvd-dlc>svg{box-sizing:border-box;width:16px;height:16px;padding:1px;border-radius:5px;background:var(--ps-good);fill:var(--ps-card)}
 button.rvd-dlc[aria-pressed="true"]{background:var(--ps-good-q);box-shadow:inset 0 0 0 1px transparent}
-.rvd-ausm b{font-weight:500;color:var(--ps-ink)}
 /* a Start tile says what it starts; how it does it is its tooltip */
-.rvd-lkc .rvd-ph .rva-lt-t s{display:none}
-.rvd-lkc .rvd-ph{min-height:52px}
-.rvd-ns{border-top:1px solid var(--ps-hair)}
-.rvd-ns>summary{list-style:none;cursor:pointer;padding:12px 20px;font:500 13px/1.3 var(--ps-font);color:var(--ps-ink-2)}
-.rvd-ns>summary::-webkit-details-marker{display:none}
-.rvd-ns>summary::before{content:'+';display:inline-block;width:16px;color:var(--ps-ink-2)}
-.rvd-ns[open]>summary::before{content:'−'}
-.rvd-ns>summary:hover{color:var(--ps-ink)}
-.rvd-ns>summary:focus-visible{outline:2px solid var(--ps-ink);outline-offset:-2px}
-.rvd-dz{display:inline-flex;align-items:center;gap:6px;height:36px;margin:0;padding:0 14px 0 8px;border:none;border-radius:9999px;background:none;color:var(--ps-ink-2);font:500 13px/1 var(--ps-font);cursor:pointer;transition:background-color var(--ps-motion,.15s) var(--ps-ease,ease)}
-.rvd-dz:hover{background:var(--ps-fill);color:var(--ps-ink)}
-.rvd-dz:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
-.rvd-dz .rva-i{width:18px;height:18px;fill:currentColor}
 .rvd-ph:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
 .rvd-phi{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--ps-line)}
 .rvd-phi .rva-i{width:20px;height:20px;fill:var(--ps-ink-2)}
 .rvd-ph>.rva-i{flex:none;width:16px;height:16px;fill:var(--ps-dim)}
 .rvd-ph .rva-lt-t s{white-space:normal}
 /* Start or Upload (2026-12-04): the empty slot's two ways in, side by side */
-.rvd-phw{display:flex;gap:6px;min-width:0}
-.rvd-phw>.rvd-ph{flex:1 1 auto}
-.rvd-up{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:64px;padding:6px 10px;border:none;border-radius:12px;background:none;outline:1px dashed var(--ps-line);outline-offset:-1px;color:var(--ps-ink-2);font:400 12px/1.2 var(--ps-font);cursor:pointer}
-.rvd-up:hover{background:var(--ps-fill);color:var(--ps-ink)}
-.rvd-up:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
-.rvd-up .rva-i{width:20px;height:20px;fill:currentColor}
 .rvd-xt{display:inline-flex;align-self:flex-start;align-items:center;margin-top:4px;padding:2px 7px;border-radius:6px;background:var(--ps-fill);color:var(--ps-ink-2);font:500 11px/1.3 var(--ps-font);font-style:normal;letter-spacing:.02em}
-.rvd-au[data-plan]{background:none;box-shadow:inset 0 0 0 1px var(--ps-line)}
-.rvd-card .rva-fl{box-sizing:border-box;min-width:0}
-@container (max-width:1000px){.rvd-cols{grid-template-columns:minmax(0,1fr)}}
-@container (max-width:760px){
-  .rvd-hb{flex-wrap:wrap;gap:16px;padding:20px}.rvd-th{width:72px;height:72px}.rvd-ht{flex-basis:calc(100% - 88px)}.rvd-ht h2{font-size:23px}
-  .rvd-ha{max-width:none;width:100%;justify-content:flex-start}.rvd-phc{padding:8px 16px 16px}
-  .rvd-steps{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}
-  .rvd-auh{padding:14px 16px 12px}.rvd-dzb{padding:12px 16px 16px}.rvd-lk{grid-template-columns:minmax(0,1fr);gap:10px}.rvd-lkc,.rvd-aut{grid-template-columns:minmax(0,1fr)}.rvd-mn>summary{width:40px;height:40px}.rvd-dza{padding:6px 8px}.rvd-sec h3{flex-wrap:wrap}
+@container (max-width:760px){.rvd-aut{grid-template-columns:minmax(0,1fr)}.rvd-mn>summary{width:40px;height:40px}.rvd-sec h3{flex-wrap:wrap}
 }
 /* OPEN A SHARED PROJECT (2026-10-30, /impeccable): the project is the title, what it is in sits
    above it as one quiet line, and loading is three steps — each done, running with its own count
@@ -10327,29 +9943,6 @@ button.rvd-dlc[aria-pressed="true"]{background:var(--ps-good-q);box-shadow:inset
 .sho .shl-st.bad{margin-top:12px}
 .sho .shl-acts{margin-top:20px}
 .sho[data-busy] .shl-go{display:none}
-/* PHASES (2026-10-30): a tab per package on an ad set's page, and the start phase on the setup */
-.rvd-phs{display:flex;align-items:flex-end;flex-wrap:wrap;gap:4px 22px;margin:0 0 20px;padding-bottom:2px;border-bottom:1px solid var(--ps-hair)}
-/* the tabs' hairline is the only line: the step counters that sat between it and Waiting on left
-   on 27 Nov (9545064) and left an empty band between two lines (2026-11-30, reported) */
-.rvd-phs+.rvd-now{margin-top:0;padding-top:0;border-top:none}
-.rvd-pt{display:inline-flex;align-items:center;gap:8px;height:40px;margin:0 0 -1px;padding:0 2px;border:none;border-bottom:2px solid transparent;background:none;color:var(--ps-ink-2);font:500 14px/1 var(--ps-font);cursor:pointer;white-space:nowrap;transition:color var(--ps-motion,.15s) var(--ps-ease,ease),border-color var(--ps-motion,.15s) var(--ps-ease,ease)}
-.rvd-pt:hover{color:var(--ps-ink)}
-.rvd-pt[aria-selected="true"]{color:var(--ps-ink);border-bottom-color:var(--ps-ink)}
-.rvd-pt:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px;border-radius:4px}
-.rvd-pt>i{flex:none;width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ps-dim)}
-.rvd-pt[data-s="prog"]>i{background:var(--ps-warn);box-shadow:none}
-.rvd-pt[data-s="done"]>i{background:var(--ps-good);box-shadow:none}
-.rvd-pt>s{text-decoration:none;font-weight:400;font-size:12.5px;color:var(--ps-dim);font-variant-numeric:tabular-nums}
-.rvd-pa{position:relative;display:inline-flex}
-.rvd-padd{color:var(--ps-dim);font-weight:400}
-.rvd-padd svg{width:16px;height:16px;fill:currentColor}
-.rvd-pm{position:absolute;left:0;top:calc(100% + 6px);z-index:5;display:flex;flex-direction:column;min-width:180px;padding:6px;border-radius:12px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-line)}
-.rvd-pm button{height:36px;padding:0 12px;border:none;border-radius:8px;background:none;color:var(--ps-ink);font:400 14px/1 var(--ps-font);text-align:left;cursor:pointer}
-.rvd-pm button:hover,.rvd-pm button:focus-visible{background:var(--ps-fill-h);outline:none}
-.rvd-pmx{display:flex;gap:6px;margin:6px 0 0;padding:8px 0 0;box-shadow:inset 0 1px 0 var(--ps-hair)}
-.rvd-pmx[data-only]{margin:0;padding:0;box-shadow:none}
-.rvd-pmx .p-in{flex:1;min-width:150px;height:36px;font-size:13px}
-.rvd-pm .rvd-pmx .p-ghost{flex:none;height:36px;padding:0 14px;font-weight:600;text-align:center;box-shadow:inset 0 0 0 1px var(--ps-line)}
 /* Ad set settings: each phase a pill holding its name as a field, its drop button at the end */
 .rss-pc{display:inline-flex;align-items:center;height:34px;padding:0 4px 0 14px;border-radius:9999px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-line)}
 .rss-pc:focus-within{box-shadow:inset 0 0 0 1px var(--ps-ink)}
@@ -10421,10 +10014,6 @@ button.dlv-c:focus-visible{outline:2px solid var(--ps-ink);outline-offset:1px}
    of the screen, its buttons pinned to the bottom (vvFit keeps the sheet above the keyboard); the
    send receipt is a bar over the page, above Home's tab bar (--tabbar-h), with Undo and a ×; a
    finger gets 44px targets and 16px fields (no iOS zoom) */
-.rvd-sentx{display:none;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--ps-ink-2);cursor:pointer}
-.rvd-sentx .rva-i{width:20px;height:20px;fill:currentColor}
-.rvd-sentx:focus-visible{outline:2px solid var(--ps-ink);outline-offset:-2px}
-.rvd-icl{display:none}
 @media (max-width:640px){
   .shl-dlg{place-items:end stretch;padding:12px 0 0}
   .shl-dlg > .shl-dlg-c,.shl-dlg > .shl-dlg-c.sto,.shl-dlg > .shl-dlg-c.rss,.shl-dlg > .shl-dlg-c.shl-wide,.shl-dlg > .shl-dlg-c.sho{width:100%;max-width:none;max-height:100%;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px 16px 0;box-shadow:0 -1px 0 var(--ps-line)}
@@ -10433,21 +10022,15 @@ button.dlv-c:focus-visible{outline:2px solid var(--ps-ink);outline-offset:1px}
   .shl-dlg > .shl-dlg-c > .shl-acts > button{flex:1 1 0;justify-content:center}
   .rss-foot{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px)) !important}
   .shl-dlg > .shl-dlg-c.rss > .rss-foot{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
-  .rvd-sent{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--tabbar-h,0px));z-index:70;margin:0;padding:4px 4px 4px 14px;background:var(--ps-card);box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 0 0 1px var(--ps-line)}
-  .rvd-sentx{display:grid}
-  .rvd-undo{min-height:44px;margin:0;padding:0 16px}
-  .rvd-icl{display:inline}
-  .rvd-ha .rvd-ic{width:auto;padding:0 14px;gap:6px}
   .rva-lt-t u{font-size:12px}
   .rva-br{font-size:12px}
   .rss .rsp-brand,.rss .rsp-vid,.rss .rsp-prod{display:flex;width:100%;max-width:100%;box-sizing:border-box}
   .rss .rsp-brand button,.rss .rsp-vid button,.rss .rsp-prod button{flex:1 1 0;min-width:0;padding:0 8px;justify-content:center}
 }
 @media (pointer:coarse){
-  .rvd-snd,.p-btn,.p-ghost,.rvd-undo,.rss-tabs [role=tab],.rsp-prod button,.rsp-brand button,.rsp-vid button,.acx-btn,.acx-ghost{min-height:44px}
+  .p-btn,.p-ghost,.rss-tabs [role=tab],.rsp-prod button,.rsp-brand button,.rsp-vid button,.acx-btn,.acx-ghost{min-height:44px}
   .rsp-prod,.rss-tabs,.rsp-brand,.rsp-vid{height:auto}
   .rvd-mn>summary{width:44px;height:44px}
-  .rvd-out summary{padding:12px 2px}
   .rva-bt summary{padding:12px 0}
   .rss-pc button{width:40px;height:40px}
   .rsp-l.rsp-ar{min-width:44px;min-height:44px}

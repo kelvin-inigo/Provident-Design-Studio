@@ -751,13 +751,15 @@ newest phase.
 
 **Variety: are the designs different enough?** Meta shows ads that look over about 65% alike to
 the same people, so a near-copy buys no new reach (its Creative Insights report, November 2026,
-found 12 identical pairs on our account). Each audience card on Status shows a **Variety** row
-once it holds two designs, for example **2 distinct of 3 designs · 1 pair over 65% alike**. It
-compares the English designs that run together: Design 1, Design 2… and the Unbranded version of
+found 12 identical pairs on our account). On the ad set page an audience says so on one line when
+two of its designs are that close, for example **Launch Design 1 and Teaser Design 1 look 78%
+alike**. With more than two pairs it is one line for all of them (**5 pairs of designs look over
+65% alike**). When every design is different, the audience's heading says **all 3 designs
+distinct**. PDS compares the English designs that run together: Design 1, Design 2… and the Unbranded version of
 each, in the same phase and market. A later phase (Ad Fatigue 01, say) is also compared with the
 phase before it, since a refresh that looks like what it replaces changes nothing. It does not
 compare a design's sizes with each other (they are one ad) or the English with the Arabic.
-Open a flagged pair to see both previews and what they share: **same photo**, **same layout**,
+Press the line to see both previews and what they share: **same photo**, **same layout**,
 **same headline**, **same angle** (the angle is the one Ad sets › Details reads), **looks the
 same**. To fix one, change the photo, the layout or the angle of one of the two designs. The
 score is an estimate made in PDS, not Meta's own number. It cannot tell two different photos of
@@ -806,13 +808,13 @@ steps: **Design › ENG copy check › Translation › Done**.
    anything missing listed, and the note box; press **Send to** and their name. For any other
    task press **Something else** in that sheet (or **Send to…** where the button says that).
    The ad set page counts what is delivered by itself; there is nothing to tick. Under the four
-   steps, **Also delivers** shows **Animated** (designs with their **Animated** badge, in English
+   steps, two more lines count **Animated** (designs with their **Animated** badge, in English
    and in Arabic where it applies) and **MVP video · English** (one for the whole campaign, done
    once a video is in the **MVP video** section). Each audience says **k of n ready**. For an
    animated version made outside PDS, open the design's **⋯** and press **Mark as animated**
    (**Not animated** takes it back).
-   **A design made outside CAS:** beside every **Start the English** / **Start the Arabic** slot is
-   **Upload**. It opens **Upload a design**: a **Name**, then one slot per shape (**Feed 1:1**,
+   **A design made outside CAS:** under **Start the English** (and **Start the Arabic**, when there is
+   no English to copy) is **Upload instead**. It opens **Upload a design**: a **Name**, then one slot per shape (**Feed 1:1**,
    **Portrait 3:4**, **Story 9:16**, **Horizontal 1.91:1**). Drop a PNG or JPG into each shape the ad
    runs in; the Feed and Story also take **Add the animated MP4**. A file that is not the slot's
    shape is flagged (**Meta may crop it**) but still uploads. Press **Upload design**. It becomes a
@@ -820,9 +822,10 @@ steps: **Design › ENG copy check › Translation › Done**.
    check**, approval, the package. The content team reads its words in the images. Click the tile
    to see its files or **Save the files** after changing them; its **⋯** holds **Change audience**
    and **Remove** as usual. Its files sit in the audience's Drive folder.
-   On the ad set page the **Brief** is at the top. Designs and unbranded versions nobody has
-   started are folded under **n not started yet** at the foot of their audience; open it to
-   start one. **Drive location** is under **Drive location, remove or delete** at the side.
+   On the ad set page the **Brief** is beside the designs and stays in view as you scroll (on a
+   phone it is one row you open). Designs and unbranded versions nobody has started are folded
+   under **n not started yet** at the foot of their audience; open it to start one. **Drive
+   location** is under **Drive location, remove or delete** at the foot of the page.
    Once it is sent, the same button offers **Next:** and the name of another design in this
    phase you have not sent yet; it opens in a new tab.
    The list is grouped: **Next** (**Copy check**, or **Translation check** on an Arabic
@@ -833,9 +836,9 @@ steps: **Design › ENG copy check › Translation › Done**.
    Arabic, Animated and MVP video); **Back** returns to the list. After the first hand-off,
    **Send to…** stays in the **Ad set** tab's header, and a line under the step says what was
    sent, when, and who has it. Each project on the ad set page (Tracker › **Open the ad set**)
-   also has its own **Send to…** button (the round arrow beside the project; hover it for its name),
-   so you can hand work on without opening the studio; the
-   line saying what was sent stays on that page until you leave it.
+   also has its own button for the next step, in words (**Send to copy check**, or **Send for
+   translation check** in Arabic). When no step is due it is an arrow, **Send to…**. Either way you can hand work on without opening the studio. The line saying what
+   was sent stays at the foot of the window, with **Undo**, until you close it or leave the page.
    Under the people there is a **Note for them** box (optional): what they should know before
    they start. **Design** (back to design) has no one to pick, since it goes back to whoever did
    that step, so it asks **What needs changing?** in the list instead. A copy or translation check
@@ -995,23 +998,26 @@ Ad sets on Drive you have not signed in for, and missing ones, are not counted; 
 How full the share store is lives on `share-admin.html` now, not here.
 
 Open one to see its record:
-The page is laid out the way an ad set is built: the campaign, then its phase, then each audience,
-its designs, each design's look (branded or unbranded) and its languages.
+The page answers three questions in order: which campaign, who it is waiting on, and what the
+designs look like.
 
-- **At the top:** the campaign's card. The name, its product, its status, the dates, one line of
-  facts (markets, how many projects and audiences, the sizes), **Drive folder** (once a link is
-  saved) and **Ad set settings**.
-- **The phase:** a tab per phase and **Add phase**. Under the tabs, the four steps counted for that
-  phase, and **Waiting on**: a chip for each audience not done yet, with what it waits for. Press a
-  chip to jump to it in the list below.
-- **Audiences:** one card per market and audience, in the plan's order, started or not. Inside a
-  card, each design has its own block (**Design 1**, **Design 2**…), and each design has one row
-  per look: **Branded** and, in a Mixed ad set, **Unbranded**. At the left of a row, the look's name
-  with its four step bars, and under it the step it is on and who it is with; then **English** and **Arabic** side by side. A project that exists
-  is a tile that opens it in the full studio. A place nothing fills yet is a dashed slot that says
-  how it starts: **Start the English**, **Start the Arabic**, **Start the unbranded**. Where the
-  audience has no Arabic, the place says **Not needed**.
-  The **⋯** button at the end of a project's tile holds its actions:
+- **At the top:** the campaign's name on its own, with its status, when it is due and when it last
+  changed under it. **Drive folder** (once a link is saved), **Add a project** and **Ad set
+  settings** (the sliders icon) are at the right.
+- **The coloured panel:** a tab per phase, with how many of its designs are ready, and **Add phase**.
+  Under **Waiting on**, one line per person: what they have to do and a small picture of each design
+  that waits on them. Press a picture to jump to that design below. At the right of the panel,
+  **n of n deliverables ready** for the phase, then each step (**Design**, **ENG copy check**,
+  **Translation**, **Done**) with **Animated** and **MVP video**. The steps count every design
+  planned in the phase, started or not. An open ticket has **Pick up** here instead.
+- **The designs:** one section per audience, in the plan's order, headed by who it is for and the
+  market. Each design has one row per look (**Branded** and, in a Mixed ad set, **Unbranded**), with
+  **English** and **Arabic** side by side. Press a picture to open that design in the full studio.
+  Beside it: its language, its state and who has it (**With Priya**), and the button for its next
+  step. A dashed place is one nothing fills yet and says how it starts: **Start the English**,
+  **Start the Arabic**, **Start the unbranded**. Where the audience has no Arabic, it says **Not
+  needed here**.
+  The **⋯** button beside a project holds its actions:
   **Change audience** (its market, audience and language — **Set its audience** on a project that
   has none, shown as "Project"), **Mark as animated** and **Remove**, which takes it out of the ad set. Its folder in the ad
   set's Google Drive folder (the project, its pictures and exports) goes to Drive's trash, where it
@@ -1026,7 +1032,7 @@ its designs, each design's look (branded or unbranded) and its languages.
 - **Add a project:** the Campaign projects saved on this computer that are not in the ad set yet.
   **Add to this ad set** opens that project in a new tab and asks for its market, audience and
   language, with this ad set already chosen.
-- **Ad set settings** (beside Add a project; **Ticket settings** on an open ticket): the setup form
+- **Ad set settings** (the sliders icon beside Add a project; **Ticket settings** on an open ticket): the setup form
   again. Change the **name**, **product**, **brand**, **phases**, **deadline**, **brief**, the **markets** and
   **audiences**, and which audiences get an **Arabic** version (**AR** on each tile). **Save
   changes** applies it for everyone on the ad set's links, and the Activity lists what changed.
@@ -1036,7 +1042,7 @@ its designs, each design's look (branded or unbranded) and its languages.
   brief, video, QR) and **Plan** (phases, markets, audiences, Arabic). **Save changes** stays at
   the bottom as you scroll. Closing with unsaved changes asks **Discard your changes?**
   (**Keep editing** or **Discard**).
-- **Remove or delete this ad set** (at the foot of the side column) opens **Remove from this
+- **Drive location, remove or delete** (at the foot of the page) holds the Drive folder's link and **Remove from this
   list** and **Delete for everyone**.
 - **Tracker › Progress** says **Signed off · N deliverables missing** for an ad set the content
   team has approved but that still lacks deliverables (an Animated version, the MVP video…). It
@@ -1052,20 +1058,21 @@ its designs, each design's look (branded or unbranded) and its languages.
   or Arabic), performance marketing's for performance marketing and the Digital Marketing Team, the
   designer's for designers. Designers and the admin open all three. Anyone else signed in sees
   **This isn't your view** with **Request access**, which asks for that view of this ad set only.
-- **Access** (on the right, under Team links, when someone has asked): each request with **Allow**
-  and **Decline**, and everyone already let in with **Remove**. Allowing lets that person open that
+- **Access:** when someone has asked, their request shows above the designs with **Allow** and
+  **Decline**. Everyone already let in is listed under **Let in**, below the designs, with **Remove**. Allowing lets that person open that
   link of this ad set; it gives nothing in any other ad set. When the access check is off, every
   link opens as before.
-- **MVP video** (on every ad set): a card with each video and **Make the MVP video** (**Add another
+- **MVP video** (on every ad set, below the designs): each video and **Make the MVP video** (**Add another
   video** once one is there). The **⋯** on a
   video's tile holds **Replace video** and **Remove**.
 - **Activity:** every step and every word changed in every project, newest first, under its day,
-  one line each. The latest six show; **Show all** lists the rest. The buttons above it show one
+  one line each. The latest three show; **Show all** lists the rest. The buttons above it show one
   kind at a time: **Progress** (designs done, copy approved, sent on), **Projects** (added,
   removed, moved, the ticket), **Edits** (words and photos changed in a project; **Show the
   changes** opens the old and new words) and **Video and downloads**. A kind with nothing in it
   has no button.
-- **On the right:** **Access** requests when there are any, and **Drive location, remove or delete**. The **Brief** is at the top.
+- **Brief** (beside the designs): the words exactly as they were filed, each ad in its own box, then
+  the files, and the campaign's product, markets, shapes and projects.
 
 To add an ad set from another computer, paste its **designer** link into the box at the top.
 **Remove from this list** only removes it from this computer, and it stays removed. Opening one of

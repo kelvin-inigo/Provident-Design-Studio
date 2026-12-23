@@ -140,10 +140,11 @@ is under **⋯**, and at the foot of the last page, **Finish**. On a post's page
   ad and in every export. The copy itself keeps "AED" (fields, Copy view, ad text), so write AED.
 - **Audiences:** Residential: Family, Investor. Commercial: Investor, Hybrid (an end user who rents
   but may buy).
-- **Variety (Status):** each audience card with two or more designs has a Variety row saying how
-  many are genuinely different, e.g. "2 distinct of 3 designs · 1 pair over 65% alike". It compares
+- **Designs that look alike (the ad set page):** an audience shows one line when two of its designs
+  are too close, e.g. "Launch Design 1 and Teaser Design 1 look 78% alike" (more than two pairs share
+  one line); when all differ its heading says "all 3 designs distinct". It compares
   the English designs that run together (Design 1, Design 2…, Unbranded) in one phase and market,
-  plus a later phase against the one before. A flagged pair shows what it shares (same photo,
+  plus a later phase against the one before. Press the line: it shows what the pair shares (same photo,
   layout, headline, angle); the fix is to change the photo, the layout or the angle of one. Send to
   copy check lists the same pairs and never blocks. It is PDS's estimate, not Meta's number. If
   someone asks why their ads fatigue or why Meta calls them similar, point them here: Meta wants at
@@ -171,7 +172,8 @@ is under **⋯**, and at the foot of the last page, **Finish**. On a post's page
   content team for a check, a designer for Arabic, Animated and MVP video, nobody for Done;
   **Back** returns to the list. After the first hand-off it stays in the **Ad set** tab's header,
   with a line saying what was sent, when and who has it. Each project on the ad set page
-  (Tracker › **Open the ad set**) also has its own **Send to…** button. A missing-items check before a copy check
+  (Tracker › **Open the ad set**) also has its own button for the next step in words
+  (**Send to copy check**), or an arrow (**Send to…**) when nothing is due. A missing-items check before a copy check
   shows in the dialog: **Fix it first** or **Send anyway**.
 - The person picker has an optional **Note for them** box; **Design** (back to design) asks **What
   needs changing?** in the list instead (no one to pick). A copy or translation check the designer

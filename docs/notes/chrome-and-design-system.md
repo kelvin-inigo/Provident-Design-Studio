@@ -4087,3 +4087,44 @@ Checked in Chrome: eleven widths 320 to 1600, both themes (lowest contrast 5.28)
 filing, a refused folder link, no name, a failed Drive write, the designer role and performance marketing.
 Every other Home page and the Ad set settings dialog: no pixel changed (Help was compared without its
 pictures).
+
+## THE AD SET PAGE, REBUILT (2026-12-23, Revision 1.162)
+
+By request ("howcome this looks the same?" on a screenshot of the page, then "Build it live" on the
+mock-up). `AV.detHtml` (a campaign) and `AV.ticketHtml` (an open ticket) in `share-link.js` write the
+page; `THE AD SET PAGE` in `home.css` styles it. **Every class is `adp-*`**, so nothing it does can reach
+CAS's Ad set tab, which still draws `rva-*`, `rvd-*` and `adt-*` from `shl-css` in `share-link.js`.
+
+- **Order: which campaign, who it waits on, the designs.** The name is alone in the biggest type, with
+  one line under it (status, due, changed). Facts nobody opens the page for (product, shapes, projects,
+  created) moved beside the designs.
+- **The panel is the only colour.** A line per person (`adpWaits`): their first name, what they have to do,
+  a picture per design. A picture jumps to its design, focuses it and marks it for 1.8 s (`data-hit`).
+  The market is named on a picture only when that audience is in two markets (`twice`).
+- **The counts are out of every design planned in the phase** (`adpSeg`), started or not, so they agree
+  with the phase tab. The old page counted started designs only.
+- **A design is a row: English and Arabic side by side.** The picture opens it; the next step is a worded
+  button (`usualTask`), or an arrow when nothing is due; the rest is behind ⋯ (`adpMenu`, opens upward near
+  the foot, `AV.menuFit`). A dashed place can be started, a plain one is not needed.
+- **The brief is beside the designs and sticks**, each ad its own box (`adpAds`), the words exactly as
+  filed. On a phone it is one row that opens (`AV.fit`).
+- **Look-alike designs are one line that opens** (`AV.simRow`); more than two pairs share a line. With no
+  pair over the line, the audience's heading says "all n designs distinct".
+- **The receipt of a send** (`AV.sentHtml`) floats at the foot of the window with Undo, and clears the
+  phone's tab bar.
+- **`AV.draw` skips a redraw that would change nothing**, keeps an open menu, the typed text and the focus
+  (by the control's dataset), and shows the reveal once, on arrival. A new fold needs `data-ns` or its
+  open state is lost on a redraw.
+- **View-only roles** get the same page with no action drawn (`ADP_RO`), and `access.js` hides
+  `.adp-t.is-new` and `.adp-foot` for limited roles.
+
+The old page's rules are gone from both files: 89 selectors in `home.css`, about 440 lines in `shl-css`
+(classes no script or page names any more). `tools/help-capture/capture.py` finds a campaign on All work's
+board now; it was looking on the old Status address and found none.
+
+Checked in Chrome: eleven widths 320 to 1600, both themes (lowest contrast 5.04), 44px taps on a phone, no
+layout shift on arrival, none of the motion under reduced motion; every action pressed with a real pointer
+on the Drive stand-in as the admin, and the page measured as designer, performance marketing, content team
+and view only (a forced delete refused). Every other
+Home page, CAS's Ad set tab with its dialogs, and OPS: every element measured with the old and the new
+styles, none moved. Not run: real Drive, a real Roam message.
