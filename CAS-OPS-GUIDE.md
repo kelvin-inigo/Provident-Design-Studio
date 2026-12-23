@@ -1130,8 +1130,16 @@ saves no project.
 In the Video Studio, the video's **name** (top left, beside the wordmark) is a menu: rename it,
 **Start a new video**, **Open a project file** (a `.casv` from Downloads or Drive; you can also
 drop one on the window), **Start from a video script**, **Reopen the last video**. **Export** holds
-**Export the video** and **Save this frame**. The right side reads **Selected · Brand · Queue**:
-Brand is the wordmark, collaboration logo and QR code; Queue is everything being generated.
+**Export the video** and **Save this frame**. The right side reads **Selected · Voice & music**.
+On **Script** and **Edit** the play bar has two companions: **Provident | Unbranded** on its left (press
+**Unbranded** again for its colours and fonts), and **Brand** (wordmark, collaboration logo, QR code)
+and **Assistant** on its right. In a smaller window they shrink to icons; in the smallest the look is in
+the top bar, Brand is a tab on the right and Assistant is in the corner.
+**Voiceover:** write the script, add a **Pause**, a **Long pause** or a **Tone** where the cursor is, choose
+the **Voice** (the play button beside it plays a sample) and the **Length** in seconds. **Delivery** and
+**Say it as** (fix how a name is said) open when you need them. Every voice is a Higgsfield voice: the
+credits are shown and asked for before anything is made.
+**Reopen the last video** loads the page again with that video in it.
 A new video starts clean: its voiceover script and its folders are its own. On **Generate**, a shot
 that is already made shows **Finished take**, with **Next: Trim and frame it on Edit**. If the Video
 Studio says **The media on this Mac could not be read**, nothing was changed: reload the page.

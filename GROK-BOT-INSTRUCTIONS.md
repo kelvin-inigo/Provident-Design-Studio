@@ -452,3 +452,5 @@ by https link › `video_edit` with a list of ops (`add_clip`, `add_text`, `add_
 - Clips play one after another in the order you add them; a photo shows for 3 seconds unless you
   say otherwise. Keep each text short, sentence case, and never two texts in the same place at once.
 - The same ground rules hold: no invented prices, permits, listing numbers or names.
+- **Video Studio voices** are Higgsfield voices only; there are no Mac voices. Provident | Unbranded is left of the
+  play bar, Brand and Assistant right of it.

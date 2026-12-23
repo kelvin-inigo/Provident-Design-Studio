@@ -751,11 +751,6 @@
 :root:root .vs-rail.r .vs-sws > button:hover:not([data-on]){transform:scale(1.08)}
 /* Voice & music: a single-line answer (Length, Voice) is a row — the name left, a compact control
    right, the small print under it; the script and the long fields keep the full width. */
-:root:root .vs-rail.r .vs-f:is(:has(> #voTarget),:has(> #voVoice)){display:grid !important;grid-template-columns:minmax(0,1fr) 168px !important;align-items:center !important;column-gap:var(--pds-sp-12) !important;row-gap:var(--pds-sp-4) !important}
-:root:root .vs-rail.r .vs-f:is(:has(> #voTarget),:has(> #voVoice)) > label{grid-column:1;margin:0 !important;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
-:root:root .vs-rail.r .vs-f:is(:has(> #voTarget),:has(> #voVoice)) > label s{font:var(--pds-t-micro) !important;color:var(--pds-ink-3) !important;text-align:left !important}
-:root:root .vs-rail.r .vs-f:is(:has(> #voTarget),:has(> #voVoice)) > :is(input,select){grid-column:2;width:100% !important;height:var(--pds-h-sm) !important;min-height:0 !important}
-:root:root .vs-rail.r .vs-f:is(:has(> #voTarget),:has(> #voVoice)) > :not(label):not(input):not(select){grid-column:1 / -1}
 :root:root .vs-rail.r #voTarget{text-align:right;font-variant-numeric:tabular-nums}
 /* ── START A VIDEO, RECOMPOSED (2026-12-11, by request: "improve the UI Design"). The card read as
    two boxed steps then two loose ones. Now: the head left-aligned; the two ways in (Script, Media)
@@ -940,6 +935,71 @@
 :root:root .vs-gpfin .vs-acts{display:flex !important}
 :root:root .vs-gpfin .vs-acts > button{flex:0 0 auto !important}
 
+/* ── 28. (2026-12-23) BESIDE THE PLAY BAR, by request: the look at its left, Brand and Assistant at its
+   right (casv-brand.js, beside()). One line with the bar, the same glass and height. ── */
+:root:root .casv-side{display:none;position:absolute;z-index:6;bottom:var(--pds-sp-8);height:var(--pds-h-lg);align-items:center}
+:root:root[data-casv-side] .casv-side{display:flex}
+:root:root .casv-side.l{left:var(--pds-sp-12)}
+:root:root .casv-side.r{right:var(--pds-sp-12)}
+:root:root .casv-side.r,:root:root .casv-side .casv-lkseg,:root:root .casv-side .casv-lkbtn{box-sizing:border-box;height:var(--pds-h-lg);padding:var(--pds-sp-6);gap:2px;border-radius:var(--pds-r-full);
+  background:var(--pds-glass);-webkit-backdrop-filter:var(--pds-glass-filter);backdrop-filter:var(--pds-glass-filter);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-hair),var(--pds-shadow-pop)}
+:root:root .casv-side .casv-lkbtn{padding:0 var(--pds-sp-12);gap:var(--pds-sp-6)}
+:root:root .casv-side .casv-lkseg button{height:100%;padding:0 var(--pds-sp-12)}
+:root:root:not([data-casv-side="full"]) .casv-side .casv-lkseg,:root:root[data-casv-side="full"] .casv-side .casv-lkbtn{display:none}
+:root:root .casv-side.r > button{position:static !important;display:inline-flex !important;align-items:center;justify-content:center;gap:var(--pds-sp-6);width:auto !important;height:100% !important;margin:0;padding:0 var(--pds-sp-12) !important;border:0;cursor:pointer;
+  border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important;font:var(--pds-t-control) !important;transition:var(--pds-tr)}
+:root:root .casv-side.r > button:hover{color:var(--pds-ink) !important}
+:root:root .casv-side.r > button:is([aria-pressed=true],[aria-expanded=true]){background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+:root:root .casv-side button:focus-visible{outline:2px solid var(--pds-ink) !important;outline-offset:-2px}
+:root:root :is(.casv-side.r > button,.vs-aipill) > svg{width:16px;height:16px;flex:none}
+:root:root .vs-aipill:not(.casv-side > *){display:inline-flex;align-items:center;justify-content:center;gap:var(--pds-sp-6)}
+:root:root .vs-aipill[aria-expanded=true]:not(.casv-side > *){display:none !important}
+:root:root[data-casv-side="mid"] .casv-side.r > button{padding:0 var(--pds-sp-8) !important}
+:root:root[data-casv-side="mid"] .casv-side .casv-lkbtn > span{position:static;width:auto;height:auto;clip-path:none}
+:root:root[data-casv-side="mid"] .casv-side.r > button > svg{display:none}
+:root:root[data-casv-side="icon"] .casv-side.r > button{width:34px !important;padding:0 !important}
+:root:root[data-casv-side="icon"] .casv-side button > span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* the look opens on Script and Edit only: Media and Generate have no panel for it, so no button there */
+:root:root:is([data-page="gen"],[data-page="media"]) .casv-lkbtn{display:none !important}
+/* Brand has left the settings' tabs while it stands there */
+:root:root[data-casv-side] #rtabs [data-rtab="doc"]{display:none !important}
+/* the look's panel opens upward from the bar; the switch is already beside it */
+:root:root[data-casv-side][data-casv-lk="open"]:not([data-page="gen"],[data-page="media"]) #insp > .vs-sec:has(> .vs-seg > [data-look]){top:auto !important;bottom:var(--casv-lk-b) !important;max-height:var(--casv-lk-h) !important}
+:root:root[data-casv-side="full"][data-casv-lk="open"]:not([data-page="gen"],[data-page="media"]) #insp > .vs-sec:has(> .vs-seg > [data-look]) > .vs-seg{display:none !important}
+/* the Assistant's window stands on the empty stage, over its button */
+:root:root[data-casv-ai="stage"]:is([data-page="edit"],[data-page="script"]) .vs-aiw{right:var(--casv-ai-r) !important;bottom:var(--casv-ai-b) !important;max-height:min(var(--casv-ai-h),640px) !important}
+
+/* ── 29. (2026-12-23) VOICEOVER, by request: "improve the UI". The script and what goes into it are one
+   box that grows with the words; the voice has its sample beside it; the fine controls fold away. ── */
+:root:root .vs-rail.r .vs-voin{display:flex;flex-direction:column;border-radius:var(--pds-r-sm);background:var(--pds-fill);transition:var(--pds-tr)}
+:root:root .vs-rail.r .vs-voin:focus-within{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong)}
+:root:root .vs-rail.r .vs-voin > #voText{field-sizing:content;min-height:148px !important;max-height:min(42dvh,400px) !important;height:auto;resize:none !important;padding:var(--pds-sp-12) var(--pds-sp-16) !important;background:transparent !important;box-shadow:none !important;outline:0 !important;border:0 !important}
+:root:root .vs-rail.r .vs-votg{display:flex;align-items:center;gap:2px;padding:var(--pds-sp-4) var(--pds-sp-6);border-top:var(--pds-bw) solid var(--pds-hair)}
+:root:root .vs-rail.r .vs-votg > :is(button,select){height:28px;margin:0;padding:0 var(--pds-sp-8);border:0;border-radius:var(--pds-r-full);background-color:transparent;color:var(--pds-ink-2);font:var(--pds-t-label);cursor:pointer;transition:var(--pds-tr)}
+:root:root .vs-rail.r .vs-votg > select{margin-left:auto;max-width:92px}
+:root:root .vs-rail.r .vs-votg > :is(button,select):hover:not(:disabled){background-color:var(--pds-fill-hover);color:var(--pds-ink)}
+:root:root .vs-rail.r .vs-votg > :is(button,select):focus-visible{outline:2px solid var(--pds-ink);outline-offset:-2px}
+:root:root .vs-rail.r .vs-vobox > #voHint{display:block;margin-top:var(--pds-sp-6)}
+:root:root .vs-rail.r .vs-vobox > #voHint:empty{display:none}
+:root:root .vs-rail.r .vs-f:is(.vs-vov,.vs-volen){display:grid !important;grid-template-columns:56px minmax(0,1fr) !important;align-items:center !important;column-gap:var(--pds-sp-12) !important}
+:root:root .vs-rail.r .vs-f:is(.vs-vov,.vs-volen) > label{margin:0 !important}
+:root:root .vs-rail.r .vs-vorow{display:flex;align-items:center;gap:var(--pds-sp-6);min-width:0}
+:root:root .vs-rail.r .vs-vorow > #voVoice{flex:1 1 0;width:auto !important;min-width:0;height:var(--pds-h-sm) !important;min-height:0 !important;padding:0 32px 0 var(--pds-sp-16) !important;text-overflow:ellipsis}
+:root:root .vs-rail.r .vs-vorow > #voHear{flex:none;display:grid;place-items:center;width:var(--pds-h-sm);height:var(--pds-h-sm);padding:0;border:0;border-radius:var(--pds-r-full);background:var(--pds-fill);color:var(--pds-ink);cursor:pointer}
+:root:root .vs-rail.r .vs-vorow > #voHear:hover:not(:disabled){background:var(--pds-fill-hover)}
+:root:root .vs-rail.r .vs-vorow > #voHear:disabled{color:var(--pds-ink-off);cursor:default}
+:root:root .vs-rail.r .vs-vorow > #voHear .vs-i{width:16px;height:16px}
+:root:root .vs-rail.r .vs-vosec{position:relative;display:block}
+:root:root .vs-rail.r .vs-vosec > #voTarget{width:100% !important;height:var(--pds-h-sm) !important;min-height:0 !important;padding-right:76px !important;text-align:left;box-sizing:border-box;-moz-appearance:textfield;appearance:textfield}
+:root:root .vs-rail.r .vs-vosec > #voTarget::-webkit-inner-spin-button{display:none}
+:root:root .vs-rail.r .vs-vosec > s{position:absolute;right:var(--pds-sp-16);top:50%;transform:translateY(-50%);pointer-events:none;text-decoration:none;font:var(--pds-t-label);color:var(--pds-ink-3)}
+:root:root .vs-rail.r .vs-vosl{display:grid !important;grid-template-columns:64px minmax(0,1fr) !important;align-items:start !important;column-gap:var(--pds-sp-12)}
+:root:root .vs-rail.r .vs-vosl .vs-vor{display:block}
+:root:root .vs-rail.r .vs-vosl .vs-vor > input{display:block;width:100%}
+:root:root .vs-rail.r .vs-vosl .vs-vor > span{display:flex;justify-content:space-between;margin-top:var(--pds-sp-4)}
+:root:root .vs-rail.r .vs-vosl .vs-vor s{font:var(--pds-t-micro) !important;color:var(--pds-ink-3) !important}
+:root:root .vs-rail.r .vs-vogo > #voBtn{flex:1 1 100%;width:100%}
+
 /* ── A VERTICAL MONITOR (2026-12-18; recomposed 2026-12-23, by request: "every single page, i want the
    layout to feel well thought out, i dont want to see forced layout") ──────────────────────────────
    One skeleton for the four pages, the same query as CAS and OPS (tokens.json › breakpoints.portrait):
@@ -985,7 +1045,7 @@
   :root:root[data-pds-app="casv"][data-page="script"]{--vs-tlh:210px;--pt-foot:calc(var(--pds-pt-foot) + var(--pt-tl) - 210px)}
 
   :root:root[data-pds-app="casv"] .vs-rail.l .vs-grid:not(:has(> [data-pic])){grid-template-columns:repeat(5,minmax(0,1fr))}
-  :root:root[data-pds-app="casv"] #voText{min-height:200px}
+  :root:root[data-pds-app="casv"] .vs-rail.r .vs-voin > #voText{min-height:190px !important;max-height:220px !important}
 
   /* the settings: which panel at the left, what is chosen beside it on the same row, then the sections in columns */
   :root:root[data-pds-app="casv"] .vs-rail.r .vs-rh{padding:var(--pds-sp-12) var(--pds-sp-12) var(--pds-sp-4) !important;min-height:58px;box-sizing:border-box}
@@ -1007,7 +1067,9 @@
 
   /* Generate: no timeline, so its foot is as tall as the take and the shots and the move get the rest */
   :root:root[data-pds-app="casv"][data-page="gen"]{--pt-pic:58%}
-  :root:root[data-pds-app="casv"][data-page="gen"] body{grid-template-rows:auto minmax(0,1fr) auto auto var(--pt-foot) !important}
+  :root:root[data-pds-app="casv"][data-page="gen"] body{grid-template-rows:auto minmax(0,1fr) auto auto auto !important}
+  /* the foot is as tall as the take: never less than on the other pages, and taller (the picture gives) before it scrolls */
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-rail.r{min-height:var(--pt-foot);max-height:52dvh;box-sizing:border-box}
   :root:root[data-pds-app="casv"][data-page="gen"] .vs-gp{grid-row:2 / 5;grid-column:1 / -1;grid-template-columns:minmax(0,1fr) minmax(0,var(--pt-pic));column-gap:var(--pds-sp-12)}
   /* the Previz stage takes the whole page */
   :root:root[data-pds-app="casv"][data-page="gen"][data-pre] .vs-gp{grid-row:2 / 6;grid-template-columns:minmax(0,1fr)}
@@ -1017,6 +1079,11 @@
     grid-auto-flow:row dense;align-items:start;align-content:start;column-gap:var(--pds-sp-8);padding-bottom:var(--pds-sp-8)}
   :root:root[data-pds-app="casv"][data-page="gen"] #insp:has(> .vs-gpm) > *{grid-column:1 / -1;box-shadow:none !important}
   :root:root[data-pds-app="casv"][data-page="gen"] #insp > .vs-gpm{grid-column:1;grid-row:span 2}
+  /* a planned shot's note and its button share one row over the columns */
+  :root:root[data-pds-app="casv"][data-page="gen"] #insp:has(> .vs-gpm) > .vs-sec:has([data-preopen]){display:flex !important;flex-flow:row wrap !important;align-items:center;gap:var(--pds-sp-4) var(--pds-sp-16) !important;padding-top:var(--pds-sp-8) !important;padding-bottom:var(--pds-sp-8) !important}
+  :root:root[data-pds-app="casv"][data-page="gen"] #insp:has(> .vs-gpm) > .vs-sec:has([data-preopen]) > :is(.vs-h,.vs-acts){flex:none;margin:0 !important;width:auto}
+  :root:root[data-pds-app="casv"][data-page="gen"] #insp:has(> .vs-gpm) > .vs-sec:has([data-preopen]) > .vs-note{flex:1 1 200px;min-width:0}
+  :root:root[data-pds-app="casv"][data-page="gen"] #insp#insp:has(> .vs-gpm) > .vs-sec:has([data-preopen]) > .vs-acts > button{flex:none !important;width:auto !important;min-width:max-content !important;padding:0 var(--pds-sp-16) !important}
   :root:root[data-pds-app="casv"][data-page="gen"] #insp > .vs-gpm + .vs-sec{grid-column:2}
   :root:root[data-pds-app="casv"][data-page="gen"] #insp > .vs-sec:has(#animBtn){grid-column:3;grid-row:span 2}
   :root:root[data-pds-app="casv"][data-page="gen"] #insp > .vs-gpm ~ .vs-sec:has(> .vs-acts){grid-column:2}
@@ -1024,7 +1091,7 @@
   :root:root[data-pds-app="casv"][data-page="gen"] .vs-gp-hd{flex-wrap:wrap;row-gap:var(--pds-sp-8) !important}
   :root:root[data-pds-app="casv"][data-page="gen"] .vs-gp-hd > .vs-gp-flt{flex:1 0 100%;margin-left:calc(-1 * var(--pds-sp-8)) !important}
   :root:root[data-pds-app="casv"][data-page="gen"] .vs-gp-flt > button{flex:1 1 0}
-  :root:root[data-pds-app="casv"][data-page="gen"] #insp:has(> .vs-gpfin){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  :root:root[data-pds-app="casv"][data-page="gen"] #insp:has(> .vs-gpfin){display:grid;align-content:start;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   :root:root[data-pds-app="casv"][data-page="gen"] #insp:has(> .vs-gpfin) > .vs-cap{grid-column:1 / -1}
   :root:root[data-pds-app="casv"][data-page="gen"] #insp > .vs-gpfin{box-shadow:none !important;border-top:0 !important}
   :root:root[data-pds-app="casv"][data-page="gen"] .vs-gp-big{height:min(calc(100cqh - 150px),calc(100cqw * 16 / 9))}

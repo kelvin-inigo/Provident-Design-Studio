@@ -4040,3 +4040,9 @@ Help guide (26x20).
 under its file chips. The test data had one-line briefs and no files. Test a phone page with a long
 name, a long brief holding a pasted link, and three files. The cause was specificity: in
 `.rvd-bf > :not(h3)` the `h3` counts, so a later `> *` loses; `> :is(*,.rva-bt,.rva-fls)` wins.
+
+## CASV: BESIDE THE PLAY BAR, AND THE VOICEOVER FORM (2026-12-23, Revision 1.155)
+
+Sections 28 and 29 of `casv-skin.css`; the why is in `video-studio.md`. The two groups use the play bar's own glass,
+height (`--pds-h-lg`) and bottom gap, so the three read as one line. No token was added. The Length / Voice grid keyed
+on `.vs-f:has(> #voTarget)` is gone with the old markup.
