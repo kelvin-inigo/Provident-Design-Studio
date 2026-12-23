@@ -2168,3 +2168,19 @@ the user's own video had no `auto`, so a drag did nothing.
   safe-area and Reel guides for this drag, unless they are switched on or Option is held.
 - **Proof** (8799): 42 frames, both sizes, every kind of item, no drag: the same pixels as the code before. Real mouse
   drag and undo on 1:1; scripted pointer drags for the rest.
+
+## The shared layout leaves no idle space (2026-12-23, Revision 1.160)
+
+By request: "there are idle spaces being made you try to drag components around" (the user's Palm Springs video).
+
+- **Cause 1, a brush in time:** two tags ran 0.05 s past the next headline (a drag on the timeline does that). They
+  counted as on screen together, so the next headline and its tags sat 344 px lower for their whole life. `alMeet()`
+  (the stack) now lets items overlap up to `AL.over` 0.4 s, at most a third of the shorter one, and share a place;
+  `plan.gone` takes the first off just before the second starts, so both are never drawn. `alCo()` stays strict for
+  the QR, captions, callouts, mographs and end cards. An older text that comes after counts too; one before does not.
+- **Cause 2, one gap for everything:** `alPair()`: tags, body, hook, divider or a caption under words 24 (1:1: 20);
+  anything else keeps `alGap()` 45 / 36.
+- **Lay it out** on one older item takes the older ones on screen with it (`alJoinOn`), as a drag does.
+- **Kept:** an item under something that leaves half way stays where it is; moving up would be a jump mid-clip.
+- **Proof:** the video's texts and times on 8796: 725 to 381, no hole; 600 random layouts with brushing times: no
+  overlap; a hand-over frame holds only the later item's ink; 288 older frames as before; both exports match.

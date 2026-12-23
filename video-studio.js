@@ -2511,11 +2511,17 @@
   //  · A video from before this is drawn exactly as it was until Tidy layout: `P.lay` is on for a new one only, and
   //    items without `auto` keep their old geometry.
   const AL = { rank: { eyebrow: 10, hero: 20, caption: 30, hook: 35, body: 40, number: 50, price: 50, spec: 60, tags: 70, list: 80, steps: 90, cta: 110, divider: 65, spacer: 65 },
-    csz: ['s', 'm', 'l', 'xl'], card: [1, .88, .76], logo: [1, .85, .7, .55], rise: 24, eps: .02, big: .45, drift: .14, rest: .25 };
+    csz: ['s', 'm', 'l', 'xl'], card: [1, .88, .76], logo: [1, .85, .7, .55], rise: 24, eps: .02, over: .4, big: .45, drift: .14, rest: .25 };
   const alRank = t => t.ord != null ? +t.ord : t.comp ? AL.rank[t.comp] || 60 : AL.rank[t.pre] || 20;
-  const alCo = (a, b) => a.at < b.end - AL.eps && b.at < a.end - AL.eps;
+  const alCo = (a, b, e) => a.at < b.end - (e || AL.eps) && b.at < a.end - (e || AL.eps);
+  // two items of the stack that only brush in time (one goes as the next comes, up to AL.over) follow each other: they
+  // share a place, and the first is gone when the second starts. Counting them as together left a hole (2026-12-23)
+  const alMeet = (a, b) => alCo(a, b, Math.max(AL.eps, Math.min(AL.over, (a.end - a.at) / 3, (b.end - b.at) / 3)));
   const alHit = (a, b, p) => a.x < b.x + b.w + p && b.x < a.x + a.w + p && a.y < b.y + b.h + p - .01 && b.y < a.y + a.h + p - .01;
   const alGap = () => P.size === '1x1' ? 36 : 45;             // CAS's own component gap (gapS x 1.5) at each size
+  // what belongs to the words over it (tags, a line, a hook) sits closer than the next block does
+  const alPair = (a, b) => { const head = !a.t.comp || /^(hero|eyebrow|hook|body)$/.test(a.t.comp), own = /^(tags|body|hook|divider)$/.test(b.t.comp || '') || b.t.pre === 'caption' || (a.t.comp === 'eyebrow' && b.kind !== 'logo');
+    return a.kind !== 'logo' && b.kind !== 'logo' && head && own ? (P.size === '1x1' ? 20 : 24) : alGap(); };
   // a new item takes part; the first one on an empty video turns the layout on for the whole of it
   function alJoin(t) { if (!P.lay && !P.texts.length && !P.logos.length && !P.audio.some(a => a.capOn)) P.lay = 1; t.auto = 1; return t; }
   // the column: the safe area, less the Reels buttons for the bottom stack (9:16), as CAS's railBox
@@ -2634,12 +2640,12 @@
   const alMemo = {};                                            // one plan per size: the Feed preview paints the Square beside the Reel
   function alPlan() {
     const sig = alSig(), c = alMemo[P.size]; if (c && c.sig === sig) return c;
-    if (alPlan.busy) return { at: {}, held: {}, rest: {}, cap: {}, notes: [] };   // a box asked for while the plan is being made
+    if (alPlan.busy) return { at: {}, held: {}, rest: {}, gone: {}, cap: {}, notes: [] };   // a box asked for while the plan is being made
     alPlan.busy = 1; let p; const f = cx.font; try { p = alMake(); } finally { alPlan.busy = 0; cx.font = f; try { cx.letterSpacing = '0px'; } catch (e) {} }
     p.sig = sig; return (alMemo[P.size] = p);
   }
   function alMake() {
-    const g = G(), gap = alGap(), B = alBounds(), q = alQr(), plan = { at: {}, held: {}, rest: {}, cap: {}, notes: [] };
+    const g = G(), gap = alGap(), B = alBounds(), q = alQr(), plan = { at: {}, held: {}, rest: {}, gone: {}, cap: {}, notes: [] };
     const caps = []; P.audio.forEach(a => { if (!a.capOn) return; const o = alCap(a, P.lay, caps); if (o) { caps.push(o); plan.cap[a.id] = o; } });
     const fixed = alFixed(), hand = [];
     const all = []; let n = 0;
@@ -2653,6 +2659,8 @@
       i.step = 0; const L = i.lay(0), r = Object.assign(i, { x: L.x, w: L.w, h: L.h, hand: 1 }); r.y = clamp(g.h * p / 100 - L.h / 2, Math.min(B.t, B.b - L.h), Math.max(B.t, B.b - L.h));
       if (q && alHit(r, q, 24)) r.y = q.y > g.h / 2 ? q.y - 24 - r.h : q.y + q.h + 24; hand.push(r);
     });
+    // also with what is in place: a text put by hand, or an older one that comes after (an older one never leaves early)
+    const brush = (i, o) => (o.hand || ((o.kind === 'text' || o.kind === 'comp') && i.at <= o.at)) && !alMeet(i, o);
     const qo = q ? [Object.assign({ kind: 'qr', at: -1e9, end: 1e9 }, q)] : [], solid = qo.concat(caps, hand, fixed.filter(o => o.kind !== 'card'));
     const live = () => flow.filter(i => !plan.held[i.id]);
     // one pass at the current steps: a stack per edge, then the middle. Returns the item that found no room
@@ -2663,11 +2671,11 @@
         const seen = new Set();
         for (const z of Z) {
           if (seen.has(z)) continue;
-          const chain = new Set([z]); chain.forEach(a => Z.forEach(b => { if (!chain.has(b) && alCo(a, b)) chain.add(b); }));   // on screen together, directly or through a neighbour
+          const chain = new Set([z]); chain.forEach(a => Z.forEach(b => { if (!chain.has(b) && alMeet(a, b)) chain.add(b); }));   // on screen together, directly or through a neighbour
           const C = Z.filter(i => chain.has(i)); C.forEach(i => seen.add(i));
-          C.forEach((i, k) => { i.off = 0; for (let j = 0; j < k; j++) if (alCo(C[j], i)) i.off = Math.max(i.off, C[j].off + C[j].h + gap + ((C[j].kind === 'text') + (i.kind === 'text')) * 9); });   // a text's box ends at its letters, a component's at its line: 9 evens them
+          C.forEach((i, k) => { i.off = 0; for (let j = 0; j < k; j++) if (alMeet(C[j], i)) i.off = Math.max(i.off, C[j].off + C[j].h + (zone === 'bottom' ? alPair(i, C[j]) : alPair(C[j], i))); });
           const H = Math.max(...C.map(i => i.off + i.h)), y0 = (g.h - H) / 2, yOf = zone === 'bottom' ? (i, s) => B.b - i.off - i.h - s : (i, s) => (zone === 'top' ? B.t : y0) + i.off + s;
-          const obs = i => solid.concat(put).filter(o => alCo(i, o)), S = [0];
+          const obs = i => solid.filter(o => alCo(i, o) && !brush(i, o)).concat(put.filter(o => alMeet(i, o))), S = [0];
           C.forEach(i => { i.obs = obs(i); i.obs.forEach(o => { if (i.x >= o.x + o.w + gap || o.x >= i.x + i.w + gap) return; const a = o.y - gap - i.h, b = o.y + o.h + gap, base = yOf(i, 0);
             if (zone === 'bottom') S.push(base - a); else if (zone === 'top') S.push(b - base); else S.push(a - base, b - base); }); });
           if (zone === 'centre') S.push(B.t - y0, B.b - H - y0);
@@ -2683,7 +2691,7 @@
       return null;
     };
     // copy covers at most ~40% of the height: the moment that is over it, or null
-    const over = its => { for (const m of its) { const on = its.filter(i => i.kind !== 'logo' && i.at <= m.at + AL.eps && i.end > m.at + AL.eps), h = on.reduce((s, i) => s + i.h, 0) + gap * Math.max(0, on.length - 1); if (h > g.h * ART.maxBlock && on.length > 1) return on; } return null; };
+    const over = its => { for (const m of its) { const on = its.filter(i => i.kind !== 'logo' && i.at <= m.at + AL.eps && (i === m || alMeet(i, m))), h = on.reduce((s, i) => s + i.h, 0) + gap * Math.max(0, on.length - 1); if (h > g.h * ART.maxBlock && on.length > 1) return on; } return null; };
     let much = null;
     for (let turn = 0; turn < 60; turn++) {
       const its = live(); its.forEach(i => { i.step = 0; Object.assign(i, (({ x, w, h }) => ({ x, w, h }))(i.lay(0))); }); much = null;
@@ -2692,12 +2700,13 @@
       for (let k = 0; k < 40; k++) {
         const o = over(its.filter(i => full.indexOf(i) < 0)); if (o) { if (!down(o)) { much = much || o; full.push(...o); } continue; }
         const v = place(its); if (!v) break;
-        const set = its.filter(i => i === v || alCo(i, v)); if (!down(set)) { stuck = set; break; }
+        const set = its.filter(i => i === v || alMeet(i, v)); if (!down(set)) { stuck = set; break; }
       }
       if (!stuck) break;
       const last = stuck.sort((a, b) => b.n - a.n)[0]; plan.held[last.id] = 1;   // the one added last gives way
     }
     const placed = live().concat(hand);
+    placed.forEach(a => placed.concat(fixed.filter(o => o.kind === 'text' || o.kind === 'comp')).forEach(b => { if (a !== b && a.at <= b.at && alCo(a, b) && !alMeet(a, b) && alHit(a, b, 0)) plan.gone[a.id] = Math.min(plan.gone[a.id] || 1e9, b.at); }));
     placed.forEach(i => { const e = plan.at[i.id] = { x: i.x, y: i.y, w: i.w, h: i.h, step: i.step, hand: i.hand, zone: i.zone, L: i.lay(i.step).L, k: i.lay(i.step).k }; if (e.L && i.kind === 'text') e.L.top = i.y; });
     // the end card, last: the wordmark and QR rest while it shows, so the whole safe area is its own
     cards.forEach(c => {
@@ -2724,7 +2733,7 @@
     if (much) plan.notes.push({ k: 'much', ids: much.map(i => i.id), at: Math.max(...much.map(i => i.at)), end: Math.min(...much.map(i => i.end)) });
     const solidAll = placed.concat(cards, fixed, caps, qo);
     for (let i = 0; i < solidAll.length; i++) for (let j = i + 1; j < solidAll.length; j++) {
-      const a = solidAll[i], b = solidAll[j]; if (!alCo(a, b) || !alHit(a, b, 0)) continue;
+      const a = solidAll[i], b = solidAll[j]; if (!alCo(a, b) || !alHit(a, b, 0) || (plan.gone[a.id] <= b.at || plan.gone[b.id] <= a.at)) continue;
       if ((a.kind === 'card' && b.kind === 'qr') || (a.kind === 'qr' && b.kind === 'card')) continue;
       if ([[a, b], [b, a]].some(([m, o]) => o.kind === 'card' && (plan.rest[m.id] || []).indexOf(o.t) >= 0)) continue;
       if ((a.kind === 'cap' && b.kind === 'card' && b.t.capHide === 'hide') || (b.kind === 'cap' && a.kind === 'card' && a.t.capHide === 'hide')) continue;
@@ -2736,7 +2745,7 @@
   // 1 on screen, 0 left out or resting under an end card; it leaves just before the card comes and returns just after
   function alVis(t) {
     if (!t.auto) return 1; const p = alPlan(); if (p.held[t.id]) return 0;
-    let v = 1; (p.rest[t.id] || []).forEach(c => { v = Math.min(v, T < c.at ? clamp((c.at - T) / AL.rest, 0, 1) : T >= c.at + c.dur ? clamp((T - c.at - c.dur) / AL.rest, 0, 1) : 0); });
+    let v = p.gone && p.gone[t.id] != null ? clamp((p.gone[t.id] - T) / .2, 0, 1) : 1; (p.rest[t.id] || []).forEach(c => { v = Math.min(v, T < c.at ? clamp((c.at - T) / AL.rest, 0, 1) : T >= c.at + c.dur ? clamp((T - c.at - c.dur) / AL.rest, 0, 1) : 0); });
     return v;
   }
   // paused with something selected: it is drawn settled, and so is what arrives with it (else a stack being built at the
@@ -2778,7 +2787,7 @@
     save(); renderAll(); toast((n === 1 ? '1 item is' : n + ' items are') + ' laid out. ⌘Z undoes it.');
   }
   // up or down one place among what is on screen with it on the same edge
-  const alPeers = t => { const p = alPlan(), z = t.pos || 'bottom', me = { at: t.at, end: t.at + t.dur }; return P.texts.filter(o => o.auto && !o.call && (o.pos || 'bottom') === z && p.at[o.id] && !p.at[o.id].hand && (o === t || alCo(me, { at: o.at, end: o.at + o.dur }))).sort((a, b) => p.at[a.id].y - p.at[b.id].y); };
+  const alPeers = t => { const p = alPlan(), z = t.pos || 'bottom', me = { at: t.at, end: t.at + t.dur }; return P.texts.filter(o => o.auto && !o.call && (o.pos || 'bottom') === z && p.at[o.id] && !p.at[o.id].hand && (o === t || alMeet(me, { at: o.at, end: o.at + o.dur }))).sort((a, b) => p.at[a.id].y - p.at[b.id].y); };
   function alMove(t, d) {
     const L = alPeers(t), i = L.indexOf(t), j = i + d; if (i < 0 || j < 0 || j >= L.length) return;
     mark(); L.splice(i, 1); alSeat(L, t, j); renderAll();
@@ -2809,7 +2818,7 @@
   // placed one against the other, so they go together)
   function alJoinOn(t) {
     const S = new Set([t]), sp = o => ({ at: o.at, end: o.at + o.dur });
-    S.forEach(a => P.texts.forEach(o => { if (!o.call && !o.auto && alCo(sp(a), sp(o))) S.add(o); })); S.forEach(o => { o.auto = 1; });
+    S.forEach(a => P.texts.forEach(o => { if (!o.call && !o.auto && alMeet(sp(a), sp(o))) S.add(o); })); S.forEach(o => { o.auto = 1; });
   }
   function alDrop(t, d, y) {                // y: the middle of its box in canvas px, for Option
     if (d) {
@@ -4780,7 +4789,7 @@
       dirty = true; save(); renderTimeline(); return;
     }
     if (b.dataset.almv) return alMove(it, +b.dataset.almv);
-    if (b.dataset.al) { mark(); if (sel.kind === 'logo') { it.x = it.y = 50; delete it.sq; } if (it.hand) { delete it.hand[P.size]; if (!Object.keys(it.hand).length) delete it.hand; } if (b.dataset.al === 'join' && it.call === 'cta') it.y = 50; it.auto = 1; renderAll(); return; }
+    if (b.dataset.al) { mark(); if (sel.kind === 'logo') { it.x = it.y = 50; delete it.sq; } if (it.hand) { delete it.hand[P.size]; if (!Object.keys(it.hand).length) delete it.hand; } if (b.dataset.al === 'join' && it.call === 'cta') it.y = 50; if (b.dataset.al === 'join' && !it.call && sel.kind === 'text') alJoinOn(it); it.auto = 1; renderAll(); return; }
     if (b.id === 'iDel') return del();
     if (b.id === 'iDup') return dup();
     if (b.id === 'trkAgain') { delete it.trk; delete it.trks; Object.keys(TRK).forEach(k => { if (k.split('|')[0] === it.id) delete TRK[k]; }); Object.keys(trkAsk.k).forEach(k => { if (k.split('|')[0] === it.id) trkAsk.k[k] = ''; }); dirty = true; trkNote(it); return; }
@@ -8092,5 +8101,5 @@
   };
   // a small handle for tests and the console
   window.VideoStudio = { get project() { return P; }, get time() { return T; }, media, stats, bot, addFiles, cmDeliver, importScript, parseScript, seek, play, pause, split, total, srt: () => srtText(), draw: () => { sync(); draw(); },
-    tidy: alTidy, layout: () => { const p = alPlan(), q = alQr(), B = alBounds(); return { size: P.size, bounds: B, qr: q, at: Object.keys(p.at).reduce((o, k) => { const e = p.at[k]; o[k] = { x: e.x, y: e.y, w: e.w, h: e.h, step: e.step, hand: !!e.hand, zone: e.zone }; return o; }, {}), held: Object.keys(p.held), rest: Object.keys(p.rest), cap: p.cap, notes: p.notes }; } };
+    tidy: alTidy, layout: () => { const p = alPlan(), q = alQr(), B = alBounds(); return { size: P.size, bounds: B, qr: q, at: Object.keys(p.at).reduce((o, k) => { const e = p.at[k]; o[k] = { x: e.x, y: e.y, w: e.w, h: e.h, step: e.step, hand: !!e.hand, zone: e.zone }; return o; }, {}), held: Object.keys(p.held), rest: Object.keys(p.rest), gone: p.gone, cap: p.cap, notes: p.notes }; } };
 })();

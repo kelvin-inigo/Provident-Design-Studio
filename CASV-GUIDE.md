@@ -212,9 +212,10 @@ press for anything it cannot do itself.
   Caption, End card. **Text**: Eyebrow, Headline, Hook, Body. **Data**: Price, Key facts, Tags, Bullets,
   Steps. **Action and structure**: Button, Divider, Spacer. Text, Data and Action have CAS's **Style** tiles.
 - **The layout is automatic.** Texts, components, the end card and mographs on screen together stack in
-  order (label, headline, line, figures, button) with one gap, and never cover each other, the
+  order (label, headline, line, figures, button), a heading close to what belongs to it, and never cover each other, the
   wordmark, the captions or the QR code, in 9:16 and 1:1. Add, remove, retime or reword one and the rest
   move up. Each keeps its place for its whole life, so nothing jumps while the video plays.
+  Two items that only touch in time (up to 0.4 s) take the same place, one after the other.
 - **Order** (Selected): the up and down arrows move it in the stack. **Drag it on the picture** to put it
   by hand; the rest lays out around it, and **Back to automatic** undoes that.
 - **No room?** Sizes step down first. What still does not fit is not shown: a note on the picture, a
