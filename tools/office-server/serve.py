@@ -226,4 +226,7 @@ class H(SimpleHTTPRequestHandler):
 
 if __name__ == '__main__':
     print('PDS office server on 127.0.0.1:%d  files: %s  store: %s' % (PORT, ROOT, DATA), flush=True)
+    # a page opens more connections at once than the default queue of 5 holds: the rest had to wait and
+    # try again (Linux) or were dropped (macOS), so a page came up late or with a file missing
+    ThreadingHTTPServer.request_queue_size = 128
     ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()

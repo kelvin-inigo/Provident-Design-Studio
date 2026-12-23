@@ -1543,6 +1543,18 @@ images. The Vercel store (Upstash) then held 545 keys, 232.5 MB of its 250 MB fr
   account, so the browser test stopped there; the API was tested over HTTP and against a stand-in
   Upstash instead.
 
+## The live site made one request in five wait a second (2026-12-23, by request: "Yes, fix it")
+
+Found while fixing the studio tools (same cause, see `studio_set_image` above). The office server's
+`serve.py` kept Python's default queue of 5 connections, and a page asks for more than that at once.
+**The two systems fail differently**: macOS drops the rest, so a file is missing; Linux, which the office
+server runs, makes them try again after a full second, so nothing is lost, nothing is logged, and the
+page just comes up late. Measured on the live site from Chrome with one tiny file: alone 648 ms; 6 at
+once, none delayed; 24 at once, 73 of 336 took over 950 ms longer than the fastest; none failed.
+`request_queue_size = 128` now. On private copies on this Mac: 111 of 480 lost before, 0 after.
+**Any new server of ours that serves a page needs this line**; `ThreadingHTTPServer` never has it by
+itself. The helpers that answer one request at a time (photoshop, rembg, genfill, `remote.py`) do not.
+
 ## The photo store reads the shipped seed file once, and a new workspace never (2026-11-30, branch, not on main)
 
 runtime.js's fetch shim ran the one-off seed clean-up for every caller that asked before the mirror

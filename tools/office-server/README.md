@@ -8,6 +8,7 @@ The studios served from the office server (`provident-marketing`, Ubuntu) at
   store, `store_disk.py`, in `~/pds-data` (outside the repo, so a sync never touches it). No dev
   sign-in, no Drive stand-in, `SHARE_DEV` is cleared. It refuses hidden paths (`.env`, `.git`,
   `.claude`), `tools/`, the `api/` sources, `exports/`, Python and shell files, and folder listings.
+  It queues 128 connections: with Python's default of 5, part of every page waited a second to try again.
 - ngrok publishes it with Google sign-in at the door; only `@providentestate.com` accounts pass
   (`ngrok.yml.example`; the real file is `~/.config/ngrok-pds/ngrok.yml`, mode 0600, with
   `NGROK_AUTHTOKEN` from `.env`). Its own agent, web UI on `127.0.0.1:4042`; the Content Hub's
