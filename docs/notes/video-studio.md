@@ -2031,3 +2031,20 @@ model" and "this needs to be inside Generation Window in CASV". Branch `casv-pre
 - Checked on 8796 with a test photo: the Model list shows MUSE Video; Length 4 to 30; Quality "720p only"; Generate read "about 5 credits", and Higgsfield's own quote through the helper (with the photo attached) said 5 credits; Cancelled, nothing spent.
 - **Proven end to end the same day (user approved 4 credits):** on 8796, Slider right, 4 s, 9:16. Higgsfield quoted 4 credits in the confirm step, took the job with the photo as an image reference (job `27129a89…`, CASV `f28glk7vco`), rendered in about 65 s, and the helper downloaded a 4 s 720×1280 clip with `hf_result()`, which CASV put on the timeline in place of the photo (Done). The clip's frames follow the photo's composition closely, so in practice it does open on the photo's view.
 - Not covered: 1:1 (quoted, not generated), long takes, `EST0` (no entry; the bar uses 180 s until three have finished).
+
+## Only the open video's files are loaded, and a failed read changes nothing (2026-12-23)
+
+- **Blank thumbnails** came from boot reading every video's files (341 files, 2.4 GB) into the browser until
+  blobs failed. `DB.all(want)` now filters by the facts in `/api/work/list` before any bytes are read: the open
+  video's files, those its timeline uses, and the last video's (107 on the same Mac). `casPack` filters too.
+- **`DB.bad`:** set when the list or a file cannot be read (six tries, then the rest is not attempted). Then no
+  clip is dropped, nothing is packed, `animPoll` stays off (it would bring finished takes in twice), and a toast
+  says to reload. Proved with a relay that failed the list: 12 clips kept, saved project byte for byte the same.
+  With files failing after the tenth, the first run brought finished takes in twice; after the `animPoll` guard
+  it keeps all 12 clips, adds nothing and leaves the saved project unchanged.
+- **A new video inherits nothing:** `voFresh()` clears the voice and music forms on Start new and Reopen the last
+  video (the old script was still there), then fills them from the video's own script. `dirsHere()` lists only
+  folders holding this video's files, folders with nothing in them yet, and any made this session.
+- **Generate** always has a shot chosen; a finished one shows **Finished take** with **Next: Trim and frame it on
+  Edit**. "Queue N camera moves" no longer counts finished clips.
+- **Names:** `nmOf(m)` shows a hash name as "Photo 1046"; the stored name is untouched.

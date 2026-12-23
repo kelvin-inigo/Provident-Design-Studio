@@ -3953,3 +3953,26 @@ put the app there". Polish, not a redesign: the same panels, only where they sit
   drift run to run). Op census 0 differing (CAS 1,560 ops, OPS 700). Portrait 1080×1920,
   1440×2560 and 1200×1920 in both themes: overflow 0, no new contrast findings (CAS's
   `sc-interp` and CASV's done step and ruler 0:00 are the known ones).
+
+## CASV UPRIGHT, RECOMPOSED (2026-12-23, Revision 1.152)
+
+By request: "take advantage of vertical screen layout, every single page … I dont want to see forced
+layout". Replaces CASV's part of the section above (stage on top, panels in a deck). CAS and OPS keep theirs.
+
+- **One skeleton, four pages:** a two-row top bar (video and actions; the four named steps with the
+  Assistant pill), material left | picture right, the timeline full width, settings along the foot in
+  three columns. Media has no picture: files run full height on the left, the chosen file over Bring in and
+  Folders on the right. Generate: shots | the move, the take in the foot.
+- **Why the picture stands beside the material:** 9:16 across the top of a 1080 window wastes both sides.
+  The picture's column is sized from the height left over (`--pt-pic`, clamped 44% to 58%, 60% for 1:1),
+  so it fills top to bottom. It is the same size and place on Script and Edit (Script's timeline is
+  shorter, its foot taller by the same amount). Focus (F) hides the timeline and lets it grow to 62%.
+- **Tokens:** `--pds-pt-deck-sm` is now `--pds-pt-foot`, `clamp(420px,26dvh,540px)`.
+- **Timeline height** is remembered apart for each orientation (`provident-video-tlh-pt`).
+- **Traps:** a `display` on `#insp` beats `hidden` (use `:not([hidden])`); a negative margin inside CSS
+  columns overlaps, so the title beside the tabs is absolute; the Previz stage must span rows 2 / 6.
+- **Both orientations** (casv-skin.css section 27): thin scrollbars, Script and Media columns as rounded
+  panels, ruler times clear of the marker heads, the chosen file's video as wide as it is.
+- **Checked:** no page overflow at 1080×1920, 1200×1920, 1440×2560, 1440×900 and 1280×800; no new contrast
+  findings at 1080×1920 and 1440×900 in both themes. Real pointer trim, undo, timeline resize, menus, Focus,
+  Previz, and an empty new video.

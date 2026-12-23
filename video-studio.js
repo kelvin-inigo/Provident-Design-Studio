@@ -271,6 +271,9 @@
   // library lists only the open video's. A new video starts with an empty library; Reopen the last
   // video, Open project and Open from an ad set bring that video's own files back. A file with no
   // pid (from before this rule) belongs to whichever video is open when it is first seen.
+  // A NAME YOU CAN READ (2026-12-23): photos out of Higgsfield and the web are called by a 32 to 64 letter code.
+  // On screen it is "Photo 1046"; the file keeps its own name, and Rename still changes it.
+  const nmOf = m => String((m && m.name) || '').replace(/\b(?=[0-9a-f]*\d)([0-9a-f]{4})[0-9a-f]{16,}\b/gi, 'Photo $1').replace(/\s{2,}/g, ' ').trim();
   const ownV = m => { if (!m) return false; if (!m.pid) m.pid = P.id; return m.pid === P.id; };
   if (!SIZES[P.size]) P.size = '9x16';
   const media = {};                 // id -> { id, kind, name, url, dur, w, h, poster, peaks }
@@ -363,11 +366,18 @@
     put(rec) { return this.putStrict(rec).catch(() => {}); },
     del(id) { delete this._up[id]; const p = (this._q[id] || Promise.resolve()).catch(() => {}).then(() => fetch('/api/work/del', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })).catch(() => {}); this._q[id] = p; return p; },
     aside(id) { delete this._up[id]; return (this._q[id] || Promise.resolve()).catch(() => {}).then(() => fetch('/api/work/aside', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })).catch(() => {}); },
-    async all() {
-      let list = []; try { list = (await (await fetch('/api/work/list')).json()).media || []; } catch (e) { return []; }
+    // `want` picks by a file's facts, before its bytes are read. `bad` says the helper did not answer, or
+    // stopped answering part way: what came back is then not the whole library, and boot must not act on it.
+    bad: false,
+    async all(want) {
+      const get = async (u, how) => { let er; for (let n = 0; n < 6; n++) { if (n) await new Promise(r => setTimeout(r, 300 * n)); try { const q = await fetch(u); if (q.status === 404) return null; if (q.ok) return await q[how](); } catch (e) { er = e; } } throw er || new Error('work'); };
+      this.bad = false;
+      let list = []; try { list = ((await get('/api/work/list', 'json')) || {}).media || []; } catch (e) { this.bad = true; return []; }
+      if (want) list = list.filter(want);
       const out = []; let i = 0;
-      const one = async () => { while (i < list.length) { const m = list[i++];
-        try { const b = await (await fetch('/api/work/media?id=' + m.id)).blob(), rec = Object.assign({}, m, { blob: new Blob([b], { type: m.type || b.type }) }); if (!rec.at && m.mtime) rec.at = Math.round(m.mtime * 1000); delete rec.type; delete rec.size; delete rec.mtime; this._up[m.id] = rec.blob; out.push(rec); } catch (e) {} } };
+      const one = async () => { while (i < list.length && !this.bad) { const m = list[i++];
+        let b; try { b = await get('/api/work/media?id=' + m.id, 'blob'); } catch (e) { this.bad = true; continue; } if (!b) continue;
+        try { const rec = Object.assign({}, m, { blob: new Blob([b], { type: m.type || b.type }) }); if (!rec.at && m.mtime) rec.at = Math.round(m.mtime * 1000); delete rec.type; delete rec.size; delete rec.mtime; this._up[m.id] = rec.blob; out.push(rec); } catch (e) {} } };
       await Promise.all([one(), one(), one(), one()]);
       const at = {}; list.forEach((m, n) => { at[m.id] = n; }); return out.sort((a, b) => at[a.id] - at[b.id]);
     },
@@ -2450,11 +2460,15 @@
   function fitCanvas() {
     const g = G(), box = $('#cvw');
     if (cv.width !== g.w || cv.height !== g.h) { cv.width = g.w; cv.height = g.h; }
-    const s = Math.min((box.clientWidth - 36) / g.w, (box.clientHeight - 24) / g.h);
+    const pt = matchMedia('(orientation:portrait) and (min-width:1025px)').matches;   // a vertical monitor: the picture meets its column's edges
+    const s = Math.min((box.clientWidth - (pt ? 4 : 36)) / g.w, (box.clientHeight - (pt ? 8 : 24)) / g.h);
     cv.style.width = Math.max(40, Math.floor(g.w * s)) + 'px'; cv.style.height = Math.max(40, Math.floor(g.h * s)) + 'px';
     if (showSafe) guideShow();
     dirty = true;
   }
+
+  // the picture follows its box, whatever moved it (the 1:1 column is wider; a page or a panel can change it too)
+  if (window.ResizeObserver) new ResizeObserver(() => { if ($('#cvw').clientWidth) fitCanvas(); }).observe($('#cvw'));
 
   // ── timeline ─────────────────────────────────────────────────────────────────────────
   function lanes(items) {                     // overlapping items step down a lane
@@ -2523,8 +2537,8 @@
         rowH = 54; const st = clipStarts();
         P.clips.forEach((c, i) => {
           const m = media[c.mid] || {};
-          body += '<div class="vs-it" data-kind="clip" data-id="' + c.id + '" tabindex="0" role="button" aria-label="' + esc((m.name || 'Clip') + ', ' + (m.kind === 'video' ? 'video' : 'photo') + ' clip') + '"' + on('clip', c.id) + ' style="left:' + (LBL + st[i] * pps) + 'px;width:' + Math.max(6, clipLen(c) * pps - 1) + 'px;top:4px;' +
-            (m.poster || m.kind === 'image' ? "background-image:url('" + (m.poster || m.url) + "')" : '') + '">' + (m.kind === 'video' ? '<canvas data-strip="' + c.id + '"></canvas>' : '') + rampSvg(c) + hd + '<span class="n">' + esc(m.name || 'Clip') + spdTag(c) + (c.mute ? ' · muted' : '') + (c.job && c.job.status === 'working' ? ' · generating…' : c.job && c.job.status === 'queued' ? ' · queued' : '') + '</span>' + lenTag(c.id, clipLen(c)) + '</div>';
+          body += '<div class="vs-it" data-kind="clip" data-id="' + c.id + '" tabindex="0" role="button" aria-label="' + esc((nmOf(m) || 'Clip') + ', ' + (m.kind === 'video' ? 'video' : 'photo') + ' clip') + '"' + on('clip', c.id) + ' style="left:' + (LBL + st[i] * pps) + 'px;width:' + Math.max(6, clipLen(c) * pps - 1) + 'px;top:4px;' +
+            (m.poster || m.kind === 'image' ? "background-image:url('" + (m.poster || m.url) + "')" : '') + '">' + (m.kind === 'video' ? '<canvas data-strip="' + c.id + '"></canvas>' : '') + rampSvg(c) + hd + '<span class="n">' + esc(nmOf(m) || 'Clip') + spdTag(c) + (c.mute ? ' · muted' : '') + (c.job && c.job.status === 'working' ? ' · generating…' : c.job && c.job.status === 'queued' ? ' · queued' : '') + '</span>' + lenTag(c.id, clipLen(c)) + '</div>';
         });
         P.clips.forEach((c, i) => { if (i) body += trNode(c, i, st); });
       } else {
@@ -3303,8 +3317,8 @@
     const dirTag = m => { const d = lm(m.id).dir; return d && !st.dir ? '<span class="vs-dir">' + sico('folder') + esc(d) + '</span>' : ''; };
     const usedTxt = u => u ? 'In video' + (u > 1 ? ' ×' + u : '') : '';
     if (key === 'audio') return v.map(m => { const u = libUses(key, m.id), on = hear && hear.id === m.id; return (
-      '<div class="vs-arow"' + (on ? ' data-on="1"' : '') + '><button class="mk" data-hear="' + m.id + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Stop ' : 'Play ') + esc(m.name) + '" title="' + (on ? 'Stop' : 'Listen') + '">' + ico(on ? 'pause' : 'play_arrow') + '</button>' +
-      '<div class="n"><b title="' + esc(m.name) + '">' + esc(m.name) + '</b>' + dirTag(m) + '</div>' +
+      '<div class="vs-arow"' + (on ? ' data-on="1"' : '') + '><button class="mk" data-hear="' + m.id + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Stop ' : 'Play ') + esc(nmOf(m)) + '" title="' + (on ? 'Stop' : 'Listen') + '">' + ico(on ? 'pause' : 'play_arrow') + '</button>' +
+      '<div class="n"><b title="' + esc(nmOf(m)) + '">' + esc(nmOf(m)) + '</b>' + dirTag(m) + '</div>' +
       '<div class="a"><s' + (u ? ' title="On the timeline' + (u > 1 ? ' ' + u + ' times' : '') + '"' : '') + '>' + fmt(m.dur).slice(0, -3) + (u ? ' · used' + (u > 1 ? ' ×' + u : '') : '') + '</s><button class="vs-mini" data-addaudio="' + m.id + '" data-trk="music" title="Add as the music bed, from the start">Music</button><button class="vs-mini" data-addaudio="' + m.id + '" data-trk="sfx" title="Add as a sound at the playhead">Sound</button></div>' +
       '<span class="vs-rt">' + sBtn(m.id) + mBtn(m.id) + '</span></div>'); }).join('');
     const add = key === 'media' ? 'data-addclip' : 'data-addlogo', tip = key === 'media' ? 'Click to add it to the end of the video track.' : 'Click to place it at the playhead.';
@@ -3312,16 +3326,16 @@
     const gd = m => P.drive && P.drive.set ? '<span class="vs-gd" data-s="' + (m.gid ? 'on' : 'off') + '" title="' + (m.gid ? 'In ' + esc(P.drive.set.name) + ' › Video › Assets on Google Drive' : 'Only on this computer until the Drive link uploads it') + '"></span>' : '';
     const bg = m => "background-image:url('" + mpThumb(m) + "')", kindTxt = m => m.kind === 'video' ? fmt(m.dur) : key === 'media' ? 'Photo' : '';
     if (key === 'media' && LIB.view === 'list') return '<div class="vs-ml">' + v.map(m => { const u = libUses(key, m.id); return (
-      '<button class="vs-mr" ' + add + '="' + m.id + '" title="' + esc(m.name) + '. ' + tip + '"><i data-th="' + m.id + '" style="' + bg(m) + '"></i><span class="n"><b>' + esc(m.name) + '</b><s>' + [m.kind === 'video' ? 'Video · ' + fmt(m.dur).slice(0, -3) : 'Photo', usedTxt(u), lm(m.id).dir && !st.dir ? esc(lm(m.id).dir) : ''].filter(Boolean).join(' · ') + '</s></span>' +
+      '<button class="vs-mr" ' + add + '="' + m.id + '" title="' + esc(nmOf(m)) + '. ' + tip + '"><i data-th="' + m.id + '" style="' + bg(m) + '"></i><span class="n"><b>' + esc(nmOf(m)) + '</b><s>' + [m.kind === 'video' ? 'Video · ' + fmt(m.dur).slice(0, -3) : 'Photo', usedTxt(u), lm(m.id).dir && !st.dir ? esc(lm(m.id).dir) : ''].filter(Boolean).join(' · ') + '</s></span>' +
       '<span class="vs-rt">' + sBtn(m.id) + mBtn(m.id) + '</span></button>'); }).join('') + '</div>';
     return '<div class="vs-grid"' + (key === 'media' ? ' data-m="1"' : '') + '>' + v.map(m => { const u = libUses(key, m.id), k = kindTxt(m); return (
-      '<button class="vs-t" data-pic="' + (key === 'media' ? '1' : 'fit') + '" ' + add + '="' + m.id + '" title="' + esc(m.name) + '. ' + tip + '"><i data-th="' + m.id + '" style="' + bg(m) + '">' +
-      (u && key === 'media' ? '<q>' + usedTxt(u) + '</q>' : '') + (k ? '<s>' + k + '</s>' : '') + '<em>' + ico('add') + '</em>' + sBtn(m.id) + mBtn(m.id) + gd(m) + '</i><b>' + esc(m.name) + '</b>' + dirTag(m) + '</button>'); }).join('') + '</div>';
+      '<button class="vs-t" data-pic="' + (key === 'media' ? '1' : 'fit') + '" ' + add + '="' + m.id + '" title="' + esc(nmOf(m)) + '. ' + tip + '"><i data-th="' + m.id + '" style="' + bg(m) + '">' +
+      (u && key === 'media' ? '<q>' + usedTxt(u) + '</q>' : '') + (k ? '<s>' + k + '</s>' : '') + '<em>' + ico('add') + '</em>' + sBtn(m.id) + mBtn(m.id) + gd(m) + '</i><b>' + esc(nmOf(m)) + '</b>' + dirTag(m) + '</button>'); }).join('') + '</div>';
   }
   function libSec(key, M) {
     const st = LQ[key], all = libAll(key, M), n = libPick(key, M).length;
     const chip = (f, label) => '<button class="vs-fc" data-libf="' + f + '" aria-pressed="' + (st.f === f) + '">' + label + '</button>';
-    const dirs = LIB.folders, inDir = st.dir && st.dir !== '~';
+    const dirs = dirsHere(), inDir = st.dir && st.dir !== '~';
     const tools = !all.length ? '' :
       '<div class="vs-lt"><label class="vs-q">' + sico('search') + '<input class="p-in" type="search" id="libQ" placeholder="Search by name" aria-label="Search ' + LNAME[key].toLowerCase() + '" value="' + esc(st.q) + '"></label>' +
         (key === 'media' ? '<span class="vs-vw" role="group" aria-label="View"><button data-libview="grid" aria-pressed="' + (LIB.view !== 'list') + '" title="Grid" aria-label="Grid view">' + sico('grid') + '</button><button data-libview="list" aria-pressed="' + (LIB.view === 'list') + '" title="List" aria-label="List view">' + sico('list') + '</button></span>' : '') + '</div>' +
@@ -3348,10 +3362,16 @@
     const name = v && String(v).trim().slice(0, 80); if (!name || name === m.name) return;
     m.name = name; DB.put(dbRec(m)); renderAll();
   }
+  // folders are one list on this Mac; a video shows those holding its files, and any with nothing in them yet
+  const dirMade = new Set();
+  function dirsHere() {
+    const here = {}, any = {}; Object.keys(LIB.meta).forEach(id => { const d = LIB.meta[id].dir; if (d) { any[d] = 1; if (ownV(media[id])) here[d] = 1; } });
+    return LIB.folders.filter(d => here[d] || !any[d] || dirMade.has(d));
+  }
   async function dirNew(forId) {
     const v = await ask('New folder', forId ? 'The file moves into it.' : 'Folders are shared by Media, Audio and Graphics.', 'Create', '');
     const name = v && String(v).trim().slice(0, 40); if (!name || name === '~') return;
-    if (LIB.folders.indexOf(name) < 0) { LIB.folders.push(name); LIB.folders.sort((a, b) => a.localeCompare(b)); }
+    dirMade.add(name); if (LIB.folders.indexOf(name) < 0) { LIB.folders.push(name); LIB.folders.sort((a, b) => a.localeCompare(b)); }
     if (forId) lset(forId, 'dir', name); else { LQ[libKey()].dir = name; libSave(); }
     renderLib();
   }
@@ -3375,8 +3395,8 @@
     const m = media[id]; if (!m) return; const x = lm(id);
     const it = (attr, label, icon, on) => '<button role="menuitem" ' + attr + (on ? ' data-on="1"' : '') + '>' + icon + '<span>' + label + '</span></button>';
     lmenu.dataset.id = id;
-    lmenu.innerHTML = '<b title="' + esc(m.name) + '">' + esc(m.name) + '</b>' + it('data-mrename="1"', 'Rename', sico('edit')) + it('data-mstar="1"', x.star ? 'Remove the star' : 'Star', sico('star')) +
-      '<s>Move to</s>' + it('data-mdir=""', 'No folder', sico('folder'), !x.dir) + LIB.folders.map(d => it('data-mdir="' + esc(d) + '"', esc(d), sico('folder'), x.dir === d)).join('') + it('data-mdirnew="1"', 'New folder', sico('folder_add')) +
+    lmenu.innerHTML = '<b title="' + esc(nmOf(m)) + '">' + esc(nmOf(m)) + '</b>' + it('data-mrename="1"', 'Rename', sico('edit')) + it('data-mstar="1"', x.star ? 'Remove the star' : 'Star', sico('star')) +
+      '<s>Move to</s>' + it('data-mdir=""', 'No folder', sico('folder'), !x.dir) + dirsHere().map(d => it('data-mdir="' + esc(d) + '"', esc(d), sico('folder'), x.dir === d)).join('') + it('data-mdirnew="1"', 'New folder', sico('folder_add')) +
       '<hr>' + it('data-mremove="1"', 'Remove from the library', ico('delete'));
     try { lmenu.showPopover(); } catch (e) { return; }
     const r = btn.getBoundingClientRect(), w = lmenu.offsetWidth, hh = lmenu.offsetHeight;
@@ -3694,7 +3714,7 @@
       h = '<div class="vs-sec"><div class="vs-none"><b>Nothing selected</b>Click a clip, a text, a graphic or a sound on the timeline, or anything on the picture, to edit it here.<div class="vs-qa"><button class="p-ghost p-sm" data-ltab="media">Add footage</button><button class="p-ghost p-sm" data-ltab="text">Add text</button><button class="p-ghost p-sm" data-ltab="graphics">Add a graphic</button><button class="p-ghost p-sm" data-go2="doc">Logos and QR code</button></div></div></div>';
     } else if (sel.kind === 'clip') {
       const m = media[it.mid] || {}, vid = m.kind === 'video';
-      h = cap(vid ? 'Video clip' : 'Photo clip', esc(m.name));
+      h = cap(vid ? 'Video clip' : 'Photo clip', esc(nmOf(m)));
       if (vid) h += '<div class="vs-sec">' + row('Length', '<s>' + fmt(clipLen(it)) + (Math.abs(avgR(it) - 1) > .002 ? ' from ' + fmt(it.out - it.in) : ' of ' + fmt(m.dur)) + '</s>') +
         row('Sound', seg('mute', [[false, 'On'], [true, 'Muted']], 's')) + (it.mute ? '' : rng('i', 'vol', 'Volume', Math.round(it.vol * 100), 0, 150, '%')) +
         '<div class="vs-acts"><button class="p-ghost p-sm" id="detachBtn" title="Detach audio: put this clip\'s sound on the Music track as its own piece, and mute the clip">' + ico('music_note') + 'Detach audio</button>' + cutBtn('clip', sceneCuts(it).length, 'Scene cuts', 1) + '</div></div>' + sec('Speed', '', speedSec(it, clipLen(it), VRATE));
@@ -3710,7 +3730,7 @@
           '<div class="vs-acts"><button class="p-ghost p-sm" data-gpopen="1" title="Set its camera move, model, people and prompt, and generate (3)">Open on Generate</button></div>'); }
     } else if (sel.kind === 'audio') {
       const m = media[it.mid] || {};
-      h = cap('Audio', esc(m.name)) +
+      h = cap('Audio', esc(nmOf(m))) +
         '<div class="vs-sec">' + row('Track', seg('track', [['music', 'Music'], ['sfx', 'Sound']])) + rng('i', 'vol', 'Volume', Math.round(it.vol * 100), 0, 150, '%') +
         rng('i', 'fi', 'Fade in', it.fi, 0, 5, 's', .1) + rng('i', 'fo', 'Fade out', it.fo, 0, 5, 's', .1) +
         (it.track === 'music' ? rng('i', 'duck', 'Drops under the voice', duckDb(it), -24, 0, ' dB') : '') +
@@ -3793,7 +3813,7 @@
         '<div class="vs-acts"><button class="p-ghost p-sm" id="previewBtn">' + ico('play_arrow') + 'Play this text</button></div>') + timing();
     } else {
       const m = media[it.mid] || {};
-      h = cap('Mograph', esc(m.name)) + '<div class="vs-sec">' +
+      h = cap('Mograph', esc(nmOf(m))) + '<div class="vs-sec">' +
         rng('i', 'w', 'Size', Math.round(lgeo(it).w), 3, 100, '%') + rng('i', 'op', 'Opacity', it.op, 10, 100, '%') +
         ((media[it.mid] || {}).kind === 'video' ? '' : f('Colour', seg('tint', [['match', 'Match wordmark'], ['orig', 'Original']]))) +   // a motion graphic keeps its own colours
         row('Fades in and out', seg('fade', [[true, 'Yes'], [false, 'No']], 's')) +
@@ -4727,7 +4747,8 @@
   // reads it back on any computer.
   async function casPack(proj) {
     (proj.clips || []).forEach(c => { const k = preTaken(c) && !c.pv.photo && prePhoto(c); if (k) c.pv = Object.assign({}, c.pv, { photo: k }); });   // takes from before c.pv.photo: their photo travels too
-    const used = JSON.stringify(proj), recs = ((await DB.all()) || []).filter(r => r.blob && used.indexOf('"' + r.id + '"') >= 0);
+    const used = JSON.stringify(proj), recs = ((await DB.all(m => used.indexOf('"' + m.id + '"') >= 0)) || []).filter(r => r.blob && used.indexOf('"' + r.id + '"') >= 0);
+    if (DB.bad) throw new Error('media');        // never a project file with files missing from it
     let logos = []; try { logos = JSON.parse(WS.getItem(LKEY) || '[]'); } catch (e) {}
     const head = new TextEncoder().encode(JSON.stringify({ casv: 1, at: Date.now(), project: proj, logos,
       media: recs.map(r => ({ id: r.id, kind: r.kind, name: r.name, type: r.blob.type, size: r.blob.size, dur: r.dur, w: r.w, h: r.h, poster: r.poster, peaks: r.peaks, cuts: r.cuts, cutsV: r.cutsV, pv: r.pv })) }));
@@ -4954,7 +4975,7 @@
     const g = act.filter(j => j.status === 'working' && !jobStale(j)).length, w = act.filter(j => j.status === 'queued').length, dn = act.filter(j => j.status === 'describe').length, x = act.length - g - w - dn;
     const rowOf = j => { const c = jobClip(j); return (
         '<div class="vs-qr" data-st="' + j.status + '"' + (c ? ' data-qsel="' + c.id + '" role="button" tabindex="0" title="Show this clip"' : '') + '><i style="background-image:url(\'/_animate/' + esc(j.photo || '') + '\')"></i>' +
-        '<span class="n"><b>' + esc((c && (media[c.mid] || {}).name) || j.name || 'Photo') + '</b><s>' + esc(j.move || '') + ' · ' + (j.duration || 5) + ' s</s>' +
+        '<span class="n"><b>' + esc((c && nmOf(media[c.mid])) || nmOf(j) || 'Photo') + '</b><s>' + esc(j.move || '') + ' · ' + (j.duration || 5) + ' s</s>' +
         (j.status === 'working' && !jobStale(j) ? '<div class="vs-busy"><i></i></div>' : '') +
         '<s class="t"' + (jobStale(j) ? ' title="No result came back. It has probably stopped; remove it and generate again."' : '') + '>' + (jobStale(j) ? 'Stalled' : j.status === 'working' ? 'Generating' : j.status === 'describe' ? 'Claude is writing the prompt · free' : j.read ? 'Waiting · Claude writes the prompt first' : 'Waiting') + ' · <time data-since="' + j.id + '">' + jobSince(j) + '</time></s></span>' +
         '<span class="vs-mo" role="button" tabindex="0" data-qcancel="' + j.id + '" aria-label="Remove from the queue" title="Remove from the queue">' + ico('close') + '</span></div>'); };
@@ -5004,22 +5025,22 @@
     if (deckFold) {                     // one line: what is happening, and how far along
       const lead = it && st === 'working' ? jobProg(sj) : wk[0] ? jobProg(wk[0]) : null, who = it && st === 'working' ? m.name : wk[0] ? ((jobClip(wk[0]) && (media[jobClip(wk[0]).mid] || {}).name) || wk[0].name) : '';
       return '<div class="vs-dk-line">' + (lead ? '<span class="vs-dk-dot" data-s="run"></span><b>Generating</b><span class="vs-dk-who">' + esc(who) + '</span><span class="vs-dk-mini"><i data-gbp="' + (it && st === 'working' ? j.id : wk[0].id) + '" style="transform:scaleX(' + (lead.pct / 100).toFixed(3) + ')"></i></span><time data-gbt="' + (it && st === 'working' ? j.id : wk[0].id) + '">' + lead.txt + '</time>'
-        : it ? '<b>' + esc(m.name) + '</b><span class="vs-dk-who">' + esc(mv ? what : 'Choose a camera move to animate it') + '</span>' : '<b>Queue</b>') +
+        : it ? '<b>' + esc(nmOf(m)) + '</b><span class="vs-dk-who">' + esc(mv ? what : 'Choose a camera move to animate it') + '</span>' : '<b>Queue</b>') +
         (q.length ? '<span class="vs-dk-n">' + q.length + (q.length === 1 ? ' in the queue' : ' in the queue') + '</span>' : '') + fold + '</div>';
     }
     let h = '';
     if (it) {
       const pv = '<span class="vs-dk-pv' + (mv ? '' : ' is-still') + '" aria-hidden="true"><u class="vs-mvx"' + (mv ? ' data-m="' + mv[0] + '"' : '') + ' style="background-image:url(\'' + photo + '\');background-position:' + (it.fx == null ? 50 : it.fx) + '% ' + (it.fy == null ? 50 : it.fy) + '%"></u></span>';
-      const head = (sub, cls) => '<div class="vs-dk-id"><b title="' + esc(m.name) + '">' + esc(m.name) + '</b><span' + (cls ? ' class="' + cls + '"' : '') + '>' + sub + '</span></div>';
+      const head = (sub, cls) => '<div class="vs-dk-id"><b title="' + esc(nmOf(m)) + '">' + esc(nmOf(m)) + '</b><span' + (cls ? ' class="' + cls + '"' : '') + '>' + sub + '</span></div>';
       h += '<div class="vs-dk-take" data-st="' + (st === 'working' ? 'run' : st === 'confirm' ? 'ask' : st === 'queued' || st === 'describe' ? 'wait' : 'set') + '">' + pv;
       if (st === 'working') {
         const pr = jobProg(sj), tx = pr.txt.split(' '), t0 = tx[0], rest = pr.txt.slice(t0.length).replace(/^ of /, 'of ').replace(/^ · /, '');
         h += '<div class="vs-dk-run">' + head(esc(jobStep(sj)) + ' · ' + esc(what)) +
-          '<div class="vs-dk-track" role="progressbar" aria-label="Generating ' + esc(m.name) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pr.pct) + '"><i data-gbp="' + j.id + '" style="transform:scaleX(' + (pr.pct / 100).toFixed(3) + ')"></i></div>' +
+          '<div class="vs-dk-track" role="progressbar" aria-label="Generating ' + esc(nmOf(m)) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pr.pct) + '"><i data-gbp="' + j.id + '" style="transform:scaleX(' + (pr.pct / 100).toFixed(3) + ')"></i></div>' +
           '<div class="vs-dk-clock"><time data-gbt="' + j.id + '" data-part="t">' + t0 + '</time><span data-gbt="' + j.id + '" data-part="r">' + esc(rest) + '</span></div></div>' +
           '<div class="vs-dk-acts"><button class="vs-dk-q" data-gba="cancel" title="Stops waiting for this clip here. Higgsfield may already have charged for it.">Stop waiting</button></div>';
       } else if (st === 'confirm') {
-        h += head('This comes out of your Higgsfield balance. Nothing has been spent yet.') .replace('<b ', '<b data-ask="1" ').replace('>' + esc(m.name) + '</b>', '>Spend ' + (j.credits == null ? 'credits' : j.credits + ' credits') + ' on this take?</b>') +
+        h += head('This comes out of your Higgsfield balance. Nothing has been spent yet.') .replace('<b ', '<b data-ask="1" ').replace('>' + esc(nmOf(m)) + '</b>', '>Spend ' + (j.credits == null ? 'credits' : j.credits + ' credits') + ' on this take?</b>') +
           '<div class="vs-dk-acts"><button class="p-ghost" data-gba="cancel">Cancel</button><button class="p-btn" data-gba="go">Generate' + (j.credits == null ? '' : ' · ' + j.credits + ' credits') + '</button></div>';
       } else if (st === 'queued' || st === 'describe') {
         h += head((st === 'describe' ? 'Claude is writing the prompt' : 'Waiting in the queue for /animate-photos in Claude') + ' · <time data-since="' + j.id + '">' + jobSince(sj) + '</time>') +
@@ -5185,7 +5206,7 @@
     const it = tkIt(); if (!it) return tkClose();
     const m = media[it.mid] || {}, opt = (v, l, on) => '<option value="' + v + '"' + (on ? ' selected' : '') + '>' + l + '</option>', lim = genLim(it), d = genDurOf(it);
     $('#tkOv .vs-tk').toggleAttribute('data-sq', P.size === '1x1');
-    $('#tkS').innerHTML = '<i style="background-image:url(\'' + esc(m.poster || m.url || '') + '\')"></i><span title="' + esc(m.name || '') + '">' + esc(m.name || 'Photo') + '</span>';
+    $('#tkS').innerHTML = '<i style="background-image:url(\'' + esc(m.poster || m.url || '') + '\')"></i><span title="' + esc(nmOf(m) || '') + '">' + esc(nmOf(m) || 'Photo') + '</span>';
     $('#tkNav').innerHTML = '<label class="vs-tk-find"><input class="p-in" id="tkFind" type="search" placeholder="Find a move" autocomplete="off" aria-label="Find a move" value="' + esc(tkFind) + '"></label>' +
       '<nav aria-label="Groups">' + ['Suggested'].concat(MV_GROUPS).map(g => '<button data-tkg="' + g + '"><span>' + (g === 'Suggested' ? 'Suggested' : MV_GNAME[g]) + '</span><s></s></button>').join('') + '</nav>';
     tkGrid();
@@ -5320,15 +5341,15 @@
     else stH = '<span class="vs-gp-sub">Video clip</span>';
     const take = s === 'video' ? '' : mv ? mvGlyph(mv[0]) + '<span><b>' + mv[1] + '</b>' + (s === 'done' ? '' : '<s>' + genModel(c)[1] + ' · ' + genDurOf(c) + ' s</s>') + '</span>' : '<span><s>No move yet</s></span>';
     const can = gpCanTick(c), tk = can && GP.tick.has(c.id);
-    return '<div class="vs-gpr" role="button" tabindex="0" data-gpc="' + c.id + '" data-st="' + s + '"' + (on ? ' aria-current="true"' : '') + ' aria-label="' + esc((m.name || 'Clip') + ', clip ' + (i + 1)) + '">' +
-      '<button class="vs-gpck" data-gpt="' + c.id + '" aria-pressed="' + tk + '"' + (can ? '' : ' disabled') + ' aria-label="Tick ' + esc(m.name || 'this clip') + '"></button>' +
+    return '<div class="vs-gpr" role="button" tabindex="0" data-gpc="' + c.id + '" data-st="' + s + '"' + (on ? ' aria-current="true"' : '') + ' aria-label="' + esc((nmOf(m) || 'Clip') + ', clip ' + (i + 1)) + '">' +
+      '<button class="vs-gpck" data-gpt="' + c.id + '" aria-pressed="' + tk + '"' + (can ? '' : ' disabled') + ' aria-label="Tick ' + esc(nmOf(m) || 'this clip') + '"></button>' +
       '<i class="vs-gpth"' + (pic ? ' style="background-image:url(\'' + esc(pic) + '\')"' : '') + '></i>' +
-      '<span class="vs-gpw"><b>' + esc(m.name || 'Clip') + '</b><s>Clip ' + (i + 1) + ' · ' + fmt(st[i]) + ' – ' + fmt(st[i] + clipLen(c)) + (s !== 'video' && s !== 'done' && !preOn(c) && pplMode(c) !== 'no' ? ' · ' + (pplMode(c) === 'scene' ? 'In the scene' : 'Walk in') : '') + '</s></span>' +
+      '<span class="vs-gpw"><b>' + esc(nmOf(m).replace(mv ? ' · ' + mv[1] : '\0', '') || 'Clip') + '</b><s>Clip ' + (i + 1) + ' · ' + fmt(st[i]) + ' – ' + fmt(st[i] + clipLen(c)) + (s !== 'video' && s !== 'done' && !preOn(c) && pplMode(c) !== 'no' ? ' · ' + (pplMode(c) === 'scene' ? 'In the scene' : 'Walk in') : '') + '</s></span>' +
       '<span class="vs-gpk">' + take + '</span><span class="vs-gps">' + stH + '</span></div>';
   }
   function gpRender() {
     const box = $('#gp'); if (!box || !gpOn()) return;
-    if (!sel) { const c0 = P.clips.find(gpPhoto); if (c0) { sel = { kind: 'clip', id: c0.id }; renderInspector(); } }   // opened straight onto this page: the first photo is the shot
+    if (!sel) { const c0 = P.clips.find(gpPhoto) || P.clips.find(c => c.genDone); if (c0) { sel = { kind: 'clip', id: c0.id }; renderInspector(); } }   // opened straight onto this page: the first photo is the shot
     const st = clipStarts(), rows = P.clips.map((c, i) => [c, i]).filter(([c]) => gpPhoto(c) || c.genDone);
     const cnt = { all: rows.length, todo: 0, run: 0, wait: 0, done: 0 };
     rows.forEach(([c]) => { const s = gpState(c); if (s === 'run') cnt.run++; else if (s === 'ask' || s === 'wait') cnt.wait++; else if (s === 'done') cnt.done++; else cnt.todo++; });
@@ -5354,7 +5375,7 @@
     const it = sel && sel.kind === 'clip' && find(sel), m = it && media[it.mid];
     let h = '';
     if (!it) h = '<p class="vs-gp-pe">Choose a shot on the left.</p>';
-    else if (m && m.kind === 'video') h = '<div class="vs-gp-big"><video src="' + esc(m.url || '') + '" autoplay muted loop playsinline aria-label="' + esc(m.name) + '"></video></div><p class="vs-gp-cap"><b>' + esc(m.name) + '</b>' + (it.genDone ? 'The finished clip, on the timeline in place of the photo.' : 'A video clip: nothing to generate.') + '</p>' + (preTaken(it) && prePhoto(it) ? '<div class="vs-pre-a"><button class="p-ghost" data-prechange="1" title="Puts your photo back and opens the stage. This take stays in Your media">Change the plan</button></div>' : '');
+    else if (m && m.kind === 'video') h = '<div class="vs-gp-big"><video src="' + esc(m.url || '') + '" autoplay muted loop playsinline aria-label="' + esc(nmOf(m)) + '"></video></div><p class="vs-gp-cap"><b>' + esc(nmOf(m)) + '</b>' + (it.genDone ? 'The finished clip, on the timeline in place of the photo.' : 'A video clip: nothing to generate.') + '</p>' + (preTaken(it) && prePhoto(it) ? '<div class="vs-pre-a"><button class="p-ghost" data-prechange="1" title="Puts your photo back and opens the stage. This take stays in Your media">Change the plan</button></div>' : '');
     else {
       const id = GP.hover || it.move, mv = MOVES.find(x => x[0] === id), vw = preShown(it) ? 'pv' : tkView === 'site' ? 'site' : 'mine', site = vw === 'site' && id;
       h = '<div class="vs-seg vs-gp-v" role="group" aria-label="Preview">' + [['mine', 'On your photo'], ['site', 'Their example'], ['pv', 'Previz']].map(o => '<button data-gpv="' + o[0] + '" aria-pressed="' + (vw === o[0]) + '"' + (vw === o[0] ? ' data-on="1"' : '') + '>' + o[1] + '</button>').join('') + '</div>' +
@@ -5432,7 +5453,7 @@
     mark(); if (scene) c.pv = { take: (c.pv || {}).take, on: true, ask: ($('#preAsk') || {}).value || (c.pv && c.pv.ask) || '', size: P.size, scene };
     PRER.again = ''; const me = PRES = { id: c.id, pid: P.id, st: null, seen: '', timer: 0, size: P.size, frame: preFrame(c) };
     document.documentElement.dataset.pre = '1'; if (playing) pause();
-    box.innerHTML = '<div class="vs-pre-h"><b>Previz</b><s>' + esc((media[c.mid] || {}).name || 'Photo') + '</s><span id="preSay" role="status">Opening the stage</span>' +
+    box.innerHTML = '<div class="vs-pre-h"><b>Previz</b><s>' + esc(nmOf(media[c.mid]) || 'Photo') + '</s><span id="preSay" role="status">Opening the stage</span>' +
       '<button class="vs-chipb" id="preGh" aria-pressed="false" title="Lay your photo over the first frame, to check the blocks line up with it. It hides as soon as the shot moves and is never in the clip." disabled>Photo over the first frame</button>' +
       '<button class="p-ghost" id="preX" title="Your changes to the stage are kept">Back to shots</button><button class="p-btn" id="preUse" title="Make the clip and let the take follow it" disabled>Use this plan</button></div><div class="vs-pre-s" id="preHost"></div>';
     try {
@@ -5529,6 +5550,15 @@
   function gpTake(el) {
     const it = barSel();
     const fin = !it && sel && sel.kind === 'clip' && find(sel); if (fin && preTaken(fin)) { el.innerHTML = preDoneRail(fin); return; }
+    // a finished take says what it is and where to go next (2026-12-23); it used to say "A video clip. Only photos are animated"
+    if (fin && fin.genDone) {
+      const m = media[fin.mid] || {}, mv = mvKey(fin.genDone), fact = (k, v) => '<span>' + k + '</span><b>' + v + '</b>';
+      el.innerHTML = '<div class="vs-cap"><b>' + esc(nmOf(m) || 'Clip') + '</b><s>Clip ' + (P.clips.indexOf(fin) + 1) + '</s></div><div class="vs-sec vs-gpfin">' + H('Finished take') +
+        '<div class="vs-mpfacts">' + (mv ? fact('Camera move', mv[1]) : '') + fact('In the video', fmt(clipLen(fin)) + ' of ' + fmt(m.dur || 0)) + (m.w ? fact('Size', m.w + ' × ' + m.h) : '') + '</div></div>' +
+        '<div class="vs-sec vs-gpfin">' + H('Next') + '<div class="vs-acts"><button class="p-ghost p-sm" data-pgnext="edit" title="Opens Edit with this clip selected">Trim and frame it on Edit</button></div>' +
+        '<span class="vs-note">For another take, add its photo to the video again on Media.</span></div>';
+      return;
+    }
     if (!it) { el.innerHTML = '<div class="vs-sec"><div class="vs-none"><b>' + (sel && sel.kind === 'clip' ? 'A video clip' : 'No shot chosen') + '</b>' + (sel && sel.kind === 'clip' ? 'Only photos are animated. Choose a photo on the left.' : 'Choose a photo on the left to set up its take.') + '</div></div>'; return; }
     const m = media[it.mid] || {}, busy = !!(it.job && (it.job.status === 'working' || it.job.status === 'queued' || it.job.status === 'confirm' || it.job.status === 'describe'));
     const f = (label, body) => '<div class="vs-f"><label>' + label + '</label>' + body + '</div>';
@@ -5541,7 +5571,7 @@
     const q = genOne(it) ? '<span class="vs-note"' + (genModel(it)[0] === 'muse' ? ' title="MUSE Video takes the photo as a reference, not as its first frame, so the clip may not open on it exactly."' : '') + '>' + genOne(it) + ' only</span>' : genSeed(it)
       ? '<div class="vs-seg">' + GEN_RES.map(r => '<button data-gr="' + r[0] + '"' + (genRes(it)[0] === r[0] ? ' data-on="1"' : '') + '>' + r[1] + '</button>').join('') + '</div>'
       : '<div class="vs-seg">' + [['std', 'Standard'], ['pro', 'Pro']].map(o => '<button data-gq="' + o[0] + '"' + ((it.genMode || 'std') === o[0] ? ' data-on="1"' : '') + '>' + o[1] + '</button>').join('') + '</div>';
-    let h = '<div class="vs-cap"><b>' + esc(m.name || 'Photo') + '</b><s>Clip ' + (P.clips.indexOf(it) + 1) + '</s></div>';
+    let h = '<div class="vs-cap"><b>' + esc(nmOf(m) || 'Photo') + '</b><s>Clip ' + (P.clips.indexOf(it) + 1) + '</s></div>';
     if (busy) h += '<div class="vs-sec"><div class="vs-none"><b>' + (it.job.status === 'working' ? 'Generating' : it.job.status === 'confirm' ? 'Waiting for your yes' : 'In the queue') + '</b>Its take can change once this one is finished or stopped.</div>' +
       (it.job.status !== 'confirm' ? '<div class="vs-acts"><button class="p-ghost p-sm" data-gpstop="1" title="Stops waiting for this clip here. Higgsfield may already have charged for it.">' + (it.job.status === 'working' ? 'Stop waiting' : 'Take it off the queue') + '</button></div>' : '') + '</div>';
     if (preMade(it) || (it.pv && it.pv.scene)) h += preRail(it, busy);
@@ -5570,7 +5600,7 @@
     GP.busy = false; renderAll();
     if (!asked.length) return;
     const tot = +asked.reduce((a, c) => a + (+c.job.credits || 0), 0).toFixed(2);
-    const lines = asked.map(c => '• ' + ((media[c.mid] || {}).name || 'Photo') + ': ' + genWhat(c) + ' — ' + (c.job.credits == null ? '?' : c.job.credits) + ' credits').join('\n');
+    const lines = asked.map(c => '• ' + (nmOf(media[c.mid]) || 'Photo') + ': ' + genWhat(c) + ' — ' + (c.job.credits == null ? '?' : c.job.credits) + ' credits').join('\n');
     const yes = await ask('Spend ' + tot + ' credits on ' + asked.length + (asked.length === 1 ? ' take?' : ' takes?'), 'Higgsfield\'s quotes, just now. Nothing has been spent yet.\n\n' + lines, 'Spend ' + tot + ' credits');
     for (const c of asked) { if (yes) await animRun(c); else await animCancel(c); }
     if (yes) asked.forEach(c => GP.tick.delete(c.id));
@@ -5701,14 +5731,14 @@
         '<button class="vs-mps" data-hf="1" title="Bring in videos you made on Higgsfield">' + ico('movie') + 'From Higgsfield</button></div>' +
       '<div class="vs-sec vs-mp-dirs"><div class="vs-h"><b>Folders</b><button class="vs-sq" data-dirnew="1" title="New folder" aria-label="New folder">' + sico('folder_add') + '</button></div>' +
         fold('all', '', 'All media', all.length) + fold('star', '', 'Starred', cnt('star')) + fold('used', '', 'In video', cnt('used')) + fold('free', '', 'Not used', cnt('free')) +
-        LIB.folders.map(d => fold('all', d, esc(d), all.filter(m => lm(m.id).dir === d).length)).join('') + '</div></div>';
+        dirsHere().map(d => fold('all', d, esc(d), all.filter(m => lm(m.id).dir === d).length)).join('') + '</div></div>';
     const chip = (f, l) => '<button class="vs-fc" data-mpk="' + f + '" aria-pressed="' + (st.f === f) + '">' + l + '</button>';
     const tile = m => { const x = lm(m.id), u = libUses('media', m.id), tk = MP.tick.indexOf(m.id) >= 0;
       const tag = m.kind === 'video' ? fmt(m.dur).slice(0, -3) : x.size || 'Photo';
-      return '<div class="vs-mpt" role="button" tabindex="0" data-mpc="' + m.id + '"' + (MP.sel === m.id ? ' aria-current="true"' : '') + ' aria-label="' + esc(m.name) + '">' +
+      return '<div class="vs-mpt" role="button" tabindex="0" data-mpc="' + m.id + '"' + (MP.sel === m.id ? ' aria-current="true"' : '') + ' aria-label="' + esc(nmOf(m)) + '">' +
         '<i data-th="' + m.id + '" style="background-image:url(\'' + esc(mpThumb(m)) + '\')">' +
-        '<button class="vs-mptk" data-mpt="' + m.id + '" aria-pressed="' + tk + '" aria-label="Tick ' + esc(m.name) + '"></button>' +
-        (u ? '<u>In video</u>' : '') + '<s>' + tag + '</s>' + (P.drive && P.drive.set && m.gid ? '<em title="On Google Drive"></em>' : '') + '</i><b title="' + esc(m.name) + '">' + esc(m.name) + '</b></div>'; };
+        '<button class="vs-mptk" data-mpt="' + m.id + '" aria-pressed="' + tk + '" aria-label="Tick ' + esc(nmOf(m)) + '"></button>' +
+        (u ? '<u>In video</u>' : '') + '<s>' + tag + '</s>' + (P.drive && P.drive.set && m.gid ? '<em title="On Google Drive"></em>' : '') + '</i><b title="' + esc(nmOf(m)) + '">' + esc(nmOf(m)) + '</b></div>'; };
     const groups = {}; v.forEach(m => { const d = st.dir ? '' : lm(m.id).dir || ''; (groups[d] = groups[d] || []).push(m); });
     const keys = Object.keys(groups).sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
     const grid = !all.length ? '<div class="vs-none"><b>No media yet</b>Drop video or photos here, or bring them in from a PDF or Higgsfield.</div>'
@@ -5720,7 +5750,7 @@
     const tray = MP.busy ? '<div class="vs-mptr"><span class="vs-mpn" role="status">' + esc(MP.msg) + '</span></div>'
       : tk.length ? said + '<div class="vs-mptr"><span class="vs-mpn"><b>' + tk.length + ' ticked</b>' + (ph.length !== tk.length ? ' · ' + ph.length + (ph.length === 1 ? ' photo' : ' photos') : '') + '</span>' +
         '<button class="p-ghost p-sm" data-mpadd="1" title="Add to the video: at the end of the Video track, in the order ticked">' + ico('add') + 'Add</button>' +
-        '<select class="p-in vs-mpmv" data-mpmv="1" aria-label="Move to folder"><option value="">Move to…</option><option value="~">No folder</option>' + LIB.folders.map(d => '<option value="' + esc(d) + '">' + esc(d) + '</option>').join('') + '</select>' +
+        '<select class="p-in vs-mpmv" data-mpmv="1" aria-label="Move to folder"><option value="">Move to…</option><option value="~">No folder</option>' + dirsHere().map(d => '<option value="' + esc(d) + '">' + esc(d) + '</option>').join('') + '</select>' +
         '<button class="p-ghost p-sm vs-icb" data-mprm="1" title="Remove from this video\'s media (moved aside, not deleted)" aria-label="Remove">' + ico('delete') + '</button>' +
         '<span class="vs-sp"></span>' +
         (ph.length ? sizeSw + '<button class="p-btn p-sm" data-mpext="1"' + (runs ? '' : ' disabled') + ' title="Firefly Generative Expand fills each photo out to the frame; the photo itself is not changed">' + (runs ? 'Extend · about ' + runs + ' Adobe credit' + (runs === 1 ? '' : 's') : 'Already that shape') + '</button>' : '') + '</div>'
@@ -5744,18 +5774,18 @@
     const m = media[MP.sel];
     if (!m) { el.innerHTML = '<div class="vs-sec"><div class="vs-none"><b>No file chosen</b>Choose a photo or a video in the pool.</div></div>'; return; }
     const x = lm(m.id), u = libUses('media', m.id), src = x.from && media[x.from], kids = mpKids(m.id), after = kids[0];
-    const pic = (r, lab) => '<figure class="vs-mpfig"><i style="background-image:url(\'' + esc(mpPic(r)) + '\');aspect-ratio:' + (r.w && r.h ? r.w + ' / ' + r.h : '1') + '"></i><figcaption>' + lab + '</figcaption></figure>';
-    const view = m.kind === 'video' ? '<div class="vs-mpbva vs-mpv"><video id="mpVid" src="' + esc(m.url) + '" muted loop autoplay playsinline aria-label="' + esc(m.name) + '"></video>' +
+    const pic = (r, lab) => '<figure class="vs-mpfig"><i style="background-image:url(\'' + esc((!/svg/.test((r.blob || {}).type || '') && r.url) || mpPic(r)) + '\');aspect-ratio:' + (r.w && r.h ? r.w + ' / ' + r.h : '1') + '"></i><figcaption>' + lab + '</figcaption></figure>';
+    const view = m.kind === 'video' ? '<div class="vs-mpbva vs-mpv"><video id="mpVid" src="' + esc(m.url) + '" muted loop autoplay playsinline aria-label="' + esc(nmOf(m)) + '"></video>' +
         '<div class="vs-mppl" role="group" aria-label="Play this clip"><button class="vs-ib" id="mpPlay" aria-label="Pause" title="Play or pause">' + ico('pause') + '</button>' +
         '<div class="vs-mpbar" id="mpBar" role="slider" tabindex="0" aria-label="Position in the clip" aria-valuemin="0" aria-valuemax="' + Math.round((m.dur || 0) * 100) / 100 + '" aria-valuenow="0"><i id="mpFill"></i><b id="mpKnob"></b></div>' +
         '<span class="vs-mpt2" id="mpTime">0:00.00 <s>/ ' + fmt(m.dur || 0) + '</s></span>' +
         '<button class="vs-ib" id="mpMute" aria-label="Sound on" title="Sound on or off">' + ico('volume_off') + '</button></div></div>'
       : '<div class="vs-mpbva">' + (src ? pic(src, 'Original') + pic(m, 'Extended') : pic(m, after ? 'Original' : 'Photo') + (after ? pic(after, 'Extended' + (kids.length > 1 ? ' · ' + kids.length : '')) : '')) + '</div>';
     const fact = (k, v) => '<span>' + k + '</span><b>' + v + '</b>';
-    let h = '<div class="vs-cap"><b title="' + esc(m.name) + '">' + esc(m.name) + '</b><s>' + (m.kind === 'video' ? 'Video · ' + fmt(m.dur).slice(0, -3) : 'Photo') + (m.w ? ' · ' + m.w + ' × ' + m.h : '') + '</s></div>' + view +
+    let h = '<div class="vs-cap"><b title="' + esc(nmOf(m)) + '">' + esc(nmOf(m)) + '</b><s>' + (m.kind === 'video' ? 'Video · ' + fmt(m.dur).slice(0, -3) : 'Photo') + (m.w ? ' · ' + m.w + ' × ' + m.h : '') + '</s></div>' + view +
       '<div class="vs-sec"><div class="vs-mpfacts">' + fact('Folder', x.dir ? esc(x.dir) : 'None') +
         (P.drive && P.drive.set ? fact('On Drive', m.gid ? 'Video › Assets' : 'Not yet; the Drive link uploads it') : '') +
-        fact('In the video', u ? (u === 1 ? 'Once' : u + ' times') : 'Not yet') + (src ? fact('Extended from', esc(src.name)) : '') + '</div></div>';
+        fact('In the video', u ? (u === 1 ? 'Once' : u + ' times') : 'Not yet') + (src ? fact('Extended from', esc(nmOf(src))) : '') + '</div></div>';
     if (m.kind === 'image' && window.ProvidentGenfill) h += '<div class="vs-sec">' + H('Extend', 'to the Reel or the Square') +
       '<div class="vs-acts"><button class="p-ghost p-sm" data-mpone="1" title="Opens the Generative fill editor (Firefly or Nano Banana). The result is a new photo; this one is kept.">' + ico('image') + 'Extend this photo…</button></div></div>';
     h += '<div class="vs-sec">' + H('This file') + '<div class="vs-acts">' +
@@ -5763,8 +5793,8 @@
       '<button class="p-ghost p-sm vs-icb" data-mpstar="1" aria-pressed="' + !!x.star + '" title="' + (x.star ? 'Remove the star' : 'Star') + '" aria-label="' + (x.star ? 'Remove the star' : 'Star') + '"' + (x.star ? ' data-on="1"' : '') + '>' + sico('star') + '</button>' +
       '<button class="p-ghost p-sm vs-icb" data-mpren="1" title="Rename" aria-label="Rename">' + sico('edit') + '</button>' +
       '<button class="p-ghost p-sm vs-icb" data-mprm1="1" title="Remove from this video\'s media (moved aside, not deleted)" aria-label="Remove">' + ico('delete') + '</button></div>' +
-      '<div class="vs-f"><label>Folder</label><select class="p-in" data-mpmv1="1"><option value="~"' + (x.dir ? '' : ' selected') + '>No folder</option>' + LIB.folders.map(d => '<option value="' + esc(d) + '"' + (x.dir === d ? ' selected' : '') + '>' + esc(d) + '</option>').join('') + '</select></div></div>';
-    if (el._h === h && el.querySelector('#mpVid,.vs-mpfig,.vs-none')) return;   // same file: keep the player where it is
+      '<div class="vs-f"><label>Folder</label><select class="p-in" data-mpmv1="1"><option value="~"' + (x.dir ? '' : ' selected') + '>No folder</option>' + dirsHere().map(d => '<option value="' + esc(d) + '"' + (x.dir === d ? ' selected' : '') + '>' + esc(d) + '</option>').join('') + '</select></div></div>';
+    if (el._h === h && el.querySelector('#mpVid,.vs-mpfig')) return;   // same file: keep the player where it is
     el._h = h; el.innerHTML = h; labelFields(el);
   }
   // THE PREVIEW'S PLAYER (2026-12-08, by request: "in preview window give me a timeline control"): play or pause,
@@ -5922,8 +5952,9 @@
         const nd = (s.needs || []).filter(n => !/^On screen:/.test(n.t) || L.some(x => x.n === n.s && hasNeed(spText(x) || {})));
         if (nd.length) h += '<div class="vs-sp-need"><b>Still needed</b>' + nd.map(n => '<span>' + (n.s ? '<button class="vs-link" data-spgo="' + n.s + '">Scene ' + n.s + '</button> · ' : '') + esc(n.t) + '</span>').join('') + '</div>';
         const cur = L.find(x => T >= x.at - .01 && T < x.end - .01);
+        const sts = clipStarts();     // a clip put in by hand carries no scene: the picture playing as the scene starts is its picture
         h += '<div class="vs-sp-list" id="spList">' + L.map(x => {
-          const t = spText(x), c = P.clips.find(k => k.sc === x.n), m = c && media[c.mid], pic = m ? (m.poster || (m.kind === 'image' ? m.url : '')) : '';
+          const t = spText(x), c = P.clips.find(k => k.sc === x.n) || P.clips.find((k, i) => sts[i] <= x.at + .05 && sts[i] + clipLen(k) > x.at + .05), m = c && media[c.mid], pic = m ? (m.poster || (m.kind === 'image' ? m.url : '')) : '';
           const noPic = x.pages.length && !P.clips.some(k => k.sc === x.n), nd2 = hasNeed(t || {}), v = spVoiced(x), end = t && t.call;
           return '<div class="vs-spc" role="button" tabindex="0" data-spc="' + x.n + '"' + (cur === x ? ' aria-current="true"' : '') + '>' +
             '<i class="vs-gpth"' + (pic ? ' style="background-image:url(\'' + esc(pic) + '\')"' : '') + '></i>' +
@@ -6426,6 +6457,7 @@
     animT = setTimeout(animPoll, busy ? 4000 : 20000);
   }
   async function animPoll() {
+    if (DB.bad) return;        // the library is not all here: a take already in it would come in twice
     let jobs = [];
     try { jobs = (await api('/api/animate/jobs')).jobs || []; } catch (e) { return animWatch(); }
     JOBS = jobs.filter(j => j && j.id);
@@ -6731,10 +6763,12 @@
     if (force || !VO.text) { VO.text = s.vo || ''; VO.target = s.len ? String(Math.round(s.len * 10) / 10) : ''; }
     if (force || !MU.text) { MU.text = s.music || ''; MU.len = s.len ? String(Math.ceil(s.len)) : ''; }
   }
+  // another video is open: the voice and music forms are its own, never the last video's words
+  function voFresh() { VO.text = ''; VO.target = ''; VO.quote = null; MU.text = ''; MU.len = ''; scriptFill(false); renderGen(); }
   const leftNeeds = () => P.texts.filter(hasNeed).length;
   function scriptHtml() {
     const s = P.script; if (!s) return '';
-    const queued = P.clips.filter(c => (c.move || preOn(c)) && !c.job), onTl = leftNeeds();
+    const queued = P.clips.filter(c => (c.move || preOn(c)) && !c.job && !c.genDone && (media[c.mid] || {}).kind === 'image'), onTl = leftNeeds();
     const li = n => '<li>' + (n.s ? '<button class="vs-link" data-scn="' + n.s + '">Scene ' + n.s + '</button> ' : '') + esc(n.t) + '</li>';
     return '<div class="vs-sec">' + H('From the script', esc(s.file)) +
       '<span class="vs-note">' + s.scenes + ' scenes, ' + fmt(s.len || 0) + (s.pdf ? ', pictures from ' + esc(s.pdf) : '') + '. Words are the script\'s; check the framing of each photo.</span>' +
@@ -6753,7 +6787,7 @@
     if ((el = q('data-scq'))) {
       el.disabled = true;
       (async () => {
-        for (const c of P.clips.filter(x => x.move && !x.job)) { const m = media[c.mid]; if (m) { const im = imgFor(m); if (!im.complete) await once(im, 'load').catch(() => {}); } await animSend(c, false); }
+        for (const c of P.clips.filter(x => x.move && !x.job && !x.genDone && (media[x.mid] || {}).kind === 'image')) { const m = media[c.mid]; if (m) { const im = imgFor(m); if (!im.complete) await once(im, 'load').catch(() => {}); } await animSend(c, false); }
         renderAll();
       })();
       return true;
@@ -6913,7 +6947,7 @@
     if (total() && !quiet && !(await ask(from ? 'Start a new video for ' + from + '?' : 'Start a new video?',
       'The timeline and the library are cleared for a new video. This one is kept, with its files: Reopen the last video brings it back' + (P.cas ? '' : ' — it has not been sent to CAS') + '.', 'Start new'))) return false;
     if (total()) { try { WS.setItem(PREV, JSON.stringify(P)); } catch (e) {} }
-    mark(); const keep = P.size; P = fresh(); P.size = keep; if (name) P.name = String(name).slice(0, 60); sel = null; T = 0; partnerLoad(); renderAll(); prevOn(); save();
+    mark(); const keep = P.size; P = fresh(); P.size = keep; if (name) P.name = String(name).slice(0, 60); sel = null; T = 0; partnerLoad(); voFresh(); renderAll(); prevOn(); save();
     return true;
   }
   $('#newBtn').addEventListener('click', () => startNew());
@@ -6931,7 +6965,7 @@
     try { if (total()) WS.setItem(PREV, JSON.stringify(P)); else WS.removeItem(PREV); } catch (e) {}
     mark(); P = Object.assign(fresh(), old); P.brand = Object.assign(fresh().brand, old.brand); if (!SIZES[P.size]) P.size = '9x16';
     if (!old.id) { const was = {}; [P.clips, P.audio, P.logos].forEach(l => (l || []).forEach(x => { was[x.mid] = 1; })); Object.keys(was).forEach(id => { const m = media[id]; if (m && m.pid !== P.id) { m.pid = P.id; DB.put(dbRec(m)); } }); }
-    sel = null; T = 0; partnerLoad(); renderAll(); prevOn(); save();
+    sel = null; T = 0; partnerLoad(); voFresh(); renderAll(); prevOn(); save();
   });
   prevOn();
   // CAS's Edit in CASV adds &photo=<id>: the ad's photo (parked by the local server in `_inbox/`)
@@ -7045,7 +7079,7 @@
     if (!PG_BUILT[p]) return; if (p !== 'gen') preShut();
     if (p !== 'edit' && matchMedia('(max-width:860px)').matches) p = 'edit';   // phones keep the one screen for now
     document.documentElement.dataset.page = p;
-    if (p === 'gen') { rtab = 'sel'; if (playing) pause(); if (!barSel()) { const c = P.clips.find(gpPhoto); if (c) sel = { kind: 'clip', id: c.id }; } }
+    if (p === 'gen') { rtab = 'sel'; if (playing) pause(); if (!barSel()) { const c = P.clips.find(gpPhoto) || (sel && sel.kind === 'clip' && find(sel)) || P.clips.find(c => c.genDone); if (c) sel = { kind: 'clip', id: c.id }; } }
     // Script and Media open Edit's screen on their own panels until they get pages of their own
     else if (p === 'script') { tab = 'text'; if (sel && sel.kind !== 'text' && sel.kind !== 'audio') sel = null; if (!sel) rtab = 'gen'; } else if (p === 'media') { if (playing) pause(); }
     $('#pgBar').querySelectorAll('[data-page]').forEach(b => { if (b.dataset.page === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
@@ -7073,17 +7107,19 @@
   $('#zoom').addEventListener('input', e => { pps = +e.target.value; renderTimeline(); });
   // THE TIMELINE CAN BE PULLED TALLER (2026-11-13, by request): drag the top edge of its bar, or
   // focus it and use the arrow keys; double-click puts it back. Kept per computer.
-  const HKEY = 'provident-video-tlh', rz = $('#tlRz');
+  // A vertical monitor keeps its own height: its timeline runs the full width under the picture.
+  const TPT = matchMedia('(orientation:portrait) and (min-width:1025px)'), HKEY = () => 'provident-video-tlh' + (TPT.matches ? '-pt' : ''), rz = $('#tlRz');
   function setTlh(px, keep) {
     const root = document.documentElement;
-    if (px == null) { root.style.removeProperty('--vs-tlh'); try { localStorage.removeItem(HKEY); } catch (e) {} }
+    if (px == null) { root.style.removeProperty('--vs-tlh'); try { localStorage.removeItem(HKEY()); } catch (e) {} }
     else {
       px = Math.round(clamp(px, 120, Math.max(160, innerHeight - 56 - 48 - 40 - 190)));
-      root.style.setProperty('--vs-tlh', px + 'px'); if (keep) { try { localStorage.setItem(HKEY, px); } catch (e) {} }
+      root.style.setProperty('--vs-tlh', px + 'px'); if (keep) { try { localStorage.setItem(HKEY(), px); } catch (e) {} }
     }
     fitCanvas(); renderTimeline();
   }
-  { const h0 = parseFloat(localStorage.getItem(HKEY)); if (h0 > 0) setTlh(h0); }
+  const tlh0 = () => { const h0 = parseFloat(localStorage.getItem(HKEY())); if (h0 > 0) setTlh(h0); };
+  tlh0(); TPT.addEventListener('change', () => { document.documentElement.style.removeProperty('--vs-tlh'); tlh0(); fitCanvas(); renderTimeline(); });
   let rzD = null;
   rz.addEventListener('pointerdown', e => { if (e.button) return; rzD = { y: e.clientY, h: tl.offsetHeight }; rz.setPointerCapture(e.pointerId); rz.dataset.on = '1'; e.preventDefault(); });
   rz.addEventListener('pointermove', e => { if (rzD) setTlh(rzD.h + (rzD.y - e.clientY), true); });
@@ -7309,8 +7345,14 @@
   // ── boot ─────────────────────────────────────────────────────────────────────────────
   (async function boot() {
     paintTheme(); paintTransport(); fitCanvas(); partnerLoad(); renderAll();
-    const recs = (await DB.all()) || [];
-    if (WS.ok) {
+    // ONLY WHAT THIS VIDEO NEEDS (2026-12-23): every video's files used to be read into the browser here
+    // (341 files, 2.4 GB, for a video with 54), until it had no room and thumbnails and clips came up blank.
+    // Now: the open video's own files, the ones its timeline uses, and the last video's (Reopen swaps to it).
+    const prv = WS.getItem(PREV) || '', now = JSON.stringify(P); let prvId = ''; try { prvId = (JSON.parse(prv || 'null') || {}).id || ''; } catch (e) {}
+    const recs = (await DB.all(P.id ? m => !m.pid || m.pid === P.id || (prvId && m.pid === prvId) || now.indexOf('"' + m.id + '"') >= 0 || prv.indexOf('"' + m.id + '"') >= 0 : null)) || [];
+    // The helper did not answer: the clips whose files are missing are NOT dropped, and nothing is saved over them
+    if (DB.bad) { loading = true; clearTimeout(saveT); const say = () => { if (DB.bad) toast('The media on this Mac could not be read, so some clips look empty. Nothing was changed. Reload the page to try again.'); }; say(); setInterval(say, 12000); }
+    if (WS.ok && !DB.bad) {
       try {
         const dbs = indexedDB.databases ? await indexedDB.databases() : [];
         if (dbs.some(d => d.name === 'provident-video')) {
@@ -7323,7 +7365,7 @@
     }
     for (const r of recs || []) { try { await probe(r); media[r.id] = r; } catch (e) {} }
     const ok = i => !!media[i.mid];
-    P.clips = P.clips.filter(ok); P.audio = P.audio.filter(ok); P.logos = P.logos.filter(ok);
+    if (!DB.bad) { P.clips = P.clips.filter(ok); P.audio = P.audio.filter(ok); P.logos = P.logos.filter(ok); }
     // the video's id is what ties its files to it: one that went missing or changed is taken back from
     // the files its own timeline uses, so the library never empties itself
     { const own = Object.values(media).some(m => m.pid && m.pid === P.id), cnt = {};

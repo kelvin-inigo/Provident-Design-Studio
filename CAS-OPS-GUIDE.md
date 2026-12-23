@@ -213,10 +213,12 @@ say so and point to the step above.
 - Safari and Firefox work too, but they can't use a **Source folder**. Exports then download as a
   zip instead.
 - **On a vertical monitor** (a screen turned upright, or any window taller than it is wide and
-  wider than a tablet) CAS, OPS and the Video Studio stack instead of sitting side by side: the
-  canvas (or the picture and its timeline) runs across the top at a larger size, and the panels
-  sit next to each other underneath it. The panels and their controls are the same ones; only
-  where they sit changes. In OPS **Guided** the preview is on top and the form below it. Turn the
+  wider than a tablet) the studios rearrange. In CAS and OPS the canvas runs across the top at a
+  larger size, and the panels sit next to each other underneath it; in OPS **Guided** the preview
+  is on top and the form below it. In the Video Studio the four steps get a row of their own, the
+  library, scenes or shots sit on the left with a tall picture on the right, and the timeline and
+  the settings run across the bottom. On **Media** the files run down the left at full height. The
+  controls are the same ones; only where they sit changes. Turn the
   screen back, or make the window wider than it is tall, and the usual layout returns.
 - **On an iPad** (Safari or Chrome) the studios fit the screen. Held upright, the top bar has two
   rows: **Projects**, the folder, **Save** and **Share** on top, then **Ad set | Design** (CAS) or
@@ -1119,6 +1121,9 @@ In the Video Studio, the video's **name** (top left, beside the wordmark) is a m
 drop one on the window), **Start from a video script**, **Reopen the last video**. **Export** holds
 **Export the video** and **Save this frame**. The right side reads **Selected · Brand · Queue**:
 Brand is the wordmark, collaboration logo and QR code; Queue is everything being generated.
+A new video starts clean: its voiceover script and its folders are its own. On **Generate**, a shot
+that is already made shows **Finished take**, with **Next: Trim and frame it on Edit**. If the Video
+Studio says **The media on this Mac could not be read**, nothing was changed: reload the page.
 When the Grok bot has built a video for you, the Video Studio asks **Open … from the Grok bot?**;
 the video you had open is kept under Reopen the last video.
 

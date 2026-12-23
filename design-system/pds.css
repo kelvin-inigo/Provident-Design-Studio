@@ -186,7 +186,7 @@
   --pds-kb:var(--kb,0px);
   /* Vertical monitor */
   --pds-pt-deck:clamp(560px,38dvh,900px);
-  --pds-pt-deck-sm:clamp(420px,28dvh,720px);
+  --pds-pt-foot:clamp(420px,26dvh,540px);
 }
 :root[data-theme="dark"],[data-theme="dark"]{
   /* Surfaces */
