@@ -1551,7 +1551,7 @@ Found while fixing the studio tools (same cause, see `studio_set_image` above). 
 server runs, makes them try again after a full second, so nothing is lost, nothing is logged, and the
 page just comes up late. Measured on the live site from Chrome with one tiny file: alone 648 ms; 6 at
 once, none delayed; 24 at once, 73 of 336 took over 950 ms longer than the fastest; none failed.
-`request_queue_size = 128` now. On private copies on this Mac: 111 of 480 lost before, 0 after.
+`request_queue_size = 128` now, and the same run on the live site: 0 of 336. On private copies on this Mac: 111 of 480 lost before, 0 after.
 **Any new server of ours that serves a page needs this line**; `ThreadingHTTPServer` never has it by
 itself. The helpers that answer one request at a time (photoshop, rembg, genfill, `remote.py`) do not.
 
