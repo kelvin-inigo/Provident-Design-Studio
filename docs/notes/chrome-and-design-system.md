@@ -4155,5 +4155,6 @@ class `po-*`. The old `.ps-det` / `.psd-*` rules are gone from both files and Ho
 Checked in Chrome on the Drive stand-in: every seeded post as admin, designer, social media and content
 team; a post sent the whole way and back with notes; Posted; no design yet; a post that is gone; a photo
 post drawn by Home. Eleven widths 320 to 1920, both themes: no overflow, lowest contrast 4.92 on flat
-grounds and 5.8 over the glow; 44px taps; layout shift 0; no motion under reduced motion. **Not run: real
-Drive.**
+grounds and 5.8 over the glow; 44px taps; layout shift 0; no motion under reduced motion. On the
+office server with real Drive (four posts, writes blocked): the page in about a second, an older post's
+pages drawn in 8 to 11 seconds. **Not run there: a step sent on, and the pictures saved.**

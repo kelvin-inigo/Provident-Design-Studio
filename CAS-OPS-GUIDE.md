@@ -1813,7 +1813,7 @@ post:
   with a line saying what it skips. The four steps under it say who did each and when.
 - **Every page of the post** is beside it: click a small picture to jump to that page, or scroll the
   big one sideways. The pictures follow the design about 20 seconds after it is saved in OPS. A post
-  from before this shows **Drawing every page…** for a second the first time it is opened.
+  from before this shows **Drawing every page…** for about ten seconds the first time it is opened.
 - **Sending a post on, or back, asks who gets it**, with room for a note (**Note for them**, optional).
   Whoever did that step last is picked already. The note is quoted on the post's page and on their Home
   until the next step.
