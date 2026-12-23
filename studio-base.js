@@ -2127,7 +2127,9 @@ window.providentDrive = {
   // The code can be scanned too: the desktop draws it as a QR and the app reads it with the camera.
   // The scanner has to be in the app: the iPhone's own Camera app opens Safari, which would be the one
   // signed in. So the QR holds "PDS-" and the code, not an address. The picture stays on the phone.
-  lib(src, name) {
+  // (named apart from `lib`, which is load()'s own promise: sharing the name stopped Google's
+  // sign-in script loading and threw on every CAS redraw, 2026-12-23)
+  addJs(src, name) {
     if (window[name]) return Promise.resolve(window[name]);
     return new Promise((res, rej) => {
       const s = document.createElement('script');
@@ -2193,7 +2195,7 @@ window.providentDrive = {
           const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } });
           if (me !== run || !d.open) return s.getTracks().forEach(t => t.stop());   // closed while iOS was asking
           st = s; v.srcObject = s; v.play().catch(() => {});
-          const read = await this.lib('vendor/qr/jsQR.js', 'jsQR');
+          const read = await this.addJs('vendor/qr/jsQR.js', 'jsQR');
           if (me !== run) return;
           n.textContent = 'Point the camera at the code on your computer.';
           const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
@@ -2241,7 +2243,7 @@ window.providentDrive = {
       if (!d.open) return;
       if (!x.ok || !x.d.code) { n.textContent = x.d.error || 'A code could not be made. Try again.'; nw.hidden = false; return; }
       big.textContent = x.d.code.slice(0, 4) + '-' + x.d.code.slice(4);
-      this.lib('vendor/qr/qrmake.js', 'qrMake').then(mk => {   // black on white in both themes, with its quiet edge
+      this.addJs('vendor/qr/qrmake.js', 'qrMake').then(mk => {   // black on white in both themes, with its quiet edge
         const r = mk('PDS-' + x.d.code), w = r.length + 8;
         let p = ''; r.forEach((row, y) => row.forEach((on, k) => { if (on) p += 'M' + (k + 4) + ' ' + (y + 4) + 'h1v1h-1z'; }));
         if (big.textContent.indexOf(x.d.code.slice(0, 4))) return;   // it ran out, or a newer one is up
