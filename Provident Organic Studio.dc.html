@@ -40,7 +40,7 @@
      `extends StudioBase` resolves in the x-dc block below with no build step. It
      must load before that block; after runtime.js is enough, since nothing in it
      touches a window.provident* helper at class-definition time. -->
-<script src="./studio-base.js?v=2026122302"></script>
+<script src="./studio-base.js?v=2026122304"></script>
 <script src="./share-link.js"></script>
 <!-- video backgrounds: the engine both studios share (video-bg.js) -->
 <script src="./video-bg.js"></script>
@@ -4611,10 +4611,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .p-shell:has(> .p-over-split) .p-top > .p-flow{display:none !important}
 }
 </style>
-<link rel="stylesheet" href="design-system/pds.css?v=2026122302">
-<link rel="stylesheet" href="design-system/skins/ps-bridge.css?v=2026122302">
-<link rel="stylesheet" href="design-system/skins/cas-skin.css?v=2026122302">
-<link rel="stylesheet" href="design-system/skins/ops-skin.css?v=2026122302">
+<link rel="stylesheet" href="design-system/pds.css?v=2026122304">
+<link rel="stylesheet" href="design-system/skins/ps-bridge.css?v=2026122304">
+<link rel="stylesheet" href="design-system/skins/cas-skin.css?v=2026122304">
+<link rel="stylesheet" href="design-system/skins/ops-skin.css?v=2026122304">
 </helmet>
 
 <div class="p-shell" data-panel="{{ shPanel }}">
@@ -14265,6 +14265,7 @@ class OrganicStudio extends StudioBase {
   // that slide produced no asks (the weekly closing slide). One answer for the view builder,
   // the select seeding and the reach listener, so they cannot disagree.
   // the editor rail's folded sections, read once from this computer
+  gdOnPhone() { try { return window.matchMedia('(max-width:760px)').matches; } catch (e) { return false; } }
   gdFoldSet() {
     if (!this._gdFold) { let a = []; try { a = JSON.parse(localStorage.getItem('ops-rail-fold') || '[]') || []; } catch (e) {} this._gdFold = new Set(a); }
     return this._gdFold;
@@ -16532,9 +16533,15 @@ class OrganicStudio extends StudioBase {
         });
         // A blocked-list row points at a field that is ON SCREEN — the list is only ever
         // raised for the page you are on — so "go" scrolls to it and puts the cursor in it.
+        const phKey = [s.pid || '', s.tpl, idx].join('|'), phOn = this.gdOnPhone() && !editor && !copyChk && !isFinish;
         const focusAsk = i => {
           const el = document.querySelector('.gd-ask[data-k="a' + i + '"]');
           if (!el) return;
+          // on a phone its step may be shut: open it first, then come back to the field
+          if (this.gdOnPhone() && !el.offsetHeight && asks[i]) {
+            (this._gdPh = this._gdPh || {})[phKey] = asks[i].sec; this.forceUpdate();
+            setTimeout(() => { if (el.isConnected ? el.offsetHeight : document.querySelector('.gd-ask[data-k="a' + i + '"]')) focusAsk(i); }, 80); return;
+          }
           el.scrollIntoView({ block: 'center', behavior: 'smooth' });
           const f = el.querySelector('input,select,textarea');
           if (f) f.focus();
@@ -16791,16 +16798,27 @@ class OrganicStudio extends StudioBase {
           else { state = undefined; note = reqN ? (reqN === 1 ? '1 to fill in' : reqN + ' to fill in') : 'Optional'; }
           // IN THE EDITOR A SECTION FOLDS, the right rail's answer to CAS's folding sections.
           // Remembered per computer by section KIND (words / pictures / look …), so a fold
-          // follows you from page to page. The guided run never folds — it is a form to fill.
+          // follows you from page to page. The guided run folds on a phone only (2026-12-23), one step
+          // open at a time: see `phOn`, below the loop.
           const folded = editor && this.gdFoldSet().has(sec);
-          const flip = () => { if (!editor) return; const fs = this.gdFoldSet(); if (fs.has(sec)) fs.delete(sec); else fs.add(sec);
+          const flip = () => {
+            if (phOn) { this._gdPh[phKey] = this._gdPh[phKey] === sec ? '' : sec; this.forceUpdate(); return; }
+            if (!editor) return; const fs = this.gdFoldSet(); if (fs.has(sec)) fs.delete(sec); else fs.add(sec);
             try { localStorage.setItem('ops-rail-fold', JSON.stringify([...fs])); } catch (e) {} this.forceUpdate(); };
           secs.push({ key: sec, idx: String(secIdx), no: String(secIdx + 1), title: copyChk ? 'Words on every page' : OrganicStudio.GDSEC[sec], items, state, note,
             foldOn: folded ? '1' : undefined, foldAria: folded ? 'false' : 'true',
             foldLabel: (folded ? 'Show ' : 'Hide ') + OrganicStudio.GDSEC[sec],
             fold: e => { if (e && e.target && e.target.closest && e.target.closest('.gd-sec-f')) return; flip(); },
-            foldBtn: e => { if (e && e.stopPropagation) e.stopPropagation(); flip(); } });
+            foldBtn: e => { if (e && e.stopPropagation) e.stopPropagation(); flip(); }, gapN: gaps });
         });
+        // ON A PHONE THE RUN IS ONE STEP AT A TIME (2026-12-23, by request: "everything feels like a
+        // long scroll"): the first step with something missing is open, the others are their heads.
+        // The pick is kept per page, so answering the last question never shuts the step under you.
+        if (phOn && secs.length) {
+          const mem = this._gdPh = this._gdPh || {};
+          if (mem[phKey] === undefined || (mem[phKey] && !secs.some(z => z.key === mem[phKey]))) mem[phKey] = (secs.find(z => z.gapN) || secs[0]).key;
+          secs.forEach(z => { const shut = mem[phKey] !== z.key; z.foldOn = shut ? '1' : undefined; z.foldAria = shut ? 'false' : 'true'; z.foldLabel = (shut ? 'Show ' : 'Hide ') + z.title; });
+        }
         const live = (this._gdBlock || []).filter(g => asks[g.i] && this.gdAskIssue(asks[g.i]) && asks[g.i].step === idx);
         const more = live.length - OrganicStudio.GD_BLOCK_MAX;
         const nextStep = steps[idx + 1] || null;
@@ -17990,7 +18008,7 @@ class Component extends DCLogic {
 }
 
 </script>
-<script src="design-system/skins/cas.js?v=2026122302"></script>
-<script src="design-system/skins/ops.js?v=2026122302"></script>
+<script src="design-system/skins/cas.js?v=2026122304"></script>
+<script src="design-system/skins/ops.js?v=2026122304"></script>
 </body>
 </html>

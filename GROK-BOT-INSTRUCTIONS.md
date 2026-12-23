@@ -180,8 +180,10 @@ is under **⋯**, and at the foot of the last page, **Finish**. On a post's page
 - **Undo** on the line saying what was sent puts the project back where it was: for the person who
   sent it, within 30 minutes, until someone moves it on. A Chrome alert or Paid Ads Hub message
   already sent is not recalled.
-- **On a phone** the home site's menu is a bar at the foot of the screen; **Tracker** shows one short
-  card per campaign with what is missing, and **Show the deliverables** opens the grid. **Send to…**,
+- **On a phone** the home site's menu is a bar at the foot of the screen. Each section of a page is a
+  folded row: tap its name to open it (an ad set's **Brief**, each audience, **MVP video**,
+  **Activity**). **All work** lists rows in groups, the first one open. OPS's Guided run opens one
+  step at a time; tap a step's name to open it. **Send to…**,
   the person picker and **Settings** slide up from the bottom with their buttons always in view;
   after a send, the line with **Undo** sits just above the menu bar.
 - **Tracker** says **Signed off · N deliverables missing** when an ad set is approved but still
@@ -450,3 +452,5 @@ by https link › `video_edit` with a list of ops (`add_clip`, `add_text`, `add_
 - Clips play one after another in the order you add them; a photo shows for 3 seconds unless you
   say otherwise. Keep each text short, sentence case, and never two texts in the same place at once.
 - The same ground rules hold: no invented prices, permits, listing numbers or names.
+- **Video Studio voices** are Higgsfield voices only; there are no Mac voices. Provident | Unbranded is left of the
+  play bar, Brand and Assistant right of it.

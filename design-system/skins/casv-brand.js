@@ -60,6 +60,52 @@
     if (none && !none.querySelector('.casv-ic')) { none.innerHTML = '<span class="casv-ic">' + S + ICON['partner:none'] + '</svg></span>'; }
   }
 
+  // BESIDE THE PLAY BAR (2026-12-23, by request: "put provident and unbranded here", "put brand and
+  // assistant here"): the look on its left, Brand and Assistant on its right. They stand there while the
+  // stage has room (full: the switch and words · mid: the look's menu and words · icon: icons only);
+  // with none (a narrow window, a phone) each goes back to where it was: the top bar, the settings'
+  // Brand tab, the corner. Media and Generate have no play bar, so the Assistant is in the corner there.
+  function beside() {
+    var root = document.documentElement, stage = document.querySelector('.vs-stage'), tp = document.getElementById('tp'), cv = document.getElementById('cv');
+    var pill = document.getElementById('aiPill'), home = pill && pill.parentNode, after = pill && pill.nextSibling;
+    var size = document.getElementById('sizeSeg'), tabs = document.getElementById('rtabs');
+    var L = document.createElement('div'), R = document.createElement('div'), seg = document.createElement('div'), br = document.createElement('button');
+    L.className = 'casv-side l'; R.className = 'casv-side r';
+    seg.className = 'casv-lkseg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Look');
+    seg.innerHTML = '<button type="button" data-lkto="0" title="The Provident brand">Provident</button><button type="button" data-lkto="1" title="Your own colours and fonts">Unbranded</button>';
+    br.type = 'button'; br.className = 'casv-brbtn'; br.title = 'Brand: wordmark, partner logo and QR code'; br.setAttribute('aria-label', 'Brand');
+    br.innerHTML = S + '<path d="M4 11.2V5.5A1.5 1.5 0 0 1 5.5 4h5.7a2 2 0 0 1 1.4.6l6.8 6.8a2 2 0 0 1 0 2.8l-5.2 5.2a2 2 0 0 1-2.8 0l-6.8-6.8a2 2 0 0 1-.6-1.4z"/><circle cx="8.4" cy="8.4" r="1.2"/></svg><span>Brand</span>';
+    if (pill) pill.innerHTML = S + '<path d="M12 4l1.7 4.6a2.8 2.8 0 0 0 1.7 1.7L20 12l-4.6 1.7a2.8 2.8 0 0 0-1.7 1.7L12 20l-1.7-4.6a2.8 2.8 0 0 0-1.7-1.7L4 12l4.6-1.7a2.8 2.8 0 0 0 1.7-1.7z"/></svg><span>Assistant</span>';
+    L.appendChild(seg); R.appendChild(br); stage.appendChild(L); stage.appendChild(R);
+    br.addEventListener('click', function () { var t = tabs.querySelector('[data-rtab="doc"]'); t && t.click(); });
+    function brand() { var d = tabs.querySelector('[data-rtab="doc"]'), p = d && d.dataset.on ? 'true' : 'false'; if (br.getAttribute('aria-pressed') !== p) br.setAttribute('aria-pressed', p); }
+    new MutationObserver(brand).observe(tabs, { attributes: true, subtree: true, attributeFilter: ['data-on'] }); brand();
+    function fit() {
+      var w = stage.clientWidth, pic = root.dataset.page === 'edit' || root.dataset.page === 'script', b = document.querySelector('.casv-lkbtn');
+      var free = w ? (w - tp.offsetWidth) / 2 - 24 : 0;       // each side, after the gaps to the bar and the edge
+      var k = !w || innerWidth <= 1024 ? '' : free >= 216 ? 'full' : free >= 172 ? 'mid' : free >= 80 ? 'icon' : '';
+      if (pic && w) { if (k) root.dataset.casvSide = k; else delete root.dataset.casvSide; }
+      if (b) { if (k && pic && b.parentNode !== L) L.appendChild(b); else if (!(k && pic) && b.parentNode === L) size.after(b); }
+      if (pill) { var here = k && pic; if (here && pill.parentNode !== R) R.appendChild(pill); else if (!here && pill.parentNode === R) home.insertBefore(pill, after); }
+      // the Assistant's window stands over the empty stage when it fits beside the picture, not over the settings
+      var over = k && pic && (w - cv.offsetWidth) / 2 >= 392;
+      if (over) {
+        var s = stage.getBoundingClientRect(), t = tp.getBoundingClientRect();
+        root.dataset.casvAi = 'stage'; root.style.setProperty('--casv-ai-r', Math.round(innerWidth - s.right + 12) + 'px');
+        root.style.setProperty('--casv-ai-b', Math.round(innerHeight - t.top + 8) + 'px'); root.style.setProperty('--casv-ai-h', Math.round(t.top - s.top - 20) + 'px');
+      } else delete root.dataset.casvAi;
+    }
+    if (window.ResizeObserver) { var ro = new ResizeObserver(fit); ro.observe(stage); ro.observe(tp); ro.observe(cv); }
+    addEventListener('resize', fit); new MutationObserver(fit).observe(root, { attributes: true, attributeFilter: ['data-page', 'data-focus'] });
+    setTimeout(fit, 0);
+    return { seg: seg, look: function (on, ex) {
+      seg.querySelectorAll('button').forEach(function (b) {
+        var me = (b.dataset.lkto === '1') === on; if (me) b.dataset.on = '1'; else delete b.dataset.on; b.setAttribute('aria-pressed', me);
+        if (b.dataset.lkto === '1') { if (on) b.setAttribute('aria-expanded', ex); else b.removeAttribute('aria-expanded'); }
+      });
+    } };
+  }
+
   function go() {
     var insp = document.getElementById('insp'), stage = document.querySelector('.vs-stage'), root = document.documentElement;
     if (!insp || !stage) return;
@@ -77,6 +123,7 @@
       '<circle cx="7.6" cy="11.5" r="1"/><circle cx="10.4" cy="7.6" r="1"/><circle cx="15" cy="7.8" r="1"/></svg>' +
       '<span>Provident</span><svg class="casv-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
     if (size) size.after(btn); else return;
+    var sides = beside();
     // the size and length (was in the playback bar) become the size switch's tooltip
     var meta = document.getElementById('szMeta');
     function tip() { if (meta && size) size.title = 'Video size · ' + meta.textContent.trim(); }
@@ -87,11 +134,15 @@
       var t = on ? 'Unbranded' : 'Provident', sp = btn.querySelector('span');
       if (sp.textContent !== t) sp.textContent = t;
       var ex = root.dataset.casvLk === 'open' ? 'true' : 'false'; if (btn.getAttribute('aria-expanded') !== ex) btn.setAttribute('aria-expanded', ex);
+      sides.look(on, ex);
     }
     function place() {
-      var r = btn.getBoundingClientRect();
+      var r = (sides.seg.offsetWidth ? sides.seg : btn).getBoundingClientRect();
       root.style.setProperty('--casv-lk-x', Math.round(Math.min(r.left, innerWidth - 376)) + 'px');
       root.style.setProperty('--casv-lk-y', Math.round(r.bottom + 8) + 'px');
+      // beside the play bar the panel opens upward
+      root.style.setProperty('--casv-lk-b', Math.round(innerHeight - r.top + 8) + 'px');
+      root.style.setProperty('--casv-lk-h', Math.round(r.top - 80) + 'px');
     }
     function open() {
       if (!insp.querySelector('[data-look]')) { var t = document.querySelector('#rtabs [data-rtab="doc"]'); t && t.click(); }
@@ -99,8 +150,17 @@
     }
     function close() { delete root.dataset.casvLk; paint(); }
     btn.addEventListener('click', function () { root.dataset.casvLk === 'open' ? close() : open(); });
+    // the switch chooses at once; Unbranded opens its options, and pressed again shows or hides them
+    sides.seg.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-lkto]'); if (!b) return;
+      var to = b.dataset.lkto === '1';
+      if (to === on) { if (on) root.dataset.casvLk === 'open' ? close() : open(); return; }
+      if (!insp.querySelector('[data-look]')) { var t = document.querySelector('#rtabs [data-rtab="doc"]'); t && t.click(); }
+      var k = insp.querySelector('[data-look="' + b.dataset.lkto + '"]'); if (!k) return;
+      k.click(); read(); if (on) open(); else close(); paint();
+    });
     document.addEventListener('pointerdown', function (e) {
-      if (root.dataset.casvLk !== 'open' || e.target.closest('.casv-lkbtn')) return;
+      if (root.dataset.casvLk !== 'open' || e.target.closest('.casv-lkbtn,.casv-lkseg')) return;
       var sec = insp.querySelector('.vs-sec:has(> .vs-seg > [data-look])');
       if (sec && sec.contains(e.target)) return;
       if (e.target.closest('input[type=color],select,datalist')) return;

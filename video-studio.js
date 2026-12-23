@@ -372,9 +372,11 @@
     // stopped answering part way: what came back is then not the whole library, and boot must not act on it.
     bad: false,
     async all(want) {
-      const get = async (u, how) => { let er; for (let n = 0; n < 6; n++) { if (n) await new Promise(r => setTimeout(r, 300 * n)); try { const q = await fetch(u); if (q.status === 404) return null; if (q.ok) return await q[how](); } catch (e) { er = e; } } throw er || new Error('work'); };
-      this.bad = false;
-      let list = []; try { list = ((await get('/api/work/list', 'json')) || {}).media || []; } catch (e) { this.bad = true; return []; }
+      // a file is asked for again for about half a minute: right after a reload the browser still holds the last
+      // page's files and refuses new ones for some seconds (2026-12-23: clips came up empty)
+      const get = async (u, how) => { let er; for (let n = 0; n < (how === 'blob' ? 16 : 6); n++) { if (n) await new Promise(r => setTimeout(r, Math.min(300 * n, 2500))); try { const q = await fetch(u); if (q.status === 404) return null; if (q.ok) return await q[how](); } catch (e) { er = e; } } throw er || new Error('work'); };
+      let list = [];            // `bad` stays set until a caller that can carry on without the files clears it
+      try { list = ((await get('/api/work/list', 'json')) || {}).media || []; } catch (e) { this.bad = true; return []; }
       if (want) list = list.filter(want);
       const out = []; let i = 0;
       const one = async () => { while (i < list.length && !this.bad) { const m = list[i++];
@@ -3420,7 +3422,7 @@
     return (window.providentDevLogos || []).concat(own.map(o => Object.assign({ own: 1 }, o)));
   }
   // ── make a voiceover: a script, a voice, and it lands on the Sound track with captions on ──
-  // Mac voices are free (the local server runs `say`); Higgsfield voices cost credits, so they are
+  // Higgsfield voices cost credits, so they are
   // priced first and need a yes. Both need the local server.
   // an audio item can play 25% slower to 35% faster with its pitch kept; beyond that it sounds wrong
   const RATE = [.75, 1.35], PACE = 2.5;                    // PACE: natural speech, words a second
@@ -3473,7 +3475,7 @@
   function voHint() {
     const w = voCap(VO.text).split(/\s+/).filter(Boolean).length, nat = w / PACE, tg = parseFloat(VO.target);
     if (!w) return '';
-    let h = w + ' words, about ' + nat.toFixed(1) + ' s at a natural pace.';
+    let h = w + (w === 1 ? ' word' : ' words') + ' · about ' + Math.round(nat) + ' s.';
     if (tg > 0) {
       const r = nat / tg;
       h += r > RATE[1] ? ' <b>Too long for ' + tg + ' s:</b> cut about ' + Math.ceil(w - tg * PACE * RATE[1]) + ' words, or it will overrun.'
@@ -3490,7 +3492,7 @@
   // VOICEOVER CONTROLS (2026-12-01, by request: "on CASV is there more controls on creating voice over?").
   // What really reaches the voice: ElevenLabs v4 / v4 Turbo take Steady ↔ Expressive (stability) and
   // Closer to the voice (similarity), and act on [tags] in the script (a tone, a pause). The standard
-  // model takes only the words, and a Mac voice only a pace; for those the helper turns a pause into
+  // model takes only the words; for it the helper turns a pause into
   // a silence or "…" and drops other tags. Say it as (per video, P.sayAs) changes how a word is
   // spoken (DAMAC → Dah-mack) while captions keep the real spelling.
   const VO_ENG = [['v4', 'v4', 'ElevenLabs v4: tone, delivery and likeness'], ['v4t', 'v4 Turbo', 'ElevenLabs v4 Turbo: the same controls, cheaper'], ['v2', 'Standard', 'The model CASV used before: words only']];
@@ -3505,42 +3507,57 @@
   }
   // the generators live in the right rail's Generate panel (genHtml), one tab each
   const gsec = body => '<div class="vs-sec">' + body + '</div>';
+  // Higgsfield voices only (2026-12-23, by request: "remove macos voices, they are irrelevant")
+  const VOKEY = 'provident-video-voice', hfKey = v => 'hf:' + v.type + ':' + v.id;
   function voHtml() {
-    if (!VO.list) { VO.list = { mac: [], hf: [] }; api('/api/voice/list').then(r => { VO.list = r; if (!VO.voice) VO.voice = r.mac && r.mac[0] ? 'mac:' + r.mac[0] : ''; renderGen(); }).catch(() => { VO.list = { mac: [], hf: [], note: 'off' }; renderGen(); }); }
-    const L = VO.list, opt = (v, t) => '<option value="' + esc(v) + '"' + (VO.voice === v ? ' selected' : '') + '>' + esc(t) + '</option>';
-    const mine = (L.hf || []).filter(v => v.type !== 'preset'), pre = (L.hf || []).filter(v => v.type === 'preset');
+    if (!VO.list) {
+      VO.list = { hf: [], wait: 1 };
+      api('/api/voice/list').then(r => {
+        VO.list = { hf: r.hf || [] }; const L = VO.list.hf, has = k => L.some(v => hfKey(v) === k);
+        let was = ''; try { was = localStorage.getItem(VOKEY) || ''; } catch (e) {}
+        if (!has(VO.voice)) { const d = L.find(v => v.type !== 'preset') || L[0]; VO.voice = has(was) ? was : d ? hfKey(d) : ''; }
+        renderGen();
+      }).catch(() => { VO.list = { hf: [], note: 'off' }; renderGen(); });
+    }
+    const L = VO.list, dis = VO.busy ? ' disabled' : '', opt = (v, t) => '<option value="' + esc(v) + '"' + (VO.voice === v ? ' selected' : '') + '>' + esc(t) + '</option>';
+    const mine = L.hf.filter(v => v.type !== 'preset'), pre = L.hf.filter(v => v.type === 'preset'), cur = L.hf.find(v => hfKey(v) === VO.voice);
+    const tag = (t, n, h) => '<button type="button" data-vot="' + t + '" title="' + h + '"' + dis + '>' + n + '</button>';
+    const hear = VO.playing ? 'Stop' : cur && !cur.preview ? 'There is no sample for this voice' : 'Hear this voice';
     return gsec(
-      '<div class="vs-f"><label>Script</label><textarea class="p-in" id="voText" rows="5" placeholder="Type what the voice should say"' + (VO.busy ? ' disabled' : '') + '>' + esc(VO.text) + '</textarea>' +
-        '<div class="vs-votools"><button class="vs-chipb" data-vot="[pause]" title="A short pause where the cursor is">Pause</button><button class="vs-chipb" data-vot="[long pause]" title="A longer pause where the cursor is">Long pause</button></div></div>' +
-      '<div class="vs-f"><label>Length <s>seconds, optional</s></label><input class="p-in" type="number" id="voTarget" min="1" step="0.5" placeholder="Leave empty for natural speed" value="' + esc(VO.target) + '"' + (VO.busy ? ' disabled' : '') + '></div>' +
-      '<span class="vs-note" id="voHint">' + voHint() + '</span>' +
-      '<div class="vs-f"><label>Voice</label><select class="p-in" id="voVoice"' + (VO.busy ? ' disabled' : '') + '>' +
-        ((L.mac || []).length ? '<optgroup label="On this Mac, free">' + L.mac.map(v => opt('mac:' + v, v)).join('') + '</optgroup>' : '') +
-        (mine.length ? '<optgroup label="Your Higgsfield voices">' + mine.map(v => opt('hf:' + v.type + ':' + v.id, v.name)).join('') + '</optgroup>' : '') +
-        (pre.length ? '<optgroup label="Higgsfield voices">' + pre.map(v => opt('hf:' + v.type + ':' + v.id, v.name + (v.gender ? ' · ' + v.gender : ''))).join('') + '</optgroup>' : '') +
-      '</select></div>' + voDelivery() + voSayHtml() +
+      '<div class="vs-f vs-vobox"><label>Script</label><div class="vs-voin"><textarea class="p-in" id="voText" rows="7" placeholder="Type what the voice should say"' + dis + '>' + esc(VO.text) + '</textarea>' +
+        '<div class="vs-votg" role="group" aria-label="Add at the cursor">' + tag('[pause]', 'Pause', 'A short pause where the cursor is') + tag('[long pause]', 'Long pause', 'A longer pause where the cursor is') +
+        (VO.eng !== 'v2' ? '<select id="voTone" aria-label="Add a tone at the cursor" title="How the next words are said, from the cursor on"' + dis + '><option value="">Tone</option>' + VO_TONE.map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join('') + '</select>' : '') + '</div></div>' +
+        '<span class="vs-note" id="voHint">' + voHint() + '</span></div>' +
+      '<div class="vs-f vs-vov"><label>Voice</label><div class="vs-vorow"><button type="button" id="voHear" aria-label="' + hear + '" title="' + hear + '"' + (cur && cur.preview ? '' : ' disabled') + '>' + ico(VO.playing ? 'pause' : 'play_arrow') + '</button>' +
+        '<select class="p-in" id="voVoice"' + (VO.busy || !L.hf.length ? ' disabled' : '') + '>' +
+        (L.hf.length ? '' : '<option>' + (L.wait ? 'Loading voices…' : 'No voices found') + '</option>') +
+        (mine.length ? '<optgroup label="Your voices">' + mine.map(v => opt(hfKey(v), v.name)).join('') + '</optgroup>' : '') +
+        (pre.length ? '<optgroup label="Higgsfield voices">' + pre.map(v => opt(hfKey(v), v.name + (v.gender ? ' · ' + v.gender : ''))).join('') + '</optgroup>' : '') +
+      '</select></div></div>' +
+      '<div class="vs-f vs-volen"><label>Length</label><span class="vs-vosec"><input class="p-in" type="number" id="voTarget" min="1" step="0.5" placeholder="Natural" title="Leave empty for the voice\'s natural speed" value="' + esc(VO.target) + '"' + dis + '><s>seconds</s></span></div>' +
+      voDelivery() + voSayHtml() +
       (VO.busy ? waitRow(VO)
         : VO.quote != null ? '<span class="vs-note"><b>This will spend ' + VO.quote + ' credits</b> from your Higgsfield balance.</span><div class="vs-acts"><button class="p-ghost p-sm" id="voCancel">Cancel</button><button class="p-btn p-sm" id="voGo">Make it</button></div>'
-        : '<div class="vs-acts"><button class="p-ghost p-sm vs-icb" id="voHear" aria-label="' + (VO.playing ? 'Stop' : 'Hear this voice') + '" title="' + (VO.playing ? 'Stop' : 'Hear this voice') + '">' + ico(VO.playing ? 'pause' : 'play_arrow') + '</button><button class="p-btn p-sm" id="voBtn">Make voiceover</button></div>') +
-      (L.note === 'off' ? '<span class="vs-note">The local server is not running, so voiceovers cannot be made here.</span>' : ''));
+        : '<div class="vs-acts vs-vogo"><button class="p-btn p-sm" id="voBtn"' + (cur ? ' title="The price is shown first"' : ' disabled') + '>Make voiceover</button></div>') +
+      (L.note === 'off' ? '<span class="vs-note">The local server is not running, so voiceovers cannot be made here.</span>'
+        : !L.wait && !L.hf.length ? '<span class="vs-note">Higgsfield gave no voices. Check that this Mac is signed in to Higgsfield, then reload.</span>' : ''));
   }
   function voDelivery() {
-    if (!/^hf:/.test(VO.voice)) return '';
-    const v4 = VO.eng !== 'v2', dis = VO.busy ? ' disabled' : '';
-    const sl = (k, lab, lo, hi, v) => '<div class="vs-f vs-vosl"><label>' + lab + '</label><div class="vs-vor"><s>' + lo + '</s><input type="range" min="0" max="1" step="0.05" data-vos="' + k + '" value="' + v + '" aria-label="' + lab + '"' + dis + '><s>' + hi + '</s></div></div>';
-    return '<div class="vs-f"><label>Engine <s>ElevenLabs</s></label><div class="vs-seg vs-voeng" role="group" aria-label="Engine">' + VO_ENG.map(o => '<button data-voe="' + o[0] + '" title="' + o[2] + '" aria-pressed="' + (VO.eng === o[0]) + '"' + (VO.eng === o[0] ? ' data-on="1"' : '') + dis + '>' + o[1] + '</button>').join('') + '</div></div>' +
-      (v4 ? sl('stab', 'Delivery', 'Expressive', 'Steady', VO.stab) + sl('sim', 'Likeness', 'Freer', 'Closer to the voice', VO.sim) +
-        '<div class="vs-f"><label>Tone <s>where the cursor is</s></label><div class="vs-votools">' + VO_TONE.map(o => '<button class="vs-chipb" data-vot="' + o[0] + '"' + dis + '>' + o[1] + '</button>').join('') + '</div></div>'
-        : '<span class="vs-note">Standard takes only the words: tone tags are left out and a pause becomes a short break.</span>');
+    const v4 = VO.eng !== 'v2', dis = VO.busy ? ' disabled' : '', eng = VO_ENG.find(o => o[0] === VO.eng) || VO_ENG[0];
+    const sl = (k, lab, lo, hi, v) => '<div class="vs-f vs-vosl"><label>' + lab + '</label><div class="vs-vor"><input type="range" min="0" max="1" step="0.05" data-vos="' + k + '" value="' + v + '" aria-label="' + lab + '"' + dis + '><span><s>' + lo + '</s><s>' + hi + '</s></span></div></div>';
+    const feel = !v4 ? 'words only' : VO.stab < .4 ? 'expressive' : VO.stab > .6 ? 'steady' : 'balanced';
+    return '<details class="vs-pr" data-acc="vodel"' + (ACC.vodel ? ' open' : '') + '><summary><b>Delivery</b><s>' + eng[1] + ' · ' + feel + '</s>' + CHEV + '</summary><div class="vs-pr-b">' +
+      '<div class="vs-seg vs-voeng" role="group" aria-label="ElevenLabs engine">' + VO_ENG.map(o => '<button data-voe="' + o[0] + '" title="' + o[2] + '" aria-pressed="' + (VO.eng === o[0]) + '"' + (VO.eng === o[0] ? ' data-on="1"' : '') + dis + '>' + o[1] + '</button>').join('') + '</div>' +
+      (v4 ? sl('stab', 'Feel', 'Expressive', 'Steady', VO.stab) + sl('sim', 'Likeness', 'Freer', 'Closer', VO.sim)
+        : '<span class="vs-note">Standard takes only the words: tone tags are left out and a pause becomes a short break.</span>') + '</div></details>';
   }
   function voSayHtml() {
     const L = P.sayAs || [], dis = VO.busy ? ' disabled' : '';
-    return '<details class="vs-pr" data-acc="sayas"' + (ACC.sayas ? ' open' : '') + '><summary><b>Say it as</b><s>' + (L.length ? L.length + (L.length === 1 ? ' word' : ' words') : 'names the voice gets wrong') + '</s>' + CHEV + '</summary><div class="vs-pr-b">' +
+    return '<details class="vs-pr" data-acc="sayas"' + (ACC.sayas ? ' open' : '') + '><summary><b>Say it as</b><s>' + (L.length ? L.length + (L.length === 1 ? ' word' : ' words') : 'fix a name') + '</s>' + CHEV + '</summary><div class="vs-pr-b">' +
       L.map((r, i) => '<div class="vs-sayr"><input class="p-in" data-sa="' + i + ':a" value="' + esc(r.a) + '" placeholder="DAMAC" aria-label="Word"' + dis + '><span aria-hidden="true">→</span><input class="p-in" data-sa="' + i + ':b" value="' + esc(r.b) + '" placeholder="Dah-mack" aria-label="Say it as"' + dis + '><button class="vs-x" data-sax="' + i + '" title="Remove" aria-label="Remove">' + ico('close') + '</button></div>').join('') +
       '<button class="vs-link" data-saadd="1"' + dis + ' title="The voice says it your way; captions keep the real spelling. Kept with this video.">Add a word</button></div></details>';
   }
-  // a short sample of the chosen voice: Higgsfield's own preview clip (free), or a Mac voice
-  // reading one line (free). Nothing is added to the project.
+  // the chosen voice's sample is Higgsfield's own preview clip (free). Nothing is added to the project.
   // ── make music: a description becomes an instrumental bed under the whole video ──
   // Higgsfield only (credits), so it is always priced first. Sonilo is the cheaper model.
   const MU = { text: '', len: '', model: 'sonilo', busy: '', quote: null, t0: 0 };
@@ -3577,25 +3594,18 @@
   }
   async function voHear() {
     if (VO.playing) { try { VO.playing.pause(); } catch (e) {} VO.playing = null; renderGen(); return; }
-    const v = VO.voice.split(':'); let src = '';
-    if (v[0] === 'hf') { src = ((VO.list.hf || []).find(x => x.id === v[2]) || {}).preview || ''; if (!src) { toast('There is no sample for that voice.'); return; } }
-    else if (v[0] === 'mac') {
-      try { const r = await api('/api/voice/make', { id: uid() + 'pv', text: 'This is how I sound reading your script.', mac: v[1] }); if (r.error) throw new Error(r.error); src = '/_animate/' + r.file; }
-      catch (e) { toast('The sample could not be made (' + e.message + ').'); return; }
-    } else return;
+    const v = VO.voice.split(':'), src = ((VO.list.hf || []).find(x => x.id === v[2]) || {}).preview || ''; if (!src) { toast('There is no sample for that voice.'); return; }
     const a = new Audio(src); VO.playing = a; a.onended = a.onerror = () => { if (VO.playing === a) { VO.playing = null; renderGen(); } };
     renderGen(); a.play().catch(() => { VO.playing = null; renderGen(); toast('The sample could not be played.'); });
   }
   async function voMake(confirmed) {
     const text = VO.text.trim(), v = VO.voice.split(':'); if (!text) { toast('Type the script first.'); return; }
     if (!v[0]) { toast('Pick a voice.'); return; }
-    const tg = parseFloat(VO.target) > 0 ? parseFloat(VO.target) : 0, words = voCap(text).split(/\s+/).filter(Boolean).length;
-    // a Mac voice can be asked for a pace directly (words a minute); a Higgsfield voice cannot, so it is fitted afterwards
-    const said = voSay(text);
-    const body = v[0] === 'mac' ? { text: said, mac: v[1], wpm: tg ? Math.round(clamp(words / tg * 60 * 1.12, 110, 300)) : 0 }
-      : Object.assign({ text: said, voice_type: v[1], voice_id: v[2], engine: VO.eng }, VO.eng !== 'v2' ? { stability: VO.stab, similarity: VO.sim } : {});
+    const tg = parseFloat(VO.target) > 0 ? parseFloat(VO.target) : 0, said = voSay(text);
+    // a Higgsfield voice takes no pace, so a length is fitted afterwards
+    const body = Object.assign({ text: said, voice_type: v[1], voice_id: v[2], engine: VO.eng }, VO.eng !== 'v2' ? { stability: VO.stab, similarity: VO.sim } : {});
     try {
-      if (v[0] === 'hf' && !confirmed) {
+      if (!confirmed) {
         VO.busy = 'Asking Higgsfield for the price…'; VO.t0 = Date.now(); renderGen();
         const q = await api('/api/voice/cost', Object.assign({ id: uid() + 'vo' }, body)); VO.busy = '';
         if (q.error) { toast(q.error); renderGen(); return; }
@@ -3605,7 +3615,7 @@
       const r = await api('/api/voice/make', Object.assign({ id: uid() + 'vo' }, body));
       if (r.error) throw new Error(r.error);
       const blob = await (await fetch('/_animate/' + r.file)).blob(), ext = r.file.split('.').pop();
-      const name = 'Voiceover ' + (v[0] === 'mac' ? v[1] : ((VO.list.hf || []).find(x => x.id === v[2]) || {}).name || 'Higgsfield') + ' ' + uid().slice(0, 3);
+      const name = 'Voiceover ' + (((VO.list.hf || []).find(x => x.id === v[2]) || {}).name || 'Higgsfield') + ' ' + uid().slice(0, 3);
       await addFiles([new File([blob], name + '.' + ext, { type: ext === 'wav' ? 'audio/wav' : 'audio/mpeg' })], 'audio');
       const m = Object.values(media).filter(x => x.kind === 'audio' && x.name === name).pop();
       if (!m) throw new Error('the audio could not be read');
@@ -3979,6 +3989,7 @@
   // timeline or the picture (CAS's "This component"); Whole video is what is set once (CAS's
   // Layout column). Picking something turns to Selected, dropping it turns back to Whole video,
   // and the switch lets either be opened by hand.
+  let docAsked = false;             // Brand was pressed (beside the play bar): Script shows it too
   let rtab = 'doc', selKey = '', aiHold = false;     // aiHold: the Assistant is working, its steps select things; the rail stays on it
   const cutBtn = (kind, n, label, one) => '<button class="p-ghost p-sm" data-mkcut="' + kind + '"' + (one ? ' data-one="1"' : '') + (n ? '' : ' disabled') + ' title="Cut at every ' + (kind === 'clip' ? 'scene change' : 'pause') + (n ? ' (' + n + ')' : ': none found') + '">' + ico('content_cut') + label + (n ? ' · ' + n : '') + '</button>';
   function mkPaint() {
@@ -4045,8 +4056,8 @@
     // THE SCRIPT PAGE'S PANEL (2026-12-08, critique P2): Selected and Voice & music; with nothing chosen it
     // opens on the voiceover, the script's other half. Brand stays on Edit (the tab is hidden on Script).
     const onScript = document.documentElement.dataset.page === 'script';
-    if (key !== selKey) { selKey = key; rtab = it ? 'sel' : onScript ? 'gen' : 'doc'; if (it) { document.body.dataset.pane = 'edit'; paintPane(); } }
-    if (onScript && rtab === 'doc') rtab = 'gen';
+    if (key !== selKey) { selKey = key; docAsked = false; rtab = it ? 'sel' : onScript ? 'gen' : 'doc'; if (it) { document.body.dataset.pane = 'edit'; paintPane(); } }
+    if (onScript && rtab === 'doc' && !docAsked) rtab = 'gen';
     $('#rtabs').querySelectorAll('button').forEach(b => { const on = b.dataset.rtab === rtab; if (on) b.dataset.on = '1'; else delete b.dataset.on; b.setAttribute('aria-selected', on); });
     genTab(); $('#gen').hidden = rtab !== 'gen'; el.hidden = rtab === 'gen';
     if (rtab === 'gen') { paintGen(); return; }
@@ -4264,7 +4275,7 @@
   }
   function aiShow(open) {
     AI.open = open; try { localStorage.setItem(AIKEY, open ? '1' : '0'); } catch (e) {}
-    $('#aiw').hidden = !open; $('#aiPill').hidden = open;
+    $('#aiw').hidden = !open; $('#aiPill').setAttribute('aria-expanded', open);   // hidden by the skin, unless it stands beside the play bar
     if (open) { paintAi(); aiSelPaint(); const t = $('#aiIn'); if (t && !t.disabled) t.focus(); }
   }
   const aiQ = t => { t = plain(t); return '“' + t.slice(0, 40) + (t.length > 40 ? '…' : '') + '”'; };
@@ -4414,7 +4425,7 @@
     mark(); P = JSON.parse(AI.before); AI.before = null; AI.said = 'Taken back: the video is as it was before the assistant started.'; AI.log = []; AI.err = '';
     sel = null; partnerLoad(); fitCanvas(); renderAll(); dirty = true; save(); paintAi();
   }
-  $('#aiPill').addEventListener('click', () => aiShow(true));
+  $('#aiPill').addEventListener('click', () => aiShow(!AI.open));
   $('#aiMin').innerHTML = ico('remove'); $('#aiMin').addEventListener('click', () => aiShow(false));
   aiShow(AI.open);
   { const el = $('#ai');
@@ -4451,7 +4462,8 @@
     const id = e.target.id;
     if (id === 'muText') MU.text = e.target.value; else if (id === 'muLen') { MU.len = e.target.value; MU.quote = null; }
     else if (id === 'voText' || id === 'voTarget') { VO[id === 'voText' ? 'text' : 'target'] = e.target.value; const hn = document.getElementById('voHint'); if (hn) hn.innerHTML = voHint(); }
-    else if (id === 'voVoice') { VO.voice = e.target.value; VO.quote = null; renderGen(); }
+    else if (id === 'voVoice') { VO.voice = e.target.value; try { localStorage.setItem(VOKEY, VO.voice); } catch (x) {} VO.quote = null; renderGen(); }
+    else if (id === 'voTone') { if (e.target.value) voInsert(e.target.value); }
     else if (e.target.dataset.vos) { VO[e.target.dataset.vos] = +e.target.value; VO.quote = null; }
     else if (e.target.dataset.sa) { const [i, k] = e.target.dataset.sa.split(':'), L = P.sayAs || []; if (L[+i]) { L[+i][k] = e.target.value.slice(0, 60); VO.quote = null; save(); } }
   });
@@ -4566,7 +4578,7 @@
       mark(); lookSet({ ['f' + d.lkf]: f.n, ['w' + d.lkf]: f.w }); save(); renderAll();
     }
   });   // the prompt's beats follow the new length
-  $('#rtabs').addEventListener('click', e => { const b = e.target.closest('[data-rtab]'); if (b) { rtab = b.dataset.rtab; renderInspector(); } });
+  $('#rtabs').addEventListener('click', e => { const b = e.target.closest('[data-rtab]'); if (b) { rtab = b.dataset.rtab; docAsked = rtab === 'doc'; renderInspector(); } });
   insp.addEventListener('click', e => {
     if (scriptClick(e) || brandClick(e)) return;
     const it = find(sel), b = e.target.closest('button'); if (!b) return;
@@ -5121,9 +5133,10 @@
   // media the project uses goes in. CAS keeps the file in the ad set's Drive folder; casUnpack
   // reads it back on any computer.
   async function casPack(proj) {
+    const bad0 = DB.bad;
     (proj.clips || []).forEach(c => { const k = preTaken(c) && !c.pv.photo && prePhoto(c); if (k) c.pv = Object.assign({}, c.pv, { photo: k }); });   // takes from before c.pv.photo: their photo travels too
     const used = JSON.stringify(proj), recs = ((await DB.all(m => used.indexOf('"' + m.id + '"') >= 0)) || []).filter(r => r.blob && used.indexOf('"' + r.id + '"') >= 0);
-    if (DB.bad) throw new Error('media');        // never a project file with files missing from it
+    if (DB.bad) { DB.bad = bad0; throw new Error('media'); }        // never a project file with files missing from it
     let logos = []; try { logos = JSON.parse(WS.getItem(LKEY) || '[]'); } catch (e) {}
     const head = new TextEncoder().encode(JSON.stringify({ casv: 1, at: Date.now(), project: proj, logos,
       media: recs.map(r => ({ id: r.id, kind: r.kind, name: r.name, type: r.blob.type, size: r.blob.size, dur: r.dur, w: r.w, h: r.h, poster: r.poster, peaks: r.peaks, cuts: r.cuts, cutsV: r.cutsV, pv: r.pv })) }));
@@ -7340,10 +7353,12 @@
     let old = null; try { old = JSON.parse(WS.getItem(PREV) || 'null'); } catch (e) {}
     if (!old || old.v !== 1) { prevOn(); return; }
     if (total() && !(await ask('Reopen the last video?', 'It swaps places with the video open now, which becomes the last video.', 'Reopen'))) return;
-    try { if (total()) WS.setItem(PREV, JSON.stringify(P)); else WS.removeItem(PREV); } catch (e) {}
-    mark(); P = Object.assign(fresh(), old); P.brand = Object.assign(fresh().brand, old.brand); if (!SIZES[P.size]) P.size = '9x16';
-    if (!old.id) { const was = {}; [P.clips, P.audio, P.logos].forEach(l => (l || []).forEach(x => { was[x.mid] = 1; })); Object.keys(was).forEach(id => { const m = media[id]; if (m && m.pid !== P.id) { m.pid = P.id; DB.put(dbRec(m)); } }); }
-    sel = null; T = 0; partnerLoad(); voFresh(); renderAll(); prevOn(); save();
+    // THE PAGE STARTS AGAIN WITH IT (2026-12-23): two videos' files together are more than the browser holds when
+    // the disk is nearly full, so the two swap places in the working copy and boot reads the reopened one's files.
+    toast('Opening the last video…'); loading = true; clearTimeout(saveT);
+    const was = WS.getItem(PREV), now = JSON.stringify(P), n0 = total();
+    try { WS.setItem(PKEY, was); if (n0) WS.setItem(PREV, now); else WS.removeItem(PREV); await WS.flush(); await DB.idle(); } catch (e) { loading = false; toast('The last video could not be opened. Nothing was changed.'); try { WS.setItem(PKEY, now); WS.setItem(PREV, was); } catch (x) {} return; }
+    location.reload();
   });
   prevOn();
   // CAS's Edit in CASV adds &photo=<id>: the ad's photo (parked by the local server in `_inbox/`)
@@ -7725,9 +7740,9 @@
     paintTheme(); paintTransport(); fitCanvas(); partnerLoad(); renderAll();
     // ONLY WHAT THIS VIDEO NEEDS (2026-12-23): every video's files used to be read into the browser here
     // (341 files, 2.4 GB, for a video with 54), until it had no room and thumbnails and clips came up blank.
-    // Now: the open video's own files, the ones its timeline uses, and the last video's (Reopen swaps to it).
-    const prv = WS.getItem(PREV) || '', now = JSON.stringify(P); let prvId = ''; try { prvId = (JSON.parse(prv || 'null') || {}).id || ''; } catch (e) {}
-    const recs = (await DB.all(P.id ? m => !m.pid || m.pid === P.id || (prvId && m.pid === prvId) || now.indexOf('"' + m.id + '"') >= 0 || prv.indexOf('"' + m.id + '"') >= 0 : null)) || [];
+    // Now: the open video's own files and the ones its timeline uses. The last video's are read when it is reopened.
+    const now = JSON.stringify(P);
+    const recs = (await DB.all(P.id ? m => !m.pid || m.pid === P.id || now.indexOf('"' + m.id + '"') >= 0 : null)) || [];
     // The helper did not answer: the clips whose files are missing are NOT dropped, and nothing is saved over them
     if (DB.bad) { loading = true; clearTimeout(saveT); const say = () => { if (DB.bad) toast('The media on this Mac could not be read, so some clips look empty. Nothing was changed. Reload the page to try again.'); }; say(); setInterval(say, 12000); }
     if (WS.ok && !DB.bad) {

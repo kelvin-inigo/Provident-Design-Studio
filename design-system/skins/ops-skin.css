@@ -436,3 +436,19 @@
   /* what is missing reads at AA on its wash */
   :root:root .p-shell .gd-blocked :is(s,.gd-blocked-m,.gd-blocked-m span){color:var(--pds-ink-2) !important;opacity:1 !important}
 }
+/* ── THE GUIDED RUN, ONE STEP AT A TIME, PHONE (2026-12-23) ── the open step's questions, the rest
+   as rows; the page is named once, over its picture */
+@media (max-width:760px){
+  :root:root .gd[data-mode="guide"] .gd-sec[data-fold] > .gd-sec-g{display:none !important}
+  :root:root .gd[data-mode="guide"] .gd-sec{gap:0 !important;margin:0 !important;border-bottom:1px solid var(--pds-line)}
+  :root:root .gd[data-mode="guide"] .gd-sec:not([data-fold]){padding-bottom:var(--pds-sp-20) !important}
+  :root:root .gd[data-mode="guide"] .gd-sec-h{min-height:var(--pds-row-h);padding:0 !important;box-sizing:border-box;cursor:pointer}
+  :root:root .gd[data-mode="guide"] .gd-sec-n{top:auto !important;translate:none}
+  :root:root .gd[data-mode="guide"] .gd-sec:has(> .gd-sec-g) .gd-sec-f{display:grid !important;place-items:center;flex:none;width:24px;height:24px;margin:0;padding:0;border:0;background:none;color:var(--pds-ink-3)}
+  :root:root .gd[data-mode="guide"] .gd-sec:not([data-fold]) .gd-sec-fc{transform:rotate(180deg)}
+  :root:root .gd[data-mode="guide"]:not([data-cc]) :is(.gd-head > s,.gd-pvh,.gd-pvm){display:none !important}
+  :root:root .gd[data-mode="guide"] .gd-askwrap{gap:0 !important}
+  :root:root .gd[data-mode="guide"] .gd-ask-tail{margin-top:var(--pds-sp-16)}
+  :root:root .gd[data-mode="guide"] .gd-sec-f{position:relative}
+  :root:root .gd[data-mode="guide"] .gd-sec-f::after{content:"";position:absolute;inset:-10px}
+}

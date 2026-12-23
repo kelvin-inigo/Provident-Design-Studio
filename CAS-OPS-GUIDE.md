@@ -229,7 +229,8 @@ say so and point to the step above.
   (type to rename it), the step that moves the work on (**Add to an ad set**, **Save to Drive**…),
   **Preview**, **Share and export**, **Save**, **Source folder**, **Projects** and
   **Appearance** (Light or Dark). In OPS's Guided run the step that moves the work on also shows at
-  the foot of the last page, **Finish**. In Design / All controls the foot bar is **Components /
+  the foot of the last page, **Finish**. The run opens one step at a time (**Words**, **Agent**,
+  **Pictures**…): tap a step's name to open it. In Design / All controls the foot bar is **Components /
   Component / Layout / Variants** (CAS) or **Template / Slide / Look** (OPS). Each opens a sheet
   from the foot of the screen over the lower half: the canvas stays live above it, so tap a
   component on the canvas to edit it. Drag the sheet's handle up for the full height, down to put
@@ -256,14 +257,21 @@ say so and point to the step above.
   **Help**, **Appearance** (Light or Dark) and **Sign out**. The top bar is the wordmark, centred;
   a page you open from another (an ad set, a post, a help guide) has **‹** at the top left to go
   back, and the bar shows that page's own name once its title has scrolled away.
-  - **My work** opens with the greeting, the date and time, and how much is waiting on you. Each
-    card is the picture, the due date, the name, the step and one button. **With others** is a
-    list of name, step and due date.
+  - **A page shows one thing first; the rest is folded.** Each section is a row with its name and a
+    short answer (**Brief · 3 files**, **Family · Local · 0 of 8 ready**). Tap the row to open it,
+    tap again to close it.
+  - **My work** opens with the greeting and how much is waiting on you, then one **Next up** card
+    with its button, then the rest of your queue as rows. **With others** is folded under them.
   - **All work** is **Find by name** with a filter button at its end (one **Filter and view**
     sheet: Only what waits on me, Show finished, Stage, Due, From, Still missing, Sort by), then
-    **Everything | Campaigns | Posts**, then one list: each
-    row is the name, its step and its due date. The detail (who has it, the audience) is on the
+    **Everything | Campaigns | Posts**, then the groups
+    (**Waiting on you**, **Overdue**…), the first one open; a search or a filter opens them all. Each
+    row is the picture, the name, its step, its due date and how much is ready. The detail (who has it, the audience) is on the
     item's page. Scrolling down leaves only the search row; scrolling up brings the rest back.
+  - **An ad set** has **Drive folder** and **Settings** as two round buttons at the top right, then the
+    phase with its counts, then folded rows: **Brief**, each audience, **MVP video**, **Activity**. The
+    **+** beside the audiences is **Add a project**. **A post** shows its step and its next action;
+    **Other steps**, **Brief**, **Activity** and **Folder and removal** are folded.
   - **A post's page** keeps its two buttons (**Open in the studio** and the usual move, for
     example **Send to copy check**) in a bar just above the menu. The other moves (**Send to
     SMM**, **Back to draft**) and **Drive folder**, **Hide on this computer** and **Delete for
@@ -1122,8 +1130,16 @@ saves no project.
 In the Video Studio, the video's **name** (top left, beside the wordmark) is a menu: rename it,
 **Start a new video**, **Open a project file** (a `.casv` from Downloads or Drive; you can also
 drop one on the window), **Start from a video script**, **Reopen the last video**. **Export** holds
-**Export the video** and **Save this frame**. The right side reads **Selected · Brand · Queue**:
-Brand is the wordmark, collaboration logo and QR code; Queue is everything being generated.
+**Export the video** and **Save this frame**. The right side reads **Selected · Voice & music**.
+On **Script** and **Edit** the play bar has two companions: **Provident | Unbranded** on its left (press
+**Unbranded** again for its colours and fonts), and **Brand** (wordmark, collaboration logo, QR code)
+and **Assistant** on its right. In a smaller window they shrink to icons; in the smallest the look is in
+the top bar, Brand is a tab on the right and Assistant is in the corner.
+**Voiceover:** write the script, add a **Pause**, a **Long pause** or a **Tone** where the cursor is, choose
+the **Voice** (the play button beside it plays a sample) and the **Length** in seconds. **Delivery** and
+**Say it as** (fix how a name is said) open when you need them. Every voice is a Higgsfield voice: the
+credits are shown and asked for before anything is made.
+**Reopen the last video** loads the page again with that video in it.
 A new video starts clean: its voiceover script and its folders are its own. On **Generate**, a shot
 that is already made shows **Finished take**, with **Next: Trim and frame it on Edit**. If the Video
 Studio says **The media on this Mac could not be read**, nothing was changed: reload the page.

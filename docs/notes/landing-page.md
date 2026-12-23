@@ -1318,3 +1318,11 @@ value right; "Not confirmed yet" in ink-3). **New** doors: no pictures ("just re
 `door()` lost its `pics` argument; each door is the name in the display size, one line and the way in.
 **Footer**: on the page measure with a hairline above, the `provident.` wordmark with "Design Studio",
 one line on what PDS is, and Help / Design system links (underline on hover only).
+
+## HOME ON A PHONE: ROWS AND FOLDS (2026-12-23, Revision 1.154)
+
+My work is the greeting, one sentence ("4 things wait on you, 1 overdue"), the Next up card, the rest
+of the queue as rows, and With others folded. All work is the count, the search, the segments and the
+groups: the first open, the rest folded, all open while searching or filtering. `phoneQ()` picks the
+markup, so crossing 760px redraws both pages. Rules and the FOLD table: `chrome-and-design-system.md`,
+"THE PHONE, ONE THING AT A TIME".

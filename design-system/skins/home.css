@@ -1657,6 +1657,9 @@ body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !importa
   .hm-page{max-width:100vw;overflow-x:clip}
 
   /* ── My work ── a small tile's day and its picture have air between them */
+  /* a long name makes its card taller; it never runs into the date */
+  .hm-page .hm-bt{height:auto}
+  .hm-page .hm-bt > .pds-tile-top{flex:none}
   .hm-bt:not(.is-big) .hm-bt-foot{gap:var(--pds-sp-8)}
   .hm-bt:not(.is-big) .hm-bt-foot .pds-value{font:var(--pds-t-title)}
   .hm-bt:not(.is-big) .hm-art:has(> .pds-preview:empty){display:none}
@@ -1687,7 +1690,16 @@ body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !importa
 
   /* ── an ad set ── the brief runs the width of the page; the picture stands beside the name */
   #cas-host .rva .rvd-main > .rvd-bf{grid-template-columns:minmax(0,1fr);row-gap:var(--pds-sp-8)}
-  #cas-host .rva .rvd-main > .rvd-bf > :is(h3,.rva-bt){grid-column:1;grid-row:auto}
+  /* every child, the attached files too: one left in column 2 squeezes the brief to a word a line */
+  #cas-host .rva .rvd-main > .rvd-bf > :is(*,.rva-bt,.rva-fls){grid-column:1;grid-row:auto}
+  #cas-host .rva .rvd-main > .rvd-bf > h3{flex-flow:row wrap;align-items:baseline;gap:0 var(--pds-sp-8)}
+  /* a pasted link breaks instead of widening the page; a file is a full-height row to tap */
+  #cas-host .rva .rva-bt p,#ops-host .ps-det .psd-brief{min-width:0;overflow-wrap:anywhere}
+  #ops-host .ps-det .psd-cols > *,#ops-host .ps-det .psd-card{min-width:0}
+  #cas-host .rva .rva-brief .rva-fls{display:flex;flex-direction:column;align-items:stretch;gap:var(--pds-sp-8);margin:0}
+  #cas-host .rva .rva-brief .rva-fl{height:var(--pds-tap);padding:0 var(--pds-sp-16);font:var(--pds-t-label)}
+  #ops-host .ps-det .psd-files{gap:var(--pds-sp-8);margin-top:var(--pds-sp-16)}
+  #ops-host .ps-det .psd-files a{display:block;box-sizing:border-box;height:var(--pds-tap);padding:0 var(--pds-sp-16);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-radius:var(--pds-r-full);background:var(--pds-fill);color:var(--pds-ink);font:var(--pds-t-label);line-height:var(--pds-tap);text-decoration:none}
   #cas-host .rva .rvd-phc > .rvd-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
   #cas-host .rva .rvd-hb{flex-flow:row wrap;align-items:center;gap:var(--pds-sp-16)}
   #cas-host .rva .rvd-hb > .rvd-th{width:calc(var(--pds-sp-64) + var(--pds-sp-20));height:calc(var(--pds-sp-64) + var(--pds-sp-20))}
@@ -1750,4 +1762,144 @@ body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !importa
   #pg .eg .eg-map .eg-n > small{grid-column:1 / -1;grid-row:2}
   #pg .eg .eg-map .eg-n > .eg-n-st{grid-column:2;grid-row:1;max-width:calc(var(--pds-sp-64) * 2.5);justify-content:flex-end;text-align:right}
   #pg .eg .eg-now .eg-now-m{font:var(--pds-fw-regular) var(--pds-fs-18)/1.35 var(--pds-font)}
+}
+
+/* ═════ THE PHONE, ONE THING AT A TIME (2026-12-23, by request: "everything is shown to you so you
+   dont know where to look") ═════
+   A page is: its name, where it stands, one action. Every other section is a row that opens
+   (.ph-f, put there by index.html's FOLD table). Four sizes and no other: 28 the page's name,
+   22 its main thing, 16 text and buttons, 13 details. */
+.ph-f{display:none}
+@media (max-width:760px){
+  /* ── the row a section folds to ── */
+  .ph-f{display:block;margin:0;padding:0;min-width:0;grid-column:1 / -1;flex:1 1 100%;width:100%}
+  .ph-f > button{display:flex;align-items:center;gap:var(--pds-sp-12);width:100%;min-height:var(--pds-row-h);margin:0;padding:0;border:0;background:none;color:var(--pds-ink);text-align:left;-webkit-tap-highlight-color:transparent}
+  .ph-f > button > b{flex:none;max-width:70%;font:var(--pds-t-heading);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ph-f > button > small{flex:1;min-width:0;font:var(--pds-t-label);color:var(--pds-ink-2);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ph-f > button > .pds-ico{flex:none;color:var(--pds-ink-3);transition:transform var(--pds-dur-base) var(--pds-ease)}
+  .ph-f > button[aria-expanded="true"] > .pds-ico{transform:rotate(180deg)}
+  .ph-f > button[aria-expanded="true"] > small{visibility:hidden}
+  .ph-f > button:active{opacity:.6}
+  body [data-phhide]{display:none !important}
+  body [data-phfold="shut"] > :not(.ph-f){display:none !important}
+  body [data-phfold]{display:block !important;width:100% !important;max-width:none !important;min-height:0 !important;margin:0 !important;padding:0 !important;border:0 !important;border-bottom:var(--pds-bw) solid var(--pds-line) !important;border-radius:0 !important;background:none !important;box-shadow:none !important;overflow:visible !important}
+  body [data-phfold="open"]{padding-bottom:var(--pds-sp-20) !important}
+  body [data-phfold]::before,body [data-phfold]::after{content:none !important}
+
+  /* ── a list row ── picture, name, one line */
+  .ph-list{list-style:none;margin:0;padding:0}
+  .ph-list > li{margin:0;padding:0}
+  .ph-list > li + li{border-top:var(--pds-bw) solid var(--pds-line)}
+  .hm-page .ph-list .pds-row.ph-r{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--pds-sp-12);min-height:calc(var(--pds-sp-64) + var(--pds-sp-8));padding:var(--pds-sp-8) 0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--pds-ink);text-decoration:none}
+  .ph-r > .ph-th{flex:none;display:grid;place-items:center;width:var(--pds-sp-48);height:var(--pds-sp-48);overflow:hidden;border-radius:var(--pds-r-sm);background:var(--pds-fill);color:var(--pds-ink-3)}
+  .ph-r > .ph-th > img{width:100%;height:100%;object-fit:cover}
+  .hm-page .ph-r > .pds-row-main{flex:1 1 0;min-width:0}
+  .hm-page .ph-r > .pds-row-main > b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:var(--pds-t-heading)}
+  .hm-page .ph-r > .pds-row-main > small{display:block;margin-top:var(--pds-sp-2);font:var(--pds-t-label);color:var(--pds-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ph-r > .pds-row-main > small > .pds-dot{display:inline-block;margin-right:var(--pds-sp-6)}
+  .ph-r > .pds-ico{flex:none;color:var(--pds-ink-3)}
+
+  /* ── Home and All work ── */
+  .hm-page{gap:var(--pds-sp-16)}
+  .hm-page .hm-hero{padding-bottom:0;margin-bottom:0}
+  .hm-page:not(:has([id="pj-q"],[id="sx-q"])) > .hm-sec{display:none}
+  .hm-page:has([id="pj-q"]) > .hm-hero .pds-label,.hm-acc .hm-hero .pds-label,#plan-host .np .np-main > .lede,#pg .eg .eg-hd-t > .lede,#pg .hp .hp-hd :is(.lede,.hp-who){display:none}
+  .hm-hero-main > .pds-stats{display:none}
+  .hm-hero-main > .pds-label,.hm-hero-main > .pds-body{font:var(--pds-t-body);color:var(--pds-ink-2)}
+  .hm-hero-main > .pds-label:has([id="hm-date"]){display:none}
+  .hm-page .pds-bento{grid-auto-rows:auto}
+  .hm-page .hm-bt.is-big .hm-art{width:calc(var(--pds-sp-64) + var(--pds-sp-8))}
+  .hm-page .hm-bt.is-big .hm-bt-main{gap:var(--pds-sp-16)}
+  .hm-page .hm-bt.is-big .hm-bt-foot .pds-value,.hm-page .hm-bt.is-big .pds-kv > .pds-value{font:var(--pds-t-heading);letter-spacing:0}
+  .hm-groups{display:block;border-top:var(--pds-bw) solid var(--pds-line)}
+
+  /* ── Projects ── */
+  #pj .hm-sec{min-height:0}
+  #pj .pj-s{gap:var(--pds-sp-4)}
+
+  /* ── an ad set ── its name and state, the phase in one card, then rows */
+  #cas-host .rva .rvd-k,#cas-host .rva .rvd-ht > p > span:last-child:not(:first-child),#cas-host .rva .rvd-need{display:none}
+  #cas-host .rva .rvd-hb{position:relative}
+  #cas-host .rva .rvd-ha{position:absolute;z-index:calc(var(--pds-z-bar) + 1);right:0;bottom:calc(100% + var(--pds-sp-16) + var(--pds-sp-2));width:auto;flex:none;gap:var(--pds-sp-8)}
+  #cas-host .rva .rvd-ha > a.p-ghost,#cas-host .rva .rvd-ha > .rvd-ic{width:var(--pds-tap);flex:none;padding:0;gap:0;font-size:0 !important}
+  #cas-host .rva .rvd-ha .rvd-icl{display:none}
+  #cas-host .rva .rvd,#cas-host .rva .rvd-cols{gap:var(--pds-sp-20)}
+  #cas-host .rva .rvd-main{display:flex;flex-direction:column;gap:0}
+  #cas-host .rva .rvd-main > .rvd-phc{order:-1;margin-bottom:var(--pds-sp-12)}
+  #cas-host .rva .rvd-main > .rvd-sec:not([data-phfold]){display:block;margin:0;padding:var(--pds-sp-24) 0 0;border:0}
+  #cas-host .rva .rvd-main > .rvd-sec:not([data-phfold]) > h3{display:flex;flex-direction:row;align-items:center;justify-content:space-between;margin:0 0 var(--pds-sp-4);font:var(--pds-t-title)}
+  #cas-host .rva .rvd-main > .rvd-sec:not([data-phfold]) > h3 > s{display:none}
+  #cas-host .rva .rvd-main > .rvd-sec > h3 > .rvd-add{flex:0 0 auto;font-size:0 !important;width:var(--pds-tap);justify-content:flex-end;gap:0;margin:0;border:0;box-shadow:none !important;padding:0 var(--pds-sp-8)}
+  #cas-host .rva .rvd-auds{display:block;margin:0;padding:0}
+  #cas-host .rva .rvd-phc > .rvd-phs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:var(--pds-sp-20)}
+  #cas-host .rva .rvd-phc > .rvd-phs > *{flex:none}
+  #cas-host .rva .rvd-phc > .rvd-steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--pds-sp-8)}
+  #cas-host .rva .rvd-phc > .rvd-steps > li{overflow:visible}
+  #cas-host .rva .rvd-phc > .rvd-steps > li{display:flex;flex-direction:column;gap:var(--pds-sp-4)}
+  #cas-host .rva .rvd-phc > .rvd-steps > li > b{order:-1}
+  #cas-host .rva .rvd-phc > .rvd-steps > li > span > i,#cas-host .rva .rvd-steps > li > em{display:none}
+  #cas-host .rva .rvd-phc > .rvd-steps > li > span{white-space:normal;line-height:1.2}
+  #cas-host .rva .rvd-phc > .rvd-also{margin-top:var(--pds-sp-20)}
+  #cas-host .rva .rvd-phc > .rvd-also > .rvd-alk{display:none}
+  #cas-host .rva .rvd-phc > .rvd-also > .rvd-steps{display:flex;flex-wrap:wrap;gap:var(--pds-sp-4) var(--pds-sp-20)}
+  #cas-host .rva .rvd-phc > .rvd-also > .rvd-steps > li{display:flex;flex-direction:row;align-items:baseline;gap:var(--pds-sp-6)}
+  #cas-host .rva .rvd-phc > .rvd-also > .rvd-steps > li > span > i{display:none}
+  #cas-host .rva .rvd-phc > .rvd-also > .rvd-steps > li > b{font:var(--pds-t-label);color:var(--pds-ink)}
+  #cas-host .rva .rvd-phc > .rvd-now{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:var(--pds-sp-12);padding-top:0}
+  #cas-host .rva .rvd-phc > .rvd-now > *{flex:none}
+  #cas-host .rva .rvd-dzh{font:var(--pds-t-label)}
+  #cas-host .rva .rvd-auh{min-height:0;margin:0}
+
+  /* ── a post ── where it stands is one line and four marks */
+  #ops-host .ps-det .psd-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--pds-sp-8);margin:var(--pds-sp-12) 0 var(--pds-sp-8);padding:0;background:none;box-shadow:none;border-radius:0;overflow:visible}
+  #ops-host .ps-det .psd-steps::before,#ops-host .ps-det .psd-steps > li + li::before{content:none}
+  #ops-host .ps-det .psd-steps > li{display:block;padding:var(--pds-sp-8) 0 0;border-top:var(--pds-sp-4) solid var(--pds-line)}
+  #ops-host .ps-det .psd-steps > li[data-s="done"]{border-color:var(--pds-ink)}
+  #ops-host .ps-det .psd-steps > li[data-s="cur"]{border-color:var(--pds-accent)}
+  #ops-host .ps-det .psd-steps > li > :is(i,span){display:none}
+  #ops-host .ps-det .psd-steps > li > b{font:var(--pds-t-label)}
+  #ops-host .ps-det .psd-t > .psd-now{margin:var(--pds-sp-20) 0 0;padding:0;background:none;color:var(--pds-ink);font:var(--pds-t-body)}
+  #ops-host .ps-det .psd-cols{gap:0}
+
+  /* ── Help ── a guide is a row, the first ones too */
+  #pg .hp .hp-start .hp-rows{display:block}
+  #pg .hp .hp-start .hp-row .hp-ra{display:grid;grid-template-columns:calc(var(--pds-sp-64) + var(--pds-sp-32)) minmax(0,1fr);grid-template-rows:auto;gap:var(--pds-sp-16);padding:var(--pds-sp-12) 0;border-radius:0;background:none;box-shadow:none}
+  #pg .hp .hp-start .hp-row .hp-ra::before{content:none}
+  #pg .hp .hp-start .hp-rt b{font:var(--pds-t-heading)}
+  #pg .hp .hp-go,#pg .hp .hp-rt > small,#pg .hp .hp-rt .hp-m{display:none}
+  #pg .hp .hp-start{padding-bottom:var(--pds-sp-16);border-bottom:0}
+  #pg .hp .hp-rt > span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  #pg .hp .hp-an{font:var(--pds-t-title)}
+
+  /* ── Engine ── */
+  #pg .eg .eg-map{display:block}
+  #pg .eg .eg-map-key,#pg .eg [id="eg-al-b"]{display:none}
+  #pg .eg{display:flex;flex-direction:column;gap:0}
+  #pg .eg .eg-hd{margin-bottom:var(--pds-sp-16)}
+  #pg .eg .eg-hd-a{flex-wrap:nowrap}
+  #pg .eg :is(.eg-down,.eg-now){margin-bottom:var(--pds-sp-16)}
+  #pg .eg .eg-map-s{margin:0;padding:var(--pds-sp-24) 0 0;border:0}
+  #pg .eg .eg-cols{display:block;margin:0;padding:0;border:0}
+  #plan-host .np .rsp-namew{margin-top:var(--pds-sp-20)}
+  #plan-host .np .rsp-name{min-height:var(--pds-tap)}
+
+  /* ── a ticket ── the brief is the page; the rest is rows */
+  #cas-host .rva .rva-tk{gap:0}
+  #cas-host .rva .rva-tk > .rva-brief{padding:var(--pds-sp-20) 0;border:0;border-top:var(--pds-bw) solid var(--pds-line);border-bottom:var(--pds-bw) solid var(--pds-line);border-radius:0;background:none;box-shadow:none}
+  #cas-host .rva .rva-tk .rva-bt p{max-height:none;overflow:visible;font:var(--pds-t-body);color:var(--pds-ink-2)}
+  #cas-host .rva .rva-dt > p,#cas-host .rva .rva-dt > p *,#cas-host .rva .rva-tk .rva-brief > h3 *{font-size:var(--pds-fs-13)}
+
+  /* ── Access ── a person is two lines; the role is the second */
+  section.acc-adm .ac .ac-t:not(.ac-rl) tr{row-gap:0;padding-block:var(--pds-sp-12) var(--pds-sp-4)}
+  section.acc-adm .ac .ac-t:not(.ac-rl) td{padding-block:0}
+  section.acc-adm .ac .ac-t:not(.ac-rl) td .ac-sel{font:var(--pds-t-label);color:var(--pds-ink-2)}
+
+  /* ── one size for each kind of small text the pages still set themselves ── */
+  #cas-host .rva :is(.rv-pill,.rva-br,.rvd-wc,.rvd-wc *,.rvd-now,.rvd-wk,.rvd-pt s,.rvd-lkm,.rvd-lkm *,.rva-lt-t s,.rva-lt-t u,.rva-tkt s,.rva-tkt span,.rva-fl,.act-t *,.rvd-out summary,.rva-gd *){font-size:var(--pds-fs-13)}
+  #cas-host .rva :is(.rvd-pt,.rvd-lkn,.rva-lt-t b,.rva-tkt b,.p-btn,.p-ghost:not(.rvd-ic)){font-size:var(--pds-fs-16)}
+  #ops-host .ps-det .psd-acts > *{font-size:var(--pds-fs-16)}
+  body .pds-badge,body .pds-tag{font-size:var(--pds-fs-13)}
+  .hm-page > .pds-segment[id="pj-f"] > button{font-size:var(--pds-fs-16)}
+  #plan-host .np :is(.p-btn,.p-ghost){font-size:var(--pds-fs-16)}
+  #plan-host .np .rsp :is(small,s,.rsp-n){font-size:var(--pds-fs-13)}
 }

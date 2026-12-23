@@ -2036,7 +2036,7 @@ model" and "this needs to be inside Generation Window in CASV". Branch `casv-pre
 
 - **Blank thumbnails** came from boot reading every video's files (341 files, 2.4 GB) into the browser until
   blobs failed. `DB.all(want)` now filters by the facts in `/api/work/list` before any bytes are read: the open
-  video's files, those its timeline uses, and the last video's (107 on the same Mac). `casPack` filters too.
+  video's files and those its timeline uses (the last video's too until Revision 1.155, below). `casPack` filters too.
 - **`DB.bad`:** set when the list or a file cannot be read (six tries, then the rest is not attempted). Then no
   clip is dropped, nothing is packed, `animPoll` stays off (it would bring finished takes in twice), and a toast
   says to reload. Proved with a relay that failed the list: 12 clips kept, saved project byte for byte the same.
@@ -2048,3 +2048,30 @@ model" and "this needs to be inside Generation Window in CASV". Branch `casv-pre
 - **Generate** always has a shot chosen; a finished one shows **Finished take** with **Next: Trim and frame it on
   Edit**. "Queue N camera moves" no longer counts finished clips.
 - **Names:** `nmOf(m)` shows a hash name as "Photo 1046"; the stored name is untouched.
+
+## Voiceover without Mac voices; the look, Brand and Assistant beside the play bar (2026-12-23, Revision 1.155)
+
+By request: "fix the Generate bottom panel so it doesn't scroll", "improve the UI of this, remove macos voices, they
+are irrelevant", and on a drawn-over screenshot "put provident and unbranded here" (left of the play bar), "put brand
+and assistant here" (right of it).
+
+- **Voiceover (`voHtml`):** Higgsfield voices only. The helper still lists and can make `mac` voices (the older notes
+  above); the page ignores them, so 8794 needed no restart. The script and its Pause / Long pause / Tone line are one
+  box that grows with the words; Voice has its sample button beside it; Length is a row; Delivery and Say it as fold.
+  The voice chosen is remembered in `provident-video-voice`. Styles: section 29 of `casv-skin.css`.
+- **Beside the play bar (`beside()` in `casv-brand.js`, section 28):** `.casv-side.l` and `.r` in `.vs-stage`.
+  `data-casv-side` on the root says how much fits each side of the bar: `full` (216px: the switch and words), `mid`
+  (172), `icon` (80), or none: then the look is in the top bar, Brand is a rail tab and the Assistant is in its corner.
+  The Brand button presses the hidden `[data-rtab=doc]`; `docAsked` lets it open on Script. The look's panel opens
+  upward. The Assistant's window stands on the stage when 392px are free beside the picture (`data-casv-ai=stage`),
+  and its pill is now a toggle (`aria-expanded`), not hidden while open. Media and Generate have no play bar: the
+  Assistant goes to its corner, and the look button is not shown (it opened nothing there before either).
+- **Generate upright:** the foot's grid row is `auto`, at least `--pt-foot` and at most 52dvh, and the Previz note and
+  Open the stage share one row. It measured 509 in 499 before; 499 in 499 now, with and without a plan.
+- **Empty clips after a reload:** found while testing. The browser's room for files is tied to the free disk (7 GB free
+  gave well under 1 GB), and right after a reload it still holds the last page's files. The open video's files plus the last video's
+  (479 + 294 MB) did not fit. So boot reads the open video's only; a file is asked for again for about half a minute,
+  not 4 s (one of three reloads needed 22 s); and **Reopen the last video swaps the two in the working copy and
+  reloads the page** instead of holding both. Undo does not reach back across a Reopen any more; Reopen again does.
+- Checked on 8799 (a copy with no Drive link) at 2000×1200, 1440×900, 1280×800, 1080×1920, 1440×2560 and 390×844,
+  dark and light. Nothing was generated, so a voiceover made from the new form is not proven end to end.
