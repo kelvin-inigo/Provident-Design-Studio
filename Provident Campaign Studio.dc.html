@@ -15951,11 +15951,13 @@ class CampaignStudio extends StudioBase {
         const least = Math.max(CampaignStudio.fwMin(tk) * colW0, spans && m.type === 'spec' ? this.freeHug(m, v, Object.assign({}, tk, { wrap: true }), colW0, gov).hw : 0);
         // the far edge stays put, so the width ends where the near one meets the margin
         const room = Math.max(G.hw, dir > 0 ? tk.W - tk.pad[1] - hL : hR - tk.pad[3]) + (w0 - G.hw);
+        let same = true;
         const mvFn = ev => {
           if (ev.pointerId !== pid) return;
           const d = (ev.clientX - sx) * mirS * tk.W / cw * dir;
           const nw = Math.max(least, Math.min(colW0, room, w0 + d));
           const N = this.freeHug(m, v, tk, nw, gov), nh = N.h;
+          same = Math.abs(N.hw - G.hw) < 1 && Math.abs(nh - B.h) < 1;
           const cx = (dir > 0 ? hL : hR - N.hw) - N.dx + nw / 2;
           this.setState(st => {
             const n = JSON.parse(JSON.stringify(st));
@@ -15976,6 +15978,21 @@ class CampaignStudio extends StudioBase {
           const swallow = ce => { ce.stopPropagation(); ce.preventDefault(); };
           document.addEventListener('click', swallow, { capture: true, once: true });
           setTimeout(() => document.removeEventListener('click', swallow, true), 0);
+          // a resize that ended where it began (a table already at its narrowest) leaves no width
+          // behind, or the box would stop refitting its content, and no empty undo step
+          if (same) {
+            this.setState(st => {
+              const n = JSON.parse(JSON.stringify(st));
+              const nv = n.variants[vi], tgt = CampaignStudio.sizeOv(nv, sizeKey) || nv;
+              const ov = was.variants[vi], old = CampaignStudio.sizeOv(ov, sizeKey) || ov;
+              ['fw', 'gpos'].forEach(k => {
+                if (old[k] && id in old[k]) (tgt[k] = tgt[k] || {})[id] = old[k][id];
+                else if (tgt[k]) delete tgt[k][id];
+              });
+              return n;
+            });
+            return;
+          }
           this.markDirty(); this.persist();
           this.gestureStep(was);
         };

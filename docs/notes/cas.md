@@ -4215,7 +4215,8 @@ make sure the container wraps around the content, it has a weird spacing current
   overflowing a 9:16 by up to 207.
 - **`fwMin`**: .15 of the column on a wrap canvas, .3 elsewhere. The lower floor applies to marked
   placements only: two live Movenpick ads carry `fw` .185, which the old floor had always drawn at .3.
-- **`freeSize`** cannot squeeze a ladder below its content.
+- **`freeSize`** cannot squeeze a ladder below its content, and a resize that ends where it began puts
+  `fw` / `gpos` back (`same`): a width left behind would stop the box refitting its content.
 - **Undo**: a free drag or resize is one step (`gestureStep`). On main neither was recorded at all.
 - **Checked** against main's file: stacked, 6,624 builds, 164 differ, all on the 1.91:1; old hand-placed,
   6,624, 65 differ, all on the 1.91:1; floated by the old button and reopened, 2,208, 36 differ, all on
