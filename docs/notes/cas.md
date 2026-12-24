@@ -4207,7 +4207,8 @@ make sure the container wraps around the content, it has a weird spacing current
   timeline then take their content's width, and `custLayout` measures its natural width first and is
   laid out again at it, kept only if the height is unchanged. Dividers and the corner note are left as
   they were. A width somebody set (`fw`) is drawn as set. `modLayout` is still the one source, so
-  neither renderer changed. The Eventbrite 2:1 (`eb`) is NOT marked and still stretches.
+  neither renderer changed. The Eventbrite 2:1 (`bn`, `bs`) is marked too, through `BANNER_TK.wrap`
+  (later the same day, "Yes, fix it"): same cause, a 1640 px column.
 - **What `placed()` writes**: `gpos[id] = { x, y, k:1, h, ar?, s? }`. `h` is the box's height when it
   was placed, so `floatTop` holds the TOP and copy added later grows downward; `ar` marks a placement
   made in Arabic; `s` marks one written by `layoutFree`, in place: drawn exactly where the stack had
@@ -4222,6 +4223,12 @@ make sure the container wraps around the content, it has a weird spacing current
   6,624, 65 differ, all on the 1.91:1; floated by the old button and reopened, 2,208, 36 differ, all on
   the 1.91:1; nine real saved projects, 30 renders, 0 differ. Free on and off, 13,248 layouts: nothing
   moved more than .05 px. Real pointer drags, snap, resize and undo on six language / canvas pairs.
+- **Checked for the 2:1**: 15,456 builds against 1.175, 526 differ, all on `bn` / `bs`; the 1.91:1
+  identical. 3,312 carousel builds (page forked from a free
+  single ad, second page untouched): only `bn` / `bs`. Pointer runs on both banners, in the dark theme
+  and in a carousel; an ad set project on the Drive stand-in floated, dragged, saved and reopened the
+  same. The two banner files share one record, so placing on one moves the other by up to 1.4 px of
+  1880 (942.48 tall against 940), as before.
 - **Known**: a two-column list on the 9:16 can shift up to 30 px sideways as it grows into the Reels
   rail (2 of 1,728); an Arabic word wider than the rail-safe span can pass the margin (2 of 16,992);
   the dark wash can shift slightly on switching Free, as it did before.

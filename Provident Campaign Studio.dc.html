@@ -7673,7 +7673,8 @@ class CampaignStudio extends StudioBase {
   // NO TEXT COLUMN (2026-10-12, by request): the banners take the YT Demand Gen 1.91:1's
   // layout — copy flows across the full width with the 1:1's vertical scrim bands, instead
   // of an 800 column on the left with a sideways wash.
-  static BANNER_TK = { pad: [80, 120, 80, 120], gapS: 24, hero: 85, headline: 59, hook: 35, body: 28, eyebrow: 24, logo: 41, ctaF: 28, ctaPV: 17, qr: 86, stat: 50, stepD: 52, noQr: true };
+  // `wrap`: its cards, rows, tables and timelines wrap their content, as on the 1.91:1 (2026-12-24).
+  static BANNER_TK = { wrap: true, pad: [80, 120, 80, 120], gapS: 24, hero: 85, headline: 59, hook: 35, body: 28, eyebrow: 24, logo: 41, ctaF: 28, ctaPV: 17, qr: 86, stat: 50, stepD: 52, noQr: true };
   static PXT = {
     sq: { W: 1080, H: 1080, pad: [80, 80, 80, 80], gapS: 24, hero: 85, headline: 59, hook: 35, body: 28, eyebrow: 24, logo: 41, ctaF: 28, ctaPV: 17, qr: 86, stat: 50, stepD: 52 },
     // 9:16 margins are the Reels SAFE AREA, retraced off live Facebook ads — see the note

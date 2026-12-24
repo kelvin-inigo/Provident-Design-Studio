@@ -1629,6 +1629,7 @@ floats at the bottom left of the canvas, across from **Add Variant** and **All v
 4. Banners never carry a QR code. They're clicked, not scanned.
 5. The banner is laid out like the Horizontal 1.91:1: the copy runs across the full width,
    not squeezed into a column on the left, and the darkening sits behind the top and bottom copy.
+   Cards and price rows wrap around their content, so a label sits close to its figure.
 
 Eventbrite shows the 1880 file at 940 px wide on a desktop and 375 px wide on a phone. On a phone
 only the headline really reads, so keep the words few and big.
