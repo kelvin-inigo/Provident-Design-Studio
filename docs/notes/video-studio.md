@@ -1600,6 +1600,7 @@ Mock shown first (artifact https://claude.ai/artifact/E9L9m3P8ztwo8hyHt9dhts), t
 - **Add people to this photo** (shown under In the scene): the original photo goes to `/api/people/cost` for a quote, then a yes in the ask dialog, then `/api/people/make`. Nano Banana 2.1 at 2K with aspect auto paints people in (`PPL_PROMPT`: mid-activity, each in their own pose and doing something different, never lined up or mirroring, real scale and contact shadows, kept in the midground or background, everything else unchanged). The Extra direction says who and what. The result is a new photo, "<name> with people", on the clip (like Extend photo); the original stays and Undo works. A written prompt is dropped, because it described the old photo. Quote: 2 credits at 2K, 1.5 at 1K.
 - Prompt cap: across all 43 moves × 3 modes × three directions at 15 s, the longest is 2,495.
 - Checked on 8796: three-way People control; In the scene shows the button; the quote came back (2 credits) and the ask dialog read "Spend 2 credits"; cancelled, nothing spent. Not yet run for real.
+- **2026-12-24:** the prompt and arguments moved to `tools/genfill/people.py`, shared with CAS. CAS's first real runs showed the model can repaint people already in the photo. CAS now guards against that; **CASV still uses the whole picture**, so check the result on a photo that has people in it. Restart CASV's server to pick up the new prompt lines.
 
 ## Claude's prompt is 2,500 at most (2026-12-01)
 

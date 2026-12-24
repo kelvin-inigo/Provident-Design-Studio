@@ -4091,6 +4091,7 @@ same number OPS's reel thumbnail carries.
 
 The **Generate** button in the Photo row and its Firefly editor (`genfill.js`, helper
 `tools/genfill/serve.py` on :7315). Full record in `docs/notes/cas-genfill.md`.
+**Add people to this photo** (2026-12-24) is in the same files and the same note.
 
 # CAS: SAME SIZE ON EVERY PAGE, DRAG GUIDES AND SNAPPING (2026-11-25)
 

@@ -207,3 +207,34 @@ Terminal".
 Tested with a stand-in `claude` on :7316 / :7317 (nothing sent to Adobe or Higgsfield): low space on both
 engines, a 4 MB volume filled to ENOSPC, signed out, expired sign-in, Adobe errors, a malformed body;
 then in CAS's editor and CASV's Media batch. CASV's PDF batch was not run.
+
+## Add people to this photo (2026-12-24)
+
+By request: "On CAS, add the feature from CASV where theres a ready button to add people in the photo".
+
+- **Where:** a full-width **Add people to this photo** button under the photo's own buttons, on the main photo and on
+  every size's own photo (`.up-ppl` → `pplOpen(owner)`; `pplCtx(owner)` names the photo and where it shows).
+- **One prompt.** `tools/genfill/people.py` holds the model, prompt and arguments; CASV's `ppl_args` calls it. New lines:
+  everyone added is an ordinary, anonymous person, never a named or recognisable one; anyone already there stays.
+- **Transport:** `POST /people` on :7315 → the same `/job/<id>`. Nano Banana 2.1 at 2K, 2 credits. The whole photo goes up at
+  the model's nearest shape (`nanoPlan`, spare rows smeared and cropped off), so the result fits the slot and the crop is kept.
+- **The prompt alone does not protect people.** The first real run (a pool render full of people) turned the man on the path
+  into a couple and swapped two people in pod chairs, though told to change nothing. So the model's picture is never used whole:
+  `changed()` compares it with the original, and only the changed areas are laid over the ORIGINAL pixels.
+  - `who.js` (macOS Vision, through osascript; nothing to install) finds the people in the photo before the run. A change that
+    touches one is dropped (`there`), and the prompt gains a line about them (`here`).
+  - It runs again on the result (`added`). A change with nobody in it (a window frame redrawn a pixel over) starts put back.
+  - Every area is outlined in the dialog; a click puts the original back there, or uses a dashed one.
+  - **Limit:** Vision misses small, half-hidden people (the pod chairs, even at twice the size and a lower bar). The dialog
+    asks the designer to check nobody was swapped. Without Vision every area is on and `checked` is false.
+  - `who.js` on a PNG takes 14 s (it is read again for every tile), so the helper makes a JPEG first: 2.5 s, same people.
+- **Undo** puts the original back: the undo entry carries `__pics` (`_swapPics`), only while the slot still holds the result,
+  so a photo chosen since is never overwritten. It lasts until CAS is closed or reloaded; undo entries are not saved.
+- CAS only: the button is not in OPS. Rerun `tools/genfill/install.sh` on every Mac; an older helper says so in the dialog.
+
+Verified on :8798 in a workspace of its own. Two real runs, **4 credits** (4071.01 → 4067.01), about 45 s each: the second, with
+"A couple walking together along the brick path by the pool", added the couple and changed no pixel outside their area beyond JPEG
+noise. With a stand-in helper: background, reload mid-run, a size's own photo, failed run, signed out, old helper, Undo and Redo.
+Op census against the pre-change file: 48 designs, 324 ops, 0 differing. The export renderer drew 1:1, 3:4, 9:16 and 1.91:1
+with the right photo. Button and dialog 6.1:1 or better in both themes. **Not run:** a photo with nobody in it, a real
+photograph of real people, a second Mac, Safari.

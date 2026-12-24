@@ -62,7 +62,7 @@
    "id": "genfill",
    "lane": "mac",
    "name": "Generative fill helper",
-   "about": "tools/genfill · 127.0.0.1:7315 · Nano Banana or Firefly",
+   "about": "tools/genfill · 127.0.0.1:7315 · Nano Banana or Firefly · Add people",
    "check": "genfill"
   },
   {
@@ -172,7 +172,7 @@
    "id": "higgsfield",
    "lane": "cloud",
    "name": "Higgsfield",
-   "about": "Nano Banana 2.1 for Generative fill (the default engine), priced in credits",
+   "about": "Nano Banana 2.1 for Generative fill (the default engine) and Add people, priced in credits",
    "check": "genfill"
   },
   {
@@ -375,7 +375,7 @@
    "from": "cas",
    "to": "genfill",
    "check": "genfill",
-   "carries": "Generative fill: the photo and the pixels to fill per size"
+   "carries": "Generative fill: the photo and the pixels to fill per size. Add people to this photo: the photo and who to add"
   },
   {
    "from": "ops",
@@ -399,7 +399,7 @@
    "from": "genfill",
    "to": "higgsfield",
    "check": "genfill",
-   "carries": "Nano Banana 2.1: frame and mask up, filled frame back (Higgsfield's CLI)"
+   "carries": "Nano Banana 2.1: frame and mask up, filled frame back; for Add people, the photo up and back (Higgsfield's CLI)"
   },
   {
    "from": "office",

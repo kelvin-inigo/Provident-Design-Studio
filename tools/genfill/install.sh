@@ -18,6 +18,8 @@ xml() { printf '%s' "$1" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'; }
 
 mkdir -p "$APP" "$(dirname "$PLIST")" "$(dirname "$LOG")"
 cp serve.py "$APP/serve.py"
+cp people.py "$APP/people.py"   # the Add people prompt, shared with CASV
+cp who.js "$APP/who.js"           # finds the people already in a photo
 cat > "$PLIST" <<PLISTEOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

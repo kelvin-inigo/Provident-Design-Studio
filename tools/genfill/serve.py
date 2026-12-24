@@ -34,6 +34,10 @@ API (JSON, CORS open, loopback only)
                 nano:         {engine: "nano", canvas: dataURL, mask: dataURL (png, white = paint),
                                aspect: "9:16", resolution: "2k", prompt: "", variations: 1-3}
                               -> {job}
+  POST /people                {image: dataURL (jpeg/png), w, h, aspect: "3:2", note: ""} -> {job}   (CAS's Add people, 2026-12-24:
+                              CASV's prompt, in people.py; one picture, priced by /quote?n=1; /health says people: true).
+                              The job also carries who: the people already in the photo (who.js), never to be painted over,
+                              and added: the people in the result, so a change with nobody in it is not used
   GET  /job/<id>              -> {state: queued|running|done|failed, step, results: [dataURL], error}
                                  a job is kept 2 hours after it ends (404 after that, or after a restart), so a
                                  page that was closed or reloaded mid-run can still fetch it (2026-12-08)
@@ -53,6 +57,7 @@ import threading
 import time
 import urllib.request
 import uuid
+import people
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(os.environ.get('GENFILL_PORT') or (sys.argv[1] if len(sys.argv) > 1 and sys.argv[1].isdigit() else 7315))
@@ -316,6 +321,54 @@ def run_nano(jid, folder, canvas, mask, aspect, res, prompt, n):
         set_job(jid, state='failed', error=why(e))
 
 
+def who_is_there(photo, w, h):
+    """[[x, y, w, h], ...] (0-1, from the top left) of the people already in the photo, by macOS's Vision; None if it cannot look."""
+    try:
+        if photo.endswith('.png'):                     # Vision reads the file again for every tile: a PNG takes five times as long
+            jpg = photo[:-4] + '-look.jpg'
+            if subprocess.run(['/usr/bin/sips', '-s', 'format', 'jpeg', photo, '--out', jpg], capture_output=True, timeout=30).returncode == 0:
+                photo = jpg
+        r = subprocess.run(['/usr/bin/osascript', '-l', 'JavaScript', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'who.js'),
+                            photo, str(w), str(h)], capture_output=True, text=True, timeout=60)
+        return json.loads(r.stdout) if r.returncode == 0 else None
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+
+
+def run_people(jid, folder, name, aspect, note, w, h):
+    try:
+        set_job(jid, state='running', step='Looking for people already in the photo', started=time.time())
+        who = who_is_there(os.path.join(folder, name), w, h)
+        set_job(jid, who=who, step='Sending the photo to Nano Banana')
+        rc, out = hf('generate', 'create', *people.ppl_args(note, os.path.join(folder, name), '2k', aspect, len(who or [])), timeout=300)
+        g = hf_uuid(out)
+        if rc or not g:
+            return set_job(jid, state='failed', error=out[:900] or 'Higgsfield did not start the job.')
+        set_job(jid, step='Painting the people in')
+        hf('generate', 'wait', g, '--timeout', '8m', '--interval', '3s', '--quiet', timeout=520)
+        rc, out = hf('generate', 'get', g, timeout=60)
+        try:
+            d = json.loads(out)
+            u, status, err = d.get('result_url') or '', d.get('status') or '', d.get('error') or d.get('failure_reason') or ''
+        except ValueError:
+            u, status, err = '', '', out[-200:]
+        if not re.match(r'^https://\S+\.(png|jpe?g|webp)(\?|$)', u):
+            return set_job(jid, state='failed', error='Nano Banana did not finish%s.' % ((': ' + str(err)) if err else (' (%s)' % status if status else '')))
+        set_job(jid, step='Downloading the result')
+        with urllib.request.urlopen(u, timeout=120) as r:
+            b = r.read()
+        kind = 'png' if b[:4] == b'\x89PNG' else 'webp' if b[8:12] == b'WEBP' else 'jpeg'
+        out = os.path.join(folder, 'out.' + kind)
+        with open(out, 'wb') as f:
+            f.write(b)
+        set_job(jid, step='Checking who was added')
+        set_job(jid, added=who_is_there(out, w, h))
+        set_job(jid, state='done', step='Done', results=['data:image/%s;base64,%s' % (kind, base64.b64encode(b).decode())],
+                took=round(time.time() - JOBS[jid]['started'], 1))
+    except Exception as e:  # noqa: BLE001
+        set_job(jid, state='failed', error=why(e))
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, fmt, *a):
         sys.stderr.write('[genfill] ' + (fmt % a) + '\n')
@@ -344,7 +397,7 @@ class H(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.startswith('/health'):
-            return self._send(200, {'ok': True, 'claude': bool(claude_bin()), 'model': MODEL, 'higgsfield': hf_state()})
+            return self._send(200, {'ok': True, 'claude': bool(claude_bin()), 'model': MODEL, 'higgsfield': hf_state(), 'people': True})
         if self.path.startswith('/quote'):
             qs = dict(x.split('=', 1) for x in (self.path.split('?', 1) + [''])[1].split('&') if '=' in x)
             res = qs.get('res') if qs.get('res') in ('1k', '2k', '4k') else '2k'
@@ -380,7 +433,7 @@ class H(BaseHTTPRequestHandler):
             self._send(507 if full else 500, {'error': why(e)})
 
     def expand(self):
-        if self.path != '/expand':
+        if self.path not in ('/expand', '/people'):
             return self._send(404, {'error': 'Not found.'})
         n = int(self.headers.get('Content-Length') or 0)
         if n <= 0 or n > MAX_BODY:
@@ -391,6 +444,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(400, {'error': 'Bad request.'})
         if disk_full():
             return self._send(507, {'error': DISK_FULL})
+        if self.path == '/people':
+            return self.add_people(body)
         if body.get('engine') == 'nano':
             return self.nano(body)
         try:
@@ -416,6 +471,28 @@ class H(BaseHTTPRequestHandler):
         with LOCK:
             JOBS[jid] = {'state': 'queued', 'step': 'Queued', 'results': [], 'error': '', 'expand': expand, 'started': time.time(), 'created': time.time()}
         threading.Thread(target=run, args=(jid, folder, name, m.group(1), w, h, expand, nvar), daemon=True).start()
+        self._send(200, {'job': jid})
+
+    def add_people(self, body):
+        st = hf_state()
+        if st != 'ok':
+            return self._send(409, {'error': HF_SIGNIN if st == 'signin' else HF_MISSING})
+        m = re.match(r'^data:image/(png|jpeg);base64,(.+)$', body.get('image') or '', re.S)
+        if not m or body.get('aspect') not in NANO_RATIOS:
+            return self._send(400, {'error': 'Send the photo as a PNG or JPEG, in a shape Nano Banana can make.'})
+        jid = uuid.uuid4().hex[:12]
+        folder = os.path.join(WORK, jid)
+        os.makedirs(folder, exist_ok=True)
+        try:
+            w, h = max(1, int(body.get('w') or 1)), max(1, int(body.get('h') or 1))
+        except (TypeError, ValueError):
+            w = h = 1
+        name = 'photo.' + ('png' if m.group(1) == 'png' else 'jpg')
+        with open(os.path.join(folder, name), 'wb') as f:
+            f.write(base64.b64decode(m.group(2)))
+        with LOCK:
+            JOBS[jid] = {'state': 'queued', 'step': 'Queued', 'results': [], 'error': '', 'engine': 'nano', 'started': time.time(), 'created': time.time()}
+        threading.Thread(target=run_people, args=(jid, folder, name, body['aspect'], str(body.get('note') or ''), w, h), daemon=True).start()
         self._send(200, {'job': jid})
 
     def nano(self, body):

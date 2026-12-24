@@ -24,6 +24,7 @@
  *
  * window.ProvidentGenfill.open({ src, sizes: [{key, label, W, H, pad}], start, onApply(key, dataUrl),
  *                                owner, title, kind, current() })      (owner..current: see "runs in the background")
+ * window.ProvidentGenfill.people(ctx)                                    Add people (CASV's button, 2026-12-24)
  * window.ProvidentGenfill.provide(kind, owner => ctx)                    a studio's runs come back after a reload
  *
  * RUNS IN THE BACKGROUND (2026-12-08): Generate hands the run to the page; the editor can be closed at once.
@@ -78,6 +79,13 @@
     '.gf-band{position:absolute;pointer-events:none;display:flex;align-items:center;justify-content:center}',
     '.gf-band span{display:inline-flex;align-items:center;gap:6px;font:500 12.5px/1 var(--ps-font);color:#fff;background:rgba(10,11,13,.6);padding:7px 11px 7px 9px;border-radius:var(--ps-pill);white-space:nowrap;box-shadow:0 0 0 1px rgba(255,255,255,.14)}',
     '.gf-band svg{width:14px;height:14px;fill:currentColor}',
+    // Add people: the photo itself on the stage
+    '.gf-pp{max-width:calc(100% - 48px);max-height:calc(100% - 48px);object-fit:contain;border-radius:4px;box-shadow:0 0 0 1px var(--ps-hair)}',
+    '.gf-ars{position:absolute;inset:0;pointer-events:none}',
+    '.gf-ar{position:absolute;pointer-events:auto;padding:0;min-width:24px;min-height:24px;border:none;border-radius:8px;background:transparent;box-shadow:0 0 0 1.5px #fff,0 0 0 3px rgba(0,0,0,.55);cursor:pointer}',
+    '.gf-ar:hover{background:rgba(255,255,255,.16)}.gf-ar[aria-pressed="false"]{box-shadow:none;outline:1.5px dashed #fff;background:rgba(0,0,0,.28)}',
+    '.gf-ar:focus-visible{outline:2px solid var(--ps-focus);outline-offset:4px}',
+    '.gf-cap-o:empty{display:none}.gf-cap.gf-cap-o{color:var(--ps-ink);background:var(--ps-card);padding:7px 11px;border-radius:var(--ps-pill)}',
     '.gf-cap{position:absolute;left:16px;bottom:14px;font:400 12.5px/1 var(--ps-font);color:var(--ps-dim);font-variant-numeric:tabular-nums;pointer-events:none}',
     // rail
     '.gf-rl{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--ps-hair)}',
@@ -205,6 +213,10 @@
       if (helper.state === 'unknown') return { ok: false, why: 'Looking for the generative fill helper…', wait: true };
       if (helper.state !== 'on') return { ok: false, off: true, why: 'Needs the helper on this computer. In Terminal, from the PDS folder, once: <code>sh tools/genfill/install.sh</code> — it then starts with the Mac.' };
       var i = helper.info || {};
+      if (eng === 'people') {
+        if (!i.people) return { ok: false, why: 'The helper on this computer is older than Add people. In Terminal, from the PDS folder, once: <code>sh tools/genfill/install.sh</code>' };
+        eng = 'nano';
+      }
       if (eng === 'nano') {
         if (i.higgsfield === 'ok') return { ok: true };
         if (i.higgsfield === 'signin') return { ok: false, why: 'Higgsfield is not signed in here. In Terminal: <code>higgsfield auth login</code>' };
@@ -217,8 +229,8 @@
       if (helper.quotes[k]) return Promise.resolve(helper.quotes[k]);
       return fetch(URL0 + '/quote?n=' + n + '&res=' + NANO_RES, { cache: 'no-store' }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'No price.'); helper.quotes[k] = j; return j; }); });
     },
-    expand: function (body) {
-      return fetch(URL0 + '/expand', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    expand: function (body, path) {
+      return fetch(URL0 + (path || '/expand'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
         .catch(unreachable)
         .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || ('The helper said ' + r.status)); return j.job; }); });
     },
@@ -296,7 +308,7 @@
         if (RUNS.indexOf(r) < 0) return;
         misses = 0;
         if (j.gone) return fail(r, 'The helper was restarted, so this run was lost. Nothing was placed.');
-        if (j.state === 'done') return land(r, j.results || []);
+        if (j.state === 'done') return land(r, j.results || [], j);
         if (j.state === 'failed') return fail(r, j.error || ENGINES[r.engine].short + ' could not fill this photo.');
         if (j.step && j.step !== r.step) { r.step = j.step; SUBS.slice().forEach(function (f) { try { f(); } catch (e) {} }); }
         setTimeout(poll, 1500);
@@ -307,27 +319,27 @@
     })();
   }
 
-  function land(r, urls) {
+  function land(r, urls, j) {
     r.step = 'Finishing';
     imgOf(r).then(function (img) {
-      return Promise.all(urls.map(function (u) { return finish(u, r.geo.L, r.geo.P, ENGINES[r.engine], img); }));
+      return Promise.all(urls.map(function (u) { return r.size.key === 'people' ? finishPeople(u, r.geo.P, img, j.who, j.added) : finish(u, r.geo.L, r.geo.P, ENGINES[r.engine], img); }));
     }).then(function (list) {
       if (RUNS.indexOf(r) < 0) return;
       r.results = list; r.pick = 0; r.state = 'ready'; r.step = ''; r.took = r.took || Math.round((Date.now() - r.t0) / 1000);
       if (r.engine === 'nano') helper.quotes = {};   // the balance moved; a fresh quote next time
-      announce(r.title + ', ' + r.size.label + ': ' + ENGINES[r.engine].short + ' is ready. Review it in the corner.');
+      announce(r.size.key === 'people' ? r.title + ': people added. Review it in the corner.' : r.title + ', ' + r.size.label + ': ' + ENGINES[r.engine].short + ' is ready. Review it in the corner.');
       emit();
     }, function (e) { fail(r, e.message || String(e)); });
   }
 
-  function startRun(ctx, size, engine, vars, req, geo, img) {
+  function startRun(ctx, size, engine, vars, req, geo, img, path) {
     if (running().length >= MAX_RUNNING) return Promise.reject(new Error('Three runs are already going. Wait for one to finish.'));
     var old = runFor(ctx.owner, size.key); if (old) { var i = RUNS.indexOf(old); RUNS.splice(i, 1); }
     var r = { id: Math.random().toString(36).slice(2, 10), job: null, kind: ctx.kind || null, owner: ctx.owner, title: ctx.title || 'Photo',
       size: { key: size.key, label: size.label, W: size.W, H: size.H }, engine: engine, vars: vars, t0: Date.now(), state: 'running',
       step: 'Sending the frame to ' + ENGINES[engine].short, err: '', results: [], pick: 0, geo: geo, fp: fprint(ctx.src), img: img, ctx: ctx };   // the photo actually sent
     KNOWN[r.id] = 1; RUNS.push(r); emit();
-    return helper.expand(req).then(function (job) { r.job = job; emit(); track(r); return r; },
+    return helper.expand(req, path).then(function (job) { r.job = job; emit(); track(r); return r; },
       function (e) { fail(r, e.message || String(e)); return r; });
   }
 
@@ -336,11 +348,12 @@
     var res = r.results[i]; if (!res) throw new Error('Pick a variation first.');
     var c = ctxOf(r); if (!c) throw new Error('Open the studio this run started in to use it.');
     var before = c.current ? c.current() : c.src;
-    if (!before || fprint(before) !== r.fp) throw new Error('The photo here changed since this run started, so it was not placed. This result extends the earlier photo.');
+    if (!before || fprint(before) !== r.fp) throw new Error('The photo here changed since this run started, so it was not placed. This result ' + (r.size.key === 'people' ? 'was made from' : 'extends') + ' the earlier photo.');
     c.onApply(r.size.key, res.url, { w: res.w, h: res.h });
     var after = c.current ? c.current() : c.src, nf = fprint(after);
     // a 1:1 result REPLACES the photo; the other sizes running on it extend the same picture, so they follow
-    if (nf !== r.fp) RUNS.forEach(function (o) { if (o !== r && o.owner === r.owner && o.fp === r.fp) o.fp = nf; });
+    // (never across Add people: that result and an extension of the photo without them are two pictures)
+    if (nf !== r.fp && r.size.key !== 'people') RUNS.forEach(function (o) { if (o !== r && o.size.key !== 'people' && o.owner === r.owner && o.fp === r.fp) o.fp = nf; });
     drop(r);
   }
 
@@ -353,6 +366,7 @@
   function announce(t) { if (LIVE) { LIVE.textContent = ''; setTimeout(function () { LIVE.textContent = t; }, 50); } }
   function pillText(r) {
     var E = ENGINES[r.engine];
+    if (r.size.key === 'people') return r.title + (r.state === 'running' ? ' · Adding people · ' + Math.round((Date.now() - r.t0) / 1000) + 's' : r.state === 'ready' ? ' · People added · Review' : ' · Adding people did not finish · See why');
     if (r.state === 'running') return r.title + ' · ' + r.size.label + ' · ' + E.short + ' · ' + Math.round((Date.now() - r.t0) / 1000) + 's';
     if (r.state === 'ready') return r.title + ' · ' + r.size.label + ' is ready · Review';
     return r.title + ' · ' + r.size.label + ' did not finish · See why';
@@ -396,6 +410,7 @@
     c = c || ctxOf(r);
     if (!c) { alert('Open the studio this run started in to see it.'); return; }
     if (OPEN) OPEN.close();
+    if (r.size.key === 'people') { openPeople(c); return; }
     open(Object.assign({}, c, { start: r.size.key }));
   }
 
@@ -875,8 +890,245 @@
     return handle;
   }
 
+
+  // ── ADD PEOPLE (2026-12-24, by request: "add the feature from CASV where theres a ready button to add
+  // people in the photo") ────────────────────────────────────────────────────────────────────────────
+  // CASV's Add people to this photo, on a CAS photo: the same prompt (tools/genfill/people.py), engine and
+  // price. The run is an ordinary run of this file (background, tray, reload, only on the photo it started
+  // from), under the pseudo-size 'people'. The WHOLE photo is sent, at the nearest shape the model makes
+  // (nanoPlan, the extra rows smeared and cropped off again), so it comes back in the photo's own frame.
+  var PEOPLE = { key: 'people', label: 'Add people' };
+  function smearInto(cx, I, w, h, x0, y0, pw, phh) {
+    var sx = I.naturalWidth / pw, sy = I.naturalHeight / phh, e = 2;   // the 2 outermost display px
+    if (y0 > 0) cx.drawImage(I, 0, 0, I.naturalWidth, e * sy, x0, 0, pw, y0 + 1);
+    if (y0 + phh < h) cx.drawImage(I, 0, I.naturalHeight - e * sy, I.naturalWidth, e * sy, x0, y0 + phh - 1, pw, h - y0 - phh + 1);
+    if (x0 > 0) cx.drawImage(I, 0, 0, e * sx, I.naturalHeight, 0, y0, x0 + 1, phh);
+    if (x0 + pw < w) cx.drawImage(I, I.naturalWidth - e * sx, 0, e * sx, I.naturalHeight, x0 + pw - 1, y0, w - x0 - pw + 1, phh);
+    cx.drawImage(I, x0, y0, pw, phh);
+  }
+  function peopleBody(img, note) {
+    var P = nanoPlan({ ow: img.naturalWidth, oh: img.naturalHeight }), u = Math.min(1, NANO_UP / Math.max(P.cw, P.ch));
+    var c = document.createElement('canvas'); c.width = Math.round(P.cw * u); c.height = Math.round(P.ch * u);
+    var x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+    smearInto(x, img, c.width, c.height, P.px * u, P.py * u, img.naturalWidth * u, img.naturalHeight * u);
+    return { req: { image: c.toDataURL('image/jpeg', 0.95), w: c.width, h: c.height, aspect: P.aspect, note: note }, plan: P };
+  }
+
+  // Where the model changed the photo: 0-255 per pixel at most 640 wide. A strong change (someone standing
+  // there) is the seed, and grows a short way into the faint change around it (a contact shadow). An even
+  // shift of tone over the whole picture is measured and ignored. null = it changed too much to tell.
+  function changed(a, b, w, h) {
+    var n = w * h, i, k, off = [0, 0, 0];
+    for (k = 0; k < 3; k++) { var hist = new Uint32Array(511), sum = 0; for (i = 0; i < n; i++) hist[b[i * 4 + k] - a[i * 4 + k] + 255]++; for (i = 0; i < 511; i++) { sum += hist[i]; if (sum >= n / 2) { off[k] = i - 255; break; } } }
+    var d = new Uint8Array(n);
+    for (i = 0; i < n; i++) d[i] = Math.min(255, Math.max(Math.abs(b[i * 4] - a[i * 4] - off[0]), Math.abs(b[i * 4 + 1] - a[i * 4 + 1] - off[1]), Math.abs(b[i * 4 + 2] - a[i * 4 + 2] - off[2])));
+    var keep = new Uint8Array(n), seen = new Uint8Array(n), min = Math.max(12, n * 0.00015), front = [];
+    for (i = 0; i < n; i++) {
+      if (seen[i] || d[i] < 34) continue;
+      var blob = [i], q = 0; seen[i] = 1;
+      while (q < blob.length) {
+        var p = blob[q++], px = p % w;
+        [px > 0 ? p - 1 : -1, px < w - 1 ? p + 1 : -1, p - w, p + w].forEach(function (z) { if (z >= 0 && z < n && !seen[z] && d[z] >= 34) { seen[z] = 1; blob.push(z); } });
+      }
+      if (blob.length >= min) blob.forEach(function (z) { keep[z] = 1; front.push(z); });
+    }
+    for (var step = 0, reach = Math.round(w / 24); step < reach; step++) {
+      var next = [];
+      front.forEach(function (p) { var px = p % w; [px > 0 ? p - 1 : -1, px < w - 1 ? p + 1 : -1, p - w, p + w].forEach(function (z) { if (z >= 0 && z < n && !keep[z] && d[z] >= 12) { keep[z] = 1; next.push(z); } }); });
+      front = next; if (!front.length) break;
+    }
+    // numbered, area by area, each with its box
+    var areas = [], lab = new Uint16Array(n), on = 0;
+    for (i = 0; i < n; i++) {
+      if (!keep[i] || lab[i]) continue;
+      var id = areas.length + 1, st = [i], x0 = w, y0 = h, x1 = 0, y1 = 0; lab[i] = id;
+      while (st.length) {
+        var c = st.pop(), cx = c % w, cy = (c - cx) / w; on++;
+        x0 = Math.min(x0, cx); x1 = Math.max(x1, cx); y0 = Math.min(y0, cy); y1 = Math.max(y1, cy);
+        [cx > 0 ? c - 1 : -1, cx < w - 1 ? c + 1 : -1, c - w, c + w].forEach(function (z) { if (z >= 0 && z < n && keep[z] && !lab[z]) { lab[z] = id; st.push(z); } });
+      }
+      areas.push({ id: id, x: x0 / w, y: y0 / h, w: (x1 - x0 + 1) / w, h: (y1 - y0 + 1) / h, off: false, there: false });
+    }
+    return { lab: lab, areas: areas, share: on / n };
+  }
+
+  // The picture back in the photo's own frame, and the ORIGINAL PIXELS kept wherever nobody was added: the
+  // model repaints the whole photo, so without this the building, and anyone already there, would be a
+  // near copy. Only the changed areas, softened at the edge, are taken from it.
+  // ANYONE ALREADY THERE STAYS. The prompt asks for it and is not enough (first real run, 2026-12-24: a man
+  // on a path came back as a couple), so an area that touches someone the helper found (`who`) is dropped
+  // (`there`), and the designer can put any other area back too (`off`).
+  // A change with nobody in it (`added`: a window frame redrawn a pixel over) starts put back as well.
+  function finishPeople(url, P, img, who, added) {
+    return loadImg(url).then(function (gen) {
+      var gw = gen.naturalWidth, gh = gen.naturalHeight, iw = img.naturalWidth, ih = img.naturalHeight;
+      if (Math.abs(Math.log((gw / gh) / (P.cw / P.ch))) > 0.03) throw new Error('Nano Banana returned ' + gw + ' × ' + gh + ', not the shape it was asked for.');
+      var fx = gw / P.cw, fy = gh / P.ch, crop = [P.px * fx, P.py * fy, iw * fx, ih * fy];
+      var sc = Math.min(1, STORE_LONG / Math.max(iw, ih)), w = Math.round(iw * sc), h = Math.round(ih * sc);
+      function plate(W0, H0, draw) { var c = document.createElement('canvas'); c.width = W0; c.height = H0; var x = c.getContext('2d', { willReadFrequently: W0 <= 640 }); x.imageSmoothingQuality = 'high'; draw(x); return c; }
+      var ms = Math.min(1, 640 / Math.max(w, h)), mw = Math.max(1, Math.round(w * ms)), mh = Math.max(1, Math.round(h * ms));
+      var small = function (draw) { return plate(mw, mh, function (x) { x.filter = 'blur(1.5px)'; draw(x); }).getContext('2d').getImageData(0, 0, mw, mh).data; };
+      var ch = changed(small(function (x) { x.drawImage(img, 0, 0, mw, mh); }), small(function (x) { x.drawImage(gen, crop[0], crop[1], crop[2], crop[3], 0, 0, mw, mh); }), mw, mh);
+      var grow = Math.max(3, Math.round(mw / 110));      // about 1% of the photo, so the join falls on unchanged ground
+      function touch(boxes, grow, f) { (boxes || []).forEach(function (b) {   // helper boxes are in the picture that was sent
+        var x0 = Math.floor((b[0] * P.cw - P.px) / iw * mw) - grow, x1 = Math.ceil(((b[0] + b[2]) * P.cw - P.px) / iw * mw) + grow;
+        var y0 = Math.floor((b[1] * P.ch - P.py) / ih * mh) - grow, y1 = Math.ceil(((b[1] + b[3]) * P.ch - P.py) / ih * mh) + grow;
+        for (var y = Math.max(0, y0); y < Math.min(mh, y1); y++) for (var x = Math.max(0, x0); x < Math.min(mw, x1); x++) { var l = ch.lab[y * mw + x]; if (l) f(ch.areas[l - 1]); }
+      }); }
+      touch(who, grow, function (a) { a.there = true; });
+      if (added) { ch.areas.forEach(function (a) { a.off = true; }); touch(added, 0, function (a) { a.off = false; }); }
+      var res = { w: w, h: h, areas: ch.areas, checked: !!who, whole: ch.share > 0.5 };
+      res.compose = function () {
+        var on = ch.areas.map(function (a) { return !a.off && !a.there; });
+        var out = plate(w, h, function (x) {
+          x.drawImage(img, 0, 0, w, h);
+          if (on.indexOf(true) < 0) return;
+          var hard = plate(mw, mh, function (m) { var id = m.createImageData(mw, mh); for (var i = 0; i < ch.lab.length; i++) id.data[i * 4 + 3] = ch.lab[i] && on[ch.lab[i] - 1] ? 255 : 0; m.putImageData(id, 0, 0); });
+          var soft = plate(mw, mh, function (m) { m.filter = 'blur(2px)'; for (var a = 0; a < 16; a++) m.drawImage(hard, Math.cos(a * Math.PI / 8) * grow, Math.sin(a * Math.PI / 8) * grow); m.drawImage(hard, 0, 0); });
+          x.drawImage(plate(w, h, function (m) { m.drawImage(soft, 0, 0, w, h); m.globalCompositeOperation = 'source-in'; m.drawImage(gen, crop[0], crop[1], crop[2], crop[3], 0, 0, w, h); }), 0, 0);
+        });
+        res.url = out.toDataURL('image/jpeg', 0.94); res.any = on.indexOf(true) >= 0;
+        return loadImg(res.url).then(function (im) { res.img = im; return res; });
+      };
+      return res.compose();
+    });
+  }
+
+  // opts: { owner, title, kind, src, current(), onApply('people', url), used } — `used` says which sizes show it
+  function openPeople(ctx) {
+    css();
+    if (OPEN) OPEN.close();
+    var prevFocus = document.activeElement, closed = false, img = null, quote = null, view = 'after', note = '';
+    var ov = el('div', 'gf-ov');
+    ov.innerHTML =
+      '<div class="gf-in" role="dialog" aria-modal="true" aria-labelledby="gp-h" aria-describedby="gp-hp">' +
+        '<div class="gf-hd"><div class="gf-tt"><h2 id="gp-h">Add people to this photo</h2>' +
+        '<p id="gp-hp">Paints people in, already in the middle of what they are doing. Anyone already in the photo stays as they are.</p></div>' +
+        '<button type="button" class="gf-x" data-k="close" aria-label="Close">' + ICON_X + '</button></div>' +
+        '<div class="gf-st"><img class="gf-pp" alt="" data-k="pic"><div class="gf-ars" data-k="areas"></div><div class="gf-cap gf-cap-o" data-k="cap"></div></div>' +
+        '<div class="gf-rl"><div class="gf-sc" data-k="scroll">' +
+          '<div class="gf-sec" data-k="cmp" hidden><h3 class="gf-lb" id="gp-lc">Compare</h3><div class="gf-seg" role="group" aria-labelledby="gp-lc" data-k="views">' +
+            '<button type="button" data-v="before">Before</button><button type="button" data-v="after">With people</button></div><p class="gf-tx" data-k="chk"></p></div>' +
+          '<div class="gf-sec"><h3 class="gf-lb"><label for="gp-note">Who and what</label><small>Optional</small></h3>' +
+            '<textarea id="gp-note" class="gf-ta" data-k="note" maxlength="300" placeholder="A couple having coffee on the terrace"></textarea>' +
+            '<p class="gf-tx">Left empty: two to four people, chatting, sitting or enjoying the view. Always people who don’t exist, so don’t name anyone.</p></div>' +
+          '<div class="gf-sec"><h3 class="gf-lb">Where it shows</h3><p class="gf-tx" data-k="used"></p></div>' +
+        '</div><div class="gf-ft">' +
+          '<p class="gf-sum" data-k="sum">Nano Banana 2.1 (Google), paid from the Higgsfield balance on this computer.</p>' +
+          '<div data-k="busy" hidden><div class="gf-bar"><i></i></div></div>' +
+          '<p class="gf-msg" data-k="msg" role="status" aria-live="polite"></p>' +
+          '<button type="button" class="gf-go" data-k="go">' + ICON_SPARK + '<span data-k="goTx">Add people</span></button>' +
+          '<button type="button" class="gf-gh gf-bg" data-k="bg" hidden>Keep working in the background</button>' +
+          '<div class="gf-two" data-k="useRow" hidden><button type="button" class="gf-gh" data-k="again">Try again</button><button type="button" class="gf-use" data-k="use">Use this photo</button></div>' +
+        '</div></div>' +
+      '</div>';
+    document.body.appendChild(ov);
+    var q = function (k) { return ov.querySelector('[data-k="' + k + '"]'); };
+    q('used').textContent = ctx.used || '';
+    function run() { return runFor(ctx.owner, PEOPLE.key); }
+    function msg(t, bad) { var m = q('msg'); if (m._t === t) return; m._t = t; m.innerHTML = t; if (bad) m.setAttribute('data-bad', '1'); else m.removeAttribute('data-bad'); }
+    function panel() {
+      if (closed || !img) return;
+      var r = run(), busy = !!(r && r.state === 'running'), res = r && r.state === 'ready' ? r.results[0] : null;
+      var rd = helper.ready('people'), full = !busy && running().length >= MAX_RUNNING, price = quote && quote.credits != null ? credits(quote.credits) : '';
+      var src = res && view === 'after' ? res.url : ctx.src;
+      if (q('pic').getAttribute('src') !== src) q('pic').src = src;
+      q('pic').alt = res && view === 'after' ? 'The photo with people added' : 'The photo as it is now';
+      q('cap').textContent = res ? (view === 'after' ? 'With people' : 'Before') : '';
+      q('cmp').hidden = !res;
+      [].forEach.call(q('views').children, function (b) { var on = b.dataset.v === view; if (on) b.setAttribute('data-on', '1'); else b.removeAttribute('data-on'); b.setAttribute('aria-pressed', String(on)); });
+      if (res) {
+        var left = res.areas.filter(function (a) { return a.there; }).length, mine = res.areas.filter(function (a) { return !a.there; });
+        q('chk').textContent = !res.areas.length ? 'No change was found in this photo. Try again, and say where the people should be.'
+          : !mine.length ? 'Nano Banana painted over someone who was already in the photo, so nothing was kept. Try again, and say where the new people should be.'
+          : (left ? 'A change that touched someone already in the photo was left out. ' : '') + (res.whole ? 'Nano Banana redrew most of this photo. Check the building against Before. ' : '')
+            + 'Each outline is a change; the rest is your original photo. Click one to put the original back there, or a dashed one to use it. '
+            + (res.checked ? 'Check hands and faces, and that nobody already there was swapped.' : 'This computer could not look for people already in the photo, so compare them with Before yourself.');
+      }
+      place(res);
+      q('go').hidden = busy || !!res; q('bg').hidden = !busy; q('useRow').hidden = !res; q('busy').hidden = !busy;
+      q('goTx').innerHTML = 'Add people' + (price ? ' <em>· ' + price + '</em>' : ''); q('again').textContent = 'Try again' + (price ? ' · ' + price : '');
+      q('go').disabled = q('again').disabled = !rd.ok || !price || full; q('use').disabled = !res || !res.any; q('note').disabled = busy;
+      if (busy) msg(plain(r.step || 'Working') + '… ' + Math.round((Date.now() - r.t0) / 1000) + 's, usually about a minute. You can close this: it keeps going, and shows in the corner.');
+      else if (q('msg')._keep) return;
+      else if (r && r.state === 'failed') msg('The people could not be added. ' + plain(r.err), true);
+      else if (!rd.ok) msg(rd.why, !rd.wait);
+      else if (full) msg('Three runs are already going. Wait for one to finish.');
+      else if (quote && quote.err) msg('No price came back from Higgsfield, so nothing can be started. Close this and try again. ' + plain(quote.err), true);
+      else if (!price) msg('Asking Higgsfield for the price…');
+      else msg(res ? 'Undo brings the original back after you use it, until you close or reload CAS.' : '');
+    }
+    // one button per change, over the picture, which is centred in the stage and scaled to fit
+    function place(res) {
+      var box = q('areas'), pic = q('pic'), on = !!res && view === 'after' ? res.areas.filter(function (a) { return !a.there; }) : [];
+      if (box._res !== res || box.children.length !== on.length) {
+        box._res = res; box.innerHTML = '';
+        on.forEach(function (a, i) {
+          var b = el('button', 'gf-ar'); b.type = 'button';
+          b.onclick = function () { a.off = !a.off; res.compose().then(panel); panel(); };
+          b._a = a; b._n = i + 1; box.appendChild(b);
+        });
+      }
+      [].forEach.call(box.children, function (b) {
+        var a = b._a, p = 0.012, W0 = pic.offsetWidth, H0 = pic.offsetHeight, x = Math.max(0, a.x - p), y = Math.max(0, a.y - p);
+        b.style.left = pic.offsetLeft + x * W0 + 'px'; b.style.top = pic.offsetTop + y * H0 + 'px';
+        b.style.width = (Math.min(1, a.x + a.w + p) - x) * W0 + 'px'; b.style.height = (Math.min(1, a.y + a.h + p) - y) * H0 + 'px';
+        b.setAttribute('aria-pressed', String(!a.off)); b.title = a.off ? 'The original is back here. Click to use the change again' : 'Click to put the original back here';
+        b.setAttribute('aria-label', 'Change ' + b._n + (a.off ? ', original put back' : ', used'));
+      });
+    }
+    function ask() {
+      helper.probe().then(function () {
+        panel(); if (!helper.ready('people').ok) return;
+        helper.quote(1).then(function (j) { quote = j; panel(); }, function (e) { quote = { err: e.message || String(e) }; panel(); });
+      });
+    }
+    function go() {
+      if (running().length >= MAX_RUNNING) return;
+      note = q('note').value.trim(); view = 'after'; q('msg')._keep = false;
+      var B = peopleBody(img, note);
+      startRun(ctx, { key: PEOPLE.key, label: PEOPLE.label, W: img.naturalWidth, H: img.naturalHeight }, 'nano', 1, B.req, { P: B.plan, note: note }, img, '/people').then(panel, function (e) { msg(plain(e.message), true); });
+      try { q('bg').focus(); } catch (e) {}
+    }
+    q('go').onclick = q('again').onclick = go;
+    q('use').onclick = function () {
+      var r = run(); if (!r || !r.results[0]) return;
+      try { applyRun(r, 0); } catch (e) { q('msg')._keep = true; msg(plain(e.message || String(e)), true); return; }
+      close();
+    };
+    [].forEach.call(q('views').children, function (b) { b.onclick = function () { view = b.dataset.v; panel(); }; });
+    function close() {
+      if (closed) return;
+      closed = true; ov.remove(); document.removeEventListener('keydown', onKey, true); W.removeEventListener('resize', panel); clearInterval(tick);
+      var i = SUBS.indexOf(panel); if (i >= 0) SUBS.splice(i, 1);
+      if (OPEN === handle) OPEN = null;
+      tray();
+      try { prevFocus && prevFocus.focus && prevFocus.focus(); } catch (e) {}
+    }
+    q('close').onclick = q('bg').onclick = close;
+    ov.addEventListener('pointerdown', function (e) { if (e.target === ov) close(); });
+    function onKey(e) {
+      if (e.key === 'Escape') { e.stopPropagation(); close(); }
+      if (e.key === 'Tab') {
+        var f = [].filter.call(ov.querySelectorAll('button,textarea'), function (n) { return !n.disabled && n.offsetParent; });
+        if (!f.length) return;
+        var at = f.indexOf(document.activeElement);
+        if (at < 0 || (e.shiftKey && !at) || (!e.shiftKey && at === f.length - 1)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+      }
+    }
+    document.addEventListener('keydown', onKey, true);
+    q('pic').onload = panel; W.addEventListener('resize', panel);
+    SUBS.push(panel);
+    var tick = setInterval(function () { var r = run(); if (r && r.state === 'running') panel(); }, 1000);
+    var handle = { close: close };
+    OPEN = handle; tray();
+    var r0 = run(); if (r0 && r0.geo && r0.geo.note) q('note').value = r0.geo.note;
+    loadImg(ctx.src).then(function (im) { img = im; panel(); ask(); try { q('go').hidden ? q('close').focus() : q('note').focus(); } catch (e) {} }, function (e) { msg(plain(e.message), true); });
+    return handle;
+  }
+
   // A studio says how to rebuild a run's context after a reload: kind -> (owner -> ctx | null while loading).
   function provide(kind, fn) { PROVIDERS[kind] = fn; RUNS.forEach(function (r) { if (r.kind === kind && !r.ctx) ctxOf(r); }); }
 
-  W.ProvidentGenfill = { open: open, provide: provide, runs: function () { return RUNS.slice(); }, helper: helper, layout: layout, nanoPlan: nanoPlan };
+  W.ProvidentGenfill = { open: open, people: openPeople, provide: provide, runs: function () { return RUNS.slice(); }, helper: helper, layout: layout, nanoPlan: nanoPlan };
 })();

@@ -83,7 +83,7 @@ moves, because it records where the folder is.
 |---|---|---|
 | Background removal | `sh tools/rembg/install.sh` | cuts agent photos out automatically in OPS. Downloads about 1.1 GB once |
 | Edit in Photoshop | `sh tools/photoshop/install.sh` | the **Photoshop** / **Illustrator** button on a picture |
-| Generative fill (CAS and OPS) | `sh tools/genfill/install.sh` | the **Generate** button on the photo. Nano Banana needs Higgsfield's tool signed in (`higgsfield auth login`); Firefly needs Claude Code signed in (`python3 tools/genfill/serve.py --claude-login`, once), with the Adobe connector on your Claude account. If a run fails, the editor says why: the disk is full, Claude is not signed in, or the helper is not running, with the command to run |
+| Generative fill (CAS and OPS) | `sh tools/genfill/install.sh` | the **Generate** and **Add people to this photo** (CAS) buttons on the photo. Nano Banana needs Higgsfield's tool signed in (`higgsfield auth login`); Firefly needs Claude Code signed in (`python3 tools/genfill/serve.py --claude-login`, once), with the Adobe connector on your Claude account. If a run fails, the editor says why: the disk is full, Claude is not signed in, or the helper is not running, with the command to run |
 
 Run these from inside the folder (`cd "$HOME/Documents/Provident Design Studio"` first).
 
@@ -2188,6 +2188,19 @@ This is the full editor.
     (the Vercel site, the office server's ngrok link, localhost). Without it **Generate** in the
     editor is greyed out and says so. Nano Banana spends Higgsfield credits on the account signed in on that computer;
     Firefly spends Adobe generative credits on the Adobe account connected to your Claude account.
+- **Add people to this photo (CAS):** paints people into the photo, already in the middle of what they are doing.
+  The button is under the photo's own buttons in **Background image**, and under each size's own photo.
+  - **Who and what** is optional: "A couple having coffee on the terrace". Left empty, it adds two to four people. They are
+    always people who don't exist, so don't name anyone.
+  - Press **Add people · 2 credits** (Nano Banana 2.1, paid from the Higgsfield balance on that computer). It takes about a
+    minute; **Keep working in the background** works as it does for **Generate**.
+  - Switch between **Before** and **With people**. Each outline is a change; everything else is your original photo. Click an
+    outline to put the original back there, or a dashed one to use it.
+  - Anyone already in the photo should stay as they are, and a change that touches them is left out. Small or half-hidden
+    people can be missed, so check that nobody was swapped, and check hands and faces.
+  - Press **Use this photo**. The framing stays the same on every size that shares the photo. **Undo** brings the original
+    back until you close or reload CAS, so keep the original file.
+  - It uses the same helper as **Generate**. If it says the helper is an older copy, run `sh tools/genfill/install.sh` again.
 - **Generate (OPS, Generative fill):** the same editor on a page's **Background picture**. Press
   **Generate** in its row (after **Reframe**), in Guided or All controls. Pick **9:16 story** or
   **3:4 feed**, set the crosshair, **Generate**, then **Use on** that size. It runs in the

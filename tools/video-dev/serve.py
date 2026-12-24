@@ -716,21 +716,13 @@ def tts_args(body):
 # sudden people appearing from nowhere" and "randomize, not like moving in unison"). A video starts on the exact photo,
 # so People: In the scene needs them in the start frame: Nano Banana 2.1 paints them into the photo first, the page shows
 # the result as a new photo on the clip, and only then is a video paid for. The user's Extra direction says who and what.
-PPL_MODEL = 'nano_banana_2_1'
-PPL_PROMPT = ('Add {who} to this photograph, already in the middle of what they are doing: {what}. They look like real '
-              'residents who suit the place: relaxed, happy, natural and unposed, each in their own pose and doing something '
-              'different, never lined up or mirroring each other. Real proportions and perspective scale for where each one '
-              'stands; feet on the ground with contact shadows; matching light direction, colour, grain and focus. Keep them in '
-              'the midground or background so they blend in, never covering the view or the architecture. Keep everything else '
-              'exactly as it is: framing, architecture, furniture, materials, sky. No text, logos or watermarks.')
+# The model, prompt and arguments are shared with CAS's Add people since 2026-12-24: tools/genfill/people.py.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'genfill'))
+import people as PPL  # noqa: E402
 
 
 def ppl_args(body, photo):
-    note = re.sub(r'\s+', ' ', str(body.get('note') or '')).strip()[:300]
-    who, what = ('people as described: "%s"' % note, 'as described') if note else \
-        ('two to four people', 'chatting, sitting, leaning on a rail, enjoying the view')
-    return [PPL_MODEL, '--prompt', PPL_PROMPT.format(who=who, what=what), '--aspect_ratio', 'auto',
-            '--resolution', '2k' if body.get('res') != '1k' else '1k', '--image', photo]
+    return PPL.ppl_args(body.get('note'), photo, body.get('res'))
 
 
 def mac_text(text):

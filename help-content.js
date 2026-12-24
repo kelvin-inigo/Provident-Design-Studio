@@ -217,6 +217,18 @@
       more: ['The size gets its own photo; the main photo and the other sizes stay as they were. **Use on 1:1** replaces the main photo.',
         'In OPS the same **Generate** is on a page’s **Background picture**.'] },
 
+    { id: 'cas-people', area: 'cas', group: 'Design an ad', who: ['design-cas'], min: 2,
+      title: 'Add people to a photo',
+      sum: 'Paints people into an empty scene. Two credits, about a minute.',
+      steps: [
+        { t: 'Open **Background image** and press **Add people to this photo**, under the photo. A size with its own photo has its own button.' },
+        { t: '**Who and what** is optional, such as *a couple having coffee on the terrace*. Left empty, it adds two to four people. They are always made up, so don’t name anyone.' },
+        { t: 'Press **Add people · 2 credits**. **Keep working in the background** lets you carry on.' },
+        { t: 'Switch between **Before** and **With people**. Each outline is a change: click one to put the original back there.' },
+        { t: 'Check hands, faces and that nobody already in the photo was swapped, then press **Use this photo**. The framing stays the same.' }
+      ],
+      more: ['**Undo** brings the original back until you close or reload CAS. Keep the original file.'] },
+
     { id: 'cas-variants', area: 'cas', group: 'Design an ad', who: ['design-cas'], min: 3,
       title: 'Variants, sizes, carousels and banners',
       sum: 'One design, every Meta size; up to three variants; a carousel of ten pages.',
