@@ -126,6 +126,18 @@
       more: ['A campaign project opens in the window you are in. The first button in CAS’s top bar goes back to the campaign, and saves on the way.',
         'Hold **⌘** (Ctrl on Windows) as you click to open it in a new window.'] },
 
+    { id: 'home-phone-work', th: ['home', 'first'], area: 'home', group: 'Getting around', who: ['design-cas', 'design-ops', 'posts'], min: 2,
+      title: 'Work on a phone',
+      sum: 'The same projects, laid out for a thumb.',
+      steps: [
+        { t: 'The pages are along the foot of the screen: **My work**, **All work**, **New**, **Projects** and **More**. **More** holds Help, your access and **Sign out**.' },
+        { t: 'A project opens in **Ad set** (CAS) or **Guided** (OPS). The **‹** at the top left goes back to Home.' },
+        { t: '**⋯** at the top right holds the rest: the project’s name, **Preview**, **Share and export**, **Save** and **Projects**.' },
+        { t: 'In **Design** or **All controls**, the icons at the foot open the panels. Each is a sheet over the lower half, so the canvas stays in view. Drag its handle up for more room, down to close it.' },
+        { t: 'To reframe a photo, drag it with one finger and pinch it with two, then press **Done**.' }
+      ],
+      more: ['**Undo** shows at the top once there is something to undo.'] },
+
     { id: 'home-viewonly', area: 'home', group: 'Getting around', who: ['view-adsets'], min: 2,
       title: 'Follow campaigns without working on them',
       sum: 'Every campaign on All work, read-only.',
@@ -203,7 +215,37 @@
         { t: 'Under each canvas, **Copy N%** shows how much of the ad the copy covers. Over 40% it turns amber: the picture should always outweigh the words.', f: 'cas-design', s: 'pct' },
         { t: '**Background image › Photo** sets the photo. Double-click it on the canvas to reframe.' },
         { t: '**Preview** in the top bar shows the ad on three phones, Feed, Reels and Story, for Facebook or Instagram.' }
-      ] },
+      ],
+      more: ['**Scrim** is the wash behind the copy. **Side** brings it in from the copy’s side, so the other half of the photo stays clear; **Top and bottom** is the usual one, and the only one on the 9:16.'] },
+
+    { id: 'cas-assisted', area: 'cas', group: 'Design an ad', who: ['design-cas'], min: 3,
+      title: 'Have Claude design three ads',
+      sum: 'Assisted turns a photo and a brief into three designs you can edit.',
+      steps: [
+        { t: 'Press **Assisted** in the top bar.', f: 'cas-design', s: 'mode' },
+        { t: 'It uses the photo already on the ad. **Change photo** puts another one on the ad straight away.', f: 'cas-assist', s: 'photo' },
+        { t: 'Write the brief: the project, price, payment plan, handover, who it is for and what the button says. **Use this ad’s words** fills it from the design.', f: 'cas-assist', s: 'brief' },
+        { t: 'Tick **Keep my words** when the copy is approved. Claude then only chooses the layout.', f: 'cas-assist', s: 'keep' },
+        { t: 'Press **Design three ads**. It usually takes under a minute, and carries on if you close the window.', f: 'cas-assist', s: 'go' },
+        { t: 'Click the design you like and read **Check before you use it**: facts that are missing or need proof. To adjust all three, type in **Ask for a change** and press **Change the designs**.', f: 'cas-assist', s: 'designs' },
+        { t: '**Use this design** puts it on the open variant. Finish it in **Design** like any ad; **Undo** brings the old one back.' }
+      ],
+      more: ['It replaces the words and the layout; graphics you added stay. Variants of a single ad share their words, so the others take the new words too.',
+        'It writes English. Make the Arabic from the finished English.',
+        'Read the small words on every size before you export.'] },
+
+    { id: 'cas-free', area: 'cas', group: 'Design an ad', who: ['design-cas'], min: 2,
+      title: 'Place each component anywhere',
+      sum: 'Free layout lets you drag every part of the ad where you want it.',
+      steps: [
+        { t: 'Under **Layout**, set **Arrangement** to **Free**, the second button. Nothing moves yet, and the other sizes keep their own layouts.', f: 'cas-free', s: 'arr' },
+        { t: 'Drag a component on the canvas. Its box wraps closely around its words and stays inside the margins. Lines show as you drag, and it snaps to them; hold **⌥** to place it freely.', f: 'cas-free', s: 'canvas' },
+        { t: 'The two grips on its sides set its width, and the words rewrap. A price or a button has no grips.', f: 'cas-free', s: 'canvas' },
+        { t: 'Or let CAS place the copy. On **Focal point** press **Set** and click what must stay clear.', f: 'cas-free', s: 'focal' },
+        { t: '**Recommended layout** puts the copy on the quietest parts of the photo. Drag to fine-tune.', f: 'cas-free', s: 'rec' }
+      ],
+      more: ['A box stays where you put it: change its words and it refits around them from the same top edge.',
+        '**Undo** takes back a drag or a new width. **Stacked** goes back to the top and bottom stacks.'] },
 
     { id: 'cas-genfill', th: ['cas-design', 'plates'], area: 'cas', group: 'Design an ad', who: ['design-cas'], min: 3,
       title: 'Make a photo fill another shape',
@@ -222,7 +264,7 @@
       title: 'Add people to a photo',
       sum: 'Paints people into an empty scene. Two credits, about a minute.',
       steps: [
-        { t: 'Open **Background image** and press **Add people to this photo**, under the photo. A size with its own photo has its own button.' },
+        { t: 'Open **Background image**, under **This component**, and press **Add people to this photo**, under the photo. A size with its own photo has its own button.', f: 'cas-design' },
         { t: '**Who and what** is optional, such as *a couple having coffee on the terrace*. Left empty, it adds two to four people. They are always made up, so don’t name anyone.' },
         { t: 'Press **Add people · 2 credits**. **Keep working in the background** lets you carry on.' },
         { t: 'Switch between **Before** and **With people**. Each outline is a change: click one to put the original back there.' },
@@ -235,8 +277,8 @@
       sum: 'One design, every Meta size; up to three variants; a carousel of ten pages.',
       steps: [
         { t: 'The canvases run 1:1, Portrait 3:4, 9:16 and Horizontal 1.91:1. Each mirrors the 1:1 until you press its **link** button; the **eye** hides a size from export.', f: 'cas-design', s: 'plates' },
-        { t: '**Add Variant** copies the one you are on (up to three). Words are shared; layout, style and photo are per variant.' },
-        { t: '**All variants** holds the whole project: **Single** or **Carousel**, **QR code**, **Partner logo** and **Typeface** (English or Arabic, which mirrors the ad).', f: 'cas-allvar', s: 'panel' },
+        { t: 'The **+** at the foot of the canvas, **Add Variant**, copies the one you are on (up to three). Words are shared; layout, style and photo are per variant.', f: 'cas-design', s: 'addv' },
+        { t: 'The sliders beside it, **All variants**, hold the settings of the whole project: **Single** or **Carousel**, **QR code**, **Partner logo** and **Typeface** (English or Arabic, which mirrors the ad).', f: 'cas-allvar', s: 'panel' },
         { t: 'The **Eventbrite banner** row adds 1880 × 940 and 758 × 380. Banners never carry a QR code.' }
       ] },
 
@@ -244,7 +286,7 @@
       title: 'Send to copy check, the next audience and the Arabic',
       sum: 'The top bar always offers the next move.',
       steps: [
-        { t: 'Beside **Ad set | Design**, four small bars show the step, with the market, audience and language. The button beside them is the next thing to do.', f: 'cas-design', s: 'step' },
+        { t: 'Beside **Ad set | Design | Assisted**, four small bars show the step, with the market, audience and language. The button beside them is the next thing to do.', f: 'cas-design', s: 'step' },
         { t: 'Press **Send to copy check**. One sheet shows who gets it, anything missing, and a note box. For another task (**Arabic**, **Animated**, **Video**, **Design**, **Done**) press **Something else**.' },
         { t: 'Then **Create next audience** opens the next planned audience with the copy already there: **Fill**, design, send.' },
         { t: 'Once an audience’s English is approved, **Make the Arabic** copies the design in the Arabic typeface, laid out right to left, with the words written in Arabic.' }
@@ -258,7 +300,7 @@
       steps: [
         { t: 'Changed the English after its Arabic was made? Open the English project on its **Ad set** tab. There is no need to make the Arabic again.' },
         { t: 'Press **Carry design to Arabic**. On the Arabic project the button reads **Carry design to English** and goes the other way.' },
-        { t: 'A summary lists the parts that keep their words, any new part with no Arabic yet, and any part that goes. **Write the Arabic for the new parts** has Claude write those lines only.' },
+        { t: 'A summary lists the parts that keep their words, any new part with no Arabic yet, and any part that goes. **Write the new Arabic** has Claude write those lines only.' },
         { t: '**Open the Arabic** to look at it. **Undo** puts it back as it was.' }
       ],
       more: ['An approved Arabic stays approved. **Reopen translation check** is offered when new parts were added.',
@@ -275,6 +317,7 @@
         { t: 'The **⋯** beside a design holds **Change audience**, **Mark as animated** and **Remove**. There are no team links: everyone opens the app and finds the campaign under **My work**.' }
       ],
       more: ['Reach is set per phase: press **Broad** on a phase for one Broad audience.',
+        'With more than one phase, **Ad set settings › Designs** is a table: press **AR** where an audience meets a phase to switch its Arabic on or off there.',
         'Drive follows the page: moving, renaming and removing change the Drive folder too.'] },
 
     { id: 'cas-outside', area: 'cas', group: 'From ticket to package', who: ['design-cas'], min: 2,
@@ -346,7 +389,7 @@
       go: ['Open the Video Studio', 'casv'],
       steps: [
         { t: 'The steps along the top are the order of the work: **Script**, **Media**, **Generate**, **Edit**. Start on any of them.', f: 'casv', s: 'steps' },
-        { t: '**Media** is where files come in: drop them, take photos **From a PDF**, or bring clips **From Higgsfield**.', f: 'casv-media', s: 'in' },
+        { t: '**Media** is where files come in: drop them, take photos **From a PDF**, or bring in **Higgsfield** clips.', f: 'casv-media', s: 'in' },
         { t: 'On **Edit**, the left side is what you can add: **Media**, **Audio**, **Text** and **Mograph**.', f: 'casv', s: 'lib' },
         { t: 'On the timeline, trim an edge, drag to reorder, and press **S** to cut at the playhead. With **Ripple** on, what follows closes the gap.', f: 'casv', s: 'tl' },
         { t: '**Selected** holds the settings of what you picked. **Voice & music** makes the voiceover and the track.', f: 'casv', s: 'insp' },
@@ -388,7 +431,7 @@
       go: ['Open the Video Studio', 'casv'],
       steps: [
         { t: 'Open **Generate** and click a shot.', f: 'casv-gen', s: 'shots' },
-        { t: 'Press **Previz** above the picture and say **What happens in the shot**, for example a woman walks to the window while the camera moves in.' },
+        { t: 'Press **Previz** above the picture, or **Plan it in 3D** on the right, and say **What happens in the shot**, for example a woman walks to the window while the camera moves in.' },
         { t: '**Build it from the photo** has Claude make a simple 3D copy of the room, in one to two minutes, free. **Start empty** gives you a bare floor.' },
         { t: '**Open the stage**, place the camera and the people, then press **Use this plan**. The plain shapes are only stand-ins: your photo stays the look.' },
         { t: 'Generate the shot as usual. Only **MAGI-2** and **Seedance 2.5** can follow a plan. **Follow the plan › No** leaves it out.' },
@@ -425,6 +468,17 @@
       ],
       more: ['Tracking needs a clear, detailed surface behind the text; water and moving leaves do not hold it.',
         'Parallax uses the same cut-out service as OPS’s agent photos.'] },
+
+    { id: 'casv-phone', th: ['casv', 'steps'], area: 'cas', group: 'Video', who: ['design-cas'], min: 1,
+      title: 'Edit a video on a phone',
+      sum: 'CASV with its steps at the foot of the screen.',
+      steps: [
+        { t: 'The four icons at the foot are **Script**, **Media**, **Generate** and **Edit**.' },
+        { t: 'On **Edit**, **+** opens what you can add and the sliders open the settings. Both are sheets: pull one down to close it.' },
+        { t: 'Swipe the timeline sideways to move along it. Tap an item to select it, then drag it.' },
+        { t: '**⋯** at the top right holds the size, **Export the video**, **Send to CAS** and **Save to Google Drive**.' }
+      ],
+      more: ['Animating a photo and making a voiceover still need CASV’s helper, which runs on a Mac.'] },
 
     { id: 'casv-send', area: 'cas', group: 'Video', who: ['design-cas'], min: 3,
       title: 'Put the video on the ad set',
@@ -603,6 +657,7 @@
     { area: 'cas', who: ['pm', 'tickets'], q: 'The package isn’t ready to download', a: 'Each audience can be downloaded as soon as the designer sends it for review, before the copy approvals. **Download 1 of 2** means one of two is ready so far.' },
     { area: 'cas', who: ['design-cas'], q: 'Generate from the photo or Edit in CASV does nothing', a: 'Both need the Video Studio (CASV) running on the same computer. Start it, then try again.' },
     { area: 'cas', who: ['design-cas', 'design-ops', 'posts'], q: 'Generate is greyed out in Generative fill', a: 'Its helper is set up once per computer: in Terminal, from the PDS folder, run `sh tools/genfill/install.sh`. If a run fails, the editor says why and what to do.' },
+    { area: 'cas', who: ['design-cas'], q: 'Design three ads stays grey in Assisted', a: 'It needs a photo, a brief, and its helper on this computer. The line above the button says which is missing and gives the command to run in Terminal, from the PDS folder.' },
     { area: 'cas', who: ['design-cas'], q: 'CASV says its local server is an older copy', a: 'Restart CASV’s server: stop it, then run `python3 tools/video-dev/serve.py` again in the Video Studio folder, and press the button again.' },
     { area: 'cas', who: ['design-cas'], q: 'I pressed Have Claude write it from the photo and nothing came back', a: 'It takes about a minute. If it says Claude is not signed in on this computer, run `python3 tools/video-dev/serve.py --claude-login` in Terminal once, sign in, and press it again.' },
     { area: 'cas', who: ['design-cas'], q: 'The prompt says the settings have changed since', a: 'It was written for another camera move, length or People choice. Press **Have Claude write it again**, or **Back to the studio’s template**; left as it is, it is used as written.' },

@@ -203,7 +203,9 @@ try:
         # who it is for sits below the fold: a frame of its own, on the per-audience choice
         click('text:Audience-based', .8); scroll('.nc-who'); cap('new-cas-who', {'aud': '.nc-who'})
         hash_to('#/projects'); cap('projects', {'grid': '.hm-pjg'})
-        hash_to('#/', 2500); tap('#meav', 1); cap('menu', {'menu': '#me-menu', 'theme': '#themebtn'})
+        # Sign in a phone shows only where the server keeps the sign-in, which the test sign-in does not: say so,
+        # and change page without a reload
+        ev("localStorage.setItem('provident-drive-srv','1');"); hash_to('#/tracker', 1500); hash_to('#/', 2500); tap('#meav', 1); cap('menu', {'menu': '#me-menu', 'theme': '#themebtn'})
     if want('access', 'access-roles', 'engine'):
         signin('admin', '#/access'); time.sleep(1.5)
         cap('access', {'req': 'ul.ac-reqs > li', 'pv': '.ac-pv'})
@@ -213,7 +215,7 @@ try:
         signin('cten'); h = card('Weekly new listings')   # the demo post that holds a design
         if h: hash_to(h, 14000); fr = "const D=document.querySelector('.po-cc iframe'),o=D&&D.getBoundingClientRect(),e=D&&D.contentDocument.querySelector('%s'),b=e&&e.getBoundingClientRect(); return b?[b.x+o.x,b.y+o.y,b.width,b.height]:null;"; cap('item-post-check', {'words': 'js:' + fr % '.gd-askwrap', 'acts': 'js:' + fr % '.gd-ccban'})
     # the content team's and performance marketing's own pages, opened as they open them: from the campaign
-    for who, own, link, spots in (('cten', 'home-ct', 'ct-link', {'go': '.as-nav', 'approve': '.rvp', 'words': '.as-pane .cw-page'}), ('pm', '', 'pm-link', {'rows': '.as-nav', 'bar': '.as-bar', 'files': '.as-run'})):
+    for who, own, link, spots in (('cten', 'home-ct', 'ct-link', {'go': '.as-nav', 'approve': '.rvp', 'words': '.as-pane .cw-page'}), ('pm', '', 'pm-link', {'rows': '.as-nav', 'bar': "js:const b=[...document.querySelectorAll('.rvh-dl')].find(e=>e.offsetParent).getBoundingClientRect(); return [b.x,b.y,b.width,b.height];", 'files': '.as-run'})):
         if not want(link) and not (own and want(own)): continue
         signin(who); time.sleep(1.5)
         if own: cap(own, {'first': 'ol.pds-bento > li', 'queue': 'ol.pds-bento'})
@@ -223,13 +225,21 @@ try:
         if u: go(u, 10); cap(link, spots)
     if want('home-smm'):
         signin('smm'); time.sleep(1.5); cap('home-smm', {'first': 'ol.pds-bento > li'})
-    if want('cas-design', 'cas-allvar', 'cas-share'):
+    if want('cas-design', 'cas-allvar', 'cas-share', 'cas-free', 'cas-assist'):
         signin('designer'); print(openproj('Samana Collecta')); print(drop('.p-droprow image-slot'))
         ev("const r=[...document.querySelectorAll('button.ol-b')]; if(r[1]) r[1].click();"); time.sleep(1.2)
-        cap('cas-design', {'rail': 'section.ol', 'add': 'section.lt', 'comp': '.p-sec', 'layout': 'div.lw', 'pct': '.p-meta', 'plates': '.p-plate', 'step': '.p-flow', 'brand': 'parent:text:Unbranded'})
+        cap('cas-design', {'rail': 'section.ol', 'add': 'section.lt', 'comp': '.p-sec', 'layout': 'div.lw', 'pct': '.p-meta', 'plates': '.p-plate', 'step': '.p-flow', 'brand': 'parent:text:Unbranded', 'mode': '.p-top > .p-seg-mode', 'addv': '.p-dock-add', 'opt': '.p-dock-opt'})
         click('text:All variants', 1.5); cap('cas-allvar', {'panel': 'parent:text:Single'})
         ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));"); time.sleep(.6)
         click('.p-share button', 1.5); cap('cas-share', {'panel': 'parent:text:JPEG'})
+        if want('cas-assist', 'cas-free'):
+            ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));"); time.sleep(.6)
+            # Assisted, before a run: opened with the ad's own words as the brief. Nothing is sent
+            click('.p-top > .p-seg-mode > button:nth-child(3)', 2); click('[data-k=words]', 1)
+            cap('cas-assist', {'photo': '.asm-ph', 'brief': '#asm-b', 'keep': '.asm-ck', 'go': '.asm-go', 'designs': '.asm-st'})
+            click('.asm-x', 1); click('.fr-seg button:last-child', 2)
+            ev("const r=[...document.querySelectorAll('button.ol-b')]; if(r[1]) r[1].click();"); time.sleep(1.2)
+            cap('cas-free', {'arr': '.fr-seg', 'focal': '.fr-row', 'rec': '.fr-rec', 'canvas': '.p-plate'})
     if want('ops-start'):
         signin('designer'); go(B + '/Provident%20Organic%20Studio.dc.html#view=new', 7)
         ev("window.__keep=false; clearInterval(window.__guard); document.documentElement.classList.remove('rs-on');"); time.sleep(.8)

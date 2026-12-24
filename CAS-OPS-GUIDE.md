@@ -481,7 +481,7 @@ nothing in it goes there.
   folder, and opening a session file all count. In CAS they are grouped by campaign: the
   campaign's name is the heading, and each card shows the audience, market and language, when it
   was saved and how many variants it has. Campaigns with only one project share an
-  **Other projects** row. Hover a card to see its full name.
+  **Other campaigns** row (**Other posts** for posts). Hover a card to see its full name.
 - **Undo** / **Redo** (top bar) go back up to 10 steps. A photo reframe counts as a step.
 - **From the hub** (organic posts only; a button on the home page's **Projects**, on a computer) lists what the Content Hub has received from **Send**,
   newest first, with a few of the sent images on each card. Click one to open it as a project:
@@ -637,7 +637,7 @@ own words exactly as they are.
 - **Before it runs,** a summary lists how many parts keep their words, any **new** part the other
   language has no words for yet, any part this design **removed** (taken out of the other one
   too), and any **Check** where this design has more or fewer tags or key facts than the other
-  keeps. For new parts on the Arabic, **Write the Arabic for the new parts** (ticked) has Claude
+  keeps. For new parts on the Arabic, **Write the new Arabic** (ticked) has Claude
   write those lines only; the approved lines are never sent. A part changed with **Turn into**
   counts as new.
 - **Afterwards:** **Open the Arabic** (or English) to look at it, **Reopen translation check** (or
@@ -725,8 +725,9 @@ settings with a new phase added, the page opens on that phase. **Create next aud
 A phase that has projects can't be dropped.
 
 **Arabic per phase.** An audience's **AR** covers every phase. When an ad set has more than one
-phase, each Arabic audience tile in **Ad set settings** also has a line, **Arabic in every phase**;
-open it for one chip per phase: untick a phase (an Ad Fatigue round, say) and that audience is English only there.
+phase, **Designs** in **Ad set settings** is a table: a row for each audience, a column for each phase.
+Press **AR** where the two meet to switch the Arabic off for that phase (an Ad Fatigue round, say): that
+audience is English only there. A gap means the phase doesn't make that audience.
 Its Arabic tile on that phase's tab reads **Not needed in <phase>**, and Translation is skipped.
 In CAS's **Ad set** tab the **AR** on each audience is the current phase's Arabic. A phase that
 already has an Arabic project for that audience can't be unticked.
@@ -2335,7 +2336,7 @@ Tell the user the full path when you're done.
 
 Rules for Claude: ask for anything you don't have — never make up a listing number, price, permit
 or name. Every required field must be filled; the export says what is missing. The project is a
-normal session file, so the user can open it with **Open a project file…** (CAS) or **Open a post file…** (OPS) to fine-tune by hand. Setup:
+normal session file, so the user can open it with **Open a project file** (CAS) or **Open a post file** (OPS), both on the home page's **Projects**, to fine-tune by hand. Setup:
 `sh tools/studio-mcp/install.sh`, then restart Claude (see `tools/studio-mcp/README.md`).
 
 **The Grok bot uses the same tools.** `tools/studio-mcp/remote.py` serves them over https from one

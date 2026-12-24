@@ -224,7 +224,8 @@ is under **⋯**, and at the foot of the last page, **Finish**. A post's page sh
   (`…_feed_animated.mp4`, `…_Story_animated.mp4`) and the MVP video beside them; the MP4s are recorded while they wait (a design's 1:1 and 9:16 together, as long as its clip plays once;
   keep the tab in front, Chrome). A canvas or component the designer has hidden is not in the zip. The content team's Edit text previews are badged and play on their own too. If none of this shows for an older design, its video was added before clips were saved to Drive: the designer opens the project once on the computer it was added on, and it goes up by itself.
 - **Phases** are rounds of the whole campaign (Teaser, Launch, Price Drop, Ad Fatigue 01… any name):
-  **Add phase** on Status, or in **Ad set settings**, where phases are also renamed.
+  **Add phase** on Status, or in **Ad set settings**, where phases are also renamed. Its **Designs** table has a row
+  for each audience and a column for each phase: **AR** where they meet switches that phase's Arabic on or off.
 - **One QR for the whole ad set:** **Ad set settings** › **QR code** › **Upload a QR code**, then
   **Save changes**. Every design takes it when it is next opened, Status shows it, and a new video
   from **Make a new one in CASV** starts with it. No need to upload the QR in each design.

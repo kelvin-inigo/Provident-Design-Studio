@@ -336,9 +336,8 @@ press for anything it cannot do itself.
   has focus) and the time.
 - **Export › Export the video** records it and saves the MP4 to Downloads (the size the switch shows).
 - **Send to CAS**: name it, **Record and send** records the Reel and then the Square and hands them
-  to CAS. On the ad set page in CAS: **Add video**, pick it under **From CASV on this computer**,
-  choose its **Audience**. Turn this on once in CAS: Status › the ad set › **Ad set settings** ›
-  **Video** › **Includes a video**. The project is packed with it (a .casv), so anyone can carry on.
+  to CAS. On the ad set page in CAS: **Add video**, pick it under **From CASV**,
+  choose its **Audience**. The project is packed with it (a .casv), so anyone can carry on.
 - Comments made on the ad set come back as numbered pins on the timeline. Fix, **Send to CAS** again,
   then **Replace video** in CAS.
 - **Save to Google Drive** saves the project and its media into the ad set's Drive folder; **Open
