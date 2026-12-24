@@ -37,6 +37,7 @@ Setup docs: `docs/google-drive-setup.md`, `docs/share-links-setup.md`,
 | `access.js` | Google sign-in gate and roles, both studios and the landing page |
 | `engine.js` · `engine-map.json` | the home's **Engine** page (`#/engine`): architecture, the live connection map (from `engine-map.json`), alerts, Share, every commit and deployment; admin and AI Engineers (capability `arch`). Fed by `POST /api/share?op=engine`; named roles by `op=accrole` |
 | `api/share.py`, `api/gauth.py` | Vercel functions (share store on Upstash, Google refresh tokens) |
+| `assist.js` | CAS's Assisted mode: the provident-brand Claude skill (through `tools/genfill`) → editable CAS designs. The skill itself is never committed |
 | `image-slot.js` · `support.js` · `_ds/` · `fonts/` · `icon-tags.js` · `vendor/` | shared |
 | `design-system/` | the chrome design system since 2026-12-11: `tokens.json` → `build.py` → `pds.css`, `check.py`; `skins/` lays it over Home (rebuilt), CAS, OPS and CASV (skinned). See `chrome-and-design-system.md` |
 | `ui-design-system/` | the old chrome kit, still loaded under the skins (`--ps-*` is bridged to `--pds-*`); no new work here |

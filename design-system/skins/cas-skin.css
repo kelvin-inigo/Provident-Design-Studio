@@ -693,11 +693,13 @@ body .shl-dlg .vdo .vdo-stage{border-radius:var(--pds-r-md)}
 :root:root .lm-b.cas-scrim{display:grid !important;grid-template-columns:minmax(0,1fr) 176px !important;align-items:center !important;column-gap:var(--pds-sp-12) !important;row-gap:var(--pds-sp-12) !important;padding:var(--pds-sp-4) var(--pds-sp-16) var(--pds-sp-16) !important}
 :root:root .lm-b.cas-scrim::before{content:"Wash";grid-column:1;grid-row:1;font:var(--pds-t-label);color:var(--pds-ink-2)}
 :root:root .lm-b.cas-scrim > .p-tabs{grid-column:2;grid-row:1;width:176px !important;margin:0 !important}
+:root:root .lm-b.cas-scrim > .p-tabs-dir{grid-column:1 / -1;grid-row:3;width:100% !important}
+:root:root .lm-b.cas-scrim > .p-tabs-dir > button{flex:1 1 0;min-width:0}
 :root:root .lm-b.cas-scrim > .cas-amt{grid-column:1;grid-row:2;font:var(--pds-t-label);color:var(--pds-ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 :root:root .lm-b.cas-scrim > input[type=range]{grid-column:2;grid-row:2;width:100% !important;margin:0 !important}
-:root:root .lm-b.cas-scrim > .p-lab-2{grid-column:1 / -1;grid-row:3;display:flex !important;align-items:center;gap:var(--pds-sp-6);margin:var(--pds-sp-4) 0 0 !important;font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+:root:root .lm-b.cas-scrim > .p-lab-2{grid-column:1 / -1;grid-row:4;display:flex !important;align-items:center;gap:var(--pds-sp-6);margin:var(--pds-sp-4) 0 0 !important;font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
 :root:root .lm-b.cas-scrim > .p-lab-2 > s{display:none !important}
-:root:root .lm-b.cas-scrim > .p-colr{grid-column:1 / -1;grid-row:4;display:flex !important;align-items:center !important;gap:var(--pds-sp-8) !important;margin:0 !important;flex-wrap:nowrap !important}
+:root:root .lm-b.cas-scrim > .p-colr{grid-column:1 / -1;grid-row:5;display:flex !important;align-items:center !important;gap:var(--pds-sp-8) !important;margin:0 !important;flex-wrap:nowrap !important}
 :root:root .lm-b.cas-scrim .p-sw{width:24px !important;height:24px !important;min-width:0 !important;flex:none !important;padding:0 !important;border:0 !important;border-radius:var(--pds-r-full) !important;
   box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important;transition:var(--pds-tr)}
 :root:root .lm-b.cas-scrim .p-sw:hover{transform:scale(1.08)}

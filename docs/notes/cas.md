@@ -4585,3 +4585,28 @@ review pages kept a 256px side column on a phone until this pass. A desk rule in
 rule in the skin too, AFTER it. The wait for a link that is still opening (`_link0`, 15 s) counted any `#view=`, so an old
 address held an empty page that long; `StudioBase.linkView` keeps the word and only `open` and `use` wait.
 `/* */` counts as nothing to `check.py`, but 1181px is not a system breakpoint.
+
+
+# ASSISTED MODE — the provident-brand Claude skill designs, CAS draws (2026-12-24, Revision 1.178)
+
+By request: "i want CAS to have Assisted mode, where it calls this claude skill" (`provident-brand.zip`). Third button of the top
+bar's switch, a window over the workspace (`assist.js`), not a third `screen`.
+
+- **The skill gives judgement only.** Its Python draws flat pictures; that is not used. `tools/genfill/assist.py` runs headless
+  Claude Code (`--tools Skill,Read`, no connectors) and gets three briefs back in the skill's own campaign format. `clean` keeps only
+  what CAS builds, `checks` flags figures that are not in the brief, refused phrases and claims that need proof.
+- **The skill is never committed** (public repo). `install.sh <zip>` copies SKILL.md and references/*.md beside the helper; else a synced
+  organisation plugin is used if it has `references/campaign.md` (older copies lack it).
+- **CAS fills the canvas with the photo; the skill melts it into navy past its edge.** So a tower touching the photo's top cannot
+  go below a headline here. The prompt says so, and `build` moves the copy per size when the subject would be covered: beside it (floated,
+  narrow column), or all at the foot or the top. `frame` searches zoom 1 to 1.6 and position; its cost counts copy ink over the subject,
+  the wash dulling it, and what is cut off. Layout boxes were tried for the ink and rejected: they are full width.
+- **Contrast is measured on the drawing** (`faint`: everything but the text, at .15 scale, WCAG 4.5 / 3). `tone` steps the wash, then tries
+  the other tone. What is still faint shows as a line under Check before you use it.
+- **`v.scrimSide = 'side'`** is new in `scrimStops`: the wash comes from the copy's side (the old wide column's `horiz` path). Two full-width
+  bands buried the building beside the copy. 9:16 keeps its bands. Absent on every older design, so nothing saved moves. In Arabic
+  `mirView` already turns the preview's wash round; only the cut-out's `botStops` is flipped by hand (doing both put it on the wrong side).
+- A floated part does not follow Scaling, so `fit` places the column again at every step.
+- `callouts` (the skill's ninth layout) and its curved gradient shapes are not built. The copy meter can read over the 40% guide on
+  these designs, since it measures the whole column.
+- Class prefix is `asm-`: `as-` belongs to the Ad set window.
