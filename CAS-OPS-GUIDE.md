@@ -1434,7 +1434,11 @@ What's on the screen, from left to right:
     separated with the link button they change only that size, and say "this size only".
   - **Arrangement**: **Stacked** keeps the copy in the top and bottom stacks. **Free** lets every
     component float exactly where it is, so you can drag each one anywhere on that canvas and set
-    its width with the two grips on its sides (the copy rewraps). Nothing moves when you switch.
+    its width with the two grips on its sides (the copy rewraps). Each box wraps tightly around its
+    content, so a short line can go anywhere between the margins; a price or a button has no grips,
+    because its width is its text. Nothing moves when you switch, and each box stays where it is until
+    you drag it: if you change its words later, its top stays put and the box refits around them. Undo
+    takes back a drag or a resize.
     Free works on the canvas you clicked: on the 1:1, the other sizes keep their own layouts; on
     another size, that size is separated for you. Components always stay inside the margins (and
     clear of the Reels buttons on the 9:16). While you drag, the padding, the centre lines and the
@@ -1533,7 +1537,8 @@ Hide any part you don't need (the badge too). At M the card hugs its copy; on a 
   until you press its link button. It exports as `<name>_Variant A_Portrait_3x4.jpg` at 2160 × 2880.
 - **9:16:** it mirrors the 1:1 until you press its link button.
 - **Horizontal 1.91:1:** shown by default — press the eye on its row to hide it. It is a 1200 × 628 landscape, and
-  its words run the full width of the canvas. It exports into the variant's folder with the other
+  its words can run the full width of the canvas. Cards and price rows wrap around their content
+  there, so a label sits close to its figure. It exports into the variant's folder with the other
   images (section 7).
 - **All variants** (the pill next to **Add Variant**, which shows how many variants you have
   out of the most allowed) holds the settings for the whole project:

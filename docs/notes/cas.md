@@ -4170,6 +4170,61 @@ the four Meta sizes.
   the far edge and the TOP stay put, the copy rewraps. Mirrored, the pointer delta runs through
   `mirS`, as every other canvas gesture.
 
+### The boxes HUG their content (2026-12-15, branch `cas-free-hug`; landed 2026-12-24 with the section below)
+
+"On free the containers of the components should wrap." With no `fw` the box was the whole column, so
+a short label had a full-width outline and, clamped by that box, could not be moved sideways at all.
+
+- **Two boxes.** The WRAP box is `freeBox`'s own (`x`, `w`): how wide the copy may run, what
+  `drawMod` and `mk` lay out in. The HUG (`dx`, `hw`, from `freeHug` / `elsHug`: the extent of
+  `modLayout`'s or `custLayout`'s own elements) is what is outlined, hit, dragged, clamped, snapped
+  and gripped. A component drawing nothing falls back to the wrap box; an empty icon slot counts.
+- **`gpos[id].k = 1`** marks a placement made on the hug. Its x/y are still the WRAP box's centre, so
+  text typed later grows from the side it is aligned to, but the hug is what stays inside the margins
+  and off the rail, and what `freeLay` compares in Arabic. Unmarked placements (everything saved
+  before 2026-12-24) take the old path to the letter; the first drag or resize of a box marks it. Do not drop the mark: it is why no saved design moved.
+- **The preview** builds the component at the wrap width, then shifts its elements by `-dx` into a
+  wrap `hw` wide (`shiftEls`), so nothing overhangs the hit area.
+- **Grips** start from the hug: flowing copy wraps at the grip (plus one tracking unit, which a wrap
+  measures and the hug does not). A component that spans its column (steps, boxed spec, ruled list,
+  divider) resizes its wrap box instead, found by probing 1px narrower. The width stops where the
+  moving edge meets the margin. Price, button and the short bar have no grips (`freeFixedW`): width
+  does nothing to them.
+- **Checked**: 2,448 builds / 44,827 ops against main (four templates and 30 mixed sets, stacked,
+  floated in place, and random old-style placements; left / centred, English / Arabic, six sizes):
+  0 differing. 4,800 marked placements: none outside the margins or under the rail, the hug on the
+  ops' ink. Dragged and resized with a real pointer in both languages on the 1:1.
+
+### Boxes stay put, and the 1.91:1 wraps (2026-12-24, by request)
+
+"The container wraps around the content, but stays in place until user drags them. Also on horizontal
+make sure the container wraps around the content, it has a weird spacing currently."
+
+- **The 1.91:1 cause.** Since 2026-10-12 its column is 1680 px wide, and a component laid out ACROSS
+  its column stretched to all of it: about 1000 px between a label and its figure, and a card running
+  to the QR. `PXT.ls.wrap` marks the canvas and `wraps(tk, iw)` is true only for a component given the
+  whole column. `modLayout`'s ruled body, ruled list, ladder, glass ladder (label + 64 + figure) and
+  timeline then take their content's width, and `custLayout` measures its natural width first and is
+  laid out again at it, kept only if the height is unchanged. Dividers and the corner note are left as
+  they were. A width somebody set (`fw`) is drawn as set. `modLayout` is still the one source, so
+  neither renderer changed. The Eventbrite 2:1 (`eb`) is NOT marked and still stretches.
+- **What `placed()` writes**: `gpos[id] = { x, y, k:1, h, ar?, s? }`. `h` is the box's height when it
+  was placed, so `floatTop` holds the TOP and copy added later grows downward; `ar` marks a placement
+  made in Arabic; `s` marks one written by `layoutFree`, in place: drawn exactly where the stack had
+  it, unclamped, until the first drag. Without `s`, switching nudged tick lists 1 px and copy already
+  overflowing a 9:16 by up to 207.
+- **`fwMin`**: .15 of the column on a wrap canvas, .3 elsewhere. The lower floor applies to marked
+  placements only: two live Movenpick ads carry `fw` .185, which the old floor had always drawn at .3.
+- **`freeSize`** cannot squeeze a ladder below its content.
+- **Undo**: a free drag or resize is one step (`gestureStep`). On main neither was recorded at all.
+- **Checked** against main's file: stacked, 6,624 builds, 164 differ, all on the 1.91:1; old hand-placed,
+  6,624, 65 differ, all on the 1.91:1; floated by the old button and reopened, 2,208, 36 differ, all on
+  the 1.91:1; nine real saved projects, 30 renders, 0 differ. Free on and off, 13,248 layouts: nothing
+  moved more than .05 px. Real pointer drags, snap, resize and undo on six language / canvas pairs.
+- **Known**: a two-column list on the 9:16 can shift up to 30 px sideways as it grows into the Reels
+  rail (2 of 1,728); an Arabic word wider than the rail-safe span can pass the margin (2 of 16,992);
+  the dark wash can shift slightly on switching Free, as it did before.
+
 ## The focal point and the Recommended layout
 
 - `v.focal = { x, y, r }` on the VARIANT: x/y fractions of the PHOTO (so it follows the subject

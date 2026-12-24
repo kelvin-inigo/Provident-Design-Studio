@@ -6372,7 +6372,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <div class="lw-2"><sc-for list="{{ lmMap.logo }}" as="o" hint-placeholder-count="3"><button class="lw-o" data-g="{{ o.key }}" data-on="{{ o.on }}" aria-pressed="{{ o.aria }}" title="{{ o.tip }}" onClick="{{ o.set }}" onPointerEnter="{{ o.enter }}" onPointerLeave="{{ o.leave }}" onFocus="{{ o.enter }}" onBlur="{{ o.leave }}"><span class="lw-gl" aria-hidden="true"><i></i><i></i><i></i></span><span class="lw-t">{{ o.label }}</span><svg class="lw-k" viewBox="0 -960 960 960" aria-hidden="true"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></svg></button></sc-for></div>
     </div>
     <div class="lw fr" role="group" aria-label="Arrangement">
-      <div class="lw-h"><span class="tip" data-tip="Stacked keeps the copy in the top and bottom stacks. Free floats every component where it stands, so each can be dragged anywhere inside the margins and its width set with the side grips. On a size laid out separately, only that size changes; linked sizes share the placement, each kept inside its own margins.">Arrangement</span><sc-if value="{{ lmMap.scopeOn }}" hint-placeholder-val="{{ false }}"><s>this size only</s></sc-if></div>
+      <div class="lw-h"><span class="tip" data-tip="Stacked keeps the copy in the top and bottom stacks. Free floats every component where it stands, so each can be dragged anywhere inside the margins. Each box wraps tightly around its content; the side grips set how wide the copy runs. On a size laid out separately, only that size changes; linked sizes share the placement, each kept inside its own margins.">Arrangement</span><sc-if value="{{ lmMap.scopeOn }}" hint-placeholder-val="{{ false }}"><s>this size only</s></sc-if></div>
       <div class="lm-seg fr-seg" role="group" aria-label="Arrangement"><sc-for list="{{ frMap.modes }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.set }}" data-on="{{ o.on }}" aria-pressed="{{ o.aria }}" title="{{ o.tip }}">{{ o.label }}</button></sc-for></div>
       <div class="fr-row">
         <span class="fr-l"><span class="tip" data-tip="The subject the copy should stay off — a face, the building, the view. Click Set, then click it on any canvas of this variant. It is stored on the photo, so it follows the subject through each size's crop.">Focal point</span><s>{{ frMap.focalState }}</s></span>
@@ -7227,6 +7227,14 @@ class CampaignStudio extends StudioBase {
       }
     });
   }
+  // A canvas gesture writes the state on every pointer move, so upd() never sees it. It hands the
+  // state it started from here when it ends, and the whole gesture is ONE undo step.
+  gestureStep(prev) {
+    if (CampaignStudio.strip(prev) === CampaignStudio.strip(this.state)) return;
+    this._undoStack = (this._undoStack || []).concat([prev]).slice(-CampaignStudio.UNDO_MAX);
+    this._redoStack = [];
+    this.forceUpdate();
+  }
   restore(st) {
     // Undo stays in the workspace it was pressed in, and it never rewinds the copy
     // workflow: the status and the snapshot history are carried over from NOW, because
@@ -7696,7 +7704,9 @@ class CampaignStudio extends StudioBase {
     // `scaleBy.ls`) carries over; it exports at Google's 1200 x 628 into `YT Demand Gen/`
     // (`exportPath`). Neither 1.91:1 has a text column any more — the copy flows across the
     // full width rather than cramming into an 800 column on the left.
-    ls: { W: 1920, H: 1920 * 628 / 1200, out: [1200, 628], pad: [80, 120, 80, 120], gapS: 24, hero: 85, headline: 59, hook: 35, body: 28, eyebrow: 24, logo: 41, ctaF: 28, ctaPV: 17, qr: 86, stat: 50, stepD: 52 },
+    // `wrap` (2026-12-24): a component laid out across its column wraps its content here instead of
+    // running the whole 1680 — see CampaignStudio.wraps.
+    ls: { W: 1920, H: 1920 * 628 / 1200, out: [1200, 628], wrap: true, pad: [80, 120, 80, 120], gapS: 24, hero: 85, headline: 59, hook: 35, body: 28, eyebrow: 24, logo: 41, ctaF: 28, ctaPV: 17, qr: 86, stat: 50, stepD: 52 },
     bn: Object.assign({ W: 1880, H: 940, out: [1880, 940] }, CampaignStudio.BANNER_TK),
     bs: Object.assign({ W: 1880, H: 1880 * 380 / 758, out: [758, 380] }, CampaignStudio.BANNER_TK),
     // YOUTUBE DEMAND GEN's two canvases Meta does not have. Each is laid out at the width of
@@ -9396,9 +9406,13 @@ class CampaignStudio extends StudioBase {
   // width, so narrowing it rewraps the copy rather than squeezing it.
   static FW_MIN = .3;
   static isFreeT(eff, m) { return m.type !== 'graphic' && CampaignStudio.isFloatG(eff, m); }
+  static fwMin(tk) { return tk.wrap ? .15 : CampaignStudio.FW_MIN; }
   static freeW(eff, m, innerW) {
     const f = eff && eff.fw && eff.fw[m.id];
-    return innerW * ((typeof f === 'number' && f > 0) ? Math.max(CampaignStudio.FW_MIN, Math.min(1, f)) : 1);
+    if (!(typeof f === 'number' && f > 0)) return innerW;
+    // a width SET to the whole column is a hair under it, so `wraps` still reads it as set
+    // (a placement from before the hug keeps the floor it was drawn with, whatever its file says)
+    return Math.min(innerW - .01, innerW * Math.max(CampaignStudio.floatPos(eff, m).k ? .15 : CampaignStudio.FW_MIN, f));
   }
   // Floating boxes read as RUNS: boxes whose vertical gap is at most four stack gaps join one
   // run, the way a stack's members do. A run is what takes a scrim band (by which half its
@@ -9457,7 +9471,23 @@ class CampaignStudio extends StudioBase {
   }
   static floatPos(eff, m) {
     const p = (eff && eff.gpos && eff.gpos[m.id]) || null;
-    return { fx: (p && p.x != null) ? p.x : .5, fy: (p && p.y != null) ? p.y : .5 };
+    return { fx: (p && p.x != null) ? p.x : .5, fy: (p && p.y != null) ? p.y : .5, k: !!(p && p.k), h: (p && p.h > 0) ? p.h : 0, ar: !!(p && p.ar), s: (p && p.s) || 0 };
+  }
+  // `h` is the box's height when it was placed (a fraction of the canvas) and `ar` the frame it was
+  // placed in. With them the TOP of the box is what is remembered, not its middle, so copy typed
+  // later, S/M/L/XL or Scaling grows it downward and its first line stays put. Read in the other
+  // language it is centred, as every placement was before (see freeLay).
+  static floatTop(p, H, hh) { return p.h && p.ar === CampaignStudio.mirrored() ? (p.fy - p.h / 2) * H : p.fy * H - hh / 2; }
+  // a placement made on the hug: the wrap box's centre and height, canvas px
+  // `inPlace` (Free switched on, nothing dragged yet) marks the canvas shape it was floated on: there
+  // the box stays exactly where the stack drew it, even where the stack itself ran past a margin.
+  // The first drag or resize writes a placement without it, and the margins bind again.
+  static canvasShape(tk) { return Math.round(tk.H / tk.W * 1e4); }
+  static placed(cx, cy, h, tk, inPlace) {
+    const o = { x: cx / tk.W, y: cy / tk.H, k: 1, h: h / tk.H };
+    if (CampaignStudio.mirrored()) o.ar = 1;
+    if (inPlace) o.s = CampaignStudio.canvasShape(tk);
+    return o;
   }
   static floatCentre(eff, m, tk) {
     const p = CampaignStudio.floatPos(eff, m);
@@ -9813,6 +9843,7 @@ class CampaignStudio extends StudioBase {
     // Each node measures itself against the width it may take and returns
     //   { w, h, fixed (keeps its own width), grow (takes the leftover), draw(x, y, aw, al, ah) }
     // or null when it has nothing to draw — an empty item takes no space, gaps included.
+    let nat = false;   // measuring the content's own width (a wrapping canvas): every stack hugs
     const M = (n, maxW, onFill) => {
       if (n.t === 'text') {
         const R = C.CUST_ROLE[n.role] || C.CUST_ROLE.body, px = tk[R[0]];
@@ -9882,7 +9913,7 @@ class CampaignStudio extends StudioBase {
         const ch = ks.reduce((a, k) => a + k.h, 0) + gap * Math.max(0, ks.length - 1);
         // a circle is as wide as it is tall, its kids centred both ways
         const disc = n.r === 'circle', dd = disc ? Math.min(maxW, Math.max(cw + padX, ch + padY)) : 0;
-        const w = disc ? dd : (n.hug ? Math.min(maxW, cw + padX) : maxW);
+        const w = disc ? dd : (n.hug || nat ? Math.min(maxW, cw + padX) : maxW);
         const bh = disc ? dd : ch + padY;
         let et = 0, eb = 0;
         fs.forEach(o => {
@@ -9917,7 +9948,7 @@ class CampaignStudio extends StudioBase {
       const fixedW = slots.reduce((a, s) => a + (s.g ? s.g.w : 0), 0);
       const gaps0 = gap * Math.max(0, live.length - 1);
       const share = flex.length ? Math.max(0, (inner - fixedW - gaps0) / flex.length) : 0;
-      flex.forEach(s => { s.g = M(s.n, share, kidFill); });
+      flex.forEach(s => { s.g = M(s.n, share, kidFill); if (s.g) s.g.flexed = true; });
       slots.forEach(s => { if (s.n.t === 'rule' && s.n.len === 'fill') s.g = M(s.n, inner, kidFill); });
       const ks = slots.map(s => s.g).filter(Boolean);
       if (!ks.length && !surf) return null;
@@ -9925,7 +9956,14 @@ class CampaignStudio extends StudioBase {
       const used = ks.reduce((a, k) => a + (k.grow ? 0 : k.w), 0) + gaps;
       const nGrow = ks.filter(k => k.grow).length;
       const ih = ks.reduce((a, k) => Math.max(a, k.h), 0), h = ih + padY;
-      const w = n.hug && !nGrow ? Math.min(maxW, used + padX) : maxW;
+      // its own width: the flexible items share a row equally, so each needs the widest one's, and
+      // a rule or a spread between two items keeps a visible length
+      const own = () => {
+        const nf = ks.filter(k => k.flexed), wf = nf.reduce((a, k) => Math.max(a, k.w), 0);
+        const open = nGrow || (n.justify === 'between' && ks.length > 1);
+        return used - nf.reduce((a, k) => a + k.w, 0) + wf * nf.length + (open ? Math.max(0, 2.25 * u - gap) : 0) + padX;
+      };
+      const w = nat ? Math.min(maxW, own()) : n.hug && !nGrow ? Math.min(maxW, used + padX) : maxW;
       return { w, h, fixed: n.hug && !nGrow, draw: (x, y, aw) => {
         box(x, y, aw, h);
         const iw2 = aw - padX, left = Math.max(0, iw2 - used), growW = nGrow ? left / nGrow : 0;
@@ -9941,10 +9979,19 @@ class CampaignStudio extends StudioBase {
         });
       } };
     };
-    const root = M(vr.root, iw, null);
+    let root = M(vr.root, iw, null), slim = false;
     if (!root) return { h: 0, els };
-    const rw = root.fixed ? root.w : iw;
-    root.draw(root.fixed && center ? (iw - rw) / 2 : 0, 0, rw, center ? 'center' : 'start', root.h);
+    // (a root that says `hug` counts too: it is still as wide as an inner stack that fills)
+    if (C.wraps(tk, iw)) {
+      // laid out again at its content's width; kept only if the copy still breaks where it did
+      nat = true;
+      const nw = Math.min(iw, M(vr.root, iw, null).w + .01);
+      nat = false;
+      const r2 = nw < (root.fixed ? root.w : iw) - .5 ? M(vr.root, nw, null) : null;
+      if (r2 && Math.abs(r2.h - root.h) < .5) { root = r2; slim = true; }
+    }
+    const rw = root.fixed || slim ? root.w : iw;
+    root.draw((root.fixed || slim) && center ? (iw - rw) / 2 : 0, 0, rw, center ? 'center' : 'start', root.h);
     return { h: root.h, els: C.lookEls(els, C.kOf(tk)) };
   }
   // ══ THE BUILT-IN COMPONENTS, DRAWN TO THE FIGMA SPEC ══════════════════════════════════
@@ -9960,11 +10007,19 @@ class CampaignStudio extends StudioBase {
   // their own type. A Figma text box with automatic line height is 1.25em tall with the run
   // centred in it — `autoH` / `bl` reproduce that box, and leadOf keeps Arabic's taller ink.
   // Strokes are INSIDE the box and taken into its size, as the Figma frames are.
+  // THE 1.91:1 WRAPS ITS CONTENT (2026-12-24, by request: "on horizontal make sure the container
+  // wraps around the content, it has a weird spacing currently"). Its column is 1680 wide, so a
+  // component drawn ACROSS its column (the ladders, a ruled list or paragraph, the timeline, a
+  // custom card) left some 1000px between a label and its figure, and its right end sat on the QR.
+  // On a canvas whose tokens say `wrap`, a component given the WHOLE column is as wide as its
+  // content instead. A width somebody set (`fw`, a free layout's grips) is narrower than the column
+  // and is drawn exactly as set. A divider and a corner note have no content width to take.
+  static wraps(tk, iw) { return !!tk.wrap && iw >= tk.W - tk.pad[1] - tk.pad[3] - .005; }
   static LAYOUT_T = { eyebrow: 1, hero: 1, hook: 1, body: 1, list: 1, tags: 1, spec: 1, steps: 1, price: 1, cta: 1, divider: 1 };
   // the Fade headline's per-line ink: 1, .5, .12 over three lines in the drawing
   static fadeA(i, n) { return n < 2 ? 1 : 1 - (1 - CampaignStudio.FADE_MIN) * Math.pow(i / (n - 1), .815); }
   modLayout(m, v, tk, iw, pal, center) {
-    const C = CampaignStudio, mv = v.mvar[m.id], K = C.kOf(tk), F = StudioBase.fontAsc();
+    const C = CampaignStudio, mv = v.mvar[m.id], K = C.kOf(tk), F = StudioBase.fontAsc(), wr = C.wraps(tk, iw);
     const els = [];
     const autoH = px => px * C.leadOf(1.25);
     const bl = (px, lh) => (lh - px * (F.a + F.d)) / 2 + px * F.a;
@@ -10096,7 +10151,8 @@ class CampaignStudio extends StudioBase {
       } else if (!hook && mv === 'ruled') {
         // a 1px hairline across the column at .6 of the muted ink, 20 above the copy
         const gap = 20 * e, lines = lines0(iw);
-        Bx({ x: 0, y: 0, w: iw, h: K, fill: A(mute, .6) });
+        const bw = wr ? Math.min(iw, lines.reduce((a, l) => Math.max(a, Wd(l, px, 300)), 0)) : iw;
+        Bx({ x: at(bw), y: 0, w: bw, h: K, fill: A(mute, .6) });
         flow(lines, K + gap, xAt);
         h = K + gap + lines.length * lh;
       } else if (!hook && mv === 'boxed') {
@@ -10155,13 +10211,13 @@ class CampaignStudio extends StudioBase {
         draw(b1, x0); draw(b2, x0 + b1.w + cg);
         h = Math.max(b1.h, b2.h);
       } else if (mv === 'rule') {
-        const pY = 16 * s;
+        const pY = 16 * s, rowsL = items.map(t => wrap(t, px, 300, iw));
+        const bw = wr ? Math.min(iw, rowsL.reduce((a, r) => r.reduce((q, l) => Math.max(q, Wd(l, px, 300)), a), 0)) : iw;
         let y = 0;
-        items.forEach(t => {
-          const ls2 = wrap(t, px, 300, iw);
+        rowsL.forEach(ls2 => {
           ls2.forEach((l, li) => T(l, center ? at(Wd(l, px, 300)) : 0, y + pY + li * lh + bl(px, lh), px, 300, ink));
           y += 2 * pY + ls2.length * lh;
-          Bx({ x: 0, y, w: iw, h: K, fill: A(mute, .5) });
+          Bx({ x: at(bw), y, w: bw, h: K, fill: A(mute, .5) });
           y += K;
         });
         h = y;
@@ -10266,15 +10322,18 @@ class CampaignStudio extends StudioBase {
         });
         h = rows.length ? rows.length * ph + (rows.length - 1) * gap : ph;
       } else if (ladder) {
-        const gl = mv === 'boxed', pX = gl ? 40 * e + K : 0, pY = gl ? 24 * e + K : 0, w = iw - 2 * pX, rp = 18 * e;
+        const gl = mv === 'boxed', pX = gl ? 40 * e + K : 0, pY = gl ? 24 * e + K : 0, rp = 18 * e;
+        // wrapping, the widest row sets the width: its label, the 64 the Row keeps between facts, its figure
+        const w = wr ? Math.min(iw - 2 * pX, cells.reduce((a, c) => Math.max(a, Wd(up(c.l), labPx, 500, lsL) + 64 * e + Wd(c.v, figPx, 300)), 0)) : iw - 2 * pX;
+        const x0 = at(w + 2 * pX);
         const fH = autoH(figPx), inner = Math.max(labH, fH), rowH = 2 * rp + inner + K;
         const nR = Math.max(1, cells.length);
-        if (gl) Bx({ x: 0, y: 0, w: iw, h: nR * rowH + 2 * pY, r: 28 * e, fill: pal.glassFill, stroke: pal.glassStroke, sw: K, blur: true });
+        if (gl) Bx({ x: x0, y: 0, w: w + 2 * pX, h: nR * rowH + 2 * pY, r: 28 * e, fill: pal.glassFill, stroke: pal.glassStroke, sw: K, blur: true });
         cells.forEach((c, i) => {
           const y0 = pY + i * rowH;
-          T(up(c.l), pX, y0 + rp + (inner - labH) / 2 + bl(labPx, labH), labPx, 500, mute, lsL);
-          T(c.v, pX + w - Wd(c.v, figPx, 300), y0 + rp + (inner - fH) / 2 + bl(figPx, fH), figPx, 300, ink);
-          Bx({ x: pX, y: y0 + rowH - K, w, h: K, fill: A(mute, .45) });
+          T(up(c.l), x0 + pX, y0 + rp + (inner - labH) / 2 + bl(labPx, labH), labPx, 500, mute, lsL);
+          T(c.v, x0 + pX + w - Wd(c.v, figPx, 300), y0 + rp + (inner - fH) / 2 + bl(figPx, fH), figPx, 300, ink);
+          Bx({ x: x0 + pX, y: y0 + rowH - K, w, h: K, fill: A(mute, .45) });
         });
         h = nR * rowH + 2 * pY;
       } else {
@@ -10342,15 +10401,19 @@ class CampaignStudio extends StudioBase {
         });
         h = n * d + (n - 1) * gap;
       } else if (mv === 'timeline') {
-        const colW = iw / n, nd = 16 * e, g1 = 14 * e, lp = tk.body, lhL = autoH(lp), lsN = C.trackOf(E), rt = 2 * e;
+        const nd = 16 * e, g1 = 14 * e, lp = tk.body, lhL = autoH(lp), lsN = C.trackOf(E), rt = 2 * e;
         let maxL = 1;
-        const wr = items.map(t => { const a = wrap(t, lp, 400, colW - 16 * e); maxL = Math.max(maxL, a.length); return a; });
+        const lab = items.map(t => { const a = wrap(t, lp, 400, iw / n - 16 * e); maxL = Math.max(maxL, a.length); return a; });
+        // wrapping, every column is the widest label and 64 of air, and the last ends with its label
+        const labW = a => a.reduce((q, l) => Math.max(q, Wd(l, lp, 400)), Math.max(nd, Wd('00', E, 500, lsN)));
+        const colW = wr ? Math.min(iw / n, lab.reduce((q, a) => Math.max(q, labW(a)), 0) + 64 * e) : iw / n;
+        const xT = wr ? at((n - 1) * colW + (items.length ? labW(lab[n - 1]) : 0)) : 0;
         items.forEach((t, i) => {
-          const x0 = i * colW, ty = lhE + g1;
+          const x0 = xT + i * colW, ty = lhE + g1;
           T((i + 1 < 10 ? '0' : '') + (i + 1), x0, bl(E, lhE), E, 500, mute, lsN);
           Bx({ x: x0, y: ty, w: nd, h: nd, r: nd / 2, fill: ink });
           if (i < n - 1) Bx({ x: x0 + nd, y: ty + (nd - rt) / 2, w: colW - nd, h: rt, fill: A(mute, .6) });
-          wr[i].forEach((l, li) => T(l, x0, ty + nd + g1 + li * lhL + bl(lp, lhL), lp, 400, ink));
+          lab[i].forEach((l, li) => T(l, x0, ty + nd + g1 + li * lhL + bl(lp, lhL), lp, 400, ink));
         });
         h = lhE + g1 + nd + g1 + maxL * lhL;
       } else {
@@ -10649,13 +10712,63 @@ class CampaignStudio extends StudioBase {
   // it has to. A record laid out on one size and read by another linked size therefore
   // still lands inside that size's own safe area. Mirrored, the rail is reserved on the left
   // of the Latin frame, as railBox does.
+  //
+  // THE HUG (2026-12-15, by request: "on free the containers of the components should wrap").
+  // The box above is the WRAP box: how wide the copy may run. What the designer selects, drags
+  // and snaps is the HUG: the part of it the component's own elements fill (freeHug). A
+  // placement made on the hug carries `k: 1` on its gpos: its centre is still the wrap box's,
+  // so copy typed later grows from the side it is aligned to, but the HUG is what stays inside
+  // the margins, so a short line in a full-column box can go anywhere. A placement without the
+  // mark is clamped by the whole wrap box exactly as before, so no saved design moves; the
+  // first drag or resize of a box marks it.
+  static elsHug(C, els, w) {
+    let a = Infinity, b = -Infinity;
+    els.forEach(e => {
+      let x0, x1;
+      if (e.k === 'poly') { const xs = e.pts.map(p => p[0]), r = (e.sw || 0) / 2; x0 = Math.min(...xs) - r; x1 = Math.max(...xs) + r; }
+      else if (e.k === 'text') {
+        if (!String(e.text || '').trim()) return;
+        // the last letter's tracking unit is no ink
+        x0 = e.x; x1 = e.x + C.meas(e.text, e.px, e.weight, e.hd ? 'hd' : false, e.ls || 0) - (e.ls || 0);
+      } else { x0 = e.x; x1 = e.x + (e.w || 0); }
+      a = Math.min(a, x0); b = Math.max(b, x1);
+    });
+    return b - a >= 1 ? { dx: a, hw: b - a } : { dx: 0, hw: w };
+  }
+  static shiftEls(els, dx) {
+    return dx ? els.map(e => e.k === 'poly' ? Object.assign({}, e, { pts: e.pts.map(p => [p[0] + dx, p[1]]) }) : Object.assign({}, e, { x: e.x + dx })) : els;
+  }
+  // { h, dx, hw }: the component's height at wrap width w, and where its content sits in it
+  freeHug(m, v, tk, w, ov) {
+    const C = CampaignStudio, t = C.tkMod(tk, v, m), center = v.align === 'center', pal = C.palOf(v);
+    const L = C.LAYOUT_T[m.type] ? this.modLayout(m, v, t, w, pal, center)
+      : m.type === 'cust' ? this.custLayout(m, v.mvar[m.id], t, w, pal, center) : null;
+    return L ? Object.assign({ h: L.h }, C.elsHug(this, L.els, w)) : { h: this.modPx(m, v, tk, w, ov), dx: 0, hw: w };
+  }
+  // What a side grip can do: nothing to a one-line component (price, button, short bar), the
+  // wrap limit for copy that flows, and the drawn width of one laid out across its column.
+  static freeFixedW(m, mv) { return m.type === 'price' || m.type === 'cta' || (m.type === 'divider' && mv === 'short'); }
   freeBox(eff, m, v, tk, innerW, ov) {
     const [pT, pR, pB, pL] = tk.pad, W = tk.W, H = tk.H;
     const p = CampaignStudio.floatPos(eff, m);
     let w = CampaignStudio.freeW(eff, m, innerW);
+    if (p.k && p.s === CampaignStudio.canvasShape(tk) && p.ar === CampaignStudio.mirrored()) {
+      const g = this.freeHug(m, v, tk, w, ov), t0 = (p.fy - p.h / 2) * H, b0 = Math.max(H - pB, t0 + p.h * H);
+      return { x: p.fx * W - w / 2, y: Math.max(Math.min(pT, t0), Math.min(b0 - g.h, t0)), w, h: g.h, dx: g.dx, hw: g.hw, k: 1 };
+    }
+    if (p.k) {
+      let g = this.freeHug(m, v, tk, w, ov), l = pL, r = W - pR;
+      const yAt = hh => Math.max(pT, Math.min(H - pB - hh, CampaignStudio.floatTop(p, H, hh)));
+      if (tk.railR && yAt(g.h) + g.h > H / 3) {
+        if (CampaignStudio.mirrored()) l = Math.max(pL, tk.railR); else r = W - Math.max(pR, tk.railR);
+        if (g.hw > r - l) { w = r - l; g = this.freeHug(m, v, tk, w, ov); }
+      }
+      const hx = Math.max(l, Math.min(r - g.hw, p.fx * W - w / 2 + g.dx));
+      return { x: hx - g.dx, y: yAt(g.h), w, h: g.h, dx: g.dx, hw: g.hw, k: 1 };
+    }
     let h = this.modPx(m, v, tk, w, ov);
     let lo = pL, hi = W - pR;
-    const yOf = hh => Math.max(pT, Math.min(H - pB - hh, p.fy * H - hh / 2));
+    const yOf = hh => Math.max(pT, Math.min(H - pB - hh, CampaignStudio.floatTop(p, H, hh)));
     if (tk.railR && yOf(h) + h > H / 3) {
       if (CampaignStudio.mirrored()) lo = Math.max(pL, tk.railR); else hi = W - Math.max(pR, tk.railR);
       if (w > hi - lo) { w = hi - lo; h = this.modPx(m, v, tk, w, ov); }
@@ -10695,10 +10808,15 @@ class CampaignStudio extends StudioBase {
     const pT = tk.pad[0], pB = tk.pad[2], H = tk.H, g0 = tk.gapS || 0, L = {};
     CampaignStudio.latinDo(() => mods.forEach(m => { L[m.id] = this.freeBox(eff, m, v, tk, innerW, ov); }));
     const bs = mods.map(m => ({ id: m.id, a: out[m.id], l: L[m.id], y: out[m.id].y }));
-    const acr = (p, q, k) => p[k].x < q[k].x + q[k].w && q[k].x < p[k].x + p[k].w;
+    // a box placed by its hug meets its neighbours with its hug; an older one with its wrap box
+    const x0 = b => b.k ? b.x + b.dx : b.x, x1 = b => x0(b) + (b.k ? b.hw : b.w);
+    const acr = (p, q, k) => x0(p[k]) < x1(q[k]) && x0(q[k]) < x1(p[k]);
+    // two boxes both PLACED in Arabic are where the designer put them: nothing to part
+    const asPut = {};
+    mods.forEach(m => { const p = CampaignStudio.floatPos(eff, m); asPut[m.id] = !!p.h && p.ar; });
     const pairs = [];
     bs.forEach((p, i) => bs.slice(i + 1).forEach(q => {
-      if (!acr(p, q, 'a')) return;
+      if (!acr(p, q, 'a') || (asPut[p.id] && asPut[q.id])) return;
       const [u, d] = p.l.y + p.l.h / 2 <= q.l.y + q.l.h / 2 ? [p, q] : [q, p];
       // stacked in Latin: keep that gap, at most one stack gap (or the overlap the designer chose);
       // side by side in Latin: one stack gap, and only once they touch
@@ -10718,7 +10836,7 @@ class CampaignStudio extends StudioBase {
       });
       if (!moved) break;
     }
-    bs.forEach(b => { out[b.id] = Object.assign({}, b.a, { y: Math.max(pT, Math.min(H - pB - b.a.h, b.y)) }); });
+    bs.forEach(b => { if (b.y !== b.a.y) out[b.id] = Object.assign({}, b.a, { y: Math.max(pT, Math.min(H - pB - b.a.h, b.y)) }); });
     return out;
   }
 
@@ -12734,7 +12852,7 @@ class CampaignStudio extends StudioBase {
             const f = b.w / innerW;
             if (Math.abs(f - 1) > 1e-9) tgt.fw[b.id] = f; else delete tgt.fw[b.id];
           }
-          tgt.gpos[b.id] = { x: cx / W, y: cy / H };
+          tgt.gpos[b.id] = m.type === 'graphic' ? { x: cx / W, y: cy / H } : C.placed(cx, cy, b.h, tk, true);
           tgt.gfloat[b.id] = true;
           n0++;
         });
@@ -12781,6 +12899,7 @@ class CampaignStudio extends StudioBase {
           const p = plan.place[id];
           tgt.gfloat[id] = true;
           tgt.gpos[id] = { x: +p.x.toFixed(4), y: +p.y.toFixed(4) };
+          if (p.h) { tgt.gpos[id].h = p.h; if (C.mirrored()) tgt.gpos[id].ar = 1; }
           if (p.fw != null && p.fw < .9999) tgt.fw[id] = +p.fw.toFixed(4); else delete tgt.fw[id];
         });
         if (plan.focal && !C.focalOf(vv)) vv.focal = plan.focal;
@@ -12986,7 +13105,7 @@ class CampaignStudio extends StudioBase {
           out[it.m.id] = { x: cx / W, y: cy / H };
         } else {
           const tx = B.x + (center ? (B.w - wT) / 2 : 0);
-          out[it.m.id] = { x: (tx + wT / 2) / W, y: cy / H, fw: best.f };
+          out[it.m.id] = { x: (tx + wT / 2) / W, y: cy / H, fw: best.f, h: it.h / H };
         }
         boxes.push({ y: B.y + it.y, h: it.h });
       });
@@ -15002,8 +15121,8 @@ class CampaignStudio extends StudioBase {
           const L = this.modLayout(m, v, tk, gW, pal, center);
           Object.assign(view, { isEyebrow: false, isEyebrowRule: false, isHero: false, isText: false, isSpec: false, isSpecLadder: false,
             isRows: false, isTags: false, isCta: false, isPrice: false, isDiv: false, isList: false, isCust: true });
-          view.tStyle = { position: 'relative', width: cq(gW), height: cq(L.h) };
-          view.custEls = this.elsView(L.els, m, cq);
+          view.tStyle = { position: 'relative', width: cq(g && g.hug ? g.hug.hw : gW), height: cq(L.h) };
+          view.custEls = this.elsView(g && g.hug ? CampaignStudio.shiftEls(L.els, -g.hug.dx) : L.els, m, cq);
           view.wrapStyle = Object.assign({}, view.wrapStyle, { alignSelf: 'stretch' });
         } else if (m.type === 'eyebrow') {
           const boxed = mv === 'frame' || mv === 'fill';
@@ -15246,8 +15365,8 @@ class CampaignStudio extends StudioBase {
           // editor draws the list the export draws.
           const L = this.custLayout(m, mv, tk, gW, pal, center);
           view.isCust = true;
-          view.tStyle = { position: 'relative', width: cq(gW), height: cq(L.h) };
-          view.custEls = L.els.map(e => {
+          view.tStyle = { position: 'relative', width: cq(g && g.hug ? g.hug.hw : gW), height: cq(L.h) };
+          view.custEls = (g && g.hug ? CampaignStudio.shiftEls(L.els, -g.hug.dx) : L.els).map(e => {
             if (e.k === 'lens' || e.k === 'sheen') return { t: '', style: CampaignStudio.glassView(e, cq) };
             const at = { position: 'absolute', left: cq(e.x), top: cq(e.k === 'text' ? e.y - e.px : e.y) };
             if (e.k === 'text') return { t: CampaignStudio.aed(e.text), style: Object.assign(at, { fontSize: cq(e.px), lineHeight: cq(StudioBase.baseLH(e.px)), fontWeight: e.weight, color: e.fill, letterSpacing: e.ls ? cq(e.ls) : 'normal', whiteSpace: 'pre' }) };
@@ -15752,7 +15871,7 @@ class CampaignStudio extends StudioBase {
       // FREE LAYOUT: a floating text component is built at its own box's width and pinned at the
       // box buildOps draws in (freeBox — same centre, width, margin clamp and rail rule). Its
       // body is the move handle; the selected one gets two side grips that set its width.
-      const freeMove = (m, B) => e => {
+      const freeMove = (m, B, G) => e => {
         if (e.button !== 0) return;
         if (e.target.closest && e.target.closest('[data-gdir], input, textarea, button')) return;
         const cwEl = e.currentTarget.closest('[data-cwpx]');
@@ -15763,21 +15882,21 @@ class CampaignStudio extends StudioBase {
         const [pT2, pR2, pB2, pL2] = tk.pad;
         // from the DRAWN box (already inside the margins), and kept there: the centre can only
         // travel as far as the box can, so dragging back never starts from a dead zone
-        const fx0 = (B.x + B.w / 2) / tk.W, fy0 = (B.y + B.h / 2) / tk.H;
-        const xl = [(pL2 + B.w / 2) / tk.W, (tk.W - pR2 - B.w / 2) / tk.W], yl = [(pT2 + B.h / 2) / tk.H, (tk.H - pB2 - B.h / 2) / tk.H];
+        const fx0 = (B.x + G.dx + G.hw / 2) / tk.W, fy0 = (B.y + B.h / 2) / tk.H;
+        const xl = [(pL2 + G.hw / 2) / tk.W, (tk.W - pR2 - G.hw / 2) / tk.W], yl = [(pT2 + B.h / 2) / tk.H, (tk.H - pB2 - B.h / 2) / tk.H];
         const cl = (n2, r) => Math.max(r[0], Math.min(Math.max(r[0], r[1]), n2));
         const tol = CampaignStudio.GSNAP_PX * tk.W / cw;
-        let on = false, guides = null;
+        let on = false, guides = null, was = null;
         const mvFn = ev => {
           if (ev.pointerId !== pid) return;
           if (!on) {
             if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return;
-            on = true;
+            on = true; was = JSON.parse(JSON.stringify(this.state));
             guides = CampaignStudio.gGuides(cwEl, tk, sizeKey, tk.W / cw, focalC);
           }
           let fx = cl(fx0 + (ev.clientX - sx) * mirS / cw, xl), fy = cl(fy0 + (ev.clientY - sy) / ch, yl);
           if (!ev.altKey) {
-            const sp = CampaignStudio.gSnap(fx * tk.W, fy * tk.H, B.w, B.h, tk, tol);
+            const sp = CampaignStudio.gSnap(fx * tk.W, fy * tk.H, G.hw, B.h, tk, tol);
             fx = cl(sp.cx / tk.W, xl); fy = cl(sp.cy / tk.H, yl);
             if (guides) guides.mark(sp.sn);
           } else if (guides) guides.mark(null);
@@ -15785,7 +15904,8 @@ class CampaignStudio extends StudioBase {
             const n = JSON.parse(JSON.stringify(st));
             const nv = n.variants[vi], tgt = CampaignStudio.sizeOv(nv, sizeKey) || nv;
             tgt.gpos = tgt.gpos || {};
-            tgt.gpos[id] = { x: +fx.toFixed(4), y: +fy.toFixed(4) };
+            // the hug went where the pointer put it; what is kept is the wrap box's centre
+            tgt.gpos[id] = CampaignStudio.placed(fx * tk.W - (G.dx + G.hw / 2 - B.w / 2), fy * tk.H, B.h, tk);
             n.sel = { vi, size: sizeKey, id }; n.activeVi = vi;
             return n;
           });
@@ -15801,6 +15921,7 @@ class CampaignStudio extends StudioBase {
           document.addEventListener('click', swallow, { capture: true, once: true });
           setTimeout(() => document.removeEventListener('click', swallow, true), 0);
           this.markDirty(); this.persist();
+          this.gestureStep(was);
         };
         const upFn = ev => { if (ev.pointerId === pid) end(); };
         document.addEventListener('pointermove', mvFn);
@@ -15809,25 +15930,39 @@ class CampaignStudio extends StudioBase {
       };
       // a side grip: the far edge stays put, the width follows the pointer, and the TOP stays
       // put too (the copy rewraps downward), so the centre is re-derived from the new height
-      const freeSize = (m, B) => e => {
+      const freeSize = (m, B, G) => e => {
         e.stopPropagation(); e.preventDefault();
         const cwEl = e.target.closest('[data-cwpx]');
         const cw = cwEl ? +cwEl.getAttribute('data-cwpx') : 460;
         const dir = e.target.getAttribute('data-gdir') === 'w' ? -1 : 1;
         const sx = e.clientX, id = m.id, pid = e.pointerId;
+        const was = JSON.parse(JSON.stringify(this.state));
         const guides = CampaignStudio.gGuides(cwEl, tk, sizeKey, tk.W / cw, focalC);
+        // The grips sit on the HUG, so the drag starts there: copy that flows wraps at the grip
+        // (plus the tracking unit a wrap measures and the hug does not, or an untouched label
+        // would break). A component laid out across its column (steps, a panel, a ruled list)
+        // draws with its wrap box instead: 1px off the box takes part of 1px off the drawing.
+        const hL = B.x + G.dx, hR = hL + G.hw;
+        // On the 1.91:1 it wraps until its width is set, so it is probed at the width it shows.
+        const wB = CampaignStudio.wraps(tk, B.w) ? G.hw : B.w;
+        const P1 = this.freeHug(m, v, tk, wB - 1, gov), dp = G.hw - P1.hw, spans = Math.abs(P1.h - B.h) < .01 && dp > .2 && dp < 1.2;
+        const w0 = spans ? wB : G.hw + CampaignStudio.trackOf(CampaignStudio.tkMod(tk, v, m).eyebrow) + .5;
+        // a ladder stops at its own content: any narrower and a label runs into its figure
+        const least = Math.max(CampaignStudio.fwMin(tk) * colW0, spans && m.type === 'spec' ? this.freeHug(m, v, Object.assign({}, tk, { wrap: true }), colW0, gov).hw : 0);
+        // the far edge stays put, so the width ends where the near one meets the margin
+        const room = Math.max(G.hw, dir > 0 ? tk.W - tk.pad[1] - hL : hR - tk.pad[3]) + (w0 - G.hw);
         const mvFn = ev => {
           if (ev.pointerId !== pid) return;
           const d = (ev.clientX - sx) * mirS * tk.W / cw * dir;
-          const nw = Math.max(CampaignStudio.FW_MIN * colW0, Math.min(colW0, B.w + d));
-          const nh = this.modPx(m, v, tk, nw, gov);
-          const cx = dir > 0 ? B.x + nw / 2 : B.x + B.w - nw / 2;
+          const nw = Math.max(least, Math.min(colW0, room, w0 + d));
+          const N = this.freeHug(m, v, tk, nw, gov), nh = N.h;
+          const cx = (dir > 0 ? hL : hR - N.hw) - N.dx + nw / 2;
           this.setState(st => {
             const n = JSON.parse(JSON.stringify(st));
             const nv = n.variants[vi], tgt = CampaignStudio.sizeOv(nv, sizeKey) || nv;
             tgt.fw = tgt.fw || {}; tgt.fw[id] = +(nw / colW0).toFixed(4);
             tgt.gpos = tgt.gpos || {};
-            tgt.gpos[id] = { x: +(cx / tk.W).toFixed(4), y: +((B.y + nh / 2) / tk.H).toFixed(4) };
+            tgt.gpos[id] = CampaignStudio.placed(cx, B.y + nh / 2, nh, tk);
             return n;
           });
         };
@@ -15842,6 +15977,7 @@ class CampaignStudio extends StudioBase {
           document.addEventListener('click', swallow, { capture: true, once: true });
           setTimeout(() => document.removeEventListener('click', swallow, true), 0);
           this.markDirty(); this.persist();
+          this.gestureStep(was);
         };
         document.addEventListener('pointermove', mvFn);
         document.addEventListener('pointerup', upFn);
@@ -15852,14 +15988,18 @@ class CampaignStudio extends StudioBase {
       const floatMods = ordered.filter(m => isFl(m) && !hid[m.id]).map(m => {
         if (m.type === 'graphic') return mk(m);
         const B = freeBoxes[m.id] = freeF[m.id];
-        const it = mk(m, { x0: B.x, w: B.w });
+        // the selection, the hit area and the grips are the HUG's; the copy wraps at B.w as drawn
+        const G = B.k ? B : this.freeHug(m, v, tk, B.w, gov);
+        const it = mk(m, { x0: B.x, w: B.w, hug: G });
         const seldF = !!it.selMark;
-        it.wrapStyle = Object.assign({}, it.wrapStyle, { position: 'absolute', left: cq(B.x), top: cq(B.y), width: cq(B.w),
-          maxWidth: 'none', alignSelf: 'auto', zIndex: 5, cursor: 'move', boxSizing: 'border-box' });
-        it.reorder = freeMove(m, B);
-        it.fDrag = freeSize(m, B);
+        it.wrapStyle = Object.assign({}, it.wrapStyle, { position: 'absolute', left: cq(B.x + G.dx), top: cq(B.y), width: cq(G.hw),
+          maxWidth: 'none', alignSelf: 'auto', zIndex: 5, cursor: 'move', boxSizing: 'border-box',
+          // a drag moves the box; it must not also select the page's text
+          userSelect: 'none', WebkitUserSelect: 'none' });
+        it.reorder = freeMove(m, B, G);
+        it.fDrag = freeSize(m, B, G);
         // chrome: the selection's own blue, sized in screen px whatever the canvas zoom
-        it.fHandles = seldF ? [['w', 'left'], ['e', 'right']].map(([dir, side]) => ({ dir, style: {
+        it.fHandles = seldF && !CampaignStudio.freeFixedW(m, v.mvar[m.id]) ? [['w', 'left'], ['e', 'right']].map(([dir, side]) => ({ dir, style: {
           position: 'absolute', top: '50%', [side]: scr(-7), width: scr(10), height: scr(26),
           transform: 'translateY(-50%)', background: 'var(--ps-primary)', border: scr(2) + ' solid #fff', borderRadius: scr(3),
           boxSizing: 'border-box', cursor: 'ew-resize', zIndex: 6, pointerEvents: 'auto' } })) : [];
@@ -15868,7 +16008,11 @@ class CampaignStudio extends StudioBase {
       const topM = ordered.filter(m => !isFl(m) && clusterOf(m.id) === 'top' && !hid[m.id]);
       const botM = ordered.filter(m => !isFl(m) && clusterOf(m.id) === 'bottom' && !hid[m.id]);
       const stamp = (ms, g) => ms.map((m, i) => {
-        const it = mk(m, g);
+        // on the 1.91:1 a stacked component's box is its content's too, not the 1680 column
+        const hg = tk.wrap ? this.freeHug(m, v, tk, colW0, gov) : null;
+        const hug = hg && (CampaignStudio.LAYOUT_T[m.type] || m.type === 'cust') && hg.hw < colW0 - .5 ? hg : null;
+        const it = mk(m, hug ? { x0: tk.pad[3], w: colW0, hug } : g);
+        if (hug) it.wrapStyle = Object.assign({}, it.wrapStyle, { alignSelf: 'flex-start', width: cq(hug.hw), marginLeft: cq(hug.dx) });
         if (i) it.wrapStyle = Object.assign({}, it.wrapStyle, { marginTop: cq(gapPx(m) - (it.hitPad || 0)) });
         return it;
       });

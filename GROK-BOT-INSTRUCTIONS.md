@@ -123,7 +123,9 @@ is under **⋯**, and at the foot of the last page, **Finish**. A post's page sh
 
 - **Markets:** Local (AED), International (USD), International EUR.
 - **Free layout (Layout › Arrangement › Free):** every component floats where it is and can be dragged
-  anywhere inside the margins of that canvas; its side grips set its width. **Focal point › Set** then a
+  anywhere inside the margins of that canvas; its box wraps tightly around its content, and side grips set
+  how wide the copy runs (a price or button has none). A box stays put until it is dragged, and refits
+  when its words change. **Focal point › Set** then a
   click on the subject marks what to keep clear; **Recommended layout** places the copy around it (top
   and bottom blocks, quietest parts of the photo, off the wordmark and QR) and leaves it Free to
   fine-tune. A different arrangement per design is the quickest answer to "Meta says our ads look the
