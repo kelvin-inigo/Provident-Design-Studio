@@ -39,8 +39,8 @@ Setup docs: `docs/google-drive-setup.md`, `docs/share-links-setup.md`,
 | `api/share.py`, `api/gauth.py` | Vercel functions (share store on Upstash, Google refresh tokens) |
 | `assist.js` | CAS's Assisted mode: the provident-brand Claude skill (through `tools/genfill`) → editable CAS designs. The skill itself is never committed |
 | `image-slot.js` · `support.js` · `_ds/` · `fonts/` · `icon-tags.js` · `vendor/` | shared |
-| `design-system/` | the chrome design system since 2026-12-11: `tokens.json` → `build.py` → `pds.css`, `check.py`; `skins/` lays it over Home (rebuilt), CAS, OPS and CASV (skinned). See `chrome-and-design-system.md` |
-| `ui-design-system/` | the old chrome kit, still loaded under the skins (`--ps-*` is bridged to `--pds-*`); no new work here |
+| `design-system/` | the chrome design system since 2026-12-11: `tokens.json` → `build.py` → `pds.css`, `check.py`; `skins/` lays it over Home (rebuilt), CAS, OPS and CASV (skinned; `casv-phone.js` is CASV's phone layout). `ask.js` is the one question box (`pdsAsk`, `pdsSay`, `pdsName`). See `chrome-and-design-system.md` |
+| `ui-design-system/` | the old chrome kit; no part of PDS loads it since 2026-12-24 (the few rules CASV used from it are `video-kit.css`). Kept for history and two old prototypes; no work here |
 | `docs/architecture/` | the PDS architecture reference for the AI engineers: `pds-architecture.html` → `build.sh` → `PDS-Architecture.pdf`, with a timestamped Changelog (section 17) |
 | `CAS-OPS-GUIDE.md` | the user-facing guide (for Claude Cowork) — update it when a label, button, flow or export name a user sees changes |
 | `GROK-BOT-INSTRUCTIONS.md` | the Grok bot's instructions (help, copy, and Part 3: the studio tools) — update it with the guide |
@@ -65,13 +65,14 @@ with the architecture PDF. Each box's `check` must be one `engine.js` knows (`st
 of check is added there too. The live page re-reads the file whenever a new deployment goes live.
 
 **Canvas and chrome are separate systems.** Artwork reads `CampaignStudio.PAL` /
-`OrganicStudio.ART` literals; chrome reads `--ps-*` tokens. Never put a `var(--ps-*)` or a
+`OrganicStudio.ART` literals; chrome reads `--pds-*` tokens. Never put a `var(--pds-*)` or a
 colour literal at a call site in `buildOps` or a canvas preview style. Merging the two leaked
 the UI's blue into finished posts once.
 
 **A kit change fans out.** Chrome changes start in `design-system/` (tokens, then the app's
 skin in `design-system/skins/`); `python3 design-system/check.py` must say the system is whole;
-raise the `?v=` stamp in all four documents and `casv-save.html`; then measure in the browser in both themes
+raise the `?v=` stamp in all seven documents (Home, CAS, OPS, CASV, `casv-save.html`, `share-admin.html`,
+`move-data.html`); then measure in the browser in both themes
 (`design-system/demo/census.js`). Skins override the studios' JS style objects with
 `:root:root … !important`.
 
@@ -107,6 +108,10 @@ its ring.
 - Synthetic events do not hit-test: prove a gesture layer is reachable with
   `elementFromPoint` or a real pointer. The Browser pane's screenshot frame can be ~1.28x CSS px.
 - Pointer events for drag, never native DnD.
+- Never the browser's `confirm` / `alert` / `prompt`: `await pdsAsk(…)`. It does not freeze the page, so
+  read what you need and call `preventDefault()` before the `await`.
+- Phones (≤ 760): a pop-up is a sheet from the foot, a target is 44px, a field is 16px, heights are `dvh`.
+  Tablets and the desktop must not move: compare every element before and after at 820 and 1280.
 - A new project or tab inherits no Source folder, photo or brief.
 - Never hardcode secrets in this public repo; tokens are per computer or in Vercel env.
 

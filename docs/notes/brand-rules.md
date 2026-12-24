@@ -47,7 +47,7 @@
 | `runtime.js` | storage stand-in, Safari fallbacks, the one image encoder |
 | `image-slot.js` · `support.js` · `_ds/` · `fonts/` | shared, unchanged by the split |
 | `web-image-studio.html` | the standalone website photo tool (its own app) |
-| `ui-design-system/` | the chrome design system — the one place to change it |
+| `design-system/` | the chrome design system — the one place to change it (`ui-design-system/`, the old kit, is loaded by nothing since 2026-12-24) |
 | `.image-slots.state.json` | the photo store, shared by both studios |
 
 Both `.dc.html` files must sit in **this folder**: every path they use is relative, and the

@@ -49,7 +49,7 @@ colliding. That was true before the split and is unchanged.
 | | where it lives | rule |
 |---|---|---|
 | `StudioBase` | **`studio-base.js`**, ONE copy, `<script src>` in both `<head>`s | a fix lands once |
-| the `.p-*` chrome CSS | **mirrored** in both `<helmet>` blocks | edit `ui-design-system/` first, then BOTH stylesheets **and** their JS style objects |
+| the `.p-*` chrome CSS | **mirrored** in both `<helmet>` blocks | (since 2026-12-24 the old kit is out) edit `design-system/` first, then the studio's skin; both `<helmet>` blocks read `--pds-*` |
 | `renderOpsToCanvas` / `renderOpsToSvg` | duplicated per studio, as before | anything that changes how an op paints lands in both files |
 
 **`StudioBase` is external because a mirrored copy is a second place for every fix to

@@ -1274,19 +1274,19 @@ select.p-in,select.p-in:hover,select.p-in:focus,select.p-in:active,.gd-bigsel,.g
   }
 .p-ghost[data-on]:hover{background:var(--pds-solid)}
 
-/* ══ Design-system tokens added in the audit pass (ui-design-system/) ══════════
+/* ══ Design-system tokens added in the audit pass ══════════
    THE RADIUS SCALE IS NOW A TOKEN, not 111 literals across four files. These were
    documented in provident-ui.tokens.json and never declared anywhere, so "change
    the pill radius" meant editing every call site — including ~20 JS style objects
-   no stylesheet can reach. Declared here, mirrored from provident-ui.css.
+   no stylesheet can reach. The values are design-system/pds.css's since 2026-12-24.
 
    --pds-ink is INK ON A FILLED ACCENT OR BRAND SURFACE. One value in both
    themes, and that is deliberate: --pds-selected (#487194) and --pds-accent (#F3793C)
    are themselves single-valued, so this is ink that has to read on THEM, not on
    the page ground. It replaced literal #fff in the places that paint on them. */
 
-/* ══ WCAG AA pass — from the /impeccable critique of ui-design-system/ ═════════
-   Four P0s, all fixed in provident-ui.css first and mirrored here.
+/* ══ WCAG AA pass — from the /impeccable critique of the old kit ═════════
+   Four P0s. The lessons hold; the values are design-system/pds.css's since 2026-12-24.
 
    1. QUIET INK WAS BELOW AA IN BOTH THEMES. --pds-ink-3 is the declared ink for
       .p-cap, .p-subcap, .p-lab > s, .p-hint, .p-choice s, .p-fld and
@@ -1311,10 +1311,6 @@ select.p-in,select.p-in:hover,select.p-in:focus,select.p-in:active,.gd-bigsel,.g
    4. Browser surfaces: selection, caret, underline offset and tabular figures
       shipped as browser defaults. Numerals matter here — the rails are full of
       value tables and proportional digits make them ragged. */
-:root{
-
-   /* canvas drag guides, every theme — ui-design-system */
-}
 :root[data-theme="light"]{
   /* #646E7C cleared --pds-bg at 4.67 and --pds-bg at only 4.15; --pds-bg is the
      darkest light ground quiet text sits on. #5E6874 is the smallest move that
@@ -1344,7 +1340,7 @@ select.p-in,select.p-in:hover,select.p-in:focus,select.p-in:active,.gd-bigsel,.g
 }
 
 /* ===============================================================================
-   THE TOP BAR, MIRRORED FROM ui-design-system SECTION 18
+   THE TOP BAR (from the old kit's section 18)
    ===============================================================================
    Measured off the supplied UI-Kelvz `Header` frame (1990 x 55) and pushed here
    by the propagation contract. Only the rules this document's own markup can
@@ -1461,7 +1457,7 @@ select.p-in,select.p-in:hover,select.p-in:focus,select.p-in:active,.gd-bigsel,.g
    missing. Every one of the 57 is a colour, a radius or an elevation — the ramp —
    which is why they could not land one at a time and why this is one block.
 
-   TOKEN SOURCE IS ui-design-system/provident-ui.css, VALUE FOR VALUE. The ramp is
+   THE TOKENS ARE design-system/pds.css's SINCE 2026-12-24. The ramp was
    generative: the tints are Provident Navy #1A2942 laid over white at 4 / 8 / 12 /
    16 / 20 percent and the shades are it darkened by 20 / 36. Do not add a grey
    that is not on that ramp — a neutral grey beside a navy tint reads as a

@@ -28,7 +28,7 @@ The layouts are Provident's own: every component, template, margin and type step
 
 - Single-file HTML apps, no build step; they open from the disk or the Vercel site.
 - Google Sans Flex is the only typeface (Readex Pro for Arabic).
-- The chrome follows `ui-design-system/`; canvas artwork follows the brand palettes in code, never chrome tokens.
+- The chrome follows `design-system/`; canvas artwork follows the brand palettes in code, never chrome tokens.
 
 ## Brand Commitments
 

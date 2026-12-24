@@ -231,16 +231,19 @@ say so and point to the step above.
   **Guided | All controls** (OPS), the theme, **Undo** and **Redo**.
 - **On a phone** a project opens in **Ad set** (CAS) or **Guided** (OPS); **Design** and **All
   controls** are one tap away in the top bar. The top bar is one row: **‹** (back to Home), the
-  mode switch, **Undo** and **Redo**, and **⋯** (More). More holds the rest: the project's name
+  mode switch, **Undo** and **Redo** (each shows once there is something to undo or redo), and **⋯**
+  (More). More holds the rest: **Assisted** (CAS), the project's name
   (type to rename it), the step that moves the work on (**Add to an ad set**, **Save to Drive**…),
   **Preview**, **Share and export**, **Save**, **Source folder**, **Projects** and
-  **Appearance** (Light or Dark). In OPS's Guided run the step that moves the work on also shows at
+  **Appearance** (a sun and a moon). In OPS's Guided run the step that moves the work on also shows at
   the foot of the last page, **Finish**. The run opens one step at a time (**Words**, **Agent**,
-  **Pictures**…): tap a step's name to open it. In Design / All controls the foot bar is **Components /
-  Component / Layout / Variants** (CAS) or **Template / Slide / Look** (OPS). Each opens a sheet
+  **Pictures**…): tap a step's name to open it. In Design / All controls the foot bar is a row of icons: **Components,
+  Component, Layout, Variants** (CAS) or **Template, Slide, Look** (OPS). Each opens a sheet
   from the foot of the screen over the lower half: the canvas stays live above it, so tap a
-  component on the canvas to edit it. Drag the sheet's handle up for the full height, down to put
-  it away, or tap its tab again. **Variants** holds Provident / Unbranded, **Add Variant** and
+  component on the canvas to edit it; its own buttons (**Turn into**, move, hide, delete) sit in a
+  bar just above the foot bar. Drag the sheet's handle up for the full height, down to put
+  it away, or tap its tab again. Every pop-up opens the same way, as a sheet from the foot of the
+  screen, and a **?** or **i** opens its tip on a tap. **Variants** holds Provident / Unbranded, **Add Variant** and
   **All variants**; **Look** holds **Post look**. **Share and export** opens as a sheet too. With
   the keyboard up the foot bars step aside, and a tap on the page puts the keyboard away. CAS's
   Ad set screen scrolls as one page, the preview first.
@@ -265,7 +268,7 @@ say so and point to the step above.
   work** (lines), **New** (the round navy **+** in the middle), **Projects** (folder) and **More**
   (three dots). The page you are on has the shaded pill. **New** opens a sheet: **A campaign** or
   **An organic post**. **More** opens a sheet with your account, **Access** (admin), **Engine**,
-  **Help**, **Appearance** (Light or Dark) and **Sign out**. The top bar is the wordmark, centred;
+  **Help**, **Appearance** (a sun and a moon) and **Sign out**. The top bar is the wordmark, centred;
   a page you open from another (an ad set, a post, a help guide) has **‹** at the top left to go
   back, and the bar shows that page's own name once its title has scrolled away.
   - **A page shows one thing first; the rest is folded.** Each section is a row with its name and a
@@ -1647,7 +1650,7 @@ skill. You pick one and finish it in **Design**.
 1. **Photo**: the one on this design is used. **Choose a photo** or **Change photo** puts a new one on the design straight away.
 2. **Brief**: type the project, price, payment plan, handover, who it is for and what the button should say. Or press **Use this
    ad's words** to start from what is on the design.
-3. **Keep my words exactly as written**: tick it for approved copy. Claude then only chooses the layout.
+3. **Keep my words**: tick it for approved copy. Claude then only chooses the layout.
 4. **Design three ads**. It takes about 20 seconds to a minute; you can close the window and the designs wait there.
 5. Look at the three previews (they are drawn by CAS, so they match the export) and read **Check before you use it**: facts that
    are missing or need proof. Claude never adds a figure of its own.
@@ -2171,7 +2174,8 @@ This is the full editor.
   empty box shows **Upload**. In CAS you can also hover the photo on the canvas for the same
   actions.
 - **Reframe:** drag the picture to move it, use the zoom slider, then press **Done**. In CAS you
-  can also double-click the photo on the canvas.
+  can also double-click the photo on the canvas. **On a phone** drag it with one finger and pinch it
+  with two; the zoom, the nine positions, **Fill**, **Fit**, **Reset** and **Done** are in a sheet under it.
 - **Agent cut-outs (OPS):** agent photos lose their background automatically while the removal
   service is running on this computer.
   - Install it once with `./tools/rembg/install.sh`. After that it starts by itself at every login.

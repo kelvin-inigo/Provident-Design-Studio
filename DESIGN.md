@@ -155,7 +155,7 @@ components:
 
 # Design System: Provident Design Studio — chrome
 
-> **Scope.** This file records the **chrome**: the tool's own interface in the studios, recorded from the built OPS home (`post-flow.js`, Home and Start a post, hosted in `Provident Organic Studio.dc.html`). Every value comes from the `--ps-*` tokens in `ui-design-system/provident-ui.css`, which is upstream of all of it. **The canvas artwork is a separate system** (`CampaignStudio.PAL`, `OrganicStudio.ART`). It keeps literal brand values, never reads a `--ps-*` token, and is deliberately left out of this file. Never put a chrome token into an artwork op, and never use an artwork colour (cream, brass, the black canvas ground) in the chrome.
+> **Scope.** This file records the **chrome**: the tool's own interface in the studios, recorded from the built OPS home (`post-flow.js`, Home and Start a post, hosted in `Provident Organic Studio.dc.html`). Every value comes from the `--pds-*` tokens in `design-system/pds.css` (built from `tokens.json`), which is upstream of all of it; the `--ps-*` names further down are the old kit's, gone since 2026-12-24. **The canvas artwork is a separate system** (`CampaignStudio.PAL`, `OrganicStudio.ART`). It keeps literal brand values, never reads a `--pds-*` token, and is deliberately left out of this file. Never put a chrome token into an artwork op, and never use an artwork colour (cream, brass, the black canvas ground) in the chrome.
 
 ## Overview
 
@@ -293,7 +293,7 @@ The sidebar, top bar and studio switcher come from the shared chrome and are unc
 ## Do's and Don'ts
 
 ### Do:
-- **Do** use `var(--ps-*)` tokens for every chrome colour, radius and motion value, and take them from `ui-design-system/provident-ui.css`.
+- **Do** use `var(--pds-*)` tokens for every chrome colour, radius and motion value, and take them from `design-system/pds.css`.
 - **Do** give each row at most one Provident Navy primary (`provident-navy`). Make everything else ghost, outline or a text link.
 - **Do** show a selected state with the resting tint (`resting-navy` dark, `resting-tint-light` light), not the solid navy.
 - **Do** separate surfaces with fills and 1px inset rings (`hair` at rest, `line` on hover).

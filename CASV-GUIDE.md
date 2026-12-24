@@ -54,6 +54,18 @@ press for anything it cannot do itself.
   open Voice & music with the script's lines filled in; **Queue N camera moves for Claude** queues each photo's move.
   **Export** and **Send to CAS** ask first while a text still says [NEED: …].
 
+## On a phone
+
+- **Top row:** the way back, the video's name (tap it for the **File** menu), **Undo** once there is something to undo,
+  and **⋯** (More): the size (**Reel 9:16 | Square 1:1**), **Export the video**, **Send to CAS**, **Save to Google
+  Drive**, **Save this frame**, **Preview in Meta**, **Assistant**, **Markers** and the **Google Drive link**.
+- **The four icons at the foot** are **Script**, **Media**, **Generate** and **Edit**.
+- **On Edit** the picture is on top, then Play, the tools and the timeline. **+** opens what you can add; the sliders icon
+  opens the settings (**Selected**, **Brand**, **Voice & music**). Both are sheets: pull one down by its handle, or tap ×.
+- **Timeline:** swipe sideways to move along it, up and down to see every track. Tap an item to select it; drag it once it
+  is selected.
+- Animating a photo and making a voiceover still need CASV's helper, which runs on a Mac.
+
 ## The library
 
 - Each tab has **Your media** / **Your audio** / **Your mographs**: search, filters, stars, folders,

@@ -2,7 +2,7 @@
 
 Merged into `main` on 2026-12-08 ("merge video-studio into main"), so the page is on the site too.
 It still needs `tools/video-dev/serve.py` on the designer's Mac for generation, the outbox and the
-inbox; the installer (`casv-local.sh`) still follows the `video-studio` branch. Older lines below
+inbox. The installer (`casv-local.sh`) follows `main` since 2026-12-24. Older lines below
 that say "local only" or "never pushed" describe the branch before the merge.
 
 Started 2026-11-12 by request: a simple video editor beside CAS and OPS. Lives in a worktree
@@ -10,7 +10,7 @@ Started 2026-11-12 by request: a simple video editor beside CAS and OPS. Lives i
 
 | file | what it is |
 |---|---|
-| `Provident Video Studio.html` | the page; links `ui-design-system/provident-ui.css` directly for the chrome |
+| `Provident Video Studio.html` | the page; its chrome is `design-system/` (`pds.css`, `skins/casv-skin.css`, `skins/casv-phone.js`) over `video-kit.css`, the few rules it still used from the old kit |
 | `video-studio.js` | the whole editor (plain JS, no DC) |
 | `video-dev-logos.js` | a COPY of `CampaignStudio.DEV_LOGOS` — regenerate from CAS when that list changes |
 | `video-icons.js` | Material Symbols Rounded wght300 paths for the chrome |
@@ -1328,7 +1328,7 @@ opacity, so it comes and goes with it. Checked by pixels: a corner of the photo 
 
 By request: CASV is not on a Mac by default; anything on the site that calls CASV offers to install it, with a progress bar.
 
-- `tools/video-dev/casv-local.sh` is the whole payload manager: `install` (default) · `update` · `open` · `signin` · `status` · `uninstall`. The site copies one line, `curl -fsSL https://raw.githubusercontent.com/kelvin-inigo/Provident-Design-Studio/video-studio/tools/video-dev/casv-local.sh | bash`; a web page cannot start an installer itself, so pasting it in Terminal is the one manual step.
+- `tools/video-dev/casv-local.sh` is the whole payload manager: `install` (default) · `update` · `open` · `signin` · `status` · `uninstall`. The site copies one line, `curl -fsSL https://raw.githubusercontent.com/kelvin-inigo/Provident-Design-Studio/main/tools/video-dev/casv-local.sh | bash` (the `video-studio` branch until 2026-12-24); a web page cannot start an installer itself, so pasting it in Terminal is the one manual step.
 - Install: Apple's Command Line Tools if missing (`xcode-select --install`, then it waits; Python 3 and `/usr/bin/swiftc` come from them) → the branch's files from codeload (the GitHub API gives the commit; `.casv-version` stamps it) rsync'd into `~/Provident Video Studio/` (outside Documents: no privacy prompt for the helper), never touching `_work _animate _outbox _inbox` → login item `ae.provident.casv` (`/usr/bin/python3 -u serve.py 8794`, KeepAlive, log `~/Library/Logs/Provident/casv.log`, PATH with `~/.local/node/bin`) → Higgsfield CLI if missing (Node 22 from nodejs.org, SHA-256 checked, into `~/.local/node`, then `npm i -g @higgsfield/cli`; failure is not fatal) → `~/Applications/Provident Video Studio.app` (osacompile, built locally so not quarantined) which runs `casv-local.sh open`: update if the branch moved (helper restarted), then open the page.
 - Progress: while installing it serves `{pct,text,state:run|done|error}` on `127.0.0.1:8793` with a netcat loop (Python may not exist yet), CORS `*` and `Allow-Private-Network`. The site's dialog polls it every second.
 - It refuses to install if something else already answers on 8794 without its login item (a hand-started dev copy, like this Mac's).
@@ -2215,5 +2215,38 @@ changed.
 - **Proof:** 96 frames and 6 layouts (three projects, both sizes) the same as before the edits; a real 20 s export; Save and
   Link on the Drive stand-in; the way back linked and not linked, and one tab each after repeated clicks; the windows in
   light at 1440 and in dark at 1280, and pages down to 390. Not run: a paid Higgsfield take, the real Google sign-in.
-- **Not done:** `casv-local.sh` installs from the `video-studio` branch, last changed 2026-12-10, so other Macs do not have
-  the design system or this.
+- **Done since (2026-12-24, below):** `casv-local.sh` installs from `main`.
+
+## Other Macs get the current CASV (2026-12-24, Revision 1.179)
+
+`casv-local.sh` and the line the site copies (`CASV_LINE` in `share-link.js`) point at `main`. The installer had followed the
+`video-studio` branch, last changed 2026-12-10, so other Macs never got the design system.
+
+- **Crossing over:** a Mac already installed updates from the branch's copy of the script. That copy knows nothing of `main`,
+  so the branch must stay, and needs ONE last push that brings its `casv-local.sh` to this version. Not done yet: it waits
+  for the user's yes. Until then those Macs stay on the 2026-12-10 version; a new install gets `main`.
+- **Tested** in a throwaway home folder on its own ports and login item. Not tested: the raw install line from GitHub `main`,
+  and a real branch install crossing over.
+
+## CASV on a phone (2026-12-24, Revision 1.179)
+
+By request (the phone pass over all of PDS). Everything is in the last block of `casv-skin.css` ("A PHONE") and
+`design-system/skins/casv-phone.js`; nothing in the editor itself moved.
+
+- **One screen, `100dvh`, no page scroll.** A grid: the top row, the picture, its play bar, the tools, the timeline, and the four
+  stages as icons (`#pgBar`) at the foot.
+- **The two rails are sheets**: `data-casv-sheet="add | edit"` on `<html>`. The picture stays above the sheet. A pull on the
+  head puts it away; a small pull does not. Opening a file, a script or the 3D stage closes them.
+- **More** (`#casvMore`, a popover) presses CASV's own buttons INSIDE the same tap. In a timeout Save's window counted as a
+  pop-up and Chrome blocked it.
+- **Touch on the timeline:** a selected layer has `touch-action:pan-y`, or the tracks could not be scrolled from it. Layers are
+  30px high by design; a tap within 14px of one on its own track selects it. A `::before` reach does nothing there:
+  the item is `overflow:hidden`.
+- **Only the phone changes the Add / Edit switch.** Its icons are drawn at every width and shown at 760 and under; the words
+  ("Add", "Edit") stay in the button. The first version wrote longer words into it and tablets changed: found by comparing
+  every element at 820 before and after.
+- **The 3D stage** is a frame, so its phone rules are the `PHONE` string in `previz.js`: picture on top, one panel (Build or
+  Frame), the clock row sideways at the foot. The vendor reserves 46px above the camera's frame, so its buttons stay on ONE row.
+- **Proof:** real touch events at 375 (swipe, tap, drag, undo, scroll, sheet pull, add); an iOS keyboard simulated over every
+  field; 320, 375 and 430 photographed; 34 frames and layouts the same as before; at 820 and 1280 no element moved. Not
+  tried on a real iPhone.

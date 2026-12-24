@@ -4203,3 +4203,46 @@ One veil (`--pds-veil`) behind every window, Generative fill and the animated ex
 CASV's own sheet has 222 fewer rules and `casv-skin.css` 13 fewer; type is 12px and 11px (`micro`) where it was 11.5, weights stop at 500, radii
 are 6 / 12 / 20 / 28. The end of `casv-skin.css` holds the clean-up's rules. `casv-save.html` loads `pds.css` and carries
 the `?v=` stamp too: **five documents** to raise now. Generative fill's titles went from 600 to 500 (`genfill.js`, shared with CAS).
+
+## The old kit is out: one set of tokens, one question box (2026-12-24, Revision 1.179)
+
+By request ("and clean what needs to be cleaned"). CAS, OPS, CASV, Home, the small pages and every shared script read `--pds-*`
+only. `ui-design-system/` is loaded by no part of PDS and `skins/ps-bridge.css` is deleted.
+
+- **58 old names:** 52 had one new name, 6 became expressions. The one `--ps-*` colour left, `--ps-guide` in CAS, is the canvas
+  drag guide's. `--ps-toph` and its like are measurements a script writes, not tokens.
+- **`video-kit.css`** is the few rules CASV's markup still used from the old kit, on the new tokens.
+- **`ask.js`** replaces the browser's `confirm`, `alert` and `prompt`: `pdsAsk` (true / false), `pdsSay`, `pdsName` (text / null).
+  A page driven by a program still answers through its own stub (`tools/studio-mcp/page.js`).
+  - It does NOT freeze the page. Read state and call `preventDefault()` before the `await`; Back under a question answers no.
+  - `confirmDiscard()` returns `true` or a promise, so its callers `await` it. A yes holds for 3 seconds.
+- **Seven documents carry `?v=`:** Home, CAS, OPS, CASV, `casv-save.html`, `share-admin.html`, `move-data.html`.
+- **TRAP:** code that waits for a COUNT of stylesheets breaks when one is removed. OPS stayed blank for its 3 second fallback.
+
+**One layout for every pop-up** (by request: "look for place like pop up windows, i always see design inconsistency there"):
+the same title size, 24px padding, radius, veil and foot. Icons without labels (the name is in `aria-label` and the tooltip);
+sentences that explained the UI are gone. Ad set settings › Plan is one table.
+
+## PDS ON A PHONE, EVERY SCREEN (2026-12-24, Revision 1.179)
+
+By request: "Perform an exhaustive, zero-compromise mobile polish (320px to 430px viewports) across every single page/route, every
+component, and every popup/overlay". 65 items: shared 1–6, Home 7–23, CAS 24–42, OPS 43–50, CASV 51–63, small pages 64–65. CASV's
+part is in `video-studio.md`.
+
+- **A pop-up is a sheet from the foot** (`dialogs.css`, loaded by Home, CAS and OPS): page-wide, `--pds-r-lg` on top, buttons sticky
+  at the foot with the safe area under them. CASV does not load `dialogs.css`, so Generative fill's rules are copied into its block.
+  The Changes panel is one too, with one scroll instead of a list inside a card.
+- **Sizes:** `--pds-tap` 44, `--pds-h` 44, `--pds-fs-field` 16, `--pds-gutter` 16, `--pds-safe-t/-b/-l/-r`, `--pds-kb` (the
+  keyboard's height, so a field in a sheet stays above it). `100dvh`, with `100vh` first only as the fallback.
+- **The page behind a sheet does not scroll**, by `overscroll-behavior` and a lock while one is open, never a global `overflow-x:hidden`.
+- **44px by reach, not by size:** a small mark keeps its look and gets a `::before`. An `overflow:hidden` on the control or its row kills it.
+- **The studios' top bar is one row:** back, the switch, Undo and Redo when usable, More. The foot bar is icons. In CAS the chosen
+  component's bar is docked above it, and Turn into is a sheet.
+- **Tips open on a tap** (`StudioBase.tips()`). **The crop** is a drag, or a pinch with two fingers, with its controls in a sheet
+  (`image-slot.js`; the open state is `:host([data-reframe]) .rfc:popover-open`).
+- **Step names wrap** on the ad set page and drop their tick: the filled track already says done. "ENG co…" said nothing.
+- A button row whose words may not fit: `flex:1 1 0; min-width:max-content` in a wrapping row. With `min-width:0` the text runs out of the pill.
+- **How it was proved:** every screen at 320, 375 and 430, measured (overflow, reach, field size) and looked at; real touch events for the
+  gestures. Then every element's box and drawn style before and after, at 820 and 1280, on the main screens of all four apps: only
+  the intended words changed, and one leak was caught (CASV's Add / Edit switch). Artwork: OPS 434, CAS 210 and CASV 34 drawings,
+  0 different. **Not done on a real iPhone.** Generative fill's generating and a real Google sign-in were not run.

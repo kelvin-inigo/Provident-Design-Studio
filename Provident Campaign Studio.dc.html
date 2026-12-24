@@ -1369,11 +1369,11 @@ textarea.p-in::-webkit-scrollbar-thumb,.p-stage::-webkit-scrollbar-thumb{
   color:var(--pds-bad);background:var(--pds-bad-wash);
   border:1px solid transparent}
 .p-danger:hover{border-color:var(--pds-bad)}
-/* ══ Design-system tokens added in the audit pass (ui-design-system/) ══════════
+/* ══ Design-system tokens added in the audit pass ══════════
    THE RADIUS SCALE IS NOW A TOKEN, not 111 literals across four files. These were
    documented in provident-ui.tokens.json and never declared anywhere, so "change
    the pill radius" meant editing every call site — including ~20 JS style objects
-   no stylesheet can reach. Declared here, mirrored from provident-ui.css.
+   no stylesheet can reach. The values are design-system/pds.css's since 2026-12-24.
 
    --pds-ink is INK ON A FILLED ACCENT OR BRAND SURFACE. One value in both
    themes, and that is deliberate: --pds-selected (#487194) and --pds-accent (#F3793C)
@@ -1389,8 +1389,8 @@ textarea.p-in::-webkit-scrollbar-thumb,.p-stage::-webkit-scrollbar-thumb{
    only where an inline style object happened to set the opacity (Undo/Redo) */
 .p-btn-q:disabled{opacity:.4;cursor:default}
 
-/* ══ WCAG AA pass — from the /impeccable critique of ui-design-system/ ═════════
-   Four P0s, all fixed in provident-ui.css first and mirrored here.
+/* ══ WCAG AA pass — from the /impeccable critique of the old kit ═════════
+   Four P0s. The lessons hold; the values are design-system/pds.css's since 2026-12-24.
 
    1. QUIET INK WAS BELOW AA IN BOTH THEMES. --pds-ink-3 is the declared ink for
       .p-cap, .p-subcap, .p-lab > s, .p-hint, .p-choice s, .p-fld and
@@ -1417,7 +1417,7 @@ textarea.p-in::-webkit-scrollbar-thumb,.p-stage::-webkit-scrollbar-thumb{
       value tables and proportional digits make them ragged. */
 :root{
 
-  --ps-guide:#FF3C78; /* canvas drag guides, every theme — ui-design-system */
+  --ps-guide:#FF3C78; /* canvas drag guides, every theme */
 }
 :root[data-theme="light"]{
   /* #646E7C cleared --pds-bg at 4.67 and --pds-bg at only 4.15; --pds-bg is the

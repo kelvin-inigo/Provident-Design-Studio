@@ -309,3 +309,10 @@ flatten. These are not chrome, they are statements about the IMAGE: the checker 
   surface; `#131519`, `#1D2024`, `#252931` and `#31353C` are the steps between. Light
   mirrors the relationship — **the rail is lighter than the stage in both themes.**
 - `ui-design-system/`, `studio-base.js` and both `.dc.html` files are untouched.
+
+## On a phone (2026-12-24)
+
+One block at the end of its sheet, `@media (max-width:760px)`: a sticky bar in two rows, one column, the rail under the stage,
+44px controls and 16px fields. On touch the crop starts with a tap, not a double-click (`TOUCH`), and the words say "Choose a
+photo". `<html data-nofolder>` is set when the browser has no folder picker (every phone): it hides Destination, and exports
+download. At 1280 all 254 elements are the same as before. Reordering by the grip uses the browser's own drag: not tried on a phone.
