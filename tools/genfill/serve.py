@@ -38,6 +38,9 @@ API (JSON, CORS open, loopback only)
                               CASV's prompt, in people.py; one picture, priced by /quote?n=1; /health says people: true).
                               The job also carries who: the people already in the photo (who.js), never to be painted over,
                               and added: the people in the result, so a change with nobody in it is not used
+  POST /assist                {image: dataURL (jpeg), grid: dataURL (jpeg), brief: "", keep: bool, prev: [designs], change: ""} -> {job}
+                              (CAS's Assisted mode, 2026-12-24: the provident-brand skill, in assist.py; the job ends with
+                              designs and questions. /health says assist: ok|skill|claude, skill = not installed here)
   GET  /job/<id>              -> {state: queued|running|done|failed, step, results: [dataURL], error}
                                  a job is kept 2 hours after it ends (404 after that, or after a restart), so a
                                  page that was closed or reloaded mid-run can still fetch it (2026-12-08)
@@ -57,6 +60,7 @@ import threading
 import time
 import urllib.request
 import uuid
+import assist
 import people
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -225,6 +229,45 @@ def run(jid, folder, name, mime, w, h, expand, n):
         set_job(jid, state='done', step='Done', results=good, took=round(time.time() - JOBS[jid]['started'], 1))
     except Exception as e:  # noqa: BLE001 — a failure must reach the modal, never kill the thread silently
         set_job(jid, state='failed', error=why(e))
+
+
+def run_assist(jid, folder, brief, keep, prev, change):
+    try:
+        set_job(jid, state='running', step='Starting Claude', started=time.time())
+        p = subprocess.Popen(assist.command(claude_bin(), MODEL, assist.prompt(brief, keep, prev, change)), cwd=folder, env=claude_env(),
+                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        late = threading.Timer(300, p.kill)       # a silent run is stopped too, not only a talkative one
+        late.start()
+        last = ''
+        try:
+            for line in p.stdout:
+                try:
+                    ev = json.loads(line)
+                except ValueError:
+                    continue
+                if ev.get('type') == 'assistant':
+                    for c in (ev.get('message') or {}).get('content') or []:
+                        if c.get('type') == 'tool_use':
+                            f = str((c.get('input') or {}).get('file_path') or '')
+                            set_job(jid, step='Reading the brand skill' if c.get('name') == 'Skill' or f.endswith('.md') else 'Looking at the photo')
+                            if f.endswith('grid.jpg'):
+                                set_job(jid, step='Designing three layouts')
+                elif ev.get('type') == 'result':
+                    last = str(ev.get('result') or '')
+            p.wait()
+        finally:
+            timed_out = not late.is_alive()
+            late.cancel()
+        designs, questions = assist.parse(last, brief + '\n' + change)
+        if not designs:
+            err = 'Claude took longer than 5 minutes. Try again.' if timed_out else CLAUDE_SIGNIN.replace('it cannot reach Firefly', 'Assisted mode cannot run').replace('generate again', 'try again') \
+                if signed_out(last) else DISK_FULL if disk_full() else 'Claude answered without a design: %s' % (last.strip()[:240] or 'no reply. Try again.')
+            return set_job(jid, state='failed', error=err)
+        set_job(jid, state='done', step='Done', designs=designs, questions=questions, took=round(time.time() - JOBS[jid]['started'], 1))
+    except Exception as e:  # noqa: BLE001
+        set_job(jid, state='failed', error=why(e))
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)  # the photo is not kept
 
 
 def hf(*args, timeout=120):
@@ -397,7 +440,8 @@ class H(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.startswith('/health'):
-            return self._send(200, {'ok': True, 'claude': bool(claude_bin()), 'model': MODEL, 'higgsfield': hf_state(), 'people': True})
+            return self._send(200, {'ok': True, 'claude': bool(claude_bin()), 'model': MODEL, 'higgsfield': hf_state(), 'people': True,
+                                    'assist': 'claude' if not claude_bin() else 'ok' if assist.skill_dir() else 'skill'})
         if self.path.startswith('/quote'):
             qs = dict(x.split('=', 1) for x in (self.path.split('?', 1) + [''])[1].split('&') if '=' in x)
             res = qs.get('res') if qs.get('res') in ('1k', '2k', '4k') else '2k'
@@ -433,7 +477,7 @@ class H(BaseHTTPRequestHandler):
             self._send(507 if full else 500, {'error': why(e)})
 
     def expand(self):
-        if self.path not in ('/expand', '/people'):
+        if self.path not in ('/expand', '/people', '/assist'):
             return self._send(404, {'error': 'Not found.'})
         n = int(self.headers.get('Content-Length') or 0)
         if n <= 0 or n > MAX_BODY:
@@ -446,6 +490,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(507, {'error': DISK_FULL})
         if self.path == '/people':
             return self.add_people(body)
+        if self.path == '/assist':
+            return self.assisted(body)
         if body.get('engine') == 'nano':
             return self.nano(body)
         try:
@@ -493,6 +539,28 @@ class H(BaseHTTPRequestHandler):
         with LOCK:
             JOBS[jid] = {'state': 'queued', 'step': 'Queued', 'results': [], 'error': '', 'engine': 'nano', 'started': time.time(), 'created': time.time()}
         threading.Thread(target=run_people, args=(jid, folder, name, body['aspect'], str(body.get('note') or ''), w, h), daemon=True).start()
+        self._send(200, {'job': jid})
+
+    def assisted(self, body):
+        if not claude_bin():
+            return self._send(409, {'error': 'Claude Code is not on this computer, so Assisted mode cannot run the skill.'})
+        if not assist.skill_dir():
+            return self._send(409, {'error': 'The provident-brand skill is not on this computer.'})
+        brief = str(body.get('brief') or '').strip()[:6000]
+        pics = [re.match(r'^data:image/jpeg;base64,(.+)$', body.get(k) or '', re.S) for k in ('image', 'grid')]
+        if not brief or not all(pics):
+            return self._send(400, {'error': 'Assisted mode needs a photo and a few words about the ad.'})
+        prev = [c for c in (assist.clean(d) for d in (body.get('prev') or [])[:3]) if c] if isinstance(body.get('prev'), list) else []
+        jid = uuid.uuid4().hex[:12]
+        folder = os.path.join(WORK, jid)
+        os.makedirs(folder, exist_ok=True)
+        for m, name in zip(pics, ('photo.jpg', 'grid.jpg')):
+            with open(os.path.join(folder, name), 'wb') as f:
+                f.write(base64.b64decode(m.group(1)))
+        assist.place_skill(folder)
+        with LOCK:
+            JOBS[jid] = {'state': 'queued', 'step': 'Queued', 'results': [], 'error': '', 'started': time.time(), 'created': time.time()}
+        threading.Thread(target=run_assist, args=(jid, folder, brief, bool(body.get('keep')), prev, str(body.get('change') or '').strip()[:600]), daemon=True).start()
         self._send(200, {'job': jid})
 
     def nano(self, body):

@@ -62,7 +62,7 @@
    "id": "genfill",
    "lane": "mac",
    "name": "Generative fill helper",
-   "about": "tools/genfill · 127.0.0.1:7315 · Nano Banana or Firefly · Add people",
+   "about": "tools/genfill · 127.0.0.1:7315 · Nano Banana or Firefly · Add people · Assisted mode",
    "check": "genfill"
   },
   {
@@ -375,7 +375,7 @@
    "from": "cas",
    "to": "genfill",
    "check": "genfill",
-   "carries": "Generative fill: the photo and the pixels to fill per size. Add people to this photo: the photo and who to add"
+   "carries": "Generative fill: the photo and the pixels to fill per size. Add people to this photo: the photo and who to add. Assisted: the photo and the brief"
   },
   {
    "from": "ops",
@@ -387,7 +387,7 @@
    "from": "genfill",
    "to": "anthropic",
    "check": "genfill",
-   "carries": "Claude Code, signed in on the Mac, runs the Adobe tools"
+   "carries": "Claude Code, signed in on the Mac, runs the Adobe tools, and the provident-brand skill for Assisted mode"
   },
   {
    "from": "genfill",

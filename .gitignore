@@ -42,3 +42,6 @@ _animate/
 _outbox/
 _inbox/
 _work/
+
+# the provident-brand skill: installed per computer from its zip (tools/genfill/install.sh), never committed; this repository is public
+tools/genfill/skills/

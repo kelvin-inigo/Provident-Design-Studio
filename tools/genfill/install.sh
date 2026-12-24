@@ -4,6 +4,11 @@
 # office server's ngrok link). Needs no admin rights. Idempotent — run it again after a change
 # to serve.py. uninstall.sh removes it all.
 #
+# CAS's ASSISTED MODE also needs the provident-brand skill. It is not in this repository (the repository is public), so
+# give its zip once:   sh tools/genfill/install.sh "/path/to/provident-brand.zip"
+# Run without a zip, the copy already installed stays. With neither, a new enough copy Claude keeps of the
+# organisation's plugin is used.
+#
 #   ~/Library/Application Support/Provident/genfill      the helper
 #   ~/Library/LaunchAgents/ae.provident.genfill.plist    the login item
 #   ~/Library/Logs/Provident/genfill.log                 its log
@@ -11,6 +16,9 @@
 # The engines still need their own sign-ins on this computer: `higgsfield auth login` (Nano
 # Banana) and Claude Code with the Adobe connector (Firefly). /health says which are ready.
 set -eu
+ZIP="${1:-}"
+case "$ZIP" in ''|/*) ;; *) ZIP="$PWD/$ZIP" ;; esac
+[ -z "$ZIP" ] || [ -f "$ZIP" ] || { echo "No such file: $ZIP" >&2; exit 1; }
 cd "$(dirname "$0")"
 . ./env.sh
 [ "$(uname)" = Darwin ] || { echo "The Generative fill login item is Mac-only; elsewhere run: python3 tools/genfill/serve.py" >&2; exit 1; }
@@ -20,6 +28,17 @@ mkdir -p "$APP" "$(dirname "$PLIST")" "$(dirname "$LOG")"
 cp serve.py "$APP/serve.py"
 cp people.py "$APP/people.py"   # the Add people prompt, shared with CASV
 cp who.js "$APP/who.js"           # finds the people already in a photo
+cp assist.py "$APP/assist.py"   # Assisted mode: runs the provident-brand skill
+if [ -n "$ZIP" ]; then
+  T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+  unzip -q "$ZIP" -x '__MACOSX/*' -d "$T"
+  S=$(find "$T" -name SKILL.md -path '*provident-brand*' | head -1)
+  [ -n "$S" ] && [ -f "$(dirname "$S")/references/campaign.md" ] || { echo "That zip is not the provident-brand skill with its campaign layouts." >&2; exit 1; }
+  # only its words: the scripts and pictures are not used here
+  rm -rf "$APP/skills/provident-brand"; mkdir -p "$APP/skills/provident-brand/references"
+  cp "$S" "$APP/skills/provident-brand/"; cp "$(dirname "$S")"/references/*.md "$APP/skills/provident-brand/references/"
+  echo "Installed the provident-brand skill for Assisted mode."
+fi
 cat > "$PLIST" <<PLISTEOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

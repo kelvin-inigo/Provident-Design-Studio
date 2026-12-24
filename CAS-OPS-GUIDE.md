@@ -83,6 +83,7 @@ moves, because it records where the folder is.
 |---|---|---|
 | Background removal | `sh tools/rembg/install.sh` | cuts agent photos out automatically in OPS. Downloads about 1.1 GB once |
 | Edit in Photoshop | `sh tools/photoshop/install.sh` | the **Photoshop** / **Illustrator** button on a picture |
+| Assisted (CAS) | `sh tools/genfill/install.sh "path to provident-brand.zip"` | the **Assisted** button: Claude designs three ads from a photo and a brief. Needs Claude Code signed in. Run it again with a newer zip to update the skill |
 | Generative fill (CAS and OPS) | `sh tools/genfill/install.sh` | the **Generate** and **Add people to this photo** (CAS) buttons on the photo. Nano Banana needs Higgsfield's tool signed in (`higgsfield auth login`); Firefly needs Claude Code signed in (`python3 tools/genfill/serve.py --claude-login`, once), with the Adobe connector on your Claude account. If a run fails, the editor says why: the disk is full, Claude is not signed in, or the helper is not running, with the command to run |
 
 Run these from inside the folder (`cd "$HOME/Documents/Provident Design Studio"` first).
@@ -1465,7 +1466,8 @@ What's on the screen, from left to right:
   size: 100% is the default and the top of each slider, with three smaller steps of the type scale,
   83%, 69% and 58%; uploaded graphics and the provident. wordmark scale with the type, the QR code
   never does), **Background** (Dark or Light) and **Scrim**
-  (the wash behind the copy: Opacity, Fade and Colour). **Scaling** and **Scrim** are open to start
+  (the wash behind the copy: Opacity, Fade, where it comes from (**Top and bottom** or **Side**) and Colour).
+  **Side** suits copy that stands beside a building: the other half of the photo stays clear. The 9:16 always keeps top and bottom. **Scaling** and **Scrim** are open to start
   with; you can fold either away and it shows its setting when closed. The app remembers which ones
   you leave open or closed. A reset button only
   appears once a value has been moved.
@@ -1637,9 +1639,33 @@ floats at the bottom left of the canvas, across from **Add Variant** and **All v
 Eventbrite shows the 1880 file at 940 px wide on a desktop and 375 px wide on a phone. On a phone
 only the headline really reads, so keep the words few and big.
 
+## 5b. CAS: Assisted
+
+The top bar's **Ad set | Design | Assisted** switch. **Assisted** has Claude design three ads for you with Provident's brand
+skill. You pick one and finish it in **Design**.
+
+1. **Photo**: the one on this design is used. **Choose a photo** or **Change photo** puts a new one on the design straight away.
+2. **Brief**: type the project, price, payment plan, handover, who it is for and what the button should say. Or press **Use this
+   ad's words** to start from what is on the design.
+3. **Keep my words exactly as written**: tick it for approved copy. Claude then only chooses the layout.
+4. **Design three ads**. It takes about 20 seconds to a minute; you can close the window and the designs wait there.
+5. Look at the three previews (they are drawn by CAS, so they match the export) and read **Check before you use it**: facts that
+   are missing or need proof. Claude never adds a figure of its own.
+6. **Ask for a change** ("Shorter headline, lead with the payment plan"), then **Change the designs**. Or **Use this design**.
+
+- Using a design replaces the words and the layout on the open variant. Graphics you added stay. Variants of a single ad
+  share their words, so the other variants get the new words too. In a carousel only the open page changes. **Undo** brings the old design back.
+- Everything is a normal component afterwards. Each size gets its own framing of the photo, so the building stays clear of
+  the copy. If the photo is changed later, change it on each size (**Background image** lists them).
+- Read small words on every size before you export, above all on a bright or busy photo.
+- It writes **English**. Make the Arabic from the finished English, then **Reframe** the photo there: Arabic copy
+  sits on the right and the photo is not mirrored.
+- It needs the helper on that computer, with the skill: `sh tools/genfill/install.sh "path to provident-brand.zip"`, once, and
+  Claude Code signed in. It uses that Claude account.
+
 ## 6. CAS: the Ad set tab
 
-The top bar's **Ad set | Design** switch. **Ad set** is this project's place in its campaign
+The top bar's **Ad set** button. **Ad set** is this project's place in its campaign
 (the old Copy workspace is gone; the words are edited in **Design**, and the content team edits
 them from their link):
 

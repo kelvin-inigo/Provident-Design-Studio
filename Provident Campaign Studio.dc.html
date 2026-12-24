@@ -61,6 +61,8 @@
 <script src="_ds/provident-estate-design-system-fefe9827-a837-4a34-8c55-259bc5c8a319/_ds_bundle.js"></script>
 <script src="./image-slot.js"></script>
 <script src="./genfill.js?v=2026122470"></script>
+<!-- Assisted mode: the provident-brand Claude skill, through the helper on this computer -->
+<script src="./assist.js?v=2026122470"></script>
 <style>
 /* Readex Pro — the Arabic canvas face, bundled locally like Google Sans Flex so the
    studio still works offline and from disk. These are Google's own variable woff2
@@ -4505,6 +4507,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <div class="p-seg p-seg-mode" role="group" aria-label="Workspace">
       <button onClick="{{ cwModeCopy }}" data-on="{{ cwModeCopyOn }}" title="This project's campaign: its audience, the copy from Claude, the hand-offs and the activity">Ad set</button>
       <button onClick="{{ cwModeDesign }}" data-on="{{ cwModeDesignOn }}" title="The full design workspace">Design</button>
+      <button onClick="{{ cwModeAssist }}" title="Claude designs three ads from your photo and brief, with Provident's brand skill">Assisted</button>
     </div>
   </sc-if>
   <!-- THE AD SET FLOW (2026-10-29): where this project stands in its campaign and the
@@ -5771,6 +5774,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
         <button onClick="{{ scrimTabFade }}" data-on="{{ scrimTabFadeOn }}">Fade</button>
       </div>
       <input type="range" min="0" max="100" step="5" value="{{ scrimTabVal }}" onChange="{{ onScrimTab }}" aria-label="{{ scrimTabName }}">
+      <div class="p-tabs p-tabs-dir" role="group" aria-label="Where the scrim comes from">
+        <button onClick="{{ scrimBands }}" data-on="{{ scrimBandsOn }}" title="The scrim comes in from the top and the bottom">Top and bottom</button>
+        <button onClick="{{ scrimSide }}" data-on="{{ scrimSideOn }}" title="The scrim comes in from the copy’s side and leaves the other side of the photo clear. 9:16 keeps top and bottom">Side</button>
+      </div>
       <span class="p-lab p-lab-2">Colour <s>{{ scrimHexVal }}</s> <span class="tip" data-tip="{{ scrimHint }}" style="{{ infoStyle }}">i</span></span>
       <div class="p-colr">
         <sc-for list="{{ scrimSwatches }}" as="sw" hint-placeholder-count="6"><button onClick="{{ sw.set }}" class="p-sw" style="{{ sw.style }}" title="{{ sw.label }}"></button></sc-for>
@@ -10230,6 +10237,16 @@ class CampaignStudio extends StudioBase {
     // darkens where it meets the bottom band and stays clean above it.
     let stops, botStops = null, horiz = false;
     if (A === 0 || (!useCol && !topOn && !botOn)) stops = [[0, 0], [1, 0]];
+    else if (v.scrimSide === 'side' && H / W < 1.6) {
+      // FROM THE SIDE (2026-12-24, with Assisted mode): the copy stands beside the subject, so the wash comes in from the
+      // copy's side and leaves the other side of the photo clear, where two full-width bands would cover both. It is a choice on the
+      // variant (Scrim, "From the side"); the 9:16 is too narrow to share and keeps its bands. Fade is measured
+      // inside the box, as below, and never past 80% of it, so the copy always has some solid ground.
+      horiz = true;
+      const right = flT.length ? Math.max(...flT.map(m => flF[m.id].x + flF[m.id].w)) : pL + innerW * .66;
+      const edge = Math.max(.5, Math.min(.9, (right + PAD * 1.6) / W)), fade = Math.sqrt(F) * edge * .8;
+      stops = [[0, A], [edge - fade, A], [edge - fade / 2, A * .56], [edge, 0], [1, 0]];
+    }
     else if (useCol) {
       // 16:9 puts the copy in a left column, so the box is a vertical band and
       // the ramp runs sideways into the image window. One band, nothing to split.
@@ -13579,7 +13596,7 @@ class CampaignStudio extends StudioBase {
     const pics = [slot('adstudio-bg-' + vi), slot('adstudio-bg-' + vi + '-' + C.photoSize(size))]
       .concat(Array.from({ length: C.ICON_MAX }, (_, i) => slot('adstudio-ic-' + m.id + '-' + i))).join('');
     return JSON.stringify([m, vi, size, C.sizeOf(C.withOv(v, eff), m), v.bg || 'dark', (eff.align || v.align) || 'left',
-      v.scrimH, v.scrimFade, v.scrimHex, v.scrimC, v.bgO, v.scaleBy, eff === v ? 0 : 1, StudioBase.fontKey(s), pics]);
+      v.scrimH, v.scrimFade, v.scrimSide, v.scrimHex, v.scrimC, v.bgO, v.scaleBy, eff === v ? 0 : 1, StudioBase.fontKey(s), pics]);
   }
   vtSync() {
     const k = this.vtKey();
@@ -13770,6 +13787,8 @@ class CampaignStudio extends StudioBase {
       cwModeDesignOn: s.screen === 'editor' ? '1' : undefined,
       cwModeCopyOn: on && !pub ? '1' : undefined,
       cwModeDesign: go('editor'), cwModeCopy: go('copy'),
+      // ASSISTED (assist.js, 2026-12-24): a window over the design workspace, not a third workspace
+      cwModeAssist: () => { if (window.ProvidentAssist) window.ProvidentAssist.open(this); },
       cwCopyOn: on,
       cwScreen: s.screen,
       cwBarLabel: 'Copy · ' + L[status],
@@ -14290,6 +14309,9 @@ class CampaignStudio extends StudioBase {
       // floating text goes in with `eff`, so scrimStops sizes its band from the box; a floating
       // graphic stays out, as it always has
       const sc = this.scrimStops(v, tk, plist.filter(m => !hid[m.id] && !(isFl(m) && m.type === 'graphic')), clusterOf, gov, qrR, eff);
+      // mirView turns a sideways wash round with the rest of the chrome; the overlap cut-out's tint is left out of
+      // it (the photo is not mirrored), so that one is flipped here, as mirrorOps does for the export
+      if (mir && sc.horiz) sc.botStops = sc.botStops.map(p => [1 - p[0], p[1]]).reverse();
       // the focal point on THIS canvas (canvas px), through the crop this size shows
       const fpBg = (() => {
         const A = this._assetView && this._assetView.bg; if (!A) return null;
@@ -16759,6 +16781,8 @@ class CampaignStudio extends StudioBase {
             ? 'Fade: full canvas — solid at the copy edge, clear at the opposite edge.'
             : (scrimFadeV <= 2 ? 'Fade: tight band — the scrim stops just past the copy.' : 'Fade: the ramp runs part-way toward the opposite edge.'))
           : 'Opacity sets how strong the wash is at the copy edge.'),
+      scrimBands: () => setAv(vv => { delete vv.scrimSide; }), scrimSide: () => setAv(vv => { vv.scrimSide = 'side'; }),
+      scrimBandsOn: av.scrimSide === 'side' ? undefined : '1', scrimSideOn: av.scrimSide === 'side' ? '1' : undefined,
       scrimTabName: scrimTabF ? 'Fade' : 'Opacity',
       scrimTabOpacity: () => { this._scrimTab = 'o'; this.forceUpdate(); },
       scrimTabFade: () => { this._scrimTab = 'f'; this.forceUpdate(); },
