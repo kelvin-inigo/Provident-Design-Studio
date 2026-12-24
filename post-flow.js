@@ -22,8 +22,8 @@
  * project's own link; which step a person may press is their signed-in role (access.js):
  * smm · designer · ct, the admin everything, and with sign-in off, anyone.
  *
- * Plain DOM outside React, like the archive: the Home sheet ([data-post-plan]) and the Status
- * board ([data-post-status]). The top bar's flow is OPS markup reading postVals().
+ * Plain DOM outside React, like the archive: Start a post ([data-post-plan], styled in
+ * design-system/skins/ops-skin.css) and, on the home page, the post's page ([data-post-status]). The top bar's flow is OPS markup reading postVals().
  */
 (function () {
   'use strict';
@@ -173,7 +173,7 @@
         segs: segs(st.k).map(z => z.s === 'todo' ? 'pend' : z.s), steps: STEPS.map(z => z.t),
         verb: VERB[st.k] || 'Open the post', due: t.deadline || '', note: !rs.posted && it.note && waitingOnMe(rs) ? { t: it.note.t, by: first(it.note.by) } : null, from: last ? last.by : it.by || rs.by || '',
         at: Math.max(x.mod || 0, rs.created || 0, last ? last.at : 0),
-        thumb: x.thumb || '', ratio: .75, href: file + (it.sid ? '#share=' + encodeURIComponent(it.sid) : '#view=rev')
+        thumb: x.thumb || '', ratio: .75, href: it.sid ? file + '#share=' + encodeURIComponent(it.sid) : 'index.html#/item/ops/' + encodeURIComponent(x.id)
       };
     });
     StudioBase.inboxSave('ops', rows, { email: myEm(), role: role(), name: StudioBase.shareName ? StudioBase.shareName() : '' });
@@ -427,7 +427,16 @@
     }
   };
   // the top bar's flow: where the post stands, and the one thing the signed-in person does next
-  SP.postVals = function () {
+  // ONE WAY BACK (2026-12-24), as in CAS: a post goes back to its own page, anything else to Projects.
+  // One that was never saved is not on Status: it leaves through the browser's own question (_pfLeave).
+  function backVals(eng) {
+    const rs = eng.postRs(), tok = rs && (rs.tok || {}).dd;
+    if (rs && rs.pending) return { bkProjOn: '1', bkTip: 'Projects', bkGo: () => StudioBase.goHome('projects') };
+    return tok ? { bkCampOn: '1', bkTip: 'Back to ' + (rs.name || 'the post'), bkGo: () => eng.goBack('item/ops/' + encodeURIComponent(tok)) }
+      : { bkProjOn: '1', bkTip: 'Projects', bkGo: () => eng.goBack('projects') };
+  }
+  SP.postVals = function () { return Object.assign(backVals(this), this.postStepVals()); };
+  SP.postStepVals = function () {
     this.postCtGate();
     const rs = this.postRs(), scr = this.state.screen, work = scr === 'editor' || scr === 'guide';
     if (!work || !dsOn()) return { pfOn: undefined };
@@ -498,7 +507,7 @@
     let g = null; try { g = JSON.parse(lsGet(PICK) || 'null'); } catch (e) {}
     if (!g || !g.tok || Date.now() - (g.at || 0) > 300000) return;
     const scr = this.state.screen;
-    if (scr === 'splash' || scr === 'pick') { setTimeout(() => this.postPickCheck(), 400); return; }
+    if (scr === 'splash') { setTimeout(() => this.postPickCheck(), 400); return; }
     try { localStorage.removeItem(PICK); } catch (e) {}
     if (this._sh) return;
     if (!(await dsGate('Start the post'))) return;
@@ -579,8 +588,11 @@
       proto.pickTpl = async function (t) {
         if (!dsOn() || role() === 'pm') return pick.call(this, t);
         // a post started earlier is waiting for its template (Start the design): no second post
-        let g = null; try { g = JSON.parse(lsGet(PICK) || 'null'); } catch (e) {}
-        if (g && g.tok && Date.now() - (g.at || 0) < 300000) return pick.call(this, t);
+        // (2026-12-24) only from its own page: a post left waiting there used to swallow the next one
+        // started by hand, and a page open for more than five minutes lost its post
+        const g = this.host && this.host.state && this.host.state.splashView === 'tpl' && this.host._pick;
+        if (g) { lsSet(PICK, JSON.stringify({ tok: g.tok, at: Date.now(), name: g.name })); return pick.call(this, t); }
+        this.postPickDrop();
         // JUST ME: finished here, never put on Status (its exports still go to Drive). A REEL
         // THUMBNAIL always starts this way (2026-11-06, by request): it stays with the social media
         // manager unless they send it to a designer for approval from the top bar.
@@ -634,60 +646,64 @@
     } finally { this._pfSaving = false; }
   };
 
-  // ── Home, door two: Start a post ─────────────────────────────────────────────────────────
-  // Three steps in order: name it (and when it is due), the brief, then a template — the
-  // template gallery under this sheet is the third step, and picking one makes the post.
+  // ── Start a post (#view=new) ─────────────────────────────────────────────────────────────
+  // The New campaign page's layout (2026-12-24): the name at display size, the brief with the
+  // post's three facts beside it, then the templates, and picking one makes the post.
   const Plan = {
     files: [],
     draft() { let d = null; try { d = JSON.parse(lsGet(PLAN) || 'null'); } catch (e) {} return Object.assign({ name: '', deadline: '', brief: '', flow: lsGet(FLOW) || 'team' }, d || {}); },
     set(k, v) { const d = this.draft(); d[k] = v; lsSet(PLAN, JSON.stringify(d)); if (k === 'flow') lsSet(FLOW, v); },
-    clear() { lsSet(PLAN, ''); this.files = []; document.querySelectorAll('div[data-post-plan]').forEach(el => { if (el._pp) el._pp.draw(); }); },
+    clear() { lsSet(PLAN, ''); this.files = []; document.querySelectorAll('div[data-post-plan]').forEach(el => { if (el._pp) el._pp.fill(); }); },
     mount(eng) { document.querySelectorAll('div[data-post-plan]').forEach(el => { if (!el._pp) el._pp = new PlanView(el, eng); }); }
   };
   function PlanView(el, eng) {
     this.el = el; this.eng = eng;
-    el.addEventListener('input', e => { const f = e.target.dataset.f; if (f) Plan.set(f, e.target.value); });
+    el.addEventListener('input', e => { const f = e.target.dataset.f; if (f) Plan.set(f, f === 'name' ? e.target.value.replace(/\s*\n\s*/g, ' ') : e.target.value); });
+    // the name wraps, so it is a textarea: Enter goes on to the brief instead of breaking the line
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.f === 'name') { e.preventDefault(); el.querySelector('[data-f=brief]').focus(); } });
     el.addEventListener('change', e => {
-      if (e.target.type === 'file') { Plan.files = Plan.files.concat(Array.from(e.target.files || [])).slice(0, 20); e.target.value = ''; this.draw(); }
+      if (e.target.type === 'file') { Plan.files = Plan.files.concat(Array.from(e.target.files || [])).slice(0, 20); e.target.value = ''; this.fill(); }
     });
     el.addEventListener('click', e => {
       const b = e.target.closest('[data-pp]'); if (!b) return;
       if (b.dataset.pp === 'attach') el.querySelector('input[type=file]').click();
-      if (b.dataset.pp === 'rm') { Plan.files.splice(+b.dataset.i, 1); this.draw(); }
-      if (b.dataset.pp === 'flow') { Plan.set('flow', b.dataset.v); this.draw(); }
+      if (b.dataset.pp === 'rm') { Plan.files.splice(+b.dataset.i, 1); this.fill(); el.querySelector('[data-pp=attach]').focus({ preventScroll: true }); }
+      if (b.dataset.pp === 'flow') { Plan.set('flow', b.dataset.v); this.fill(); }
     });
     this.draw();
     setTimeout(() => { const n = el.querySelector('.pp3-name'); if (n && !n.value && document.activeElement === document.body) n.focus({ preventScroll: true }); }, 0);
   }
-  // START A POST IS CAS'S BRIEF SHEET (2026-10-30, /impeccable): no numbered steps. The post's NAME
-  // is the page's headline, the due date sits on one quiet line under it, the BRIEF is the one big
-  // surface with the files attached to its foot, and the templates below are the last move.
   const kb = n => n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+  // the page is written once; fill() puts the draft into it, so a choice never costs the caret
   PlanView.prototype.draw = function () {
-    const d = Plan.draft(), on = dsOn(), solo = on && d.flow === 'solo';
-    const fl = (v, t, sub, tip) => '<button type="button" role="radio" aria-checked="' + (d.flow === v) + '" data-pp="flow" data-v="' + v + '"' + (d.flow === v ? ' data-on="1"' : '') + ' title="' + esc(tip) + '"><b>' + t + '</b><span>' + sub + '</span></button>';
+    const on = dsOn();
     this.el.innerHTML =
-      '<section class="pp3" aria-label="New post">' +
-        '<label class="pp3-namew"><span class="pf-sr">Post name</span>' +
-          '<input class="pp3-name" data-f="name" maxlength="120" placeholder="Name the post" autocomplete="off" spellcheck="false" value="' + esc(d.name) + '"></label>' +
-        '<div class="pp3-q">' +
-          '<label class="pp3-chip pp3-due" title="When the post should go out">' + ico('event') + '<span class="pp3-cht">Due</span><input type="date" data-f="deadline" value="' + esc(d.deadline) + '"></label>' +
-          (on ? '<span class="pp3-chip pp3-where" title="Exports go to the team\u2019s files folder on Google Drive, by template: Weekly Listings by month, Top Agents by team, Reel Thumbnail">' + ico('folder') + '<span>Exports saved to Google Drive</span></span>' : '') +
-        '</div>' +
-        (on ? '<div class="pp3-flow" role="radiogroup" aria-label="Who works on it">' +
-          fl('solo', 'Just me', 'Finish it here', 'You make it and export it. It is not put on Status and nobody else is asked.') +
-          fl('team', 'Hand it on', 'Draft, design, copy check', 'It goes on Status: the designer refines it and the content team checks the copy.') + '</div>' : '') +
-        '<div class="pp3-raw">' +
-          '<label class="pp3-bl" for="pp3-brief">Brief <small>Optional</small></label>' +
-          '<div class="pp3-sheet">' +
-            '<textarea id="pp3-brief" data-f="brief" rows="6" placeholder="What the post is for, the key message, anything the designer should know">' + esc(d.brief) + '</textarea>' +
-            '<div class="pp3-files"><button type="button" class="pp3-add" data-pp="attach" title="Renders, logos, brochures. Saved into the post’s Brief/ folder for the designer.">' + ico('attach') + '<span>Attach files</span></button><input type="file" multiple hidden>' +
-              Plan.files.map((f, i) => '<span class="pp3-fc" title="' + esc(f.name + ' · ' + kb(f.size || 0)) + '"><b>' + esc(f.name) + '</b><button type="button" data-pp="rm" data-i="' + i + '" aria-label="Remove ' + esc(f.name) + '">' + ico('x') + '</button></span>').join('') +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="pp3-th"><b>Pick a template</b><span>' + (solo ? 'Picking one opens the post. Only you work on it, and its exports go to Google Drive.' : on ? 'Picking one opens the post. With a name or a brief it is saved to Google Drive now; without, it stays on this computer until you send it to a designer. A reel thumbnail stays with you until you send it.' : 'Picking one opens the post.') + '</span></div>' +
+      '<section class="pp3" aria-labelledby="pp3-h">' +
+        '<div class="pp3-open"><h1 class="pp3-h1 pp3-in" id="pp3-h" style="--i:0">Start a post</h1>' +
+          '<div class="pp3-namew"><label class="pf-sr" for="pp3-name">Post name</label><textarea id="pp3-name" class="pp3-name pp3-in" style="--i:1" data-f="name" rows="1" maxlength="120" placeholder="Name the post" autocomplete="off" spellcheck="false"></textarea><span class="pp3-line"></span></div></div>' +
+        '<div class="pp3-wide">' +
+          '<section class="pp3-brief" aria-labelledby="pp3-b"><h2 class="pp3-h2 pp3-in" style="--i:2"><label id="pp3-b" for="pp3-brief">Brief</label></h2>' +
+            '<div class="pp3-sheet pp3-in" style="--i:3"><textarea id="pp3-brief" data-f="brief" placeholder="What the post is for, the key message, anything the designer should know"></textarea>' +
+              '<ul class="pp3-files" aria-label="Attached files" hidden></ul>' +
+              '<div class="pp3-attach"><button type="button" class="pp3-add" data-pp="attach" title="Renders, logos, brochures. They go in the post\u2019s Brief folder on Google Drive.">' + ico('attach') + '<span>Attach files</span></button><input type="file" multiple hidden></div></div></section>' +
+          '<section class="pp3-facts" aria-labelledby="pp3-d"><h2 class="pp3-h2 pp3-in" id="pp3-d" style="--i:3">Details</h2>' +
+            '<div class="pp3-fact pp3-in" style="--i:4"><label for="pp3-due">Due date</label><input class="pp3-due" id="pp3-due" type="date" data-f="deadline"></div>' +
+            (on ? '<div class="pp3-who pp3-in" style="--i:5"><span id="pp3-w">Who works on it</span><div class="pp3-flow" role="group" aria-labelledby="pp3-w">' +
+                [['solo', 'Just me'], ['team', 'Hand it on']].map(o => '<button type="button" data-pp="flow" data-v="' + o[0] + '" aria-pressed="false">' + o[1] + '</button>').join('') + '</div><p class="pp3-say" aria-live="polite"></p></div>' +
+              '<div class="pp3-fact pp3-in" style="--i:6"><span>Exports go to</span><span class="pp3-where" title="The team\u2019s files folder, by template: Weekly Listings by month, Top Agents by team, Reel Thumbnail">Google Drive</span></div>' : '') +
+          '</section></div>' +
+        '<div class="pp3-th pp3-in" style="--i:7"><h2 class="pp3-h2">Pick a template</h2><p></p></div>' +
       '</section>';
+    this.fill();
+  };
+  PlanView.prototype.fill = function () {
+    const d = Plan.draft(), on = dsOn(), solo = on && d.flow === 'solo', $ = q => this.el.querySelector(q);
+    ['name', 'deadline', 'brief'].forEach(f => { const i = $('[data-f=' + f + ']'); if (i.value !== (d[f] || '')) i.value = d[f] || ''; });
+    this.el.querySelectorAll('[data-pp=flow]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === d.flow)));
+    if (on) $('.pp3-say').textContent = solo ? 'You make it and export it. It is not put on Status.' : 'It goes on Status: the designer refines it, then the content team checks the copy.';
+    $('.pp3-th p').textContent = 'Picking one opens the post.' + (solo ? '' : on ? ' With a name or a brief it is saved to Google Drive now. A reel thumbnail stays with you until you send it.' : '');
+    const ul = $('.pp3-files'); ul.hidden = !Plan.files.length;
+    ul.innerHTML = Plan.files.map((f, i) => '<li>' + ico('attach') + '<span>' + esc(f.name) + '</span><small>' + kb(f.size || 0) + '</small><button type="button" class="pp3-rm" data-pp="rm" data-i="' + i + '" aria-label="Remove ' + esc(f.name) + '">' + ico('x') + '</button></li>').join('');
   };
 
   // ── the posts, read once for Home and Status alike ──────────────────────────────────────
@@ -733,7 +749,6 @@
         } catch (e) { if (e.gdAuth) this.sign = true; else this.err = e.message || String(e); }
         this.busy = false; this.at = Date.now(); this.emit();
         Status.views.forEach(v => { try { if (v.eng.host) v.eng.host.forceUpdate(); } catch (e) {} });
-        document.querySelectorAll('div[data-post-home]').forEach(el => { try { if (el._ph && el._ph.eng.host) el._ph.eng.host.forceUpdate(); } catch (e) {} });
       })();
       try { return await this.run; } finally { this.run = null; }
     }
@@ -746,152 +761,16 @@
   }
   function startDesign(eng, tok) {
     if (eng.confirmDiscard && !eng.confirmDiscard()) return;
-    lsSet(PICK, JSON.stringify({ tok, at: Date.now() }));
-    eng.upd(x => { x.screen = 'pick'; return x; });
+    const x = (Feed.cached() || []).find(y => y.id === tok);
+    lsSet(PICK, JSON.stringify({ tok, at: Date.now(), name: (x && x.rs && x.rs.name) || '' }));
+    eng.upd(x => { x.screen = 'pick'; return x; });   // Home's stand-in opens OPS on #view=tpl
   }
-  // newest urgency first: overdue, then due soonest, then the latest change
-  const urgency = x => { const t = (x.rs.ticket || {}).deadline; return t ? new Date(t + 'T12:00').getTime() : 9e15; };
-  const byUrgency = (a, b) => urgency(a) - urgency(b) || Math.max(b.mod || 0, b.rs.created || 0) - Math.max(a.mod || 0, a.rs.created || 0);
-
-  // ── Home, door one: My turn ─────────────────────────────────────────────────────────────
-  // The posts waiting on the signed-in person as full rows — their render, where they stand,
-  // who handed them over, when they are due — each with its one step as a button, so the work
-  // moves on without opening it. Then the posts other people have, and the ones ready to go.
-  let autoDoor = false;
-  const Home = { mount(eng) { document.querySelectorAll('div[data-post-home]').forEach(el => { if (!el._ph) el._ph = new HomeView(el, eng); else el._ph.draw(); }); } };
-  function HomeView(el, eng) {
-    this.el = el; this.eng = eng;
-    el.addEventListener('click', e => this.click(e));
-    el.addEventListener('keydown', e => {
-      const t = e.target.closest('[role=tab]'); if (!t || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
-      const tabs = [...el.querySelectorAll('[role=tab]')], i = tabs.indexOf(t), n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
-      if (n) { n.click(); setTimeout(() => { const f = el.querySelector('[role=tab][aria-selected=true]'); if (f) f.focus(); }, 30); }
-    });
-    this.off = Feed.on(() => { if (!document.body.contains(el)) { this.off(); return; } this.draw(); this.door(); });
-    Feed.cached();
-    this.draw();
-    if (!Feed.at || Date.now() - Feed.at > 30000) Feed.load(true);
-    this.door();
-    this.t = setInterval(() => { if (!document.body.contains(el)) { clearInterval(this.t); this.off(); return; } if (document.visibilityState === 'visible') Feed.load(true); }, 45000);
-  }
-  const view = eng => ((eng.host && eng.host.state.splashView) || 'all');
-  const canStartNow = () => { const r = role(); return r !== 'ct' && r !== 'pm'; };
-  // An empty queue is not a room to land in: someone who can start a post, with nothing
-  // waiting on them, opens on Start a post — once per visit, and never after they chose.
-  HomeView.prototype.door = function () {
-    if (autoDoor || !Feed.items || Feed.busy && !Feed.at) return;
-    const r = role(); if (!r || r === 'admin') { autoDoor = true; return; }
-    autoDoor = true;
-    if (view(this.eng) === 'all' && canStartNow() && !Feed.items.some(x => this.mineOf(x))) { try { this.eng.host.setState({ splashView: 'new' }); } catch (e) {} }
+  // the post waiting for its template, for the page that picks it (#view=tpl): {tok, name}, or null
+  SP.postPicking = function () {
+    let g = null; try { g = JSON.parse(lsGet(PICK) || 'null'); } catch (e) {}
+    return g && g.tok && Date.now() - (g.at || 0) < 300000 ? { tok: g.tok, name: g.name || 'your post' } : null;
   };
-  // a post on me: my step's button is live — or I started it and no design exists yet
-  HomeView.prototype.mineOf = function (x) {
-    const st = stage(x.rs), me = StudioBase.shareName();
-    if (st.none) return canStartNow() && (!role() || x.rs.by === me);
-    return waitingOnMe(x.rs);
-  };
-  function fromLine(rs) {
-    const st = stage(rs), it = st.it, me = StudioBase.shareName(), who = n => (n && n === me ? 'you' : n || 'someone');
-    if (st.none) return 'No design yet · started by ' + who(rs.by) + ' ' + ago(rs.created || 0);
-    const prev = st.k > 0 && it && it[FIELD[st.k - 1]];
-    if (prev && prev.by === me && st.k === 1) return 'Started by you · ' + ago(prev.at);
-    if (prev) return (st.k === 3 ? 'Approved by ' : 'From ') + who(prev.by) + ' · ' + ago(prev.at);
-    return 'Started by ' + who(it.by || rs.by) + ' · ' + ago(it.added || rs.created || 0);
-  }
-  function dueHtml(rs, k) {
-    const t = (rs.ticket || {}).deadline; if (!t) return '';
-    const late = overdue(t) && k < 3, d = new Date(t + 'T00:00'), today = new Date(); today.setHours(0, 0, 0, 0);
-    const days = Math.round((d - today) / 864e5);
-    const w = late ? (days === -1 ? 'Due yesterday' : 'Overdue · ' + dueDay(t)) : days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : days < 7 && days > 0 ? 'Due ' + d.toLocaleDateString(undefined, { weekday: 'long' }) : 'Due ' + dueDay(t);
-    return '<span class="ph-due"' + (late ? ' data-late' : days <= 1 && k < 3 ? ' data-soon' : '') + '>' + esc(w) + '</span>';
-  }
-  HomeView.prototype.row = function (x, mine) {
-    const rs = x.rs, st = stage(rs), a = acts(rs), it = st.it, sid = it && it.sid, busy = this.busyId === x.id;
-    const segsH = '<span class="ph-segs" data-k="' + (st.none ? 'draft' : STEP_DOT[st.k]) + '" aria-hidden="true">' + segs(st.none ? -1 : st.k).map(g => '<i data-s="' + (st.none ? 'todo' : g.s) + '"></i>').join('') + '</span>';
-    const step = st.none ? 'Draft' : STEPS[st.k].t;
-    let act = '';
-    if (mine && st.none) act = '<button type="button" class="p-btn ph-go" data-ph="design" data-id="' + esc(x.id) + '">Start the design</button>';
-    else if (mine && a.go) act = '<button type="button" class="p-btn ph-go" data-ph="step" data-act="' + a.go.act + '" data-sid="' + esc(sid) + '" data-id="' + esc(x.id) + '" title="' + esc(a.go.tip) + '"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Sending…' : esc(a.go.label)) + '</button>';
-    const open = sid && role() !== 'pm' ? '<button type="button" class="p-ghost ph-open" data-ph="open" data-sid="' + esc(sid) + '">Open</button>' : '';
-    return '<li class="ph-r"' + (mine ? ' data-me' : '') + (busy ? ' data-busy' : '') + ' data-id="' + esc(x.id) + '">' +
-      '<button type="button" class="ph-th" data-ph="' + (sid && role() !== 'pm' ? 'open' : 'card') + '" data-sid="' + esc(sid || '') + '" data-id="' + esc(x.id) + '" aria-label="Open ' + esc(rs.name || 'post') + '">' + (x.thumb ? '<img src="' + esc(x.thumb) + '" alt="">' : '<i aria-hidden="true"></i>') + '</button>' +
-      '<div class="ph-t"><b>' + esc(rs.name || 'Post') + '</b>' +
-        '<span class="ph-st">' + segsH + '<span class="ph-sn">' + esc(step) + '</span><span class="ph-fr">' + esc(mine || st.none || st.k === 3 ? fromLine(rs) : waitOf(rs, st.k) + ' · ' + fromLine(rs).replace(/^From /, 'from ').replace(/^Started by /, 'started by ')) + '</span></span></div>' +
-      dueHtml(rs, st.k) +
-      '<div class="ph-a">' + act + open + '</div></li>';
-  };
-  HomeView.prototype.draw = function () {
-    const v = view(this.eng), r = role(), start = canStartNow();
-    const items = (Feed.items || []).slice().sort(byUrgency);
-    const mine = items.filter(x => this.mineOf(x)), rest = items.filter(x => !this.mineOf(x)), ready = rest.filter(x => stage(x.rs).k === 3 && !stage(x.rs).none), going = rest.filter(x => ready.indexOf(x) < 0);
-    const meta = v === 'all' && dsOn() && Feed.items ? '<p class="ph-meta"><span>' + (Feed.busy ? 'Reading Google Drive…' : Feed.at ? 'Updated ' + esc(ago(Feed.at)) : '') + '</span><button type="button" class="pf-a" data-ph="refresh">Refresh</button><button type="button" class="pf-a" data-ph="status">Open Status</button></p>' : '';
-    // with one door there is no switch: the Drive line joins the first section's heading row
-    let h = !start ? '' : '<div class="ph-bar">' + (start ? '<div class="ph-sw" role="tablist" aria-label="Home">' +
-      '<button type="button" role="tab" data-ph="door" data-v="all" aria-selected="' + (v === 'all') + '"' + (v === 'all' ? ' data-on' : '') + '>My turn</button>' +
-      '<button type="button" role="tab" data-ph="door" data-v="new" aria-selected="' + (v === 'new') + '"' + (v === 'new' ? ' data-on' : '') + '>' + ico('add') + 'Start a post</button></div>' : '') + meta + '</div>';
-    // ONE HOME (2026-11-02): My turn is the home page's, so Start a post has no switch above it
-    if (v !== 'all') { this.set(''); return; }
-    h += '<div class="ph-room">';
-    if (!dsOn()) h += '<div class="ph-empty"><b>Posts are kept on Google Drive</b><span>Google sign-in is not set up on this copy of the studio, so there is no queue here. Start a post from a template, or open one from Recent.</span></div>';
-    else if (Feed.sign) h += '<div class="ph-empty"><b>Sign in to see your posts</b><span>They are saved in Google Drive. Sign in once with your Provident Google account — this computer remembers it.</span><button type="button" class="p-btn" data-ph="sign">Sign in with Google</button></div>';
-    else if (Feed.err && !Feed.items) h += '<div class="ph-empty"><b>Couldn’t read the posts</b><span>' + esc(Feed.err) + '</span><button type="button" class="p-ghost" data-ph="refresh">Try again</button></div>';
-    else if (!Feed.items) h += '<ul class="ph-list ph-load" aria-label="Loading">' + '<li></li>'.repeat(3) + '</ul>';
-    else {
-      // the admin sees everything as In progress — unless something was handed to them by name
-      const meName = r && (r !== 'admin' || mine.length > 0);
-      if (meName) {
-        h += '<section class="ph-g" aria-labelledby="ph-g1"><h3 id="ph-g1">Waiting on you' + (mine.length ? '<s>' + mine.length + '</s>' : '') + '</h3>';
-        h += mine.length ? '<ul class="ph-list">' + mine.map(x => this.row(x, true)).join('') + '</ul>'
-          : '<div class="ph-clear">' + ico('tick') + '<div><b>You’re clear</b><span>' + (going.length ? going.length + (going.length === 1 ? ' post is' : ' posts are') + ' with others right now.' : 'No post is waiting on anyone.') + '</span></div>' +
-            (start ? '<button type="button" class="p-btn" data-ph="door" data-v="new">Start a post</button>' : '') + '</div>';
-        h += '</section>';
-      }
-      const others = meName ? going : going.concat(mine.filter(x => going.indexOf(x) < 0 && ready.indexOf(x) < 0));
-      if (others.length) h += '<section class="ph-g ph-q" aria-labelledby="ph-g2"><h3 id="ph-g2">' + (meName ? 'With others' : 'In progress') + '<s>' + others.length + '</s></h3><ul class="ph-list">' + others.slice(0, 8).map(x => this.row(x, !meName && !!acts(x.rs).go)).join('') + '</ul>' +
-        (others.length > 8 ? '<button type="button" class="pf-a ph-more" data-ph="status">All ' + others.length + ' on Status</button>' : '') + '</section>';
-      if (ready.length) h += '<section class="ph-g ph-q" aria-labelledby="ph-g3"><h3 id="ph-g3">Ready to publish<s>' + ready.length + '</s></h3><ul class="ph-list">' + ready.slice(0, 4).map(x => this.row(x, false)).join('') + '</ul>' +
-        (ready.length > 4 ? '<button type="button" class="pf-a ph-more" data-ph="status">All ' + ready.length + ' on Status</button>' : '') + '</section>';
-      if (!items.length && !meName) h += '<div class="ph-empty"><b>No posts yet</b><span>Start one: name it, add a brief, pick a template. It is saved to Google Drive and shows here.</span>' + (start ? '<button type="button" class="p-btn" data-ph="door" data-v="new">Start a post</button>' : '') + '</div>';
-    }
-    h += '</div>';
-    if (!start && meta) h = h.replace('</h3>', meta + '</h3>');
-    this.set(h);
-  };
-  // redraw without losing the focused control
-  HomeView.prototype.set = function (h) {
-    if (this._h === h) return; this._h = h;
-    const f = document.activeElement && this.el.contains(document.activeElement) ? document.activeElement : null;
-    const key = f && (f.dataset.ph + '|' + (f.dataset.v || f.dataset.sid || f.dataset.id || ''));
-    this.el.innerHTML = h;
-    if (key) { const n = [...this.el.querySelectorAll('[data-ph]')].find(b => (b.dataset.ph + '|' + (b.dataset.v || b.dataset.sid || b.dataset.id || '')) === key); if (n) n.focus({ preventScroll: true }); }
-  };
-  HomeView.prototype.click = async function (e) {
-    const b = e.target.closest('[data-ph]'); if (!b) return;
-    const a = b.dataset.ph, eng = this.eng;
-    if (a === 'door') { autoDoor = true; eng.host.setState({ splashView: b.dataset.v }); }
-    else if (a === 'open') openProject(eng, b.dataset.sid);
-    else if (a === 'design') startDesign(eng, b.dataset.id);
-    // HOUSEKEEPING (2026-11-03): Status and a post's page are the home's
-    else if (a === 'card' || a === 'status') StudioBase.goHome(a === 'card' ? 'item/ops/' + encodeURIComponent(b.dataset.id) : 'status');
-    else if (a === 'refresh') Feed.load(false);
-    else if (a === 'sign') { if (await dsGate('Read your posts on Google Drive')) Feed.load(false); }
-    else if (a === 'step') {
-      // THE ONE AUTHORED MOMENT: the row hands itself on — it folds away from Waiting on you and
-      // comes back under With others, from the same Drive read
-      const sid = b.dataset.sid, row = b.closest('.ph-r');
-      const x0 = (Feed.items || []).find(y => y.id === b.dataset.id), body = await stepBody(x0 && x0.rs, b.dataset.act, sid);
-      if (!body) return;
-      this.busyId = b.dataset.id; this.draw(); askNotify();
-      try {
-        await api('rsstep', { id: sid }, body);
-        const live = this.el.querySelector('.ph-r[data-id="' + CSS.escape(b.dataset.id) + '"]') || row;
-        if (live) { live.setAttribute('data-sent', ''); await new Promise(r => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320)); }
-        this.busyId = null;
-        await Feed.load(true);
-      } catch (er) { this.busyId = null; this.draw(); window.alert(er.message || String(er)); }
-    }
-  };
-
+  SP.postPickDrop = function () { try { localStorage.removeItem(PICK); } catch (e) {} };
   // ── Status: the board ───────────────────────────────────────────────────────────────────
   const Status = {
     views: new Set(),
@@ -965,7 +844,7 @@
     else if (a === 'page') { const v = this.el.querySelector('.po-pages'), c = v && v.children; if (c) v.scrollTo({ left: c[b.dataset.i].offsetLeft - c[0].offsetLeft }); }
     else if (a === 'sign') { if (await dsGate('Read the posts on Google Drive')) this.load(false); }
     else if (a === 'mine') { this.mine = !this.mine; lsSet('provident-posts-mine', this.mine ? '1' : '0'); this.draw(); }
-    else if (a === 'new') { const h = this.eng.host; if (h) h.setState({ splashView: 'all' }, () => setTimeout(() => { const n = document.querySelector('.pp3-name'); if (n) n.focus(); }, 60)); }
+    else if (a === 'new') { const h = this.eng.host; if (h) h.setState({ splashView: 'new' }); }
     else if (a === 'openp') openProject(this.eng, b.dataset.sid);
     else if (a === 'start') startDesign(this.eng, id);
     else if (a === 'step') {
@@ -1245,7 +1124,7 @@
   }
 
   // ── markup hosts mount from the shell's render ──────────────────────────────────────────
-  SP.postMount = function () { setTimeout(() => { Home.mount(this); Plan.mount(this); Status.mount(this); }, 0); };
+  SP.postMount = function () { setTimeout(() => { Plan.mount(this); Status.mount(this); }, 0); };
   // ONE HOME (2026-11-02): a post's page is the home page's now
   SP.postStatusOpen = function (tok) { StudioBase.goHome('item/ops/' + encodeURIComponent(tok)); };
   document.addEventListener('click', e => {
@@ -1310,115 +1189,8 @@
 @media (max-width:1720px){.p-top:has(.p-flow) .p-tgrp:not(.p-tgrp-h) > .p-ghost{font-size:0;gap:0;padding:0 11px;letter-spacing:0}}
 @media (max-width:1600px){.p-top:has(.p-flow) .p-flow-t s{display:none}}
 .p-top .p-flow{flex:none}
-/* HOME: two doors — My turn and Start a post (2026-10-30) */
 .pf-i{width:18px;height:18px;fill:currentColor;flex:none}
-.p-br-mn:has(div[data-post-home]) .p-br-new{display:none}
-.p-br-mn:has(.pp2) .p-sec-tpl{display:none}
-.p-nav2 s.p-nav2-hot{background:var(--ps-accent);color:var(--ps-accent-i)}
-.ph-host{font-family:var(--ps-font);color:var(--ps-ink)}
-.p-br-mn:has(.pp2) .p-grid2{margin-left:50px}
-@media (max-width:760px){.p-br-mn:has(.pp2) .p-grid2{margin-left:0}}
-.ph-sw{display:inline-flex;gap:4px;padding:4px;margin:0 0 28px;border-radius:9999px;background:var(--ps-fill)}
-.ph-sw button{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 20px;border:0;border-radius:9999px;background:transparent;color:var(--ps-ink-2);font:600 14px/1 var(--ps-font);letter-spacing:.16px;cursor:pointer;transition:background-color var(--ps-motion,.15s) var(--ps-ease,ease),color var(--ps-motion,.15s) var(--ps-ease,ease)}
-.ph-sw button:hover{color:var(--ps-ink);background:var(--ps-fill-h)}
-.ph-sw button[data-on],.ph-sw button[data-on]:hover{background:var(--ps-accent);color:var(--ps-accent-i)}
-.ph-sw button:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
-.ph-sw s{text-decoration:none;min-width:22px;height:22px;padding:0 7px;box-sizing:border-box;border-radius:9999px;background:var(--ps-primary);color:var(--ps-primary-i);font:600 12px/22px var(--ps-font);text-align:center;font-variant-numeric:tabular-nums}
-.ph-sw button[data-on] s{background:var(--ps-accent-i);color:var(--ps-accent)}
-.ph-room,.pp2{animation:phIn .32s cubic-bezier(.16,1,.3,1) both}
-@keyframes phIn{from{opacity:.35;transform:translateY(8px)}}
-.ph-g{margin:0 0 32px}
-.ph-g h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font:600 14px/1.3 var(--ps-font);color:var(--ps-ink)}
-.ph-g h3 s{text-decoration:none;font:500 12px/1 var(--ps-font);color:var(--ps-ink-2);padding:4px 8px;border-radius:9999px;background:var(--ps-fill)}
-.ph-q h3{color:var(--ps-ink-2)}
-.ph-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.ph-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;column-gap:20px;padding:12px 14px 12px 12px;border-radius:16px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-hair);transition:opacity .22s ease,transform .32s cubic-bezier(.16,1,.3,1),box-shadow var(--ps-motion,.15s) var(--ps-ease,ease)}
-.ph-r:hover{box-shadow:inset 0 0 0 1px var(--ps-line)}
-.ph-r[data-me]{padding:14px 16px 14px 14px}
-.ph-r[data-busy]{opacity:.7}
-.ph-r[data-sent]{opacity:0;transform:translateX(28px)}
-.ph-th{display:block;width:48px;aspect-ratio:3/4;padding:0;border:0;border-radius:6px;overflow:hidden;background:var(--ps-fill-h);cursor:pointer}
-.ph-r[data-me] .ph-th{width:72px;border-radius:8px}
-.ph-th img{width:100%;height:100%;object-fit:cover;display:block}
-.ph-th:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
-.ph-t{display:grid;gap:6px;min-width:0}
-.ph-t b{font:500 15px/1.3 var(--ps-font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ph-r[data-me] .ph-t b{font-size:18px;letter-spacing:-.005em}
-.ph-st{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;min-width:0;font:400 13px/1.3 var(--ps-font);color:var(--ps-ink-2)}
-.ph-sn{font-weight:500;color:var(--ps-ink)}
-.ph-fr{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ph-segs{display:inline-flex;gap:3px}
-.ph-segs i{width:14px;height:4px;border-radius:9999px;background:var(--ps-line)}
-.ph-segs i[data-s=done]{background:var(--ps-good)}.ph-segs i[data-s=cur]{background:var(--ps-link)}
-.ph-due{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font:500 13px/1 var(--ps-font);color:var(--ps-ink-2);font-variant-numeric:tabular-nums}
-.ph-due::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--ps-dim)}
-.ph-due[data-soon]{color:var(--ps-ink)}.ph-due[data-soon]::before{background:var(--ps-warn)}
-.ph-due[data-late]{color:var(--ps-bad)}.ph-due[data-late]::before{background:var(--ps-bad)}
-.ph-a{display:flex;align-items:center;gap:8px;justify-content:flex-end}
-.ph-a button{height:36px;white-space:nowrap}
-.ph-clear{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;padding:20px 22px;border-radius:16px;background:var(--ps-fill)}
-.ph-clear>.pf-i{width:28px;height:28px;padding:8px;border-radius:50%;background:var(--ps-good);fill:var(--ps-app)}
-.ph-clear b{display:block;font:500 17px/1.3 var(--ps-font)}.ph-clear span{display:block;margin-top:2px;font:400 14px/1.45 var(--ps-font);color:var(--ps-ink-2)}
-.ph-empty{display:grid;justify-items:start;gap:8px;max-width:560px;padding:26px 28px;border-radius:16px;background:var(--ps-fill)}
-.ph-empty b{font:500 17px/1.3 var(--ps-font)}.ph-empty span{font:400 14px/1.5 var(--ps-font);color:var(--ps-ink-2)}.ph-empty button{margin-top:6px}
-.ph-load li{height:96px;border-radius:16px;background:var(--ps-fill);animation:psPulse 1.4s ease-in-out infinite}
-.ph-more{margin:12px 0 0 2px}
-.ph-foot{display:flex;align-items:center;gap:18px;margin:4px 0 36px;font:400 12.5px/1 var(--ps-font);color:var(--ps-dim)}
-.ph-foot span{margin-right:auto}
-@media (prefers-reduced-motion:reduce){.ph-room,.pp2{animation:none}.ph-r{transition:none}}
-@container (max-width:760px){
-  .ph-r{grid-template-columns:auto minmax(0,1fr);row-gap:10px}
-  .ph-due{grid-column:2}
-  .ph-a{grid-column:1/-1;justify-content:stretch}.ph-a .ph-go{flex:1}
-  .ph-r[data-me] .ph-th{width:56px}
-  .ph-clear{grid-template-columns:auto minmax(0,1fr)}.ph-clear>button{grid-column:1/-1}
-}
-.ph-host,.pp-host{container-type:inline-size}
 
-/* review fixes: one quiet Open, step colours as on Status, the switch row's meta, one foot */
-.ph-bar{display:flex;align-items:center;flex-wrap:wrap;gap:12px 24px;margin:0 0 28px}
-.ph-bar .ph-sw{margin:0}
-.ph-g h3 .ph-meta{margin-left:auto;font-weight:400}
-.ph-meta{display:flex;align-items:center;gap:18px;margin:0 0 0 auto;font:400 12.5px/1 var(--ps-font);color:var(--ps-dim)}
-.ph-r .ph-open{background:transparent;color:var(--ps-ink-2);box-shadow:none}
-.ph-r .ph-open:hover{background:var(--ps-fill);color:var(--ps-ink)}
-.ph-segs[data-k=copy] i[data-s=cur]{background:var(--ps-warn)}
-.ph-segs[data-k=ready] i{background:var(--ps-good)}
-.p-br-mn:has(div[data-post-home] .ph-room) .p-sec-l{padding:32px 0 0 !important;margin-block:0 20px;border-top:1px solid var(--ps-hair);font:600 14px/1.3 var(--ps-font);color:var(--ps-ink-2);letter-spacing:0;text-transform:none}
-.p-br-mn:has(.pp2) .p-c-car{left:auto;right:9px;top:9px;bottom:auto}
-@container (max-width:760px){.ph-fr{white-space:normal}.ph-meta{margin:0;width:100%}}
-/* the recents at Home's foot: a strip at queue scale — render and name, nothing from the library */
-.p-br-mn:has(div[data-post-home] .ph-room) .p-grid2{display:flex;flex-wrap:wrap;gap:18px 16px;grid-template-columns:none}
-.p-br-mn:has(div[data-post-home] .ph-room) .p-grid2 .p-c{width:140px;gap:8px;padding:0}
-.p-br-mn:has(div[data-post-home] .ph-room) .p-grid2 .p-c-p{width:72px;border-radius:8px}
-.p-br-mn:has(div[data-post-home] .ph-room) .p-grid2 .p-c-n{font:500 12.5px/1.3 var(--ps-font);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}
-.p-br-mn:has(div[data-post-home] .ph-room) .p-grid2 :is(.p-c-m,.p-c-tags,.p-c-b,.p-c-hint,.p-c-vars){display:none}
-/* door two: three steps */
-.pp2{list-style:none;margin:0 0 8px;padding:0;max-width:760px;font-family:var(--ps-font);color:var(--ps-ink)}
-.pp2>li{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr);column-gap:18px;padding:0 0 30px}
-.pp2>li:not(:last-child)::before{content:'';position:absolute;left:15.5px;top:38px;bottom:6px;width:1px;background:var(--ps-line)}
-.pp2-n{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ps-fill-h);font:600 13px/1 var(--ps-font);font-variant-numeric:tabular-nums}
-.pp2>li:focus-within .pp2-n{background:var(--ps-accent);color:var(--ps-accent-i)}
-.pp2 h3{margin:5px 0 12px;font:600 15px/1.3 var(--ps-font)}
-.pp2 h3 small{margin-left:6px;font:400 12.5px/1 var(--ps-font);color:var(--ps-ink-2)}
-.pp2-name{display:block;width:100%;box-sizing:border-box;border:0;border-bottom:1px solid var(--ps-line);background:transparent;color:var(--ps-ink);font:500 clamp(24px,2.6vw,32px)/1.2 var(--ps-font);letter-spacing:-.01em;padding:2px 0 10px;outline:none;transition:border-color var(--ps-motion,.15s) var(--ps-ease,ease)}
-.pp2-name:focus{border-bottom-color:var(--ps-ink)}
-.pp2-name::placeholder{color:var(--ps-dim)}
-.pp2-due{display:inline-flex;align-items:center;gap:8px;height:36px;margin-top:14px;padding:0 8px 0 12px;border-radius:9999px;box-shadow:inset 0 0 0 1px var(--ps-line);font:500 13px/1 var(--ps-font);color:var(--ps-ink-2)}
-.pp2-due:focus-within{box-shadow:inset 0 0 0 1px var(--ps-ink)}
-.pp2-due input{border:0;background:transparent;color:var(--ps-ink);font:400 13.5px/1 var(--ps-font);height:32px;color-scheme:light dark;outline:none}
-.pp2 textarea{display:block;width:100%;box-sizing:border-box;min-height:104px;resize:vertical;border:0;border-radius:14px;background:var(--ps-fill);color:var(--ps-ink);padding:14px 16px;font:400 15px/1.5 var(--ps-font)}
-.pp2 textarea::placeholder{color:var(--ps-dim)}
-.pp2 textarea:focus{outline:2px solid var(--ps-ink);outline-offset:2px}
-.pp2-files{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
-.pp2-att{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px 0 10px;border:0;border-radius:9999px;background:transparent;box-shadow:inset 0 0 0 1px var(--ps-line);color:var(--ps-ink);font:600 13px/1 var(--ps-font);cursor:pointer}
-.pp2-att:hover{background:var(--ps-fill)}
-.pp2-f{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 4px 0 12px;border-radius:9999px;background:var(--ps-fill);font:400 12.5px/1 var(--ps-font);max-width:240px}
-.pp2-f>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pp2-f button{display:grid;place-items:center;width:24px;height:24px;border:0;border-radius:50%;background:none;color:var(--ps-ink-2);cursor:pointer}
-.pp2-f button:hover{background:var(--ps-fill-h);color:var(--ps-ink)}
-.pp2 p{margin:0;font:400 14px/1.5 var(--ps-font);color:var(--ps-ink-2);max-width:62ch}
-.pp2 button:focus-visible,.pp2 input:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
 /* Status */
 .ps{font-family:var(--ps-font);color:var(--ps-ink)}
 .ps-bar{display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px;margin:0 0 20px}
@@ -1453,78 +1225,6 @@
 @container (max-width:1000px){.ps-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container (max-width:560px){.ps-cols{grid-template-columns:1fr}}
 [data-post-status]{container-type:inline-size}
-/* performance marketing in OPS: Status only */
-html[data-acc-lim] .p-br-sb .p-nav2:not(.p-nav2-rev),html[data-acc-lim] .p-br-sb .p-ws,html[data-acc-lim] .p-br-sb .p-sec-l0,html[data-acc-lim] .p-br-sb .p-sbn-sep,html[data-acc-lim] .p-br-sb .p-sbf,html[data-acc-lim] .p-br-new,html[data-acc-lim] .p-br-alt,html[data-acc-lim] .p-br-sep{display:none !important}
-/* ── HOME TAKES CAS'S DESIGN (2026-10-30, /impeccable — "grab the design elements from CAS") ──
-   · Start a post is CAS's brief sheet: the name is the headline, the due date one chip under it,
-     the brief the one big card with its files attached to the foot, then the templates.
-   · The My turn | Start a post switch is CAS's .p-tabs track (40px), not a second, bigger one.
-   · A row is CAS's audience card: the lifted card fill, a hairline that firms on hover. */
-.pp3{display:flex;flex-direction:column;gap:26px;max-width:none;padding:6px 0 28px;font-family:var(--ps-font);color:var(--ps-ink);animation:phIn .32s cubic-bezier(.16,1,.3,1) both}
-.pp3-namew{display:block}
-.pp3-name{display:block;width:100%;box-sizing:border-box;margin:0;padding:2px 0 12px;border:none;border-bottom:1px solid var(--ps-line);border-radius:0;background:none;color:var(--ps-ink);font:400 clamp(30px,3.4vw,46px)/1.12 var(--ps-font);letter-spacing:-.028em;outline:none;transition:border-color var(--ps-motion,.15s) var(--ps-ease,ease)}
-.pp3-name::placeholder{color:var(--ps-dim)}
-.pp3-name:hover{border-bottom-color:var(--ps-ink-2)}
-.pp3-name:focus{border-bottom-color:var(--ps-ink)}
-.pp3-q{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.pp3-flow{display:grid;grid-template-columns:repeat(2,minmax(0,220px));gap:8px}
-.pp3-flow button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:11px 14px;border:none;border-radius:14px;background:var(--ps-fill);color:var(--ps-ink);box-shadow:inset 0 0 0 1px var(--ps-line);cursor:pointer;text-align:left}
-.pp3-flow button b{font:600 14px/1.2 var(--ps-font)}
-.pp3-flow button span{font:400 12.5px/1.3 var(--ps-font);color:var(--ps-ink-2)}
-.pp3-flow button:hover{background:var(--ps-fill-h)}
-.pp3-flow button[data-on]{background:var(--ps-accent);color:var(--ps-accent-i);box-shadow:none}
-.pp3-flow button[data-on] span{color:var(--ps-accent-i)}
-.pp3-flow button:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
-@media (max-width:520px){.pp3-flow{grid-template-columns:1fr 1fr}}
-.pp3-chip{display:inline-flex;align-items:center;gap:8px;height:40px;box-sizing:border-box;padding:0 14px 0 12px;border-radius:9999px;background:var(--ps-fill);color:var(--ps-ink-2);transition:background-color var(--ps-motion,.15s) var(--ps-ease,ease)}
-.pp3-chip .pf-i{width:18px;height:18px}
-.pp3-due{cursor:text}
-.pp3-due:hover{background:var(--ps-fill-h)}
-.pp3-due:focus-within{outline:2px solid var(--ps-ink);outline-offset:2px}
-.pp3-cht{font:500 13px/1 var(--ps-font);color:var(--ps-ink-2);white-space:nowrap}
-.pp3-due input{width:122px;height:100%;padding:0;border:none;background:none;outline:none;color:var(--ps-ink);font:400 14px/1 var(--ps-font)}
-.pp3-due input::-webkit-calendar-picker-indicator{opacity:.6;cursor:pointer}
-:root:not([data-theme="light"]) .pp3-due input{color-scheme:dark}
-.pp3-where{background:none;box-shadow:inset 0 0 0 1px var(--ps-hair);font:400 13px/1 var(--ps-font);color:var(--ps-ink-2);min-width:0}
-.pp3-where span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pp3-bl{display:block;margin:0 0 10px;font:500 13px/1.2 var(--ps-font);color:var(--ps-ink-2)}
-.pp3-bl small{margin-left:6px;font:400 12.5px/1 var(--ps-font);color:var(--ps-dim)}
-.pp3-sheet{border-radius:16px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-line);overflow:hidden;transition:box-shadow var(--ps-motion,.15s) var(--ps-ease,ease)}
-.pp3-sheet:focus-within{box-shadow:inset 0 0 0 1px var(--ps-ink-2)}
-.pp3-sheet textarea{display:block;width:100%;box-sizing:border-box;min-height:200px;margin:0;padding:18px 20px;border:none;background:none;outline:none;resize:vertical;color:var(--ps-ink);font:400 16px/1.6 var(--ps-font)}
-.pp3-sheet textarea::placeholder{color:var(--ps-dim)}
-.pp3-files{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-top:1px solid var(--ps-hair);background:var(--ps-card-h)}
-.pp3-add{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px 0 10px;border:none;border-radius:9999px;background:none;color:var(--ps-ink-2);font:500 13px/1 var(--ps-font);cursor:pointer}
-.pp3-add:hover{background:var(--ps-fill);color:var(--ps-ink)}
-.pp3-add .pf-i{width:18px;height:18px}
-.pp3-fc{display:inline-flex;align-items:center;gap:6px;max-width:100%;height:34px;box-sizing:border-box;padding:0 4px 0 12px;border-radius:9999px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-hair)}
-.pp3-fc b{min-width:0;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 12.5px/1 var(--ps-font);color:var(--ps-ink)}
-.pp3-fc button{display:grid;place-items:center;width:26px;height:26px;padding:0;border:none;border-radius:50%;background:none;color:var(--ps-dim);cursor:pointer}
-.pp3-fc button:hover{background:var(--ps-fill);color:var(--ps-ink)}
-.pp3-fc .pf-i{width:16px;height:16px}
-.pp3-th{display:grid;gap:4px;margin-top:4px}
-.pp3-th b{font:500 13px/1.2 var(--ps-font);color:var(--ps-ink-2)}
-.pp3-th span{font:400 13px/1.45 var(--ps-font);color:var(--ps-dim);max-width:62ch}
-.pp3 :focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
-.pp3-sheet textarea:focus-visible,.pp3 .pp3-name:focus-visible{outline:none}
-.p-br-mn:has(.pp3) .p-sec-tpl{display:none}
-.p-br-mn:has(.pp3) .p-c-car{left:auto;right:9px;top:9px;bottom:auto}
-@media (max-width:600px){.pp3-where{flex-basis:100%}.pp3-sheet textarea{min-height:150px}}
-@media (prefers-reduced-motion:reduce){.pp3{animation:none}.pp3-name,.pp3-chip,.pp3-sheet{transition:none}}
-/* the switch: CAS's .p-tabs proportions */
-.ph-bar{margin:4px 0 28px}
-.ph-sw{padding:3px;gap:2px}
-.ph-sw button{height:34px;padding:0 16px;font:600 13.5px/1 var(--ps-font)}
-.ph-sw .pf-i{width:16px;height:16px}
-/* a row is CAS's audience card */
-.ph-r{background:var(--ps-card-h);box-shadow:inset 0 0 0 1px var(--ps-hair)}
-.ph-r:hover{box-shadow:inset 0 0 0 1px var(--ps-line)}
-:root[data-theme="light"] .ph-r{background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-line)}
-.ph-g h3{font:500 13px/1.2 var(--ps-font);color:var(--ps-ink-2)}
-.ph-g:first-child h3{color:var(--ps-ink)}
-.ph-g h3 s{font:500 12px/1 var(--ps-font);padding:3px 8px}
-/* the recents under My turn take CAS's heading: a hairline, then "Pick up where you left off" */
-.p-br-mn:has(div[data-post-home] .ph-room) .p-sec-rec{font:500 13px/1.2 var(--ps-font) !important;color:var(--ps-ink-2)}
 
 `;
   const st = document.createElement('style'); st.id = 'pf-css'; st.textContent = css;

@@ -124,6 +124,9 @@ form (word caps per field, no support line, amenities or travel times); `BRIEF_S
 
 # THE PROJECT BROWSER HAS A "FROM THE HUB" VIEW (2026-10-20)
 
+> **Superseded 2026-12-24.** The sidebar is gone. From the hub is a page of OPS (`#view=hub`) opened from
+> Home › Projects; see *Every OPS window brought up* at the end of this file. The hub calls are the same.
+
 By request: see and reopen what the Content Hub received, from inside CAS and OPS. Sidebar row
 **From the hub** (Library, under Recent, Material Rounded `inbox`) in both studios →
 `splashView: 'hub'`. All logic is shared in `studio-base.js` (`hubCfg`, `hubFetch`, `hubLoad`,
@@ -382,6 +385,8 @@ waiting count) and its title is the greeting (`homeTitle`/`homeSub` in OPS's she
   measure full-page height off every element's scrollHeight (the splash scrolls inside `.p-br-mn`).
 
 # OPS HOME TAKES CAS'S DESIGN (2026-10-30, /impeccable)
+
+> **Superseded 2026-12-24.** OPS has no Home, sidebar, Status or Recent of its own any more; Home does that job.
 
 By request ("the OPS home page is poorly designed, grab the design elements from CAS"). The two
 doors (My turn | Start a post) stay; everything around them is CAS's now. Chrome only.
@@ -829,3 +834,42 @@ and `ps-back` names above are gone.
   step last picked. Before, the post went to them without asking, or to nobody when no email was on record.
 - **Trap**: social media's Home queue is finished posts only (2026-11-04), so a draft sent back to them
   shows on All work and on its page, not under Next up.
+
+## Every OPS window brought up, stray ones removed (2026-12-24, Revision 1.173)
+
+By request ("Yes, start OPS"): the treatment CAS had the day before (`cas.md`, *Every CAS window brought up*).
+
+**Gone.** OPS's own start screen with its sidebar (Home, Status, Templates, Recent, Continue last), the second
+template picker, OPS's own Home and Status views in `post-flow.js`, the account chip in `access.js`, and about
+1,090 lines of CSS nothing draws. Home's My work, All work and Projects do those jobs. Classes built in code
+(`gd-b-…`) look unused to a script: they stay.
+
+**OPS with no post open** is one of four small pages, `.p-over.cs[data-view]`: `new` (Start a post), `tpl` (Pick a
+template, only for a post already started on Home; with nothing waiting it becomes Start a post), `open` (Open a
+post file) and `hub` (From the hub, a button on Home › Projects). Any other address (`rev`, `rec`, `all`, or
+nothing open) goes to Home's Projects. `VIEWS` in the OPS document is the list.
+
+**The way back** is the first button of the top bar. **Post page** goes to the post's page on Home
+(`#/item/ops/<token>`) when the post is on Drive, **Projects** when it is not. Home's **Open in the studio** opens a
+post in a `?ws=` workspace of its own (`shareOpenLink`), as CAS projects do, so the post already open is never
+written over.
+
+**What each window gained.**
+- A choice nobody has touched shows its default as picked (`OrganicStudio.SEG0`: Just listed, Sale, Year,
+  Monthly). It looked unanswered while the artwork already drew the default. Display only: nothing is written.
+- The size sits in each canvas's heading; the caption under the canvas is gone, and the canvas is that much taller
+  on an upright monitor.
+- Share has one **File name** field, with the file it makes on the line under it.
+- On a tablet (761 to 1200px) the lower bar is gone: its Template tab opened nothing. **This page** under the
+  canvas slides the form in and out.
+- Between 1025 and 1360px **Send to SMM** is not in the top bar; press the step's name to find it.
+
+**Traps.**
+- `studio-phone.js` decides "is a post open" from `.p-over.cs`. It asked for `.p-over-split`, gone since CAS's
+  round, so a second post opened in the same tab on a phone started in All controls. Ask BEFORE the early exit.
+- White text on `--pds-solid` is white on white in dark mode: use `--pds-on-solid`.
+- A 1440 × 1500 window counts as an upright monitor, so its canvas is a different size on purpose. Compare
+  previews in a window that is wider than tall.
+
+**Proof the artwork did not move**, against the file before the round: 434 drawings, 6,406 instructions, none
+different; 38 pictures (every template, feed and story, photos filled in) identical byte for byte.

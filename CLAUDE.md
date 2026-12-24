@@ -29,7 +29,7 @@ Setup docs: `docs/google-drive-setup.md`, `docs/share-links-setup.md`,
 
 | file | what it is |
 |---|---|
-| `Provident Campaign Studio.dc.html` / `Provident Organic Studio.dc.html` | the two studios; peers. OPS opens on its own splash; CAS with nothing open goes to Home's Projects |
+| `Provident Campaign Studio.dc.html` / `Provident Organic Studio.dc.html` | the two studios; peers. With nothing open both go to Home's Projects; OPS keeps Start a post (`#view=new`), Pick a template, Open a post file and From the hub |
 | `studio-base.js` | `StudioBase`, shared by both — ONE copy; a fix lands once |
 | `runtime.js` | storage stand-in (IndexedDB), Safari fallbacks, the image encoder, `?ws=` workspaces. One long function: never add a second `var` of an existing name |
 | `share-link.js` | edit links, ad set reviews, Status, Drive store (`dsApi`) |
@@ -111,7 +111,8 @@ its ring.
 
 **Deleted on purpose — do not rebuild:** YouTube Demand Gen, the Meta Ads kit bridge, CAS's
 Publish tab / Meta ad text, the OPS support desk, the iOS app shell, CAS's Send / From the hub,
-the Projects folder view, the old in-editor guided wizard.
+the Projects folder view, the old in-editor guided wizard, the studios' own start screens and
+sidebars (Home does that job).
 
 ## Brand rules (binding; full text in `docs/notes/brand-rules.md`)
 

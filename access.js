@@ -13,9 +13,9 @@
  * signing in, because the link is already its own key. A file opened from the disk with no way
  * to reach the server opens as before; the website with no answer fails CLOSED.
  *
- * Everything drawn here is plain DOM outside React: the gate (#acx), the account chip in the
- * Home sidebar (.acx-me), the preview bar (.acx-bar) and the admin panel, which fills the empty
- * [data-acc-admin] host the shell renders for the Access view.
+ * Everything drawn here is plain DOM outside React: the gate (#acx), the preview
+ * bar (.acx-bar) and the admin panel, which fills the empty [data-acc-admin] host the shell renders
+ * for the Access view.
  */
 (function () {
   'use strict';
@@ -294,7 +294,7 @@
       if (lim() && e && e.state && e.state.screen && e.state.screen !== 'splash') { try { e.upd(x => { x.screen = 'splash'; return x; }); } catch (x) {} }
       try { sh.forceUpdate(); } catch (x) {}
     }
-    bar(); chip();
+    bar();
     // the landing page reads who is signed in from here (it runs no access code of its own)
     try { if (A.phase === 'in' && A.me) localStorage.setItem('provident-acc-me', JSON.stringify({ email: A.me.email, name: A.me.name, role: A.me.role, admin: !!A.me.admin, at: Date.now() })); } catch (x) {}
     if (HOME) { try { window.dispatchEvent(new CustomEvent('provident-access', { detail: { phase: A.phase, admin: !!(A.me && A.me.admin && A.phase === 'in') } })); } catch (x) {} }
@@ -302,14 +302,14 @@
   // the social media manager's OPS has no way across to CAS
   document.addEventListener('click', e => {
     if (CAS || role() !== 'smm') return;
-    const t = e.target && e.target.closest && e.target.closest('.p-ws:not([data-on]),.p-top > .p-seg:not(.p-seg-mode) button:not([data-on])');
+    const t = e.target && e.target.closest && e.target.closest('.p-top > .p-seg:not(.p-seg-mode) button:not([data-on])');
     if (t) { e.preventDefault(); e.stopPropagation(); }
   }, true);
   document.addEventListener('click', e => {
     if (!lim() || !(CAS || HOME)) return;
-    const t = e.target && e.target.closest && e.target.closest('[data-a],.rsp-go,.p-sbf button,.rc-c');
+    const t = e.target && e.target.closest && e.target.closest('[data-a],.rsp-go');
     if (!t || (HOME && !t.closest('[data-rv-arch],[data-rs-plan]'))) return;
-    if (t.matches('.rsp-go,.p-sbf button,.rc-c') || PM_BLOCK.indexOf(t.dataset.a) >= 0 || (role() === 'ct' && t.dataset.a === 'newt')) { e.preventDefault(); e.stopPropagation(); }
+    if (t.matches('.rsp-go') || PM_BLOCK.indexOf(t.dataset.a) >= 0 || (role() === 'ct' && t.dataset.a === 'newt')) { e.preventDefault(); e.stopPropagation(); }
     // a view-only role: only what changes the view (VIEW_OK), never a step, a setting or a file
     else if (viewOnly() && t.dataset.a && t.closest('[data-rv-arch]') && VIEW_OK.indexOf(t.dataset.a) < 0) { e.preventDefault(); e.stopPropagation(); }
   }, true);
@@ -426,23 +426,6 @@
     const sh = A.host;
     if (sh) { try { sh.setState({ splashView: r ? (only() || 'all') : (CAS ? 'acc' : 'all') }); } catch (e) {} }
     apply(); draw();
-  }
-
-  // ── the account chip at the foot of the Home sidebar ─────────────────────────────────────
-  function chip() {
-    const sb = document.querySelector('.p-br-sb');
-    let c = sb && sb.querySelector('.acx-me');
-    if (!sb || A.phase !== 'in' || !A.me || !gated() || A.on === false) { if (c) c.remove(); return; }
-    if (!c) {
-      c = document.createElement('div'); c.className = 'acx-me';
-      c.addEventListener('click', e => { if (e.target.closest('[data-x=out]')) signOut(); });
-    }
-    if (c.parentNode !== sb || sb.lastElementChild !== c) sb.appendChild(c);
-    const html = '<span class="acx-av">' + avIn(A.me.name, A.me.email) + '</span><span class="acx-me-t" title="' + esc((A.me.name ? A.me.name + ' · ' : '') + A.me.email + ' · ' + (ROLE[A.me.role] || '')) + '"><b>' + esc(A.me.name || A.me.email) + '</b><small>' + esc(ROLE[A.me.role] || '') + '</small></span>' +
-      // HELP (2026-11-18): the home's support page, opened on this studio's guides
-      '<a class="acx-me-out" href="index.html#/help?a=' + (CAS ? 'cas' : 'ops') + '" title="Help: the guides for your role" aria-label="Help">' + ic('help') + '</a>' +
-      '<button type="button" class="acx-me-out" data-x="out" title="Sign out of ' + esc(A.me.email) + '" aria-label="Sign out">' + ic('logout') + '</button>';
-    if (c._h !== html) { c.innerHTML = html; c._h = html; }
   }
 
   // ── the admin panel (the Access view) ────────────────────────────────────────────────────
@@ -848,7 +831,6 @@
     }
   }, 5000);
   setInterval(() => {
-    chip();
     if (A.me && A.me.admin && A.phase === 'in') {
       const host = document.querySelector('div[data-acc-admin]');
       // the list every 30 s while the panel is on screen; the home keeps it in the page hidden, and
@@ -909,7 +891,7 @@
   // ── styles ───────────────────────────────────────────────────────────────────────────────
   const css = `
 html.acx-hold .p-shell{visibility:hidden}
-html[data-acc-role="smm"] .p-ws:not([data-on]),html[data-acc-role="smm"] .p-sec-l0,html[data-acc-role="smm"] .p-top > .p-seg:not(.p-seg-mode){display:none !important}
+html[data-acc-role="smm"] .p-top > .p-seg:not(.p-seg-mode){display:none !important}
 .acx-a{text-decoration:none}
 .acx-pk{position:fixed;inset:0;z-index:4100;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--ps-app) 55%,transparent);backdrop-filter:blur(2px)}
 .acx-pk-in{width:min(480px,100%);max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;padding:24px;border-radius:16px;background:var(--ps-card);color:var(--ps-ink);box-shadow:0 0 0 1px var(--ps-line);font-family:var(--ps-font)}
@@ -966,7 +948,7 @@ html[data-acc-role="smm"] .p-ws:not([data-on]),html[data-acc-role="smm"] .p-sec-
 .acx-av,.uh-av,.uh-me,.shl-av{overflow:hidden}
 .acx-ph{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .acx-av{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ps-accent);color:var(--ps-accent-i);font:600 12.5px/1 var(--ps-font);letter-spacing:.02em}
-#acx .acx-acct b,.acx-me-t b{display:block;font:500 14px/1.3 var(--ps-font)}#acx .acx-acct small,.acx-me-t small{display:block;font:400 12.5px/1.35 var(--ps-font);color:var(--ps-dim)}
+#acx .acx-acct b{display:block;font:500 14px/1.3 var(--ps-font)}#acx .acx-acct small{display:block;font:400 12.5px/1.35 var(--ps-font);color:var(--ps-dim)}
 #acx .acx-steps{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:0}
 #acx .acx-steps li{position:relative;display:flex;gap:14px;padding:0 0 18px}
 #acx .acx-steps li:not(:last-child)::before{content:'';position:absolute;left:11px;top:26px;bottom:2px;width:1px;background:var(--ps-line)}
@@ -1001,42 +983,30 @@ html[data-acc-role="smm"] .p-ws:not([data-on]),html[data-acc-role="smm"] .p-sec-
 #acx .acx-fig > svg{position:static !important;width:min(92%,640px) !important;height:auto !important;transform:translate(5%,-12%)}
 #acx .acx-cap{position:relative;margin:0;padding:0 40px 40px;flex:none;display:grid;gap:6px}
 #acx .acx-cap b{font:500 18px/1.3 var(--ps-font)}#acx .acx-cap span{font:400 14px/1.5 var(--ps-font);color:var(--ps-ink-2)}
-#acx :focus-visible,.ac :focus-visible,.acx-me :focus-visible,.acx-bar :focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
+#acx :focus-visible,.ac :focus-visible,.acx-bar :focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
 @media (max-width:900px){#acx{grid-template-columns:1fr}#acx .acx-r{display:none}#acx .acx-l{padding:28px 20px}#acx h1{font-size:27px}}
 @media (prefers-reduced-motion:reduce){#acx .acx-skel i,#acx [data-s=cur] .acx-dot::after{animation:none}#acx .acx-go:active{transform:none}}
 
 /* the account chip, last in the Home sidebar */
-.acx-me{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 6px 2px 4px;border-top:1px solid var(--ps-hair)}
-.acx-me .acx-av{width:30px;height:30px;font-size:11.5px}
-.acx-me-t{min-width:0;flex:1}.acx-me-t b,.acx-me-t small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acx-me-t b{font-size:13px}.acx-me-t small{font-size:11.5px}
-.acx-me-out{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:var(--ps-ink-2);cursor:pointer;text-decoration:none}
-.acx-me-out:hover{background:var(--ps-fill);color:var(--ps-ink)}
-html[data-acc-lim] .acx-me{margin-top:auto}
-@media (max-width:760px){.acx-me{flex:1 0 100%;margin-top:6px}}
 
 /* an admin previewing someone else's view */
 .acx-bar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:3900;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:9999px;
   background:var(--ps-primary);color:var(--ps-primary-i);font:400 13.5px/1.3 var(--ps-font);box-shadow:0 0 0 1px var(--ps-link);max-width:calc(100vw - 32px)}
 .acx-bar b{font-weight:600}
 .acx-bar button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:9999px;border:0;cursor:pointer;background:var(--ps-primary-i);color:var(--ps-primary);font:600 13px/1 var(--ps-font);white-space:nowrap}
-html[data-acc-preview] .p-br-mn{padding-bottom:96px}
 @media (max-width:640px){.acx-bar > span{display:none}}
 
 /* PERFORMANCE MARKETING: Home's setup with File as ticket only, and Status */
-html[data-acc-lim] .p-br-sb .p-ws,html[data-acc-lim] .p-br-sb .p-sec-l0,
-html[data-acc-lim] .p-sbn .p-nav2:not(:first-child):not(:nth-child(2)),html[data-acc-lim] .p-sbn-sep,
-html[data-acc-lim] .p-sbf,html[data-acc-lim] .p-home-side,
 html[data-acc-lim] .rsp-go,
 html[data-acc-lim] [data-a=pick],html[data-acc-lim] [data-a=startcell],html[data-acc-lim] [data-a=addopen],html[data-acc-lim] [data-a=approve],
 html[data-acc-lim] [data-a=relab],html[data-acc-lim] [data-a=rmproj],html[data-acc-lim] [data-a=delset],html[data-acc-lim] [data-a=overview],
 html[data-acc-lim] .rvd-ph,html[data-acc-lim] .adp-t.is-new,html[data-acc-lim] .adp-foot,html[data-acc-lim] [data-a=settings]{display:none !important}
 /* the content team's CAS is its copy requests on Status: no Home, no tickets */
-html[data-acc-role="ct"][data-acc-only] .p-sbn .p-nav2:first-child,html[data-acc-role="ct"][data-acc-only] .rva-new{display:none !important}
+html[data-acc-role="ct"][data-acc-only] .rva-new{display:none !important}
 html[data-acc-lim] [data-a=proj]{pointer-events:none;cursor:default}
 html[data-acc-view] .rva-new,html[data-acc-view] .rva-add{display:none !important}
 html[data-acc-lim] .rsp-tk{background:var(--ps-primary);color:var(--ps-primary-i);box-shadow:none}
 html[data-acc-lim] .rsp-tk:hover{background:var(--ps-primary-h)}
-html:not([data-acc-isadmin]) .p-nav2-acc,html[data-acc-preview] .p-nav2-acc{display:none}
 
 /* THE ACCESS VIEW (admin only) */
 .ac{max-width:1080px;font-family:var(--ps-font);color:var(--ps-ink)}

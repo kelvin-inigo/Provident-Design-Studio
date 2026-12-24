@@ -7,7 +7,6 @@
 
 /* (Part 1, the token bridge, is ps-bridge.css: every skin shares it.) */
 
-
 /* ── 2. THE NEW LANGUAGE ON CAS'S OWN CONTROLS ───────────────────────────── */
 /* Everything here is chrome. Nothing matches inside .canvasbg: the artwork is not ours. */
 
@@ -63,19 +62,15 @@
 .p-shell :is(.p-share-m,.p-dock-b,.p-pop){background:var(--pds-raised) !important;box-shadow:var(--pds-shadow-pop) !important;
   border-color:transparent !important;border-radius:var(--pds-r-md) !important}
 
-/* a quiet line inside a chosen row is read against that row, not the page */
-.p-shell .p-ws[data-on] :is(span,small,b,s){color:var(--pds-ink) !important}
-
 /* ── 3. PHONE ────────────────────────────────────────────────────────────── */
 @media (max-width:760px){
-  /* the panel bar floats as a glass capsule. The bar's own box does not move (the Variants
+  /* the panel bar floats as a capsule, solid: as glass over a dark post its words were dark on dark. The bar's own box does not move (the Variants
      button and the sheets are placed against it); the capsule is drawn inside it. */
   .p-shell .p-panelbar{background:transparent !important;border:0 !important;
     -webkit-backdrop-filter:none !important;backdrop-filter:none !important}
   .p-shell .p-panelbar::before{content:"";position:absolute;z-index:-1;
     inset:var(--pds-sp-2) var(--pds-sp-6) calc(var(--pds-sp-2) + var(--pds-safe-b));
-    border-radius:var(--pds-r-full);background:var(--pds-glass);
-    -webkit-backdrop-filter:var(--pds-glass-filter);backdrop-filter:var(--pds-glass-filter)}
+    border-radius:var(--pds-r-full);background:var(--pds-raised);box-shadow:var(--pds-shadow-pop)}
   /* the open panel's tab is the light pill */
   .p-shell .p-panelbar button[data-on],:root[data-phdock-on] .php-dockbtn{
     background:var(--pds-selected) !important;color:var(--pds-ink) !important;border-radius:var(--pds-r-full) !important}
@@ -191,8 +186,7 @@
 .p-shell .p-cvbar .p-cvname input{font:var(--pds-t-heading) !important;color:var(--pds-ink) !important}
 .p-shell .p-cvbar .p-cvname input::placeholder{color:var(--pds-ink-3) !important}
 .p-shell .p-cvbar > s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important;text-decoration:none !important}
-.p-shell .p-cvbar .p-cvov{background-color:transparent !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important;font:var(--pds-t-label) !important;color:var(--pds-ink) !important;transition:var(--pds-tr)}
-.p-shell .p-cvbar .p-cvov:hover{box-shadow:inset 0 0 0 1px var(--pds-line-strong) !important}
+
 .p-shell .p-cvbar .p-cvst-t{font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
 /* Share: grey labels, formats as outlined tiles, Export the one solid */
 .p-shell .p-share-m{padding:var(--pds-sp-20) !important}
@@ -431,7 +425,6 @@
 /* the picture well (CAS too): the picture slot draws its own dashed frame, so the well adds none */
 .p-shell .p-rail .p-drop,.p-shell .p-dock-b .p-drop{border:0 !important;padding:0 !important}
 
-
 /* 13 · THE SWITCH (both studios). Matches .pds-switch: off is the fill with one hairline and an ink
    knob (an off track must still reach 3:1 against its ground); on is the solid with the on-solid knob.
    The studios' own geometry (40x24, the knob's travel) is kept, only the surface changes. */
@@ -440,50 +433,6 @@
 .p-shell.p-shell :is(.p-tgl,.dk-sw):hover .p-tgl-s{background:var(--pds-fill-hover) !important}
 .p-shell.p-shell :is(.p-tgl,.dk-sw)[data-on] .p-tgl-s{background:var(--pds-solid) !important;box-shadow:none !important}
 .p-shell.p-shell :is(.p-tgl,.dk-sw)[data-on] .p-tgl-s::after{background:var(--pds-on-solid) !important}
-
-/* 14 · THE START SCREEN (.p-br, both studios): the sidebar, the page head, the template gallery.
-   The sidebar stands on the ground like Home's: rows are controls (round), the chosen row is the
-   light fill with one hairline. The head is the page's display title. A template card is its whole
-   render in an r-md frame (a picture on the ground), its name in ink and what it holds in grey. */
-.p-shell.p-shell .p-br-sb{background:var(--pds-bg) !important;border:0 !important;box-shadow:none !important}
-.p-shell.p-shell .p-br .p-sec-l{font:var(--pds-t-micro) !important;letter-spacing:.06em !important;text-transform:uppercase !important;color:var(--pds-ink-3) !important}
-.p-shell.p-shell .p-br .p-ws{border-radius:var(--pds-r-sm) !important;background:transparent !important;box-shadow:none !important;transition:var(--pds-tr)}
-.p-shell.p-shell .p-br .p-ws:hover{background:var(--pds-fill) !important}
-.p-shell.p-shell .p-br .p-ws[data-on]{background:var(--pds-selected) !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
-.p-shell.p-shell .p-br .p-ws-n{font:var(--pds-t-body) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink) !important}
-.p-shell.p-shell .p-br .p-ws-s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
-.p-shell.p-shell .p-br .p-ws-sh{border-radius:var(--pds-r-xs) !important}
-.p-shell.p-shell .p-br :is(.p-nav2,.p-sbo){border-radius:var(--pds-r-full) !important;font:var(--pds-t-body) !important;color:var(--pds-ink-2) !important;transition:var(--pds-tr)}
-.p-shell.p-shell .p-br :is(.p-nav2,.p-sbo) *{font:inherit !important}
-.p-shell.p-shell .p-br :is(.p-nav2,.p-sbo):hover{background:var(--pds-fill) !important;color:var(--pds-ink) !important}
-.p-shell.p-shell .p-br .p-nav2[data-on]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
-.p-shell.p-shell .p-br :is(.p-nav2-bd,.p-nav2 > s){font:var(--pds-t-label) !important;background:var(--pds-fill) !important;color:var(--pds-ink-2) !important}
-.p-shell.p-shell .p-br .p-sbn-sep{background:var(--pds-line) !important}
-.p-shell.p-shell .p-br .p-sbc{border-radius:var(--pds-r-md) !important;background:var(--pds-panel) !important;box-shadow:none !important;transition:var(--pds-tr)}
-.p-shell.p-shell .p-br .p-sbc:hover{background:var(--pds-fill) !important}
-.p-shell.p-shell .p-br .p-sbc-i{border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important}
-/* the head */
-.p-shell.p-shell .p-br-t > b{font:var(--pds-t-display) !important;letter-spacing:-0.02em !important;color:var(--pds-ink) !important}
-.p-shell.p-shell .p-br-t > small{margin-top:var(--pds-sp-8) !important;font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
-.p-shell.p-shell .p-br-h{height:auto !important;align-items:flex-start !important;margin-bottom:var(--pds-sp-32) !important}
-/* the gallery */
-.p-shell.p-shell .p-br .p-grid2{gap:var(--pds-sp-32) var(--pds-sp-24) !important}
-.p-shell.p-shell .p-br .p-c{text-align:left !important;background:none !important}
-.p-shell.p-shell .p-br .p-c-p{border:0 !important;border-radius:var(--pds-r-md) !important;box-shadow:0 0 0 1px var(--pds-line) !important;overflow:hidden !important;
-  transition:box-shadow var(--pds-dur-fast) var(--pds-ease),transform var(--pds-dur-base) var(--pds-ease) !important}
-.p-shell.p-shell .p-br .p-c:hover .p-c-p{box-shadow:0 0 0 1px var(--pds-line-strong),var(--pds-shadow-pop) !important;transform:translateY(calc(var(--pds-sp-2) * -1))}
-.p-shell.p-shell .p-br .p-c:focus-visible{outline:0 !important}
-.p-shell.p-shell .p-br .p-c:focus-visible .p-c-p{box-shadow:0 0 0 2px var(--pds-ink) !important}
-.p-shell.p-shell .p-br .p-c-n{margin-top:var(--pds-sp-12) !important;font:var(--pds-t-body) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink) !important}
-.p-shell.p-shell .p-br .p-c-n *{font:inherit !important}
-.p-shell.p-shell .p-br .p-c-m{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
-@media (prefers-reduced-motion:reduce){.p-shell.p-shell .p-br .p-c:hover .p-c-p{transform:none}}
-/* the "Carousel" tag on a template's render: it was white on white. A glass tag on the picture,
-   tracked caps like every small label, round like every tag */
-.p-shell.p-shell .p-br .p-c-car{top:var(--pds-sp-8) !important;right:var(--pds-sp-8) !important;padding:var(--pds-sp-4) var(--pds-sp-8) !important;border-radius:var(--pds-r-full) !important;
-  background:var(--pds-glass) !important;-webkit-backdrop-filter:var(--pds-glass-filter) !important;backdrop-filter:var(--pds-glass-filter) !important;
-  font:var(--pds-t-micro) !important;font-weight:var(--pds-fw-medium) !important;letter-spacing:.06em !important;text-transform:uppercase !important;color:var(--pds-ink) !important}
-.p-shell.p-shell .p-br .p-c-car *{color:inherit !important;font:inherit !important}
 
 /* 13b · THE LAST WINDOWS (2026-12-23): Generative fill, the animated export, Add and open video, the ad
    set overview's details, and Share's way to exported ads. Each took its own veil, radius and weights;
@@ -538,7 +487,8 @@ body .shl-dlg .vdo .vdo-stage{border-radius:var(--pds-r-md)}
 /* 14b · CAS WITH NO PROJECT OPEN (.cs, 2026-12-23): the two pages left there, Open a project file and
    Component usage. Set like Home's own pages: one way back, a grey line, the display title, then the
    one thing the page is for. No sidebar: Home is where you choose. */
-.cs.cs.p-over{display:block !important;padding:0 !important;background:var(--pds-bg) !important;color:var(--pds-ink)}
+.cs.cs.p-over{display:block !important;padding:0 !important;background:var(--pds-bg) !important;color:var(--pds-ink);color-scheme:light}
+[data-theme="dark"] .cs.cs.p-over{color-scheme:dark}
 .cs-in{box-sizing:border-box;max-width:1120px;margin:0 auto;padding:var(--pds-sp-24) var(--pds-sp-32) var(--pds-sp-64)}
 .cs-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--pds-sp-16);margin-bottom:var(--pds-sp-48)}
 .cs-back{appearance:none;border:0;background:none;cursor:pointer;display:inline-flex;align-items:center;gap:var(--pds-sp-6);min-height:var(--pds-h);
@@ -556,7 +506,11 @@ body .shl-dlg .vdo .vdo-stage{border-radius:var(--pds-r-md)}
 /* a link still on its way in: said only when it takes longer than a moment */
 .cs-wait{position:absolute;inset:0;display:grid;place-items:center;margin:0;font:var(--pds-t-body);color:var(--pds-ink-2);opacity:0;animation:csWait var(--pds-dur-base) var(--pds-ease) 1.2s forwards}
 @keyframes csWait{to{opacity:1}}
+/* a long name (the post a template is being picked for) ends in an ellipsis */
+.cs-back{max-width:min(480px,70vw)}
+.cs-back > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:760px){
+  .cs-bar > .p-ico-o{width:var(--pds-tap) !important;height:var(--pds-tap) !important;min-width:0 !important;padding:0 !important}
   .cs-in{padding:var(--pds-sp-12) var(--pds-sp-16) var(--pds-sp-48)}
   .cs-bar{margin-bottom:var(--pds-sp-24)}
   .cs-open{padding:var(--pds-sp-24)}
@@ -600,10 +554,7 @@ body .shl-dlg .vdo .vdo-stage{border-radius:var(--pds-r-md)}
 .p-shell.p-shell .cu-ex svg{fill:var(--pds-ink-3) !important}
 .p-shell.p-shell .cu-how summary{font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
 .p-shell.p-shell .cu-how summary:hover{color:var(--pds-ink) !important}
-.p-shell.p-shell .cu-empty,.p-shell.p-shell .cu > p{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
-/* the start screen's Continue last card keeps its label on one line on a phone */
-.p-shell.p-shell .p-br .p-sbc{flex:none !important}
-.p-shell.p-shell .p-br .p-sbc-t > *{white-space:nowrap !important}
+.p-shell.p-shell .cu > p{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
 
 /* ── (2026-12-11) Framer-style rows in CAS's Layout panel, the same as CASV's Brand rail: label on the
    left, a compact control on the right. Copy and Logo are icon-only picture tracks (the word is in

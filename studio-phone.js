@@ -194,13 +194,13 @@
   var guided = false, lastSplash = true, want = 0, chose = false, ours = false, lastTry = 0;
   d.addEventListener('click', function (e) { if (!ours && e.target.closest && e.target.closest('.p-top > .p-seg-mode')) chose = true; }, true);
   function sync() {
+    var splash = phone() && !!$('.p-over.cs');   // no project open: the page a studio shows then, which has no top bar
+    root.toggleAttribute('data-phsplash', splash);
+    if (splash) { lastSplash = true; guided = false; want = 0; chose = false; setDock(false); }
     var on = phone() && !!$('.p-shell .p-top');
     root.toggleAttribute('data-phs', on);
     if (!on) { if (back) { setDock(false); closeSheet(true); } return; }
     build(); wireRails();
-    var splash = !!$('.p-over-split');
-    root.toggleAttribute('data-phsplash', splash);
-    if (splash) { lastSplash = true; guided = false; want = 0; chose = false; setDock(false); }
     // GUIDED FIRST: a project that opens lands in Ad set (CAS) or Guided (OPS). A project still
     // loading can put the studio back in its own mode, so it is asked again for four seconds,
     // never after the person has picked a mode themselves.

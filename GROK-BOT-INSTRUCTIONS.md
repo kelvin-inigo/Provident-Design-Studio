@@ -46,9 +46,10 @@ Everything that waits on someone — tickets, hand-offs, copy checks, packages, 
 | every campaign and post | home › **All work**: one table of both, with each one's step, who has it and when it is due. What waits on them comes first, then what is overdue. **Everything**, **Campaigns** or **Posts**, and **Find by name**, narrow it. It replaced Tracker, Progress and the Kanban, and an old Status link opens it: where these notes say **Status** or **Tracker**, it is **All work**, or the campaign's own page opened from it |
 | every campaign's deliverables, EN and AR | home › **All work** › **Campaigns**: each says what is **Ready** (Static EN, Static AR, Copy…) and what is **Pending** (Animated EN, MVP video…; one part-way says how far, "Static EN, 5 of 7") |
 | overdue work | home › **All work**: it is in red, right after what waits on them. **Filter** › **Due** › **Overdue** shows only that |
-| a saved project | home › **Projects** (people who design). A campaign project opens in the same window; CAS's first top-bar button goes back to the campaign (**Projects** when it is in none) and saves on the way. Hold **⌘** (Ctrl on Windows) while clicking for a new window |
+| a saved project | home › **Projects** (people who design). A campaign project opens in the same window; CAS's first top-bar button goes back to the campaign (**Projects** when it is in none) and saves on the way; OPS's goes back to the post's own page (**Post page**), or **Projects** when the post is not on Drive. Hold **⌘** (Ctrl on Windows) while clicking for a new window |
 | ads they already exported | CAS › **Share** › **View exported ads**; for the campaign being worked on, **Overview** at the top of the **Ad set** tab |
 | how often each component is used | home › **Projects** › **Component usage** (on a computer) |
+| a post or project the Content Hub received | home › **Projects** › **From the hub** (on a computer) |
 | start something | home › **New** (top right; the options depend on the role) |
 | roles and people | home › **Access** (admin only); everyone else: the account menu (their initials). A team that isn't listed: **Let in as** › **New role…** |
 | let a role follow campaigns without editing them | home › **Access** › **Roles** › tick **View ad sets** for that role › **Save changes** (admin only) |

@@ -120,6 +120,7 @@
       steps: [
         { t: 'Open **Projects** in the top bar. Campaign ads are grouped by campaign, newest first; each card shows its audience, its language and when it was saved.', f: 'projects', s: 'grid' },
         { t: 'Click a card to open it in its studio. **Find by name** narrows the list.' },
+        { t: 'The first button in the studio’s top bar takes you back: **Campaign** in CAS, **Post page** in OPS, or **Projects** when it belongs to neither.' },
         { t: 'Only saved projects are listed. A save, an export into the Source folder, or opening a project file all count.' }
       ],
       more: ['A campaign project opens in the window you are in. The first button in CAS’s top bar goes back to the campaign, and saves on the way.',

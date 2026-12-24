@@ -8768,7 +8768,7 @@
       const w = StudioBase.shareWho();
       fld.hidden = !!w;
       who.hidden = !w && !dsOn();
-      who.innerHTML = w ? 'Signed in as <b>' + esc(w.name) + '</b> · ' + esc(w.email) + ' <button type="button" class="shl-notme">Not you?</button>'
+      who.innerHTML = w ? 'Signed in as <b>' + esc(w.name) + '</b> <button type="button" class="shl-notme">Not you?</button>' + (w.email ? '<s>' + esc(w.email) + '</s>' : '')
         : '<button type="button" class="p-ghost shl-gin">Sign in with Google instead</button><s>Your name then comes from your Google account, on every link.</s>';
       return w;
     };

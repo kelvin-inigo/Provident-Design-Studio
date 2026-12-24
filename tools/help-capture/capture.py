@@ -233,7 +233,7 @@ try:
     if want('ops-start'):
         signin('designer'); go(B + '/Provident%20Organic%20Studio.dc.html#view=new', 7)
         ev("window.__keep=false; clearInterval(window.__guard); document.documentElement.classList.remove('rs-on');"); time.sleep(.8)
-        cap('ops-start', {'name': '.pp3-namew', 'who': '.pp3-flow', 'tpl': '.pp3-th'})
+        cap('ops-start', {'name': '.pp3-namew', 'who': '.pp3-who', 'tpl': '.pp3-th'})
     if want('ops-guided', 'ops-all', 'ops-share'):
         # a post made here, not a demo one: it opens on its first page, unsaved
         signin('designer'); go(B + '/Provident%20Organic%20Studio.dc.html#view=new', 7)

@@ -30,6 +30,9 @@ both studios behind a chooser; it is **deleted**. There are two peers now, and n
 cutting: `CampaignStudio` and `OrganicStudio` name each other nowhere outside comments, and
 only the shell ever touched both. So this is a separation, not an untangling.
 
+> **Superseded 2026-12-23 (CAS) and 2026-12-24 (OPS).** Neither studio has a start screen now: with nothing open
+> both go to Home's Projects. OPS keeps four small pages (`#view=new|tpl|open|hub`), CAS two (`open|use`).
+
 Each document opens **straight on its own project splash**. The two-card chooser screen is
 gone (`shOnChooser`, `shPickCampaign`, `shPickOrganic`, `shBackToChooser`, `goStudio` and
 `syncEngine` with it) — opening the file *is* the choice. The top bar's segmented control
@@ -182,6 +185,8 @@ Exports offer JPEG 2× alongside PNG 2×. PNG is lossless but a 1:1 frame is ~6 
 Meta ingests.
 
 ## Splash
+
+> **Gone since 2026-12-24.** History only; see the note above and `ops-posts-and-hub.md`, *Every OPS window brought up*.
 
 The same splash markup is **mirrored** into both documents, laid out as a **project
 browser**: a sidebar (studio rows, Library filter, Session actions) beside a main grid of

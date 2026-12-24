@@ -584,6 +584,7 @@ class StudioBase {
     if (m[1] === 'view') {
       try { this.host.setState({ splashView: m[2] }); } catch (e) {}
       if (m[2] === 'use' && this.libLoad) this.libLoad();
+      if (m[2] === 'hub' && this.hubLoad) this.hubLoad();
       if (this.state && this.state.screen && this.state.screen !== 'splash' && this.upd) this.upd(x => { x.screen = 'splash'; return x; });
       return;
     }

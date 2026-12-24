@@ -4187,12 +4187,12 @@ guides equal the list before the rebuild. Widths 320 to 1920, both themes: no ov
 44px taps, no motion under reduced motion. Every other Home page: no element changed (computed styles and
 boxes before and after, two widths). Every one of the 88 pictured steps looked at beside its words.
 
-## dialogs.css: one sheet for the dialogs Home and CAS share (2026-12-23)
+## dialogs.css: one sheet for the dialogs Home, CAS and OPS share (2026-12-23)
 
 `design-system/skins/dialogs.css` holds what `home.css` had for the dialogs `share-link.js` (`.shl-dlg`: Ad set
 settings, Send to…, Add video, Carry design) and `access.js` (`.acx-pk`: Send to copy check) draw. Home and CAS both
-link it, after `home.css` and before `cas-skin.css`, so a dialog looks the same wherever it opens. OPS does not
-load it yet. `cas-skin.css` section 11 excludes `.rss`, `.vda` and `.vdo` from its own padding: those lay
+link it, after `home.css` and before `cas-skin.css`, so a dialog looks the same wherever it opens. OPS loads
+it too since 2026-12-24. `cas-skin.css` section 11 excludes `.rss`, `.vda` and `.vdo` from its own padding: those lay
 themselves out edge to edge, and the extra padding ran Deadline into Brand.
 
 One veil (`--pds-veil`) behind every window, Generative fill and the animated export included. A dialog is

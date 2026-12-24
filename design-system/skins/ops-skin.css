@@ -52,7 +52,7 @@
 .gd .gd-pvh > b{font:var(--pds-t-heading) !important;color:var(--pds-ink) !important}
 .gd .gd-pvh > i{display:inline-flex !important;align-items:center !important;height:var(--pds-sp-20) !important;padding:0 var(--pds-sp-8) !important;border-radius:var(--pds-r-full) !important;
   background:var(--pds-fill) !important;font:var(--pds-t-label) !important;font-style:normal !important;color:var(--pds-ink-2) !important}
-.gd .gd-pvm,.gd .gd-pnote,.gd .gd-pv-zone > p{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
+.gd .gd-pvm,.gd .gd-pv-zone > p{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
 .gd .gd-ptile{border-radius:var(--pds-r-sm) !important;transition:var(--pds-tr)}
 .gd .gd-ptile[data-on]{background:var(--pds-selected) !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
 .gd .gd-ptile:not([data-on]):hover{background:var(--pds-fill) !important}
@@ -69,7 +69,6 @@
 :root:has(.gd) .p-shell.p-shell.p-shell > .p-top .p-flow-go:hover{background-color:transparent !important;box-shadow:inset 0 0 0 1px var(--pds-ink) !important}
 /* the page in hand under the post: one hairline in ink, not a heavy ring (the thumbnail is a dark picture) */
 .gd .gd-ptile[data-on] .gd-pthumb{box-shadow:0 0 0 1px var(--pds-ink) !important}
-
 
 /* WHAT IS STILL MISSING. Red is a mark, never the words: red type at label size falls under AA in
    light. A section with an answer missing shows its number on the bad wash and a red dot in its tag;
@@ -139,74 +138,128 @@
   .p-shell.p-shell .p-seg-mode > button{height:calc(var(--pds-h-sm) - var(--pds-sp-6)) !important;min-height:0 !important;flex:none !important;white-space:nowrap !important}
 }
 
-/* START A POST, AS ONE COMPOSER (post-flow.js's .pp3). Not a form of stacked fields: one card you
-   write into, like a message. The post's name is its headline, the brief is its body (no box of its
-   own), and everything about the post sits in one toolbar on a hairline at its foot: when it is due,
-   who works on it (a segment), where it goes, the files. The card is the page's one glow (a light
-   wash in a top corner, gradients only), r-lg on the ground, and it takes the ink ring while you
-   type. "Pick a template" follows on the ground as the next move. The card is drawn by ::before so
-   the template heading below can stay off it; .pp3-raw / .pp3-sheet dissolve (display:contents) so
-   their parts can sit in the card's own grid. */
-.p-shell.p-shell .pp3{display:grid !important;grid-template-columns:auto auto minmax(0,1fr) !important;
-  grid-template-areas:"name name name" "brief brief brief" "due flow files" "th th th" !important;gap:0 var(--pds-sp-12) !important;align-items:center !important;position:relative;isolation:isolate}
-.p-shell.p-shell .pp3::before{content:"";grid-area:1 / 1 / 4 / 4;align-self:stretch;z-index:-1;pointer-events:none;border-radius:var(--pds-r-lg);
-  background:radial-gradient(60% 90% at 100% 0%,oklch(from var(--pds-accent) l c h / var(--pds-glow-full)),transparent 70%),
-    radial-gradient(40% 70% at 82% 0%,oklch(from var(--pds-accent) calc(l + .08) c calc(h + 50) / var(--pds-glow-full)),transparent 70%),var(--pds-panel);
-  box-shadow:inset 0 0 0 1px var(--pds-line);transition:box-shadow var(--pds-dur-fast) var(--pds-ease)}
-.p-shell.p-shell .pp3:has(.pp3-name:focus,.pp3-sheet textarea:focus)::before{box-shadow:inset 0 0 0 2px var(--pds-ink)}
-.p-shell.p-shell .pp3::after{content:"";grid-area:due / due / due / files;align-self:start;height:1px;margin:0 var(--pds-sp-32);background:var(--pds-line);pointer-events:none}
-.p-shell.p-shell .pp3 :is(.pp3-raw,.pp3-sheet){display:contents !important}
-/* the headline and the body */
-.p-shell.p-shell .pp3 .pp3-namew{grid-area:name;padding:var(--pds-sp-32) var(--pds-sp-32) 0 !important}
-.p-shell.p-shell .pp3 .pp3-name{width:100% !important;padding:0 !important;border:0 !important;border-radius:0 !important;background:none !important;box-shadow:none !important;outline:0 !important;
-  font:var(--pds-t-display) !important;letter-spacing:-0.02em !important;color:var(--pds-ink) !important}
-.p-shell.p-shell .pp3 .pp3-name::placeholder{color:var(--pds-ink-off) !important}
-.p-shell.p-shell .pp3 .pp3-bl{position:absolute !important;width:1px !important;height:1px !important;overflow:hidden !important;clip-path:inset(50%) !important}
-.p-shell.p-shell .pp3 .pp3-sheet textarea{grid-area:brief;box-sizing:border-box !important;width:calc(100% - var(--pds-sp-32) * 2) !important;min-height:calc(var(--pds-h) * 4) !important;
-  margin:var(--pds-sp-12) var(--pds-sp-32) var(--pds-sp-24) !important;padding:0 !important;border:0 !important;background:none !important;box-shadow:none !important;outline:0 !important;resize:none !important;
-  font:var(--pds-t-body) !important;color:var(--pds-ink) !important}
-.p-shell.p-shell .pp3 .pp3-sheet textarea::placeholder{color:var(--pds-ink-3) !important}
-/* the toolbar */
-.p-shell.p-shell .pp3 .pp3-q{grid-area:due;display:flex !important;align-items:center !important;gap:var(--pds-sp-8) !important;padding:var(--pds-sp-16) 0 var(--pds-sp-16) var(--pds-sp-32) !important}
-.p-shell.p-shell .pp3 .pp3-chip{height:var(--pds-h-sm) !important;border-radius:var(--pds-r-full) !important;font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
-.p-shell.p-shell .pp3 .pp3-chip *{font:inherit !important}
-.p-shell.p-shell .pp3 .pp3-due{background:transparent !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important;transition:var(--pds-tr)}
-.p-shell.p-shell .pp3 .pp3-due:hover,.p-shell.p-shell .pp3 .pp3-due:focus-within{box-shadow:inset 0 0 0 1px var(--pds-line-strong) !important}
-.p-shell.p-shell .pp3 .pp3-due input{color:var(--pds-ink) !important}
-.p-shell.p-shell .pp3 .pp3-where{background:none !important;box-shadow:none !important;padding-inline:var(--pds-sp-4) !important;color:var(--pds-ink-3) !important}
-.p-shell.p-shell .pp3 .pp3-flow{grid-area:flow;display:inline-flex !important;gap:var(--pds-sp-2) !important;padding:var(--pds-sp-2) !important;margin:0 !important;border-radius:var(--pds-r-full) !important;
-  box-shadow:inset 0 0 0 1px var(--pds-line) !important;background:none !important}
-.p-shell.p-shell .pp3 .pp3-flow > button{height:calc(var(--pds-h-sm) - var(--pds-sp-4)) !important;min-height:0 !important;padding:0 var(--pds-sp-12) !important;border:0 !important;border-radius:var(--pds-r-full) !important;
-  background:none !important;box-shadow:none !important;flex-direction:row !important;align-items:center !important;transition:var(--pds-tr)}
-.p-shell.p-shell .pp3 .pp3-flow > button > b{font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
-.p-shell.p-shell .pp3 .pp3-flow > button > span{display:none !important}
-.p-shell.p-shell .pp3 .pp3-flow > button:hover > b{color:var(--pds-ink) !important}
-.p-shell.p-shell .pp3 .pp3-flow > button[data-on]{background:var(--pds-selected) !important;box-shadow:inset 0 0 0 1px var(--pds-line) !important}
-.p-shell.p-shell .pp3 .pp3-flow > button[data-on] > b{color:var(--pds-ink) !important}
-.p-shell.p-shell .pp3 .pp3-files{grid-area:files;justify-self:end;display:flex !important;flex-wrap:wrap !important;justify-content:flex-end !important;align-items:center !important;gap:var(--pds-sp-8) !important;
-  padding:var(--pds-sp-16) var(--pds-sp-32) var(--pds-sp-16) 0 !important;border:0 !important;background:none !important}
-.p-shell.p-shell .pp3 .pp3-add{height:var(--pds-h-sm) !important;padding:0 var(--pds-sp-12) !important;border-radius:var(--pds-r-full) !important;font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important;transition:var(--pds-tr)}
-.p-shell.p-shell .pp3 .pp3-add *{font:inherit !important}
-.p-shell.p-shell .pp3 .pp3-add:hover{background:var(--pds-fill) !important;color:var(--pds-ink) !important}
-.p-shell.p-shell .pp3 .pp3-fc{border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important;box-shadow:none !important;font:var(--pds-t-label) !important}
-/* the next move, on the ground */
-.p-shell.p-shell .pp3 .pp3-th{grid-area:th;margin:var(--pds-sp-48) 0 0 !important;padding:0 !important;border:0 !important}
-.p-shell.p-shell .pp3 .pp3-th > b{display:block !important;margin-bottom:var(--pds-sp-8) !important;font:var(--pds-t-title) !important;color:var(--pds-ink) !important}
-.p-shell.p-shell .pp3 .pp3-th > span{display:block !important;max-width:60ch !important;font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
-/* the page head says the steps; with the composer the name is the headline, so the head is smaller */
-.p-shell.p-shell .p-br:has(.pp3) .p-br-t > b{font:var(--pds-t-title) !important;letter-spacing:0 !important}
-.p-shell.p-shell .p-br:has(.pp3) .p-br-h{margin-bottom:var(--pds-sp-20) !important}
-@media (max-width:1024px){
-  .p-shell.p-shell .pp3{grid-template-columns:minmax(0,1fr) !important;grid-template-areas:"name" "brief" "due" "flow" "files" "th" !important}
-  .p-shell.p-shell .pp3::before{grid-area:1 / 1 / 6 / 2}
-  .p-shell.p-shell .pp3::after{grid-area:due}
-  .p-shell.p-shell .pp3 .pp3-q{flex-wrap:wrap !important;padding:var(--pds-sp-16) var(--pds-sp-20) var(--pds-sp-8) !important}
-  .p-shell.p-shell .pp3 .pp3-flow{justify-self:start;margin:0 var(--pds-sp-20) !important}
-  .p-shell.p-shell .pp3 .pp3-files{justify-self:start;justify-content:flex-start !important;padding:var(--pds-sp-8) var(--pds-sp-20) var(--pds-sp-16) !important}
-  .p-shell.p-shell .pp3 .pp3-namew{padding:var(--pds-sp-24) var(--pds-sp-20) 0 !important}
-  .p-shell.p-shell .pp3 .pp3-sheet textarea{width:calc(100% - var(--pds-sp-20) * 2) !important;margin:var(--pds-sp-8) var(--pds-sp-20) var(--pds-sp-20) !important}
-  .p-shell.p-shell .pp3::after{margin:0 var(--pds-sp-20)}
+/* ── START A POST (#view=new, post-flow.js's PlanView; 2026-12-24) ─────────────────────────────────
+   The New campaign page's layout, so starting either kind of work is one page: the name alone at
+   display size on a line of its own, the brief wide with the post's three facts beside it, then the
+   templates as pictures. Fields show focus themselves (the name's line, the brief's edge). */
+.pp3-open{padding:var(--pds-sp-16) 0 var(--pds-sp-64)}
+.pp3 :is(h1,h2,p,ul){margin:0;padding:0}
+.pp3 .pp3-h1{font:var(--pds-t-title);color:var(--pds-ink-2);margin-bottom:var(--pds-sp-12)}
+.pp3-namew{position:relative}
+.pp3-name{display:block;box-sizing:border-box;width:100%;min-height:0;margin:0;padding:0 0 var(--pds-sp-16);border:0;border-radius:0;background:none;outline:none;resize:none;overflow:hidden;field-sizing:content;
+  font:var(--pds-t-display);letter-spacing:-0.02em;color:var(--pds-ink);caret-color:var(--pds-accent)}
+.pp3 textarea::placeholder{color:var(--pds-ink-3);opacity:1}
+.pp3 :is(.pp3-name,.pp3-sheet > textarea):is(:focus,:focus-visible){outline:none}
+.pp3-line{display:block;position:relative;height:var(--pds-bw);background:var(--pds-line-strong);transform-origin:0 50%}
+.pp3-line::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--pds-ink);transform:scaleX(0);transform-origin:0 50%;transition:transform var(--pds-dur-sheet) var(--pds-ease-spring)}
+.pp3-name:hover ~ .pp3-line{background:var(--pds-ink-3)}
+.pp3-name:focus ~ .pp3-line::after{transform:none}
+/* the brief, and the facts beside it */
+.pp3 .pp3-h2{font:var(--pds-t-title);color:var(--pds-ink)}
+.pp3-wide{display:grid;grid-template-columns:minmax(0,1fr) calc(var(--pds-rail-w) + var(--pds-sp-24));gap:var(--pds-sp-64);align-items:stretch}
+.pp3-brief{display:flex;flex-direction:column;gap:var(--pds-sp-16);min-width:0}
+.pp3-sheet{flex:1;display:flex;flex-direction:column;min-width:0;border:var(--pds-bw) solid var(--pds-line);border-radius:var(--pds-r-lg);background:var(--pds-panel);transition:var(--pds-tr)}
+.pp3-sheet:hover{border-color:var(--pds-line-strong)}
+.pp3-sheet:has(textarea:focus){border-color:var(--pds-ink);box-shadow:inset 0 0 0 1px var(--pds-ink)}
+.pp3-sheet > textarea{flex:1;display:block;box-sizing:border-box;width:100%;min-height:calc(var(--pds-sp-64) * 2.75);max-height:60dvh;margin:0;padding:var(--pds-sp-24) var(--pds-sp-24) var(--pds-sp-16);border:0;background:none;
+  resize:none;field-sizing:content;font:var(--pds-t-body);font-size:var(--pds-fs-16);line-height:1.55;color:var(--pds-ink);border-radius:var(--pds-r-lg) var(--pds-r-lg) 0 0}
+.pp3 .pp3-files{list-style:none;margin:0 var(--pds-sp-24);border-top:var(--pds-bw) solid var(--pds-hair)}
+.pp3-files > li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:var(--pds-sp-12);min-height:var(--pds-tap);font:var(--pds-t-body);color:var(--pds-ink)}
+.pp3-files > li + li{border-top:var(--pds-bw) solid var(--pds-hair)}
+.pp3-files > li > svg{color:var(--pds-ink-3)}
+.pp3-files > li > span{overflow-wrap:anywhere;padding:var(--pds-sp-8) 0}
+.pp3-files > li > small{font:var(--pds-t-label);color:var(--pds-ink-3);font-variant-numeric:tabular-nums}
+.pp3-attach{display:flex;align-items:center;padding:var(--pds-sp-8) var(--pds-sp-12) var(--pds-sp-12)}
+.pp3 :is(.pp3-add,.pp3-rm){appearance:none;border:0;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:var(--pds-sp-6);height:var(--pds-h);border-radius:var(--pds-r-full);font:var(--pds-t-control);color:var(--pds-ink-2);transition:var(--pds-tr)}
+.pp3 .pp3-add{padding:0 var(--pds-sp-16) 0 var(--pds-sp-12)}
+.pp3 .pp3-rm{width:var(--pds-h);padding:0;margin-right:calc(var(--pds-sp-12) * -1)}
+.pp3 :is(.pp3-add,.pp3-rm):hover{background:var(--pds-fill);color:var(--pds-ink)}
+.pp3 button:focus-visible{outline:2px solid var(--pds-ink);outline-offset:2px}
+.pp3-facts{display:flex;flex-direction:column;gap:var(--pds-sp-8);min-width:0;font:var(--pds-t-body);color:var(--pds-ink-2)}
+.pp3 .pp3-facts > .pp3-h2{margin-bottom:var(--pds-sp-8)}
+.pp3-fact{display:flex;align-items:center;justify-content:space-between;gap:var(--pds-sp-16);min-height:var(--pds-tap)}
+.pp3-due{box-sizing:border-box;width:calc(var(--pds-sp-64) * 2.75);flex:none;height:var(--pds-h);padding:0 var(--pds-sp-12) 0 var(--pds-sp-16);border:var(--pds-bw) solid var(--pds-line);border-radius:var(--pds-r-full);background:transparent;font:var(--pds-t-body);color:var(--pds-ink);color-scheme:light;transition:var(--pds-tr)}
+[data-theme="dark"] .pp3-due{color-scheme:dark}
+.pp3-due:hover{border-color:var(--pds-line-strong)}
+.pp3-due:focus{outline:none;border-color:var(--pds-ink);box-shadow:inset 0 0 0 1px var(--pds-ink)}
+.pp3-where{color:var(--pds-ink)}
+.pp3-who{display:grid;gap:var(--pds-sp-8);padding:var(--pds-sp-8) 0}
+.pp3-flow{display:flex;padding:var(--pds-sp-2);gap:var(--pds-sp-2);border-radius:var(--pds-r-full);background:var(--pds-fill)}
+.pp3 .pp3-flow > button{appearance:none;flex:1 1 0;height:calc(var(--pds-h) - var(--pds-sp-4));padding:0 var(--pds-sp-12);border:0;border-radius:var(--pds-r-full);background:none;cursor:pointer;font:var(--pds-t-control);color:var(--pds-ink-2);transition:var(--pds-tr)}
+.pp3 .pp3-flow > button:hover{color:var(--pds-ink)}
+.pp3 .pp3-flow > button[aria-pressed="true"]{background:var(--pds-raised);color:var(--pds-ink);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line)}
+/* two lines whichever is chosen, so the choice never moves the row under it */
+.pp3 .pp3-say{min-height:2.9em;font:var(--pds-t-label);line-height:1.45;color:var(--pds-ink-2);text-wrap:pretty}
+/* the last move: a template is its real render, and picking it opens the post */
+.pp3-th{display:grid;gap:var(--pds-sp-4);padding:calc(var(--pds-sp-64) + var(--pds-sp-16)) 0 var(--pds-sp-24)}
+.pp3 .pp3-th > p{max-width:72ch;font:var(--pds-t-body);color:var(--pds-ink-2)}
+@media (prefers-reduced-motion:no-preference){
+  .pp3 .pp3-in{animation:pp3-rise var(--pds-dur-sheet) var(--pds-ease-spring) backwards;animation-delay:calc(var(--pds-dur-press) / 2 * var(--i,0))}
+  .pp3 .pp3-line{animation:pp3-draw calc(var(--pds-dur-sheet) * 1.6) var(--pds-ease-spring) backwards;animation-delay:var(--pds-dur-press)}
 }
+@keyframes pp3-rise{from{opacity:0;transform:translateY(var(--pds-sp-16))}}
+@keyframes pp3-draw{from{transform:scaleX(0)}}
+@media (max-width:1024px){
+  .pp3-wide{grid-template-columns:minmax(0,1fr);gap:var(--pds-sp-48)}
+  .pp3-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pds-sp-8) var(--pds-sp-64);align-items:start}
+  .pp3-facts > .pp3-h2{grid-column:1 / -1}
+  .pp3-who{grid-column:2;grid-row:2 / span 2}
+}
+@media (max-width:760px){
+  .pp3-open{padding:var(--pds-sp-8) 0 var(--pds-sp-40)}
+  .pp3 .pp3-h1{font:var(--pds-t-heading);margin-bottom:var(--pds-sp-8)}
+  .pp3-sheet{border-radius:var(--pds-r-md)}
+  .pp3-sheet > textarea{padding:var(--pds-sp-16) var(--pds-sp-16) var(--pds-sp-8)}
+  .pp3 .pp3-files{margin:0 var(--pds-sp-16)}
+  .pp3-facts{display:flex;align-items:stretch}
+  .pp3-attach{padding-left:var(--pds-sp-4)}
+  .pp3 :is(.pp3-add,.pp3-rm,.pp3-due){height:var(--pds-tap)}
+  .pp3 .pp3-flow > button{height:calc(var(--pds-tap) - var(--pds-sp-4))}
+  .pp3-th{padding-top:var(--pds-sp-64)}
+}
+
+/* ── THE TEMPLATES (Start a post, Pick a template) and FROM THE HUB'S CARDS ── a card is its picture
+   in an r-md frame on the ground, its name in ink, what it holds in grey. */
+.cs .p-grid2{display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:var(--pds-sp-40) var(--pds-sp-24) !important;margin:0 !important;padding:0 !important}
+.cs .p-grid2.hb-grid{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+.cs .p-c{display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:0 !important;width:auto !important;padding:0 !important;border:0 !important;border-radius:var(--pds-r-md) !important;background:none !important;box-shadow:none !important;text-align:left !important;transform:none !important}
+.cs .p-c-p{border:0 !important;border-radius:var(--pds-r-md) !important;box-shadow:0 0 0 1px var(--pds-line) !important;overflow:hidden !important;background-color:var(--pds-fill) !important;
+  transition:box-shadow var(--pds-dur-fast) var(--pds-ease),transform var(--pds-dur-base) var(--pds-ease) !important}
+.cs .p-c:hover .p-c-p{box-shadow:0 0 0 1px var(--pds-line-strong),var(--pds-shadow-pop) !important;transform:translateY(calc(var(--pds-sp-2) * -1))}
+.cs .p-c:active .p-c-p{transform:none}
+.cs .p-c:focus-visible{outline:0 !important}
+.cs .p-c:focus-visible .p-c-p{box-shadow:0 0 0 2px var(--pds-ink) !important}
+.cs .p-c-n{margin-top:var(--pds-sp-12) !important;font:var(--pds-t-body) !important;font-weight:var(--pds-fw-regular) !important;color:var(--pds-ink) !important}
+.cs .p-c-m{margin-top:var(--pds-sp-2) !important;font:var(--pds-t-label) !important;line-height:1.45 !important;color:var(--pds-ink-2) !important;text-wrap:pretty}
+.cs :is(.p-c-n,.p-c-m) *{font:inherit !important;color:inherit !important}
+/* "Carousel" stands on the name's line: on the picture it ran into the wordmark */
+.cs .p-c-n{display:flex !important;align-items:baseline;justify-content:space-between;gap:var(--pds-sp-8)}
+.cs .p-c-n > .p-c-car{position:static !important;flex:none;width:auto !important;padding:0 !important;border:0 !important;background:none !important;box-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;font:var(--pds-t-label) !important;letter-spacing:0 !important;text-transform:none !important;color:var(--pds-ink-3) !important}
+@media (prefers-reduced-motion:reduce){.cs .p-c:hover .p-c-p{transform:none}}
+@media (max-width:1024px){.cs .p-grid2.hb-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}}
+@media (max-width:760px){
+  .cs .p-grid2{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:var(--pds-sp-32) var(--pds-sp-16) !important}
+  .cs .p-grid2.hb-grid{grid-template-columns:minmax(0,1fr) !important}
+}
+/* FROM THE HUB: whether the hub answered, on one line with its Refresh; then the days */
+.cs .hb-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--pds-sp-16);margin:0 0 var(--pds-sp-32);padding:0 0 var(--pds-sp-16);border-radius:0;box-shadow:inset 0 calc(var(--pds-bw) * -1) 0 var(--pds-line)}
+.cs .hb-st{flex:1 1 auto;max-width:none;gap:var(--pds-sp-8)}
+.cs .hb-st i{background:var(--pds-ink-3)}
+.cs .hb-st[data-st="ok"] i{background:var(--pds-good)}
+.cs .hb-st[data-st="bad"] i{background:var(--pds-bad)}
+.cs .hb-st b{font:var(--pds-t-control);color:var(--pds-ink)}
+.cs .hb-st s{font:var(--pds-t-label);color:var(--pds-ink-2)}
+/* the renders start under the kind's tag, never behind it */
+.cs .hb-p{padding:var(--pds-sp-48) var(--pds-sp-16) var(--pds-sp-16) !important}
+.cs .hb-g + .hb-g{margin-top:var(--pds-sp-48)}
+.cs .hb-gh{margin:0 0 var(--pds-sp-16);gap:var(--pds-sp-12)}
+.cs .hb-gh b{font:var(--pds-t-title);color:var(--pds-ink)}
+.cs .hb-gh s{font:var(--pds-t-label);color:var(--pds-ink-3)}
+.cs :is(.hb-k,.hb-more){background:var(--pds-raised);color:var(--pds-ink);box-shadow:0 0 0 1px var(--pds-line);font:var(--pds-t-label)}
+.cs .hb-go{background:var(--pds-solid);color:var(--pds-on-solid);font:var(--pds-t-control)}
+.cs .hb-err{margin:0 0 var(--pds-sp-24);padding:var(--pds-sp-16) var(--pds-sp-24);border:0;border-radius:var(--pds-r-md);background:var(--pds-bad-wash);box-shadow:none;font:var(--pds-t-body);color:var(--pds-ink)}
+.cs .p-empty2{padding:var(--pds-sp-32);border:0;border-radius:var(--pds-r-lg);background:var(--pds-panel);box-shadow:none;font:var(--pds-t-body);color:var(--pds-ink-2);text-align:left}
+
 /* SWEEP: the rail's page thumbnails sit on the 6px mark step (were 5px) */
 .p-shell.p-shell .sn-list .sn-th{border-radius:var(--pds-r-xs) !important}
 /* SWEEP: Share's "(optional …)" hint is faded inline; text never fades with opacity, it is ink-3 */
@@ -241,7 +294,7 @@
 :root:root .gd .gd-qrow .up-a.up-done{width:var(--pds-h-sm) !important;padding:0 !important;font-size:0 !important;gap:0 !important;box-shadow:none !important;color:var(--pds-ink-2) !important}
 :root:root .gd .gd-qrow .up-a.up-rm{margin-left:auto !important}
 :root:root .gd .gd-qrow-t > s:first-child{display:none !important}
-:root:root .gd .gd-qrow-t > s{font:var(--pds-t-micro) !important}
+:root:root .gd .gd-qrow-t > s{font:var(--pds-t-label) !important}
 /* + Add a point: an outlined action pill, its count quiet on the right */
 :root:root .gd .gd-pt-add{display:inline-flex !important;align-items:center !important;height:var(--pds-h-sm) !important;min-height:0 !important;padding:0 var(--pds-sp-12) !important;border:0 !important;border-radius:var(--pds-r-full) !important;
   background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;color:var(--pds-ink) !important;font:var(--pds-t-control) !important}
@@ -340,6 +393,11 @@
 :root:root .gd[data-mode="editor"] .gd-ask:has(> .p-tabs > button:nth-of-type(4)) > .gd-ask-h{grid-column:1;grid-row:auto}
 :root:root .gd[data-mode="editor"] .gd-ask:has(> .p-tabs > button:nth-of-type(4)) > .p-tabs{grid-column:1 !important;grid-row:auto !important;width:100% !important;display:flex !important;box-sizing:border-box !important}
 :root:root .gd[data-mode="editor"] .gd-ask > .p-tabs:has(> button:nth-of-type(4)) > button{flex:1 1 auto !important;min-width:0 !important;padding:0 var(--pds-sp-6) !important}
+/* a picture's Photo | Video goes over the picture, as wide as it is: beside its question in the rail the
+   track covered the question's own note */
+:root:root .gd[data-mode="editor"] .gd-ask:has(> .p-tabs):has(> .gd-qrow){grid-template-columns:minmax(0,1fr) !important;row-gap:var(--pds-sp-8) !important}
+:root:root .gd[data-mode="editor"] .gd-ask:has(> .gd-qrow) > .gd-ask-h{grid-column:1;grid-row:auto}
+:root:root .gd[data-mode="editor"] .gd-ask:has(> .gd-qrow) > .p-tabs{grid-column:1 !important;grid-row:auto !important;width:100% !important;justify-self:stretch !important}
 /* two choices: the question keeps its one line and its note beside it */
 :root:root .gd[data-mode="editor"] .gd-ask:has(> .p-tabs) > .gd-ask-h > .gd-askq{flex:0 1 auto !important}
 :root:root .gd[data-mode="editor"] .gd-ask:has(> .p-tabs):not(:has(> .p-tabs > button:nth-of-type(3))) > .gd-ask-h > .gd-askq{white-space:nowrap}
@@ -462,3 +520,26 @@
 :root:root[data-cc-embed] .gd :is(.gd-in-zone,.gd-pv-zone){border-radius:0 !important;background:none !important}
 :root:root[data-cc-embed] .gd .gd-askwrap{padding:var(--pds-bw) var(--pds-sp-16) var(--pds-sp-24) var(--pds-bw) !important;background:none !important}
 @media (max-width:760px){:root:root[data-cc-embed] .gd .gd-askwrap{padding-inline:var(--pds-bw) !important}}
+
+/* ── SHARE (2026-12-24): one field for the name with what it makes under it; Export is the one solid,
+   sending to the hub is an outline, the edit link is quiet, as CAS's View exported ads ── */
+:root:root .p-shell .p-share-m .sx-fn{margin:0;padding:0 var(--pds-sp-4);font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important;overflow-wrap:anywhere}
+:root:root .p-shell .p-share-m .sx-eps{height:var(--pds-h) !important;margin-top:0 !important;border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important;font:var(--pds-t-control) !important;letter-spacing:0 !important;color:var(--pds-ink) !important;transition:var(--pds-tr)}
+:root:root .p-shell .p-share-m .sx-eps:hover{background:var(--pds-fill) !important}
+:root:root .p-shell .p-share-m .sx-eps.sx-lk{box-shadow:none !important;color:var(--pds-ink-2) !important}
+:root:root .p-shell .p-share-m .sx-eps.sx-lk:hover{color:var(--pds-ink) !important}
+/* a canvas's head: its size, ratio and pixels on one line, the tools at its end */
+:root:root .p-shell .p-stage .p-szh > .p-meta{margin-left:var(--pds-sp-4)}
+:root:root .p-shell .p-stage .p-szh > .p-szx{margin-left:auto !important}
+/* a canvas switch that is on is the selected pill, not the solid one: that one is for the step's action */
+:root:root .p-shell .p-cvbar > .p-ghost[data-on]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
+/* two sends in the bar: the step's name takes the place of its bars; on a narrow bar the second one is
+   in the post's panel, which the name opens */
+@media (min-width:1025px){
+  :root:root .p-shell > .p-top > .p-flow:has(> .p-flow-fin) .p-flow-segs{display:none !important}
+}
+@media (min-width:1025px) and (max-width:1360px){
+  :root:root .p-shell > .p-top > .p-flow > .p-flow-fin{display:none !important}
+}
+/* the guided preview's head carries the pixels too, beside the shape */
+:root:root .gd .gd-pvh > i{margin-left:0 !important}

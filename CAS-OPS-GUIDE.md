@@ -112,7 +112,8 @@ say so and point to the step above.
   them, CAS and OPS bring you to the home's **Projects**. **One window:** a campaign project opens in the
   window you are in, and the first button in CAS's top bar takes you back: **Campaign** to that campaign's page
   (**Projects** when the project is in no campaign). What you changed is saved on the way. To keep both open, hold
-  **⌘** (Ctrl on Windows) as you click. OPS's sidebar's **Home**, **Projects** and **Access** come back here too. The home page has these tabs at the top:
+  **⌘** (Ctrl on Windows) as you click. OPS works the same way: its first button is **Post page** for a post that is on
+  Google Drive (that post's own page here) and **Projects** for one that is only on your computer. The home page has these tabs at the top:
   - **My work** (the home) opens with a greeting, the date and time, and one line saying how much
     is waiting on you. Under it is one list: everything waiting on you, one card each, with its
     picture, its step, who sent it and one button that opens it. The greeting counts them
@@ -206,8 +207,7 @@ say so and point to the step above.
     arrow keys and space move it. The button under the steps opens the page or studio the guide is
     about, and **Help** goes back to where you were. The screens are captured from the test
     server, so the names in them are demo names. The admin sees every guide; **Preview the home
-    as** shows one role's Help. In CAS and OPS, the **?** beside your name at the foot of the
-    sidebar opens Help with that studio's guides first.
+    as** shows one role's Help.
 - **New** (top right) follows your role: a designer picks **A campaign** or **An organic post**;
   performance marketing gets **New ticket**. **A campaign** is CAS's campaign setup, on the home
   page (**File as ticket**, or **Start designing**, which opens CAS on its first audience).
@@ -325,7 +325,7 @@ use your **@providentestate.com** account. What you see next depends on what the
 | **AI Engineers** | The **Engine** page on the home (they land on it): how PDS is built, every commit and every deployment, live. They also have **View ad sets** (below) from the start: campaigns on Status, read-only, no posts, no editor. marketing.ads@ and ai.engineer1@ are let in as AI Engineers from the start. |
 | **A role the admin named** | A team that fits none of the above (for example Video production). It opens only what the admin ticks for it under Access › Roles; until then Home and Status are there but list no campaigns or posts. |
 | **A role with View ad sets** | For people who follow campaigns without working on them (for example a CMO or Video Creatives). **Status** lists every campaign with its stage (no organic posts, unless the role also has a posts capability), and Home lists them under **In progress**; nothing ever waits on them. A campaign opens on its ad set page marked **View only**: the phases and the four steps, every audience with its designs and looks and where each stands, the video (it plays, and its comments can be read) and the whole **Activity** log with its filters. There is no Pick up, Start, Add, Remove, Delete, Move, settings, Approve or Launch, no Download, no Drive folder or team links, no way into the studio, and no comment box. If a team link is sent to them it says **This isn't your view**. |
-| **Admin** | Everything a designer has, plus **Access** and **Engine** on the home page (CAS's sidebar row opens Access there too). There is one admin. |
+| **Admin** | Everything a designer has, plus **Access** and **Engine** on the home page. There is one admin. |
 
 **Hand-offs name a person.** Each team has two people. Whenever you send work on — **File as
 ticket** (to a designer), **Send to designer**, **Send to copy check**, **Send for translation
@@ -346,7 +346,7 @@ from Google the first time they do. The admin can still change or remove anyone 
   request. Add a note and say whether you design ads or file campaigns, then press **Send to the
   admin**. Keep the page open: it lets you in by itself once you're approved.
 - **Declined or removed?** The page says so. Write a note and press **Ask again**.
-- **Sign out** is the arrow beside your name at the foot of the Home sidebar.
+- **Sign out** is in the menu under your picture, at the top right of the home page.
 - **Review links still open without signing in.** A content-team or performance-marketing link
   (`#share=…`) is its own key, as before.
 - Opened straight off the disk with no internet, CAS opens without the sign-in screen.
@@ -455,15 +455,14 @@ nothing in it goes there.
       no link to send. **See it in All work** opens it, **File another** starts the next one.
     - **Start designing** — files the same ticket and opens its first audience straight away.
     There is no blank project and no preloaded templates any more.
-  - In OPS, use **New › An organic post** on the home page (it opens OPS's **Start a post**), or
-    **Templates** in OPS's sidebar, and click a template card.
-- **Continue last** reopens the project you were working on; the line under it names that project.
+  - In OPS, use **New › An organic post** on the home page (it opens OPS's **Start a post**) and
+    click a template card there.
 - **Save** (top bar) writes the project into your **Source folder**:
   - the session file (`<name>.adstudio.json` for CAS, `.smpstudio.json` for OPS);
   - an `Assets/` folder with a copy of every upload.
 
   The first time, it asks you to pick the folder. After that it saves in place.
-- **Open a post file…** (OPS) or **Open a project file…** (CAS), at the foot of the sidebar:
+- **Open a post file** (OPS) or **Open a project file** (CAS), on the home page's **Projects**:
   pick the project's folder, and the newest session file in it opens. A session
   file from the other studio opens in that studio.
 - **Source folder** (top bar) picks or changes the folder that saves and exports go into.
@@ -476,7 +475,7 @@ nothing in it goes there.
   was saved and how many variants it has. Campaigns with only one project share an
   **Other projects** row. Hover a card to see its full name.
 - **Undo** / **Redo** (top bar) go back up to 10 steps. A photo reframe counts as a step.
-- **From the hub** (OPS only; sidebar, under Library) lists what the Content Hub has received from **Send**,
+- **From the hub** (organic posts only; a button on the home page's **Projects**, on a computer) lists what the Content Hub has received from **Send**,
   newest first, with a few of the sent images on each card. Click one to open it as a project:
   its words, layout and the photos it was sent with all come back. A delivery made in the other
   studio (an older CAS delivery) opens there. The hub keeps its copy; nothing is deleted. It uses the **Endpoint URL** from
@@ -1792,7 +1791,7 @@ Press **Edit text** to work on the words of the audience on screen, without open
 Ad sets never uses your Source folder. In the Ad sets window:
 
 - The viewer is for **looking at finished exports**, not for opening a project to design. To
-  keep designing, use **Open a project file…** in CAS's sidebar.
+  keep designing, use **Open a project file** on the home page's **Projects**.
 
 - **Drop a folder** anywhere on the window. Use the project folder (the one holding the
   `.adstudio.json` and its Variant folders), or a folder above several projects. You can also
@@ -2085,7 +2084,8 @@ This is the full editor.
 - **The bar under the canvases:**
   - **Show story 9:16** adds the story canvas. It's also what decides whether stories are exported.
     While the story shows, each page carries a **Story 9:16** row above it; its eye button hides it.
-  - **This page** jumps to the page's form.
+  - **This page** jumps to the page's form. On a tablet the form is tucked away: **This page** slides it in
+    from the right, and a tap outside puts it back.
 - **On the canvas**, some templates let you drag things: the listing photo, a review's portrait,
   a carousel graphic, and the Top agents cover figures.
 
@@ -2094,7 +2094,7 @@ This is the full editor.
 - Use **Save all** on **Finish**, or open **Share**: set the file name, pick a **Format** card, then press the button at the bottom. It names what it will do, for example **Export 6 JPEGs**.
 - File names start with the template: `Carousel_…`, `Weekly Listing_…`, `Google Reviews_…`,
   `Top Agents_…`, `Top Agent_…`, `Award_…`, `Reel Thumbnail_…`, `Just Listed_…` / `Just Sold_…`.
-  A name typed in **File naming** gets the template in front too.
+  A name typed in **File name** gets the template in front too; the line under it shows the file it makes.
 - The files go flat into the Source folder: `…_3x4` for the feed, plus `…_9x16` for the story
   when **Story 9:16** is on. The session file and `Assets/` go beside them.
 - **PDF** holds the feed pages only. It's always in **Share**; on the guided **Finish** page,

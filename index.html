@@ -82,13 +82,13 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
 <script src="post-flow.js"></script>
 <script src="engine.js"></script>
 <!-- HELP (2026-11-18; rebuilt 2026-12-23): the support page, #/help: the guides each role sees, on the real screens -->
-<script src="help-content.js?v=2026122411"></script>
-<script src="help.js?v=2026122411"></script>
+<script src="help-content.js?v=2026122420"></script>
+<script src="help.js?v=2026122420"></script>
 
-<link rel="stylesheet" href="design-system/pds.css?v=2026122411">
-<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026122411">
-<link rel="stylesheet" href="design-system/skins/home.css?v=2026122411">
-<link rel="stylesheet" href="design-system/skins/dialogs.css?v=2026122411">
+<link rel="stylesheet" href="design-system/pds.css?v=2026122420">
+<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026122420">
+<link rel="stylesheet" href="design-system/skins/home.css?v=2026122420">
+<link rel="stylesheet" href="design-system/skins/dialogs.css?v=2026122420">
 <script src="design-system/pds.js"></script>
 <script>(function(){var r=document.documentElement;function f(){if(!r.hasAttribute("data-theme"))r.setAttribute("data-theme","dark")}f();new MutationObserver(f).observe(r,{attributes:true,attributeFilter:["data-theme"]})})()</script>
 </head>
@@ -1569,7 +1569,8 @@ namePushed(host);
     } };
   var OPS_ENG = { state: {}, host: { setState: function(st, cb){ if (st && (st.splashView === 'all' || st.splashView === 'new')) location.href = OPS + '#view=new'; if (cb) cb(); }, forceUpdate: function(){} },
     confirmDiscard: function(){ return true; }, markSaved: function(){},
-    shareOpenLink: function(sid){ location.href = OPS + '#share=' + encodeURIComponent(sid); },
+    // in a workspace of its own, as a CAS project is (share-link.js casAt): the post open in this tab is not written over
+    shareOpenLink: function(sid){ location.href = OPS + '?ws=p' + Math.random().toString(36).slice(2, 12) + '#share=' + encodeURIComponent(sid); },
     upd: function(fn){ var x = fn({}); if (x && x.screen === 'pick') location.href = OPS + '#view=tpl'; } };
   var busy = false, started = false, tick = null, lastPv = acc && acc.now ? acc.now().previewKey : null;
   // SIGNED OUT: nothing of the last person stays — not on the page, not in this computer's queue
@@ -1817,7 +1818,9 @@ namePushed(host);
   function viewProjects(){
     var ks = designs();
     var head = '<div class="pds pds-page hm-page"><section class="hm-hero is-two"><div class="hm-hero-main"><p class="pds-label">Every project saved on this computer, newest first. Open one to keep designing.</p><h1 class="pds-display">Projects</h1></div>' +
-      (ks.indexOf('cas') >= 0 && !phoneQ() ? '<a class="pds-btn is-quiet hm-hero-end" href="' + STUDIO.cas.file + '#view=use" title="How often each design component and style is used across your saved projects">Component usage</a>' : '') + '</section>';
+      (phoneQ() || !ks.length ? '' : '<div class="pds-cluster hm-hero-end">' +
+        (ks.indexOf('ops') >= 0 ? '<a class="pds-btn is-quiet" href="' + STUDIO.ops.file + '#view=hub" title="Posts and projects sent to the Content Hub. Open one to make it a project here">From the hub</a>' : '') +
+        (ks.indexOf('cas') >= 0 ? '<a class="pds-btn is-quiet" href="' + STUDIO.cas.file + '#view=use" title="How often each design component and style is used across your saved projects">Component usage</a>' : '') + '</div>') + '</section>';
     if (!ks.length) return head + '<div class="pds-panel"><div class="pds-empty"><span class="pds-icon-btn" aria-hidden="true">' + ico('tray') + '</span><b role="heading" aria-level="2">No projects for your role</b><p>Your work comes to you as review links and on My work.</p></div></div></div>';
     var find = '<label class="pds-search hm-find">' + ico('search') + '<input class="pds-input" id="pj-q" type="search" placeholder="Find by name" value="' + esc(pjQ) + '" aria-label="Find a project by name" enterkeyhint="search"></label>';
     var seg = ks.length > 1 ? '<div class="pds-segment" role="group" aria-label="Show" id="pj-f"></div>' : '<span></span>';
