@@ -2,20 +2,24 @@
 # CASV on this Mac (2026-11-26): install on demand, update, open, sign in, uninstall.
 #
 # The site's "Install CASV" prompt (casv-get.js) copies this line; the designer pastes it in Terminal:
-#   curl -fsSL https://raw.githubusercontent.com/kelvin-inigo/Provident-Design-Studio/video-studio/tools/video-dev/casv-local.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/kelvin-inigo/Provident-Design-Studio/main/tools/video-dev/casv-local.sh | bash
 #
-# What it does: Apple's Command Line Tools if missing (Python 3 and Swift), CASV's files from the
-# video-studio branch into ~/Provident Video Studio, a login item that keeps the helper on
+# What it does: Apple's Command Line Tools if missing (Python 3 and Swift), CASV's files from main
+# into ~/Provident Video Studio, a login item that keeps the helper on
 # localhost:8794, the Higgsfield command line (its own Node in ~/.local/node), and a
 # "Provident Video Studio" app in ~/Applications that updates CASV and opens it.
 # While it runs it serves its progress on 127.0.0.1:8793 (netcat, no Python needed yet), which
 # the site's progress bar reads. Nothing here holds a secret; sign-ins are the designer's own.
 #
+# CASV lives on main since 2026-12-24. A copy installed before that follows the video-studio branch and
+# crosses over by its next update, because that branch's last commit carries this script: keep the
+# branch on GitHub, and push nothing else to it.
+#
 #   casv-local.sh [install] | update | open | signin | status | uninstall
 main() {
   set -u
   REPO="${CASV_REPO:-kelvin-inigo/Provident-Design-Studio}"
-  BRANCH="${CASV_BRANCH:-video-studio}"
+  BRANCH="${CASV_BRANCH:-main}"
   DIR="${CASV_DIR:-$HOME/Provident Video Studio}"
   PORT="${CASV_PORT:-8794}"
   FEEDPORT="${CASV_FEEDPORT:-8793}"
@@ -27,12 +31,13 @@ main() {
   NODE="$HOME/.local/node"
   PAGE="http://localhost:$PORT/Provident%20Video%20Studio.html"
   STAMP="$DIR/.casv-version"
+  DUE="$DIR/_work/.restart-helper"
   TMPD="$(mktemp -d "${TMPDIR:-/tmp}/casv.XXXXXX")"
   FEED="$TMPD/feed.json"
   trap 'feed_stop; rm -rf "$TMPD"' EXIT
   case "${1:-install}" in
     install) do_install ;;
-    update) do_update && restart_helper; true ;;
+    update) do_update; restart_if_due; true ;;
     open) do_open ;;
     signin) do_signin ;;
     status) do_status ;;
@@ -94,7 +99,7 @@ fetch_code() {
     [ -n "$sha" ] || sha="$(curl -fsSL -m 20 -H 'Accept: application/vnd.github.sha' "https://api.github.com/repos/$REPO/commits/$BRANCH" 2>/dev/null)"
     [ -n "$sha" ] || { WHY="GitHub did not say which version is newest."; return 2; }
     [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$sha" ] && [ -f "$DIR/tools/video-dev/serve.py" ] && return 1
-    curl -fsSL -m 600 "https://codeload.github.com/$REPO/tar.gz/$sha" -o "$TMPD/casv.tgz" || { WHY="The download from GitHub broke off."; return 2; }
+    curl -fsSL -m "${FETCH_MAX:-600}" "https://codeload.github.com/$REPO/tar.gz/$sha" -o "$TMPD/casv.tgz" || { WHY="The download from GitHub broke off."; return 2; }
   fi
   mkdir -p "$TMPD/src" && tar -xzf "$TMPD/casv.tgz" -C "$TMPD/src" || { WHY="The download could not be unpacked."; return 2; }
   src="$(find "$TMPD/src" -mindepth 1 -maxdepth 1 -type d | head -1)"
@@ -102,6 +107,10 @@ fetch_code() {
   mkdir -p "$DIR"
   # a changed converter is rebuilt on its next use
   cmp -s "$src/tools/video-dev/casv-convert.swift" "$DIR/tools/video-dev/casv-convert.swift" 2>/dev/null || rm -f "$DIR/_work/bin/casv-convert"
+  # the helper reads the pages from the folder every time; only its own code needs it started again
+  local f; for f in tools/video-dev/serve.py tools/genfill/people.py; do
+    cmp -s "$src/$f" "$DIR/$f" 2>/dev/null || { mkdir -p "$DIR/_work" && : > "$DUE"; }
+  done
   # the designer's own work (_work, _animate, _outbox, _inbox) is never touched
   rsync -a --delete --exclude '/_work/' --exclude '/_animate/' --exclude '/_outbox/' --exclude '/_inbox/' --exclude '/.casv-version' "$src/" "$DIR/" || { WHY="CASV's files could not be copied into $DIR."; return 2; }
   printf '%s' "$sha" > "$STAMP"
@@ -157,8 +166,13 @@ write_agent() {
 EOF
   launchctl bootout "gui/$(id -u)/$LABEL" >/dev/null 2>&1
   launchctl bootstrap "gui/$(id -u)" "$PLIST"
+  rm -f "$DUE"
 }
 restart_helper() { launchctl kickstart -k "gui/$(id -u)/$LABEL" >/dev/null 2>&1 || { [ -f "$PLIST" ] && launchctl bootstrap "gui/$(id -u)" "$PLIST" >/dev/null 2>&1; }; }
+# Any command it is running (sending a clip to Higgsfield, converting, writing a prompt) is work a
+# restart would lose. The mark waits in _work for an update or an open that finds the helper idle.
+helper_busy() { local p; p="$(lsof -nP -tiTCP:"$PORT" -sTCP:LISTEN 2>/dev/null | head -1)"; [ -n "$p" ] && pgrep -P "$p" >/dev/null 2>&1; }
+restart_if_due() { [ -f "$DUE" ] || return 1; helper_busy && return 1; rm -f "$DUE"; restart_helper; return 0; }
 helper_up() { curl -s -o /dev/null -m 2 "http://127.0.0.1:$PORT/Provident%20Video%20Studio.html"; }
 wait_helper() { local i; for i in $(seq 1 "${1:-30}"); do helper_up && return 0; sleep 1; done; return 1; }
 
@@ -233,11 +247,13 @@ do_update() {
 }
 
 do_open() {
-  do_update >/dev/null 2>&1 && restart_helper
-  helper_up || restart_helper
+  # on a slow line CASV opens as it is after 20 seconds, and the update arrives behind it for next time
+  local r; FETCH_MAX=20; do_update >/dev/null 2>&1; r=$?; FETCH_MAX=600
+  restart_if_due || helper_up || restart_helper
   app_icon
   if wait_helper 30; then open_page
   else osascript -e 'display alert "CASV could not start" message "Its log is in ~/Library/Logs/Provident/casv.log."' >/dev/null 2>&1; fi
+  [ $r = 2 ] && do_update >/dev/null 2>&1; true
 }
 
 do_signin() {
