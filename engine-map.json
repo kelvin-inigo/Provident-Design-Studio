@@ -345,7 +345,7 @@
    "from": "casv",
    "to": "github",
    "check": "casv",
-   "carries": "Installed on demand and kept up to date from the video-studio branch (casv-local.sh)"
+   "carries": "Installed on demand and kept up to date from main (casv-local.sh)"
   },
   {
    "from": "casv",

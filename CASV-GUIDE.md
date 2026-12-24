@@ -31,7 +31,7 @@ press for anything it cannot do itself.
 - **Right rail**: **Selected** (settings for what you clicked), **Brand** (the wordmark, the
   collaboration logo and the QR code, once for the whole video), **Voice & music** (voiceover and
   music; photos are animated on the Generate page).
-- **Assistant**: the floating window at the bottom right; minimised it is the **Assistant** pill.
+- **Assistant**: a window at the bottom right, opened by the sparkle icon in the top bar or beside the play bar.
 - **Page bar** in the middle of the top bar: **Script** (1), **Media** (2), **Generate** (3), **Edit** (4), one stage of
   the work each, over the same video. On a narrow window only the stage you are on shows its name.
   Script, Media and Generate end in a **Next** button at the foot of the page (**Next: Media**,
@@ -154,7 +154,7 @@ press for anything it cannot do itself.
   with no script shows **Import a script**; one imported before scenes were kept shows **Re-read the
   script** (choose the same .md; nothing on the timeline changes).
 - **The Media page** (page bar, 2), video and photos only (audio stays in Edit's Audio tab): on the
-  left the **Google Drive** card, **Bring in** (**Drop or upload**, **From a PDF**, **From Higgsfield**)
+  left the **Google Drive** card, **Bring in** (**Drop or upload**, **From a PDF**, **Higgsfield**)
   and **Folders** (All media, Starred, In video, Not used, your folders; photos from a PDF sit in a
   folder named after it; extended photos in **Extended**). The middle is the pool: search, **All**,
   **Photos**, **Videos**, sort, the thumbnail size slider (remembered on this computer), **Tick all**; tiles show length or Photo, **In video**, and a green dot
@@ -186,7 +186,7 @@ press for anything it cannot do itself.
   shot's model, length and quality, and **Generate N** asks Higgsfield to quote each take, then one
   question lists every quote and the total (**Spend N credits**). Nothing is spent before that yes;
   **Cancel** takes them all off. The finished clip takes the photo's place and is added to Your media.
-- **Previz** (Generate page, the third tab over the picture, or **Plan it in 3D with Previz instead**):
+- **Previz** (Generate page, the third tab over the picture, or **Plan it in 3D**):
   plan the camera and a person's walk on a simple 3D copy of the room, and the take follows it.
   1. Say **What happens in the shot** (optional) and press **Build it from the photo** (Claude, free,
      about a minute), or **Start empty** for a bare floor.

@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Save to Google Drive</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <!-- the theme CASV was in when it opened this window (#save.8794.dark); an older copy sends none, so the site's own -->
 <script>try { var t = (/\.(light|dark)$/.exec(location.hash) || [])[1] || localStorage.getItem('provident-theme'); document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light'); } catch (e) {}</script>
-<link rel="stylesheet" href="design-system/pds.css?v=2026122430">
+<link rel="stylesheet" href="design-system/pds.css?v=2026122470">
+<script src="design-system/ask.js?v=2026122470"></script>
 <script src="studio-base.js"></script>
 <style>
   /* THE VIDEO STUDIO'S SAVE WINDOW (2026-11-26). CASV runs on the designer's own computer
@@ -20,9 +21,9 @@
        <ad set folder>/Video/Assets/               one file per media item, named by its role; every save overwrites them
      Opened as casv-save.html#save.8794.dark (save | pick | open | auth, then CASV's port and its theme).
      Drawn from the design system's own classes since 2026-12-24; only the window's layout is here. */
-  html,body{height:100%}
+  html,body{height:100dvh}
   body{margin:0;background:var(--pds-bg);color:var(--pds-ink);font:var(--pds-t-body)}
-  .cs{display:flex;flex-direction:column;gap:var(--pds-sp-16);height:100%;box-sizing:border-box;padding:var(--pds-sp-24)}
+  .cs{display:flex;flex-direction:column;gap:var(--pds-sp-16);height:100%;box-sizing:border-box;padding:calc(var(--pds-sp-24) + var(--pds-safe-t)) var(--pds-sp-24) calc(var(--pds-sp-24) + var(--pds-safe-b))}
   .cs-h{display:flex;flex-direction:column;gap:var(--pds-sp-4)}
   .cs-h > *{margin:0;text-wrap:pretty}
   .cs .pds-list,.cs-files{margin:0;padding:0;list-style:none;flex:0 1 auto;min-height:0;overflow:auto}
@@ -43,6 +44,7 @@
   .cs-acts > *{text-decoration:none}
   .cs .pds-progress > i{width:0;transition:width .2s}
   [hidden]{display:none!important}
+  @media (max-width:760px){.cs{padding-inline:var(--pds-gutter)}.cs :is(.pds-list,.cs-files){overscroll-behavior:contain}.cs-acts > .pds-btn{flex:1 1 auto}}
 </style>
 </head>
 <body>

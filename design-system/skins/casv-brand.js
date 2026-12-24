@@ -64,7 +64,7 @@
   // assistant here"): the look on its left, Brand and Assistant on its right. They stand there while the
   // stage has room (full: the switch and words · mid: the look's menu and words · icon: icons only);
   // with none (a narrow window, a phone) each goes back to where it was: the top bar, the settings'
-  // Brand tab, the corner. Media and Generate have no play bar, so the Assistant is in the corner there.
+  // Brand tab, the top bar. Media and Generate have no play bar, so the Assistant is in the top bar there.
   function beside() {
     var root = document.documentElement, stage = document.querySelector('.vs-stage'), tp = document.getElementById('tp'), cv = document.getElementById('cv');
     var pill = document.getElementById('aiPill'), home = pill && pill.parentNode, after = pill && pill.nextSibling;

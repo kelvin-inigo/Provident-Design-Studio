@@ -508,7 +508,7 @@ Vercel site.
 3. Everyone's changes reach everyone else within a few seconds. Two people can work at the same
    time: different fields are kept from both. If two people change the same field, the last
    save wins.
-4. **Changes** (the button at the bottom right) opens the panel on the right. It lists who
+4. **Changes** (the clock icon in the top bar; on a phone, a row in the **⋯** menu) opens the panel on the right. It lists who
    changed what, newest first: the field, what it said before (struck through) and what it says
    now, plus layout, setting and photo changes. A number on the button counts changes made by
    others since you last looked. Your name and Google email show at the top; **Not you?** switches
@@ -880,7 +880,7 @@ steps: **Design › ENG copy check › Translation › Done**.
 
    **Signed off outside the review.** For an ad that was signed off before it came into the studio,
    the designer skips the content team with **Send to… › Done** (**Something else › Done** from the
-   **Send to copy check** sheet). It asks once, **Mark … done without the content team?**, then marks
+   **Send to copy check** sheet). It asks once, **Mark … done without a copy check?**, then marks
    it designed, approved and done in one step: there is no separate **Already approved** any more.
    The activity log says **Marked it done — signed off before the review**. **Undo** on the line
    under it, or **Reopen copy check**, takes it back.
@@ -914,7 +914,7 @@ steps: **Design › ENG copy check › Translation › Done**.
 The **Ad set** tab lists every audience, with its progress (**AR** on a tile plans or drops its
 Arabic version; **Ad set settings** changes the rest, see below), then the brief and files from
 the ticket, the **Activity** — who changed what, including each step — and **Links for the teams**.
-In a campaign project the floating **Changes** button is gone: the Ad set tab carries all of it.
+A campaign project has no **Changes** button: the Ad set tab carries all of it.
 
 **Roam messages: one thread per ad set.** The Content Engine bot keeps each ad set in one thread
 of the **Paid Ads Hub** channel in Roam. Filing the ticket (**File as ticket**) or pressing **Start
@@ -1163,7 +1163,7 @@ On **Script** and **Edit** the play bar has two companions: **Provident | Unbran
 **Unbranded** again for its colours and fonts), and **Brand** (wordmark, collaboration logo, QR code)
 and **Assistant** on its right. **Brand** opens its options just above the button;
 press it again, or Esc, to close them. In a smaller window they shrink to icons; in the smallest the look is in
-the top bar, Brand is a tab on the right and Assistant is in the corner.
+the top bar, Brand is a tab on the right and Assistant is an icon in the top bar.
 **Moving things on the picture (Edit):** drag a text or a component and a line shows where it will land: top,
 centre, bottom, or above or below another item. The others make room. Move it clearly to the left or right to
 align it left or centred. Hold **⌥** (Option) to put it at an exact height, and press **Esc** to cancel. A callout or a
@@ -1249,7 +1249,7 @@ photo keep their faces and clothes and carry on with small movements) or **Walk 
   may not open on it exactly; it is 720p only and runs 4 to 30 seconds.
 
 **Plan a shot in 3D: Previz.** On **Generate**, click a shot and press **Previz** above the picture (or
-**Plan it in 3D with Previz instead** on the right). Say **What happens in the shot**, then:
+**Plan it in 3D** on the right). Say **What happens in the shot**, then:
 - **Build it from the photo:** Claude makes a simple 3D copy of the room and blocks the shot, in one to
   two minutes. It is free. **Start empty** gives a bare floor and a camera instead.
 - **Open the stage**, place the camera and the people, and press **Use this plan**. The plain shapes are

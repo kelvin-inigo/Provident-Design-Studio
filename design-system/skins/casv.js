@@ -128,11 +128,10 @@
   function go() {
     var p = document.getElementById('filePop'); if (!p || p.dataset.casv) return; p.dataset.casv = '1';
     var $ = function (id) { return document.getElementById(id); };
-    var name = p.querySelector('.vs-mname'); if (name) { var l = name.querySelector('label'); if (l) l.textContent = 'Video name'; }
+    var name = p.querySelector('.vs-mname');
     p.querySelectorAll(':scope > hr').forEach(function (h) { h.remove(); });
     function group(t, ids) {
       var g = document.createElement('div'); g.className = 'casv-mgrp'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', t);
-      var c = document.createElement('span'); c.className = 'casv-mcap'; c.textContent = t; g.appendChild(c);
       ids.forEach(function (id) { var b = $(id); if (b) g.appendChild(b); });
       return g;
     }

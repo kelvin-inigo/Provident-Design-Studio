@@ -165,6 +165,8 @@
     catch (e) { return false; }
   })();
 
+  const PHONE = () => { try { return window.matchMedia('(max-width:760px)').matches; } catch (e) { return false; } };
+
   // ── Shared sidecar store ────────────────────────────────────────────────
   // One fetch + immediate write-on-change for every <image-slot> on the
   // page. Reads via fetch() so viewing works anywhere the HTML and sidecar
@@ -367,7 +369,7 @@
     '.spill .handle[data-c=sw]{left:0;top:100%;cursor:nesw-resize}' +
     '.spill .handle[data-c=se]{left:100%;top:100%;cursor:nwse-resize}' +
     ':host([data-reframe]){z-index:10}' +
-    ':host([data-reframe]) .frame{box-shadow:0 0 0 2px #c96442}' +
+    ':host([data-reframe]) .frame{box-shadow:0 0 0 2px var(--pds-accent,#F3793C)}' +
     '.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;' +
     '  justify-content:center;gap:6px;text-align:center;padding:12px;box-sizing:border-box;' +
     '  cursor:pointer;user-select:none}' +
@@ -438,21 +440,21 @@
     '.rfc-v{opacity:.7;flex:none;min-width:34px;text-align:right;font-variant-numeric:tabular-nums}' +
     // Was accent-color:#C9A96A — brass, from before the chrome accent went blue, and
     // rendered NATIVELY (thick filled bar, big thumb) unlike every other slider.
-    // CSS custom properties DO inherit through a shadow boundary, so var(--ps-accent)
+    // CSS custom properties DO inherit through a shadow boundary, so var(--pds-selected)
     // resolves from :root here and this stays on the design system for free.
     '.rfc-z{-webkit-appearance:none;appearance:none;flex:1;min-width:80px;height:14px;' +
       'background:transparent;cursor:pointer}' +
     '.rfc-z::-webkit-slider-runnable-track{height:4px;border-radius:999px;' +
-      'background:var(--ps-line,rgba(255,255,255,.13))}' +
-    // A THUMB IS A MARK. --ps-accent is now #101E39, which is invisible on this scrim, and
-    // --ps-link cannot carry it either: this overlay's ground does NOT follow the theme
-    // (its ink is #fff and its borders are white alphas), so in light mode --ps-link would
+      'background:var(--pds-line,rgba(255,255,255,.13))}' +
+    // A THUMB IS A MARK. --pds-selected is now #101E39, which is invisible on this scrim, and
+    // --pds-ink cannot carry it either: this overlay's ground does NOT follow the theme
+    // (its ink is #fff and its borders are white alphas), so in light mode --pds-ink would
     // be #13459A at 1.5:1 here. White is the ink already beside it, and needs no theme.
     '.rfc-z::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;' +
       'height:14px;margin-top:-5px;border:none;border-radius:50%;' +
       'background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}' +
     '.rfc-z::-moz-range-track{height:4px;border-radius:999px;' +
-      'background:var(--ps-line,rgba(255,255,255,.13))}' +
+      'background:var(--pds-line,rgba(255,255,255,.13))}' +
     '.rfc-z::-moz-range-thumb{width:14px;height:14px;border:none;border-radius:50%;' +
       'background:#fff}' +
     '.rfc-sep{width:1px;height:16px;background:rgba(255,255,255,.25);flex:none;margin:0 2px}' +
@@ -460,11 +462,37 @@
     '  min-width:22px;padding:4px 7px;cursor:pointer;background:rgba(255,255,255,.08);' +
     '  color:#fff;font:11px/1 system-ui,-apple-system,sans-serif}' +
     '.rfc button:hover{background:rgba(255,255,255,.2)}' +
-    '.rfc button[data-on]{background:var(--ps-accent,#101E39);' +
-      'border-color:rgba(255,255,255,.55);color:#fff}' +
-    '.rfc .rfc-done{background:var(--ps-accent-h,#2053D0);' +
-      'border-color:transparent;color:#fff;font-weight:500}' +
+    // this bar's ground is dark in both themes, so the one that is on, and Done, are the white pill
+    '.rfc button[data-on],.rfc .rfc-done{background:#fff;border-color:transparent;color:#101418;font-weight:500}' +
     '.rfc-h{opacity:.55;flex:1;text-align:right;min-width:0}' +
+    // A PHONE CROPS IN A SHEET (2026-12-24). The ghost of the whole photo, its corners and a row of 21px
+    // buttons covered the screen they were drawn over. The frame is the crop: drag it with one finger,
+    // pinch it with two. The controls are a sheet at the foot, 44px each, the nine anchors in their own
+    // square, and the photo's other actions wait in the panel they came from.
+    '@media (max-width:760px){' +
+      ':host([data-reframe]) .ctl,.spill .ghost,.spill .handle{display:none}' +
+      ':host([data-reframe]) .rfc:popover-open{display:grid;grid-template-columns:repeat(3,44px) 1fr 1fr;gap:4px;box-sizing:border-box;' +
+      '  left:0 !important;top:auto !important;right:0;bottom:0;width:auto !important;transform:none !important;' +
+      '  padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));border-radius:var(--pds-r-lg,20px) var(--pds-r-lg,20px) 0 0;' +
+      '  background:var(--pds-raised,#fff);color:var(--pds-ink,#101418);box-shadow:var(--pds-shadow-sheet,0 -8px 32px rgba(0,0,0,.24));' +
+      '  -webkit-backdrop-filter:none;backdrop-filter:none;font:var(--pds-t-control,500 16px/1 sans-serif)}' +
+      '.rfc-r{display:contents}' +
+      '.rfc-l,.rfc-h,.rfc-sep{display:none}' +
+      '.rfc-z{grid-area:1 / 1 / 2 / 5;width:100%;height:44px}' +
+      '.rfc-v{grid-area:1 / 5;align-self:center;font:var(--pds-t-label,13px/1.4 sans-serif)}' +
+      '.rfc-z::-webkit-slider-thumb{width:28px;height:28px;margin-top:-12px;background:var(--pds-solid,#101418)}' +
+      '.rfc-z::-moz-range-thumb{width:28px;height:28px;background:var(--pds-solid,#101418)}' +
+      '.rfc button{min-width:0;height:44px;padding:0;border:0;border-radius:var(--pds-r-sm,12px);background:var(--pds-fill,rgba(0,0,0,.06));color:inherit;font:inherit}' +
+      '.rfc button[data-on]{background:var(--pds-selected,#fff);color:inherit;box-shadow:inset 0 0 0 1px var(--pds-line-strong,rgba(0,0,0,.3))}' +
+      '.rfc :is([data-rf=fill],[data-rf=fit],[data-rf=reset],[data-rf=done]){border-radius:9999px;margin-left:12px}' +
+      '.rfc [data-rf=fit]{margin-left:0}' +
+      '.rfc [data-rf=fill]{grid-area:2 / 4}.rfc [data-rf=fit]{grid-area:2 / 5}' +
+      '.rfc [data-rf=reset]{grid-area:3 / 4 / 4 / 6;background:none}' +
+      '.rfc .rfc-done{grid-area:4 / 4 / 5 / 6;background:var(--pds-solid,#101418);color:var(--pds-on-solid,#fff)}' +
+      '.rfc [data-rf^=a-t]{grid-row:2}.rfc :is([data-rf=a-l],[data-rf=a-c],[data-rf=a-r]){grid-row:3}.rfc [data-rf^=a-b]{grid-row:4}' +
+      '.rfc :is([data-rf=a-tl],[data-rf=a-l],[data-rf=a-bl]){grid-column:1}.rfc :is([data-rf=a-t],[data-rf=a-c],[data-rf=a-b]){grid-column:2}' +
+      '.rfc :is([data-rf=a-tr],[data-rf=a-r],[data-rf=a-br]){grid-column:3}' +
+    '}' +
     '.err{position:absolute;left:8px;bottom:8px;right:8px;color:#b3261e;font-size:11px;' +
     '  background:rgba(255,255,255,.85);padding:4px 6px;border-radius:5px;pointer-events:none}' +
     // Replacement in flight: after a src swap the browser keeps painting
@@ -1040,6 +1068,9 @@
         e.preventDefault();
         e.stopPropagation();
         this._spill.setPointerCapture(e.pointerId);
+        // the second finger of a pinch: the pan gives way, and the crop zooms about the two of them
+        if (this._one && e.pointerType === 'touch') { this._pinch(e); return; }
+        if (e.pointerType === 'touch') this._one = { id: e.pointerId, x: e.clientX, y: e.clientY };
         const rect = this.getBoundingClientRect();
         const fw = rect.width || 1, fh = rect.height || 1;
         const corner = e.target.getAttribute && e.target.getAttribute('data-c');
@@ -1075,14 +1106,18 @@
           this.setAttribute('data-panning', '');
           const start = { px: e.clientX, py: e.clientY, x: this._view.x, y: this._view.y };
           move = (ev) => {
+            if (ev.pointerId !== e.pointerId) return;
+            if (this._one) { this._one.x = ev.clientX; this._one.y = ev.clientY; }
             this._view.x = start.x + (ev.clientX - start.px) / fw * 100;
             this._view.y = start.y + (ev.clientY - start.py) / fh * 100;
             this._clampView();
             this._applyView();
           };
         }
-        const up = () => {
-          try { this._spill.releasePointerCapture(e.pointerId); } catch {}
+        const up = (ev) => {
+          if (ev && ev.pointerId !== e.pointerId) return;
+          this._one = null;
+          if (ev) try { this._spill.releasePointerCapture(e.pointerId); } catch {}
           this._spill.removeEventListener('pointermove', move);
           this._spill.removeEventListener('pointerup', up);
           this._spill.removeEventListener('pointercancel', up);
@@ -1159,6 +1194,41 @@
       this._exitReframe(false);
     }
 
+    // Two fingers: the distance between them is the zoom, the point between them stays under them.
+    _pinch(e) {
+      const a = this._one; if (this._dragUp) this._dragUp();
+      const p = { [a.id]: { x: a.x, y: a.y }, [e.pointerId]: { x: e.clientX, y: e.clientY } }, ids = Object.keys(p);
+      const r = this.getBoundingClientRect(), at = () => { const m = p[ids[0]], n = p[ids[1]];
+        return { d: Math.hypot(m.x - n.x, m.y - n.y) || 1, x: ((m.x + n.x) / 2 - r.left) / r.width * 100 - 50, y: ((m.y + n.y) / 2 - r.top) / r.height * 100 - 50 }; };
+      const o = at(), v = Object.assign({}, this._view);
+      const move = (ev) => {
+        if (!p[ev.pointerId]) return;
+        p[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+        const n = at(); this._view.s = clampS(v.s * n.d / o.d);
+        const k = this._view.s / v.s;
+        this._view.x = n.x - (o.x - v.x) * k; this._view.y = n.y - (o.y - v.y) * k;
+        this._clampView(); this._applyView(); this._syncRfc();
+      };
+      const up = (ev) => {
+        if (ev && !p[ev.pointerId]) return;
+        ['pointermove', 'pointerup', 'pointercancel'].forEach((t, i) => this._spill.removeEventListener(t, i ? up : move));
+        this.removeAttribute('data-panning'); this._dragUp = null; this._one = null;
+      };
+      this._dragUp = up; this.setAttribute('data-panning', '');
+      ['pointermove', 'pointerup', 'pointercancel'].forEach((t, i) => this._spill.addEventListener(t, i ? up : move));
+    }
+
+    // On a phone the controls are a sheet at the foot: the frame moves into the room above it.
+    _intoRoom() {
+      if (!PHONE()) return;
+      const r = this.getBoundingClientRect(), foot = window.innerHeight - this._rfc.offsetHeight, top = 64;
+      const want = r.height > foot - top - 16 ? top : top + (foot - top - r.height) / 2;
+      for (let n = this.parentElement, d = r.top - want; n && Math.abs(d) > 1; n = n.parentElement) {
+        if (n.scrollHeight <= n.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(n).overflowY)) continue;
+        const was = n.scrollTop; n.scrollTop = was + d; d -= n.scrollTop - was;
+      }
+    }
+
     _enterReframe() {
       if (this.hasAttribute('data-reframe')) return;
       this.setAttribute('data-reframe', '');
@@ -1181,7 +1251,7 @@
       try { this._ctl.showPopover(); } catch {}
       try { this._rfc.showPopover(); } catch {}
       this._syncRfc();
-      this._reposition = () => { if (this.hasAttribute('data-reframe')) this._applyView(); };
+      this._reposition = (e) => { if (!this.hasAttribute('data-reframe')) return; if (e && e.type === 'resize') this._intoRoom(); this._applyView(); };
       window.addEventListener('scroll', this._reposition, true);
       window.addEventListener('resize', this._reposition);
       this._lastRect = '';
@@ -1193,6 +1263,7 @@
         this._watchId = requestAnimationFrame(this._watch);
       };
       this._watchId = requestAnimationFrame(this._watch);
+      this._intoRoom();
       this._applyView();
       // Close on click outside (the spill handler stopPropagation()s so
       // in-image drags don't reach this) and on Escape. Listeners are held
@@ -1631,6 +1702,8 @@
         this._spill.style.height = (g.ih * k * sy) + 'px';
         this._spill.style.left = (r.left + (50 + this._view.x) / 100 * r.width) + 'px';
         this._spill.style.top = (r.top + (50 + this._view.y) / 100 * r.height) + 'px';
+        // a phone draws no ghost, so the layer that takes the finger is the frame itself
+        if (PHONE()) Object.assign(this._spill.style, { width: r.width + 'px', height: r.height + 'px', left: (r.left + r.width / 2) + 'px', top: (r.top + r.height / 2) + 'px' });
       }
     }
 

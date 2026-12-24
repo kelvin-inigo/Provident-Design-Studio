@@ -2,54 +2,56 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Shared links storage</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
-<script>try { var t = localStorage.getItem('provident-theme'); document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light'); } catch (e) {}</script>
-<link rel="stylesheet" href="ui-design-system/provident-ui.css">
+<script>try { document.documentElement.setAttribute('data-theme', localStorage.getItem('provident-theme') === 'dark' ? 'dark' : 'light'); } catch (e) {}</script>
+<link rel="stylesheet" href="design-system/pds.css?v=2026122470">
+<script src="design-system/ask.js?v=2026122470"></script>
 <style>
   /* Shared-link storage: what each link keeps in the share store, and a way to delete it.
-     Talks to /api/share?op=adminlist|admindel with the deployment's SHARE_ADMIN_KEY. */
-  body{margin:0;background:var(--ps-app);color:var(--ps-ink);font:400 15px/1.5 'Google Sans Flex',system-ui,sans-serif}
-  .sa{max-width:1100px;margin:0 auto;padding:32px 16px 64px}
-  h1{font:400 28px/1.2 'Google Sans Flex',system-ui,sans-serif;letter-spacing:-.01em;margin:0 0 6px}
-  .sa-sub{color:var(--ps-ink-2);margin:0 0 24px}
-  .sa-key{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:20px}
-  .sa-key .p-in{flex:1 1 260px;max-width:380px}
-  .sa-sum{display:flex;gap:24px;flex-wrap:wrap;margin:0 0 16px;color:var(--ps-ink-2)}
-  .sa-sum b{display:block;color:var(--ps-ink);font:500 22px/1.2 'Google Sans Flex',system-ui,sans-serif;font-variant-numeric:tabular-nums}
-  .sa-bar{height:8px;border-radius:9999px;background:var(--ps-fill);overflow:hidden;margin:0 0 24px;max-width:520px}
-  .sa-bar i{display:block;height:100%;background:var(--ps-link)}
-  .sa-bar[data-hi] i{background:var(--ps-bad)}
-  .sa-msg{min-height:22px;color:var(--ps-ink-2);margin:0 0 12px}
-  .sa-msg[data-bad]{color:var(--ps-bad)}
-  .sa-tw{overflow-x:auto;border-radius:16px;box-shadow:inset 0 0 0 1px var(--ps-hair)}
-  table{border-collapse:collapse;width:100%;min-width:760px;font-variant-numeric:tabular-nums}
-  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--ps-hair);vertical-align:middle;font-size:14px}
-  th{font-weight:600;color:var(--ps-ink-2);font-size:13px}
-  tr:last-child td{border-bottom:0}
-  td.n{text-align:right;white-space:nowrap}
-  td s{display:block;text-decoration:none;color:var(--ps-ink-2);font-size:12.5px}
-  .sa-tag{display:inline-block;padding:2px 8px;border-radius:9999px;background:var(--ps-fill);font-size:12px;color:var(--ps-ink-2)}
-  .sa-tag[data-dead]{background:var(--ps-bad-q);color:var(--ps-ink)}
-  .sa-del{color:var(--ps-bad)}
-  a{color:var(--ps-link)}
+     Talks to /api/share?op=adminlist|admindel with the deployment's SHARE_ADMIN_KEY.
+     Drawn from the design system's own classes since 2026-12-24. */
+  body{margin:0;background:var(--pds-bg);color:var(--pds-ink);font:var(--pds-t-body)}
+  .sa{display:grid;gap:var(--pds-sp-32);max-width:calc(var(--pds-rail-w) * 4);margin:0 auto;padding:calc(var(--pds-sp-48) + var(--pds-safe-t)) var(--pds-gutter) calc(var(--pds-sp-48) + var(--pds-safe-b))}
+  .sa > *{min-width:0}
+  .sa-h{display:grid;gap:var(--pds-sp-12)}
+  .sa-h > *{margin:0;max-width:72ch;text-wrap:pretty}
+  .sa-key{display:flex;gap:var(--pds-sp-8);flex-wrap:wrap;align-items:center}
+  .sa-key .pds-input{flex:1 1 calc(var(--pds-sp-64) * 4);max-width:calc(var(--pds-sp-64) * 6)}
+  .sa-key .sp{flex:1}
+  .sa-msg{margin:0;min-height:1lh}
+  .sa-msg[data-bad]{color:var(--pds-bad)}
+  #out{display:grid;gap:var(--pds-sp-32)}
+  #out > *{min-width:0;margin:0}
+  .pds-stat > .sa-bar{display:grid;gap:var(--pds-sp-6);width:calc(var(--pds-sp-64) * 4)}
+  .sa-bar i{display:block;height:var(--pds-sp-4);min-width:var(--pds-sp-4);border-radius:var(--pds-r-full);background:var(--pds-ink)}
+  .sa-bar[data-hi] i{background:var(--pds-bad-mark)}
+  .sa-tw{overflow-x:auto;overscroll-behavior-x:contain}
+  .sa-tw .pds-table{min-width:calc(var(--pds-sp-64) * 12)}
+  .sa-tw th:first-child,.sa-tw td:first-child{padding-left:0}
+  .sa-tw th:last-child,.sa-tw td:last-child{padding-right:0;text-align:right}
+  .sa-tw .n{text-align:right;white-space:nowrap}
+  .sa-tw small{display:block;font:var(--pds-t-label);color:var(--pds-ink-3)}
+  .sa-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  a{color:inherit;text-underline-offset:var(--pds-sp-4)}
 </style>
 </head>
-<body>
+<body class="pds">
 <main class="sa">
-  <h1>Shared links storage</h1>
-  <p class="sa-sub">Every shared edit link and ad set review keeps its project, its changelog and a small preview of each photo for good. Full-size photos are what take the space: each lasts a set number of days after the link was last opened, then the link shows the preview until someone restores it. Largest first. Deleting a link removes it for everyone who has it.</p>
+  <header class="sa-h"><h1 class="pds-display">Shared links storage</h1>
+    <p class="pds-body">Every shared edit link and ad set review keeps its project, its changelog and a small preview of each photo for good. Full-size photos are what take the space: each lasts a set number of days after the link was last opened, then the link shows the preview until someone restores it. Largest first. Deleting a link removes it for everyone who has it.</p></header>
   <form class="sa-key" id="f">
-    <input class="p-in" id="key" type="password" autocomplete="off" placeholder="Admin key (SHARE_ADMIN_KEY)" aria-label="Admin key">
-    <button class="p-btn" type="submit">Load</button>
-    <button class="p-ghost" type="button" id="forget">Forget key</button>
-    <button class="p-ghost" type="button" id="free" title="Deletes photos no link uses any more (replaced or removed), and photos left by deleted projects. Nothing anyone sees changes.">Free space</button>
-    <button class="p-ghost" type="button" id="freeOld" title="Also deletes the full-size photos of links nobody has opened for 14 days. They keep their previews, and the full photo comes back when the designer opens the link on their computer.">Free more (links unopened 14 days)</button>
+    <input class="pds-input" id="key" type="password" autocomplete="off" placeholder="Admin key" aria-label="Admin key">
+    <button class="pds-btn is-solid" type="submit">Load</button>
+    <button class="pds-btn is-quiet" type="button" id="forget">Forget key</button>
+    <span class="sp"></span>
+    <button class="pds-btn" type="button" id="free" title="Deletes photos no link uses any more (replaced or removed), and photos left by deleted projects. Nothing anyone sees changes.">Free space</button>
+    <button class="pds-btn" type="button" id="freeOld" title="Also deletes the full-size photos of links nobody has opened for 14 days. They keep their previews, and the full photo comes back when the designer opens the link on their computer.">Free more (links unopened 14 days)</button>
   </form>
-  <div class="sa-msg" id="msg"></div>
+  <p class="sa-msg pds-label" id="msg" role="status"></p>
   <div id="out"></div>
 </main>
 <script>
@@ -75,21 +77,21 @@
     post('adminlist', {}).then(function (d) {
       try { localStorage.setItem('provident-share-admin', keyEl.value); } catch (e) {}
       var pct = Math.min(100, d.bytes / LIMIT * 100);
-      var h = '<div class="sa-sum"><div><b>' + mb(d.bytes) + '</b>stored, about ' + Math.round(pct) + '% of the free 250 MB</div>'
-        + '<div><b>' + d.rows.length + '</b>shared links</div><div><b>' + d.ttl_days + ' days</b>unused before full-size photos expire</div></div>'
-        + '<div class="sa-bar"' + (pct > 80 ? ' data-hi' : '') + '><i style="width:' + pct.toFixed(1) + '%"></i></div>';
-      if (!d.rows.length) { out.innerHTML = h + '<p>No shared links are stored.</p>'; say(''); return; }
-      h += '<div class="sa-tw"><table><thead><tr><th>Project</th><th>Studio</th><th>Shared by</th><th class="n">Size</th><th class="n">Photo parts</th><th>Full photos</th><th></th></tr></thead><tbody>';
+      var h = '<dl class="pds-stats"><div class="pds-stat"><dt class="pds-label">Stored</dt><dd>' + mb(d.bytes) + '</dd><dd class="sa-bar"' + (pct > 80 ? ' data-hi' : '') + '><i style="width:' + pct.toFixed(1) + '%"></i><span>' + Math.round(pct) + '% of the free 250 MB</span></dd></div>'
+        + '<div class="pds-stat"><dt class="pds-label">Shared links</dt><dd>' + d.rows.length + '</dd></div>'
+        + '<div class="pds-stat"><dt class="pds-label">Full photos last</dt><dd>' + d.ttl_days + ' days</dd><dd>after the link was last opened</dd></div></dl>';
+      if (!d.rows.length) { out.innerHTML = h + '<p class="pds-body">No shared links are stored.</p>'; say(''); return; }
+      h += '<div class="sa-tw"><table class="pds-table"><thead><tr><th>Project</th><th>Studio</th><th>Shared by</th><th class="n">Size</th><th class="n">Photo parts</th><th>Full photos</th><th><span class="sa-vh">Delete</span></th></tr></thead><tbody>';
       d.rows.forEach(function (r) {
         var st = STUDIO[r.app] || ['—', ''];
         var when = r.created ? new Date(r.created).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-        var exp = !r.live ? '<span class="sa-tag" data-dead>Project gone, photos left</span>'
-          : !r.photos ? (r.previews ? '<span class="sa-tag">Expired · previews only</span>' : '<span class="sa-tag">No photos</span>')
-          : r.days == null ? '<span class="sa-tag">Kept</span>' : 'expire in ' + Math.round(r.days) + ' days';
+        var exp = !r.live ? '<span class="pds-badge">Project gone, photos left</span>'
+          : !r.photos ? (r.previews ? '<span class="pds-badge is-quiet">Expired · previews only</span>' : '<span class="pds-badge is-quiet">No photos</span>')
+          : r.days == null ? '<span class="pds-badge is-quiet">Kept</span>' : 'expire in ' + Math.round(r.days) + ' days';
         var open = r.live && st[1] ? ' · <a href="' + encodeURI(st[1]) + '#share=' + r.sid + '" target="_blank" rel="noopener">Open</a>' : '';
-        h += '<tr><td>' + esc(r.name || 'Untitled') + '<s>' + (r.set ? 'Ad set: ' + esc(r.set) + ' · ' : '') + esc(when) + open + '</s></td>'
+        h += '<tr><td>' + esc(r.name || 'Untitled') + '<small>' + (r.set ? 'Ad set: ' + esc(r.set) + ' · ' : '') + esc(when) + open + '</small></td>'
           + '<td>' + st[0] + '</td><td>' + esc(r.by) + '</td><td class="n">' + mb(r.bytes) + '</td><td class="n">' + r.photos + '</td><td>' + exp + '</td>'
-          + '<td><button class="p-ghost p-sm sa-del" type="button" data-sid="' + r.sid + '" data-name="' + esc(r.name || 'Untitled') + '">Delete</button></td></tr>';
+          + '<td><button class="pds-btn is-sm is-quiet is-danger" type="button" data-sid="' + r.sid + '" data-name="' + esc(r.name || 'Untitled') + '">Delete</button></td></tr>';
       });
       out.innerHTML = h + '</tbody></table></div>';
       say('');
@@ -99,13 +101,15 @@
   $('forget').addEventListener('click', function () { try { localStorage.removeItem('provident-share-admin'); } catch (e) {} keyEl.value = ''; out.innerHTML = ''; say('Key forgotten on this computer.'); });
   out.addEventListener('click', function (e) {
     var b = e.target.closest('[data-sid]'); if (!b) return;
-    if (!confirm('Delete "' + b.getAttribute('data-name') + '"? Its link stops working for everyone. This cannot be undone.')) return;
-    b.disabled = true; say('Deleting…');
-    post('admindel', { sid: b.getAttribute('data-sid') }).then(function () { load(); }).catch(function (e) { b.disabled = false; say(e.message, true); });
+    pdsAsk('Delete “' + b.getAttribute('data-name') + '”? Its link stops working for everyone. This cannot be undone.', { yes: 'Delete', danger: true }).then(function (y) {
+      if (!y) return;
+      b.disabled = true; say('Deleting…');
+      post('admindel', { sid: b.getAttribute('data-sid') }).then(function () { load(); }).catch(function (e) { b.disabled = false; say(e.message, true); });
+    });
   });
-  function free(old) {
+  async function free(old) {
     if (!keyEl.value) { say('Enter the admin key.', true); return; }
-    if (old && !confirm('Delete the full-size photos of links nobody has opened for 14 days? They keep their previews until the designer opens them again.')) return;
+    if (old && !await pdsAsk('Delete the full-size photos of links nobody has opened for 14 days? They keep their previews until the designer opens them again.', { yes: 'Delete them', danger: true })) return;
     say('Freeing space…');
     post('adminreclaim', { old: !!old }).then(function (d) { load(); setTimeout(function () { say('Freed ' + mb(d.freed || 0) + ' (' + d.deleted + ' stored parts).'); }, 400); })
       .catch(function (e) { say(e.message || 'Could not free space.', true); });

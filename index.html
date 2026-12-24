@@ -30,8 +30,7 @@
      shared script with the old class names (the ad set page, the post page, New campaign, Help,
      Access, Engine: share-link.js, post-flow.js, help.js, access.js, engine.js). This sheet is those
      classes (.p-shell, .p-ghost, .p-btn, .p-sm, .p-tabs, .p-in) restated on --pds-* tokens, except
-     the select's chevron. It is on only while such a host page is open (pdsAfterRoute), with
-     ps-bridge.css for the scripts' own sheets. It sits HERE, before the script tags: their sheets tie
+     the select's chevron. It is on only while such a host page is open (pdsAfterRoute). It sits HERE, before the script tags: their sheets tie
      with these rules on specificity and must come after. The pages' own rules are in
      design-system/skins/home.css. Home's old sheets (the linked kit, its own 1,267-rule sheet and
      home-skin.css) are gone; the history is in docs/notes/chrome-and-design-system.md. -->
@@ -76,19 +75,19 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
      access.js in home mode (no gate, sign-in from a click, the admin's panel, the hand-off picker);
      post-flow.js OPS's posts (the Feed and the post page). None of them needs a studio engine for
      what this page mounts; the actions that do (a pick-up, a new design) open the studio. -->
+<script src="design-system/ask.js?v=2026122470"></script>
 <script src="studio-base.js"></script>
 <script src="share-link.js"></script>
 <script src="access.js"></script>
 <script src="post-flow.js"></script>
 <script src="engine.js"></script>
 <!-- HELP (2026-11-18; rebuilt 2026-12-23): the support page, #/help: the guides each role sees, on the real screens -->
-<script src="help-content.js?v=2026122430"></script>
-<script src="help.js?v=2026122430"></script>
+<script src="help-content.js?v=2026122470"></script>
+<script src="help.js?v=2026122470"></script>
 
-<link rel="stylesheet" href="design-system/pds.css?v=2026122430">
-<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026122430">
-<link rel="stylesheet" href="design-system/skins/home.css?v=2026122430">
-<link rel="stylesheet" href="design-system/skins/dialogs.css?v=2026122430">
+<link rel="stylesheet" href="design-system/pds.css?v=2026122470">
+<link rel="stylesheet" href="design-system/skins/home.css?v=2026122470">
+<link rel="stylesheet" href="design-system/skins/dialogs.css?v=2026122470">
 <script src="design-system/pds.js"></script>
 <script>(function(){var r=document.documentElement;function f(){if(!r.hasAttribute("data-theme"))r.setAttribute("data-theme","dark")}f();new MutationObserver(f).observe(r,{attributes:true,attributeFilter:["data-theme"]})})()</script>
 </head>
@@ -263,13 +262,13 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
   // request) is Status's alone: launched campaigns and posted posts, the newest first. Home's
   // "Where everything is" keeps to the four stages still in motion (MOVING).
   var STAGES = [
-    { k: 'new', n: 'New', who: 'Tickets and drafts, waiting for a designer', c: 'var(--ps-dim)' },
-    { k: 'design', n: 'Design', who: 'With design', c: 'var(--ps-link)' },
-    { k: 'check', n: 'Copy check', who: 'With the content team', c: 'var(--ps-warn)' },
+    { k: 'new', n: 'New', who: 'Tickets and drafts, waiting for a designer', c: 'var(--pds-ink-3)' },
+    { k: 'design', n: 'Design', who: 'With design', c: 'var(--pds-ink)' },
+    { k: 'check', n: 'Copy check', who: 'With the content team', c: 'var(--pds-warn)' },
     // ONE NAME (2026-11-25, live Tracker critique, by choice): the stage is "Signed off" on the
     // column, the filter and Home's board; a row says "Ready to run" only when nothing is missing
-    { k: 'ready', n: 'Signed off', who: 'To run or to publish', c: 'var(--ps-good)' },
-    { k: 'closed', n: 'Closed', who: 'Launched or posted', c: 'var(--ps-ink-2)' }
+    { k: 'ready', n: 'Signed off', who: 'To run or to publish', c: 'var(--pds-good)' },
+    { k: 'closed', n: 'Closed', who: 'Launched or posted', c: 'var(--pds-ink-2)' }
   ];
   var MOVING = STAGES.filter(function(s){ return s.k !== 'closed'; });
   // a stage's subtitle for this viewer: one studio's Ready is "To run" or "To publish"
@@ -582,12 +581,12 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
     var known = me && me.email && studiosFor(data.r).length && data.known;
     var d = new Date(), hr = d.getHours(), hi = 'Good ' + (hr < 12 ? 'morning' : hr < 18 ? 'afternoon' : 'evening') + nm + '.';
     var all = list.concat(data.others || []), kOf = function(k){ return all.filter(function(x){ var z = due(x.due); return z && z.k === k && !signedOff(x); }).length; };
-    var stat = function(tag, v, cap, c){ return '<div class="pds-stat"><dt><span class="pds-tag' + (c || '') + '">' + tag + '</span></dt><dd>' + v + '</dd><dd>' + cap + '</dd></div>'; };
+    var stat = function(tag, v, c){ return '<div class="pds-stat"><dt><span class="pds-tag' + (c || '') + '">' + tag + '</span></dt><dd>' + v + '</dd></div>'; };
     // the head of the page sits on the ground: the date, the greeting, then the figures
     var h = '<div class="pds pds-page hm-page"><section class="hm-hero" aria-label="Today"><div class="hm-hero-main"><p class="pds-label"><span id="hm-date"></span> \u00b7 <span id="hm-time"></span></p>' +
       '<h1 class="pds-display">' + hi + '</h1>' +
       (known && phoneQ() ? '<p class="pds-body">' + (n ? n + (n === 1 ? ' thing waits' : ' things wait') + ' on you' : 'Nothing waits on you') + (kOf('late') ? ', ' + kOf('late') + ' overdue' : '') + '.</p>'
-        : known ? '<dl class="pds-stats">' + stat('Waiting on you', n, 'In your queue', ' is-accent') + stat('Due soon', kOf('soon'), 'Today or tomorrow') + stat('Overdue', kOf('late'), 'Past the date') + stat('With others', (data.others || []).length, 'In other hands') + '</dl>'
+        : known ? '<dl class="pds-stats">' + stat('Waiting on you', n, ' is-accent') + stat('Due soon', kOf('soon')) + stat('Overdue', kOf('late')) + stat('With others', (data.others || []).length) + '</dl>'
         : '<p class="pds-body">' + (!me || !me.email ? 'Sign in to see what is waiting on you.' : 'Your work fills in from All work.') + '</p>') + '</div>';
     if (n){
       var x0 = list[0], st = x0.steps || ['Draft', 'Design', 'Copy check', 'Ready'], sg = x0.segs || [];
@@ -656,7 +655,7 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
     }
     hubArm = { id: '', at: 0 }; t.disabled = true; t.lastChild.textContent = 'Saving\u2026';
     acc.call('hubok', { id: id }).then(function(){ cur = 0; return hubLoad(true); }).then(function(){ redraw(); })
-      .catch(function(er){ t.disabled = false; t.lastChild.textContent = 'Copy approved'; window.alert('Couldn\u2019t approve it: ' + ((er && er.message) || 'The studio refused.')); });
+      .catch(function(er){ t.disabled = false; t.lastChild.textContent = 'Copy approved'; pdsSay((er && er.message) || 'The studio refused.', 'Couldn\u2019t approve it'); });
   }
   function postedBtn(x, cls){ return '<button class="' + cls + '" type="button" data-launch="' + esc(x.id) + '" data-op="rsposted" data-nm="' + esc(x.name) + '">' + ico('check') + '<span>Posted</span></button>'; }
   // an animated page (OPS › Export animated) among a post's files: it plays in its tile
@@ -937,18 +936,17 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
   }
   function viewAll(){
     var ss = studiosFor(data.r), both = ss.length > 1;
-    var lead = both ? 'Every campaign and post, who has it, and when it is due.' : ss[0] === 'ops' ? 'Every post, the step it is at, and when it is due.' : 'Every campaign, the step it is at, and when it is due.';
     var h = '<div class="pds pds-page hm-page">';
-    if (!data.known || !me || !me.email || !ss.length) return h + '<section class="hm-hero"><div class="hm-hero-main"><p class="pds-label">' + lead + '</p><h1 class="pds-display">All work</h1></div></section>' + quiet('status') + '</div>';
+    if (!data.known || !me || !me.email || !ss.length) return h + '<section class="hm-hero"><div class="hm-hero-main"><h1 class="pds-display">All work</h1></div></section>' + quiet('status') + '</div>';
     if (!both || ['all', 'cas', 'ops', 'hub'].indexOf(sxF) < 0) sxF = 'all';
     var S = tkScope(), pmIn = ''; sxMenuIn = false;
     // the head of the page, as on My work: the line, the title, the figures; beside it the nearest deadline
     var open = S.all.filter(function(x){ return x.stage !== 'closed' && !signedOff(x); });
     var kOf = function(k){ return open.filter(function(x){ var z = due(x.due); return z && z.k === k; }).length; };
-    var stat = function(tag, v, cap, c){ return '<div class="pds-stat"><dt><span class="pds-tag' + (c || '') + '">' + tag + '</span></dt><dd>' + v + '</dd><dd>' + cap + '</dd></div>'; };
+    var stat = function(tag, v, c){ return '<div class="pds-stat"><dt><span class="pds-tag' + (c || '') + '">' + tag + '</span></dt><dd>' + v + '</dd></div>'; };
     var nx = open.filter(function(x){ return due(x.due); }).sort(function(a, b){ return due(a.due).n - due(b.due).n; })[0];
-    h += '<section class="hm-hero is-two" aria-label="Overview"><div class="hm-hero-main"><p class="pds-label">' + (phoneQ() ? open.length + ' in motion' + (kOf('late') ? ', ' + kOf('late') + ' overdue' : '') : lead) + '</p><h1 class="pds-display">All work</h1>' +
-      '<dl class="pds-stats">' + stat('In motion', open.length, 'Not signed off yet') + stat('Waiting on you', open.filter(function(x){ return x.mine; }).length, 'In your queue', ' is-accent') + stat('Due soon', kOf('soon'), 'Today or tomorrow') + stat('Overdue', kOf('late'), 'Past the date') + '</dl></div>' +
+    h += '<section class="hm-hero is-two" aria-label="Overview"><div class="hm-hero-main">' + (phoneQ() ? '<p class="pds-label">' + open.length + ' in motion' + (kOf('late') ? ', ' + kOf('late') + ' overdue' : '') + '</p>' : '') + '<h1 class="pds-display">All work</h1>' +
+      '<dl class="pds-stats">' + stat('In motion', open.length) + stat('Waiting on you', open.filter(function(x){ return x.mine; }).length, ' is-accent') + stat('Due soon', kOf('soon')) + stat('Overdue', kOf('late')) + '</dl></div>' +
       (nx ? '<aside class="pds-panel pds-glow is-full hm-next pds-only-desk" aria-label="Most pressing"><div class="pds-kv"><span class="pds-label">Most pressing</span><a class="pds-heading" href="' + itemLink(nx) + '">' + esc(nx.name) + '</a></div>' +
         '<div class="pds-kv"><b class="pds-value">' + dueEl(nx, 'v') + '</b><span class="pds-label">' + esc(nx.step || '') + (nx.mine ? ' \u00b7 waits on you' : '') + '</span></div></aside>' : '') + '</section>';
     var soL = (AWS.filter(function(o){ return o[0] === awSort; })[0] || AWS[0]);
@@ -1098,9 +1096,9 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
       gs = Object.keys(fm).sort(function(p, q){ return fm[q] - fm[p] || fromN(p).localeCompare(fromN(q)); }).map(function(v){
         return { k: 'from:' + v, n: fromN(v), who: v ? 'Last handed on by ' + (/^you$/i.test(v) ? 'you' : v === 'Content Hub' ? 'the Content Hub' : first(v)) : 'Not handed on yet', av: v, f: function(x){ return fromK(x) === v; } }; }); }
     else gs = ['cas', 'ops', 'hub'].filter(function(k){ return main.some(function(x){ return kindK(x) === k; }); }).map(function(k){
-      return { k: 'kind:' + k, n: KIND[k], who: k === 'cas' ? 'Paid Meta ads' : k === 'ops' ? 'Feed and story posts' : 'Posts the Content Hub queued for design', c: 'var(--ps-line)', f: function(x){ return kindK(x) === k; } }; });
+      return { k: 'kind:' + k, n: KIND[k], who: k === 'cas' ? 'Paid Meta ads' : k === 'ops' ? 'Feed and story posts' : 'Posts the Content Hub queued for design', c: 'var(--pds-line)', f: function(x){ return kindK(x) === k; } }; });
     gs.forEach(function(g){ g.rows = main.filter(g.f).sort(cmp); });
-    if (mode === 'lane') gs.push({ k: 'late', id: 'col-late', n: 'Overdue', who: 'Past its due date, from every stage', c: 'var(--ps-bad)', lane: true, rows: lane.slice().sort(cmp) });
+    if (mode === 'lane') gs.push({ k: 'late', id: 'col-late', n: 'Overdue', who: 'Past its due date, from every stage', c: 'var(--pds-bad)', lane: true, rows: lane.slice().sort(cmp) });
     // FOLDED: what this viewer folded; else the Overdue lane (until it is asked for) and a stage
     // with nothing in it. A stage Home linked to (?stage=) is always open.
     function folded(g){
@@ -1176,16 +1174,16 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
   var CAN = (acc && acc.caps ? acc.caps() : []).map(function(c){ return [c[1], c[2], c[0]]; })
     .concat([['Let people in', 'Answer access requests and change roles', 'admin']]);
   function viewAccess(){
-    var hero = function(lead, aside){ return '<section class="hm-hero is-two" aria-label="Access"><div class="hm-hero-main"><p class="pds-label">' + lead + '</p><h1 class="pds-display">Access</h1></div>' + (aside || '') + '</section>'; };
+    var hero = function(aside){ return '<section class="hm-hero is-two" aria-label="Access"><div class="hm-hero-main"><h1 class="pds-display">Access</h1></div>' + (aside || '') + '</section>'; };
     // the admin's panel is access.js's own, drawn under this head (#acc-adm): only the head is drawn here
-    if (isAdmin()) return '<div class="hm-acc">' + hero('Who can sign in to the studios, as what, and what each role opens. Changes reach people within five minutes.') + '</div>';
-    if (!me || !me.email || phase === 'signin' || phase === 'busy') return '<div class="pds pds-page hm-page">' + hero('Who you are signed in as, and what your role lets you do.') + quiet('access') + '</div>';
+    if (isAdmin()) return '<div class="hm-acc">' + hero() + '</div>';
+    if (!me || !me.email || phase === 'signin' || phase === 'busy') return '<div class="pds pds-page hm-page">' + hero() + quiet('access') + '</div>';
     var raw = rawRole() || '', P = me, can = CAN.map(function(c){ return c[2] === 'admin' ? isAdmin() : !!(acc && acc.can && acc.can(c[2])); });
     // who you are: the page's one glow
     var who = '<aside class="pds-panel pds-glow is-full hm-next hm-who" aria-label="Signed in as"><span class="pds-avatar">' + avIn(P.name, P.email) + '</span>' +
       '<div class="pds-kv"><span class="pds-label">Signed in as</span><b class="pds-heading">' + esc(P.name || P.email) + '</b><span class="pds-label">' + esc(P.email) + '</span></div>' +
       '<div class="hm-who-role"><span class="pds-label">Role</span>' + (raw ? '<b>' + esc(roleLabel(raw)) + '</b>' : '<b class="is-off">Not confirmed yet</b>') + '</div></aside>';
-    return '<div class="pds pds-page hm-page">' + hero('Who you are signed in as, and what your role lets you do.', who) +
+    return '<div class="pds pds-page hm-page">' + hero(who) +
       '<section class="hm-pjg" aria-label="What your role opens"><div class="pds-kv"><b class="pds-title">What your role opens</b><span class="pds-label">' + can.filter(Boolean).length + ' of ' + CAN.length + '</span></div>' +
       '<ul class="hm-can">' + CAN.map(function(c, i){
         return '<li' + (can[i] ? ' class="is-on"' : '') + '><span class="hm-can-i" aria-hidden="true">' + (can[i] ? ico('check') : '') + '</span><span class="pds-kv"><b>' + c[0] + '</b><span class="pds-label">' + c[1] + '</span></span><span class="pds-label">' + (can[i] ? 'Yes' : 'No') + '</span></li>';
@@ -1201,14 +1199,13 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
   function pdsAfterRoute(){
     var pg = $('pg'), f = pg.firstElementChild, fresh = !pg.hidden && !!f && f.classList.contains('pds');
     // A HOST PAGE (2026-12-11) is not .pds markup: a shared script still draws it with the old class
-    // names. While one is open, host-kit (those classes on the new tokens) and the token bridge are
-    // on; on a rebuilt page both are off. Home has no other kind of page and no old sheet left.
+    // names. While one is open, host-kit (those classes on the new tokens) is on; on a rebuilt page it
+    // is off. Home has no other kind of page and no old sheet left.
     // Which one: a mounted host section, or a page in #pg whose content a shared script draws
     // (Access: .hm-acc, with access.js's admin panel in #acc-adm; Engine: .eg). Help was one until
     // 2026-12-23: help.js draws a rebuilt page now, .pds.he, and is fresh like the rest.
     var hostKind = !$('cas-host').hidden ? 'cas' : !$('ops-host').hidden ? 'ops' : !$('plan-host').hidden ? 'plan' : (!pg.hidden && f && f.classList.contains('hm-acc')) ? 'access' : (!pg.hidden && f && f.classList.contains('eg')) ? 'engine' : '';
     var hostPg = !!hostKind;
-    $('host-bridge').disabled = !hostPg;
     $('host-kit').disabled = !hostPg;
     if (hostPg) document.documentElement.setAttribute('data-pds-host', hostKind); else document.documentElement.removeAttribute('data-pds-host');
     document.body.classList.toggle('pds', fresh);
@@ -1314,7 +1311,7 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
 namePushed(host);
     if (!gated() && (phase === 'in' || (me && me.email))) startWork();
     if (anim){ pg.removeAttribute('data-in'); void pg.offsetWidth; pg.setAttribute('data-in', ''); window.scrollTo(0, 0); }
-    if (nav === 'tracker' && q.v === 'kanban' && q.stage){ var c = $('col-' + q.stage); if (c){ c.style.boxShadow = 'inset 0 0 0 1.5px var(--ps-link)'; c.scrollIntoView({ block: 'nearest', inline: 'center' }); } }
+    if (nav === 'tracker' && q.v === 'kanban' && q.stage){ var c = $('col-' + q.stage); if (c){ c.style.boxShadow = 'inset 0 0 0 1.5px var(--pds-ink)'; c.scrollIntoView({ block: 'nearest', inline: 'center' }); } }
     if (nav === 'home') { skyPaint(); if (anim || !skyT0) skyT0 = Date.now(); var sk = $('sky'), ago0 = Date.now() - skyT0; if (sk && ago0 < SKY_ENTRY) { sk.setAttribute('data-in', ''); sk.style.setProperty('--ent', -ago0 + 'ms'); } }
     if (anim && host === 'plan' && window.providentPlan) window.providentPlan.arrive();
     if (nav === 'projects') loadDesk(paintProjects);
@@ -1376,7 +1373,7 @@ namePushed(host);
     h += '<div class="pds-list">' + (navAcc && !navAcc.hidden ? shRow('#/access', 'key', 'Access', pend ? '<span class="pds-badge">' + pend + '</span>' : '') : on && nm ? shRow('#/access', 'key', 'Your access') : '') +
       (navEng && !navEng.hidden ? shRow('#/engine', 'eng', 'Engine') : '') + shRow('#/help', 'help', 'Help') + '</div>';
     h += '<div class="pds-list"><div class="pds-row">' + ico('sun') + '<span class="pds-row-main"><b>Appearance</b></span>' +
-      '<span class="pds-segment" role="group" aria-label="Appearance"><button type="button" data-thm="light" aria-pressed="' + light + '">Light</button><button type="button" data-thm="dark" aria-pressed="' + !light + '">Dark</button></span></div>' +
+      '<span class="pds-segment" role="group" aria-label="Appearance">' + [['light', 'Light', light], ['dark', 'Dark', !light]].map(function(m){ return '<button type="button" data-thm="' + m[0] + '" aria-pressed="' + m[2] + '" aria-label="' + m[1] + '" title="' + m[1] + '"><svg class="pds-ico is-fill" aria-hidden="true"><use href="#i-' + m[0] + '-mode"/></svg></button>'; }).join('') + '</span></div>' +
       '<div class="pds-row"><span class="pds-row-main"><b>Accent</b></span><span class="pds-swatches" role="group" aria-label="Accent colour">' + PDS_ACCENTS.map(function(a){ return '<button class="pds-swatch" type="button" data-accent="' + a + '" aria-label="' + a.charAt(0).toUpperCase() + a.slice(1) + '"></button>'; }).join('') + '</span></div></div>';
     if (canPair()) h += '<div class="pds-list"><button class="pds-row" type="button" data-pair><span class="pds-row-main"><b>Sign in a phone</b></span></button></div>';
     if (acc) h += '<div class="pds-list"><button class="pds-row" type="button" data-sign="' + (on ? 'out' : 'in') + '"><span class="pds-row-main"><b>' + (on ? 'Sign out' : 'Sign in with Google') + '</b></span></button></div>';
@@ -1630,18 +1627,21 @@ namePushed(host);
   function launch(t){
     var K = window.providentDsKit; if (!K || !K.api || t.disabled) return;
     var post = t.dataset.op === 'rsposted', word = post ? 'Posted' : 'Launch';
-    if (!window.confirm(post ? 'Mark ' + t.dataset.nm + ' as posted?\n\nUse it once the post is published. It closes the post, takes it off your queue and moves it to the finished work on All work. The log says you marked it.'
-      : 'Launch ' + t.dataset.nm + '?\n\nIt marks the campaign as running, takes it off your queue and moves it to the finished work on All work. The log says you launched it.')) return;
+    pdsAsk(post ? 'Mark ' + t.dataset.nm + ' as posted?\n\nUse it once the post is published. It closes the post, takes it off your queue and moves it to the finished work on All work. The log says you marked it.'
+      : 'Launch ' + t.dataset.nm + '?\n\nIt marks the campaign as running, takes it off your queue and moves it to the finished work on All work. The log says you launched it.', { yes: post ? 'Mark as posted' : 'Launch' }).then(function(y){ if (y) launchGo(t, post, word); });
+  }
+  function launchGo(t, post, word){
+    var K = window.providentDsKit;
     t.disabled = true; t.lastChild.textContent = post ? 'Closing\u2026' : 'Launching\u2026';
     var nw = acc && acc.now ? acc.now() : null, by = (me && me.name) || (typeof StudioBase !== 'undefined' && StudioBase.shareName && StudioBase.shareName()) || 'Performance marketing';
     K.api(t.dataset.op || 'rslaunch', { id: t.dataset.launch }, { by: by, em: (nw && nw.email) || (me && me.email) || '' })
       .then(function(){ cur = 0; if (post && /^#\/files\//.test(location.hash)) location.hash = '#/'; refreshAll(true); })
-      .catch(function(er){ t.disabled = false; t.lastChild.textContent = word; window.alert('Couldn\u2019t ' + (post ? 'close' : 'launch') + ' it: ' + ((er && er.message) || 'Google Drive refused the change.')); });
+      .catch(function(er){ t.disabled = false; t.lastChild.textContent = word; pdsSay((er && er.message) || 'Google Drive refused the change.', 'Couldn\u2019t ' + (post ? 'close' : 'launch') + ' it'); });
   }
   function download(t){
     var F = window.providentPostFeed; if (!F || !F.download || t.disabled) return;
     t.disabled = true; t.lastChild.textContent = 'Downloading\u2026';
-    F.download(t.dataset.dl, t.dataset.f || '').catch(function(er){ window.alert('Couldn\u2019t download it: ' + ((er && er.message) || 'Google Drive refused.')); })
+    F.download(t.dataset.dl, t.dataset.f || '').catch(function(er){ pdsSay((er && er.message) || 'Google Drive refused.', 'Couldn\u2019t download it'); })
       .then(function(){ t.disabled = false; t.lastChild.textContent = 'Download'; });
   }
   var phPrimed = false;
@@ -1844,7 +1844,7 @@ namePushed(host);
   var pjF = 'all', pjQ = '';
   function viewProjects(){
     var ks = designs();
-    var head = '<div class="pds pds-page hm-page"><section class="hm-hero is-two"><div class="hm-hero-main"><p class="pds-label">Every project saved on this computer, newest first. Open one to keep designing.</p><h1 class="pds-display">Projects</h1></div>' +
+    var head = '<div class="pds pds-page hm-page"><section class="hm-hero is-two"><div class="hm-hero-main"><h1 class="pds-display">Projects</h1></div>' +
       (phoneQ() || !ks.length ? '' : '<div class="pds-cluster hm-hero-end">' +
         (ks.indexOf('ops') >= 0 ? '<a class="pds-btn is-quiet" href="' + STUDIO.ops.file + '#view=hub" title="Posts and projects sent to the Content Hub. Open one to make it a project here">From the hub</a>' : '') +
         (ks.indexOf('cas') >= 0 ? '<a class="pds-btn is-quiet" href="' + STUDIO.cas.file + '#view=use" title="How often each design component and style is used across your saved projects">Component usage</a>' : '') + '</div>') + '</section>';
@@ -1864,7 +1864,7 @@ namePushed(host);
     var f = $('pj-f'); if (f) f.innerHTML = [['all','Everything'], ['cas','Campaign ads'], ['ops','Organic posts']].map(function(o){ return '<button type="button" data-pf="' + o[0] + '" aria-pressed="' + (pjF === o[0]) + '">' + o[1] + ' <small>' + cnt[o[0]] + '</small></button>'; }).join('');
     var q = pjQ.toLowerCase();
     rows = rows.filter(function(x){ return (pjF === 'all' || pjF === x.k) && (!q || String(x.r.name || '').toLowerCase().indexOf(q) >= 0); });
-    if (!rows.length) { host.innerHTML = '<div class="pds-panel"><div class="pds-empty"><span class="pds-icon-btn" aria-hidden="true">' + ico('tray') + '</span><b role="heading" aria-level="2">' + (q || pjF !== 'all' ? 'Nothing matches' : 'Nothing saved on this computer yet') + '</b><p>' + (q || pjF !== 'all' ? 'Try another name, or show everything.' : 'A project shows here once it is saved in a studio. Start one from New.') + '</p></div></div>'; return; }
+    if (!rows.length) { host.innerHTML = '<div class="pds-panel"><div class="pds-empty"><span class="pds-icon-btn" aria-hidden="true">' + ico('tray') + '</span><b role="heading" aria-level="2">' + (q || pjF !== 'all' ? 'Nothing matches' : 'Nothing saved on this computer yet') + '</b></div></div>'; return; }
     var out = '';
     ['cas', 'ops'].forEach(function(k){
       var list = rows.filter(function(x){ return x.k === k; }); if (!list.length) return;

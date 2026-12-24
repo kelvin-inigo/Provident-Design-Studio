@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Web Image Studio — Provident</title>
 <script>
 /* Restore the theme BEFORE first paint. Set from a script at the end of the body it
@@ -1377,6 +1377,56 @@ input[type=range]:focus-visible,.p-ic:focus-visible{
 /* the bar scrolls rather than dropping controls, but the lockup is 167px wide
    and it is the one thing on it that can afford to give room back. */
 @media (max-width:760px){ :root{ --ps-wm-h:16px } }
+
+/* A PHONE (2026-12-24). One column that scrolls as a page: the site and the project name stay at the
+   top, then the photos, then the rules and the export. Controls are 44 high, fields 16px (iOS zooms
+   into anything smaller), and a card is as wide as the page. */
+@media (max-width:760px){
+  html,body{height:auto;min-height:100dvh}
+  body{display:block;overflow:visible;-webkit-text-size-adjust:100%}
+  .p-top.p-top{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px;height:auto;
+    padding:calc(8px + env(safe-area-inset-top)) 16px 8px;overflow:visible}
+  .p-top > .p-wm,.p-top > .p-vr,.topright > .cnt,.topright > #folderBtn{display:none}
+  .p-top > .p-seg{flex:1 0 calc(100% - 52px);min-width:0;height:44px;box-sizing:border-box}
+  .p-top > .p-seg > *{position:static;flex:1 1 auto;min-width:max-content}
+  .p-top .p-seg.p-seg button{flex:1 1 auto;gap:2px;min-width:max-content;height:100%;justify-content:center;font-size:clamp(13px,4vw,16px);padding:0 clamp(1px,4vw - 11px,12px)!important;font-weight:500;letter-spacing:0;position:relative}
+  .p-top .p-seg button::after{content:"";position:absolute;inset:-4px 0}
+  .p-top .p-menu{top:calc(100% - 52px);left:16px;right:16px;max-height:60dvh;overflow:auto;overscroll-behavior:contain}
+  .p-top .p-seg.p-seg .p-menu button{height:auto;padding:0 8px!important;font-size:16px;min-height:44px;justify-content:flex-start}
+  .topright{display:contents}
+  .topright > #themeBtn{order:1;flex:none;min-width:44px}
+  .topright > #proj{order:2;flex:1 1 0;width:auto;min-width:0}
+  .topright > #exportBtn{order:3;flex:none}
+  .p-in.p-in,select.p-in{height:44px;font-size:16px;box-sizing:border-box}
+  select.p-in.p-in{appearance:auto;-webkit-appearance:menulist}
+  .p-btn.p-btn,.p-ghost.p-ghost{min-height:44px;font-size:16px;justify-content:center}
+  .p-ico-o.p-ico-o{width:44px;padding:0}
+
+  .p-body{display:flex;flex-direction:column}
+  .p-stage.p-stage{order:1;flex:none;overflow:visible;padding:16px}
+  .p-rail.p-rail{order:2;width:auto;overflow:visible;border-right:0;border-top:1px solid var(--ps-hair);gap:24px;padding:24px 16px calc(24px + env(safe-area-inset-bottom))}
+  :root[data-nofolder] :is(.rail-sec:has(> #foldName),#expstat + .p-hint){display:none}
+  .stage-h,.sec-h{flex-wrap:wrap;gap:4px 12px}
+  .stage-h .p-hint,.sec-h .p-hint{flex:1 0 100%;margin:0;text-align:left;white-space:normal}
+  .ref{margin-left:0;font-size:13px;line-height:44px;border-bottom:0;text-decoration:underline;text-underline-offset:4px}
+  .p-hint,.p-cap.p-cap,.p-cap.p-cap s,.p-lab.p-lab s,.src-meta,.src-box em,.oc-t.oc-t,.oc-t.oc-t s,.chip,.sum,.expstat,.warn-list li,.nm em,.rf b,.fr .ph,.fr .badge,.fr .rfhint{font-size:13px}
+  .p-lab.p-lab,.drop b{font-size:16px}
+
+  .sec-row{flex-direction:column;gap:16px}
+  .col-in,.col-out{width:auto;padding:0;border:0}
+  .outs{flex-direction:column;gap:12px}
+  .outs > *{width:100%;box-sizing:border-box}
+  .src-btns > *{flex:1}
+  .nm .p-in{flex:1;min-width:0;width:auto!important;padding:0 12px}
+  .oc[data-live] .fr{touch-action:none}
+  .oc .fr .rfhint{opacity:1}
+  .oc[data-live] .fr .rfhint{opacity:0}
+  .rf{flex-wrap:wrap;gap:8px}
+  .rf input[type=range]{height:44px;min-width:0}
+  .fr .grip,.fr .kill{width:32px;height:32px;font-size:16px}
+  .fr .grip + .badge{left:42px}
+  .fr :is(.grip,.kill)::after{content:"";position:absolute;inset:-6px}
+}
 </style>
 </head>
 <body>
@@ -2397,8 +2447,8 @@ function srcSlot(v, g){
   else { var em = document.createElement('em');
     // a vector group takes an SVG, and saying "photo" is how someone drops a JPEG
     // into it and gets told the file is not a valid SVG
-    em.textContent = (g && g.vector) ? 'Drop an SVG, or click to choose'
-                                     : 'Drop a photo, or click to choose';
+    em.textContent = (g && g.vector) ? TOUCH ? 'Choose an SVG' : 'Drop an SVG, or click to choose'
+                                     : TOUCH ? 'Choose a photo' : 'Drop a photo, or click to choose';
     box.appendChild(em); }
   box.onclick = function(){ pickInto(function(files){ setSetSource(v, files[0], g); }); };
   dropTarget(box, function(files){ setSetSource(v, files[0], g); });
@@ -2483,7 +2533,7 @@ function secGallery(site, g){
     var drop = dropCol({
       title: full ? 'Zone full' : (z.label ? 'Drop ' + z.label.toLowerCase() + ' photos' : 'Drop photos'),
       note: full ? 'Remove one to add another'
-        : (z.soft ? 'or click to choose' : 'room for ' + (z.max - arr.length)),
+        : (z.soft ? (TOUCH ? '' : 'or click to choose') : 'room for ' + (z.max - arr.length)),
       full: full,
       onFiles: function(files){ addToZone(g, z, arr, files); }
     });
@@ -2570,7 +2620,7 @@ function secCustom(site, g){
   };
   var drop = dropCol({
     title: g.lockSize ? 'Drop photos' : 'Drop extra photos',
-    note:'or click to choose  ·  a batch is fine',
+    note:TOUCH ? 'a batch is fine' : 'or click to choose  ·  a batch is fine',
     onFiles:take
   });
   sec.appendChild(twoCol([capOf('Add', g.w + ' x ' + g.h), drop], 'Exports',
@@ -2583,14 +2633,17 @@ function baseName(n){
 }
 
 /* ---- one output card ---- */
+var PHONE = matchMedia('(max-width:760px)'), TOUCH = matchMedia('(hover:none)').matches;
+PHONE.addEventListener('change', function(){ render(); });
 function card(o){
-  var box = fitBox(o.w, o.h, o.maxW || 260, o.maxH || 260);
+  // on a phone a card is as wide as the page: its preview takes the width it has
+  var box = PHONE.matches ? fitBox(o.w, o.h, document.documentElement.clientWidth - 58, 340) : fitBox(o.w, o.h, o.maxW || 260, o.maxH || 260);
   var el = document.createElement('div');
   el.className = 'oc';
   /* The card is border-box with 9px of padding and a 1px border, so its own
      width has to carry that 20px — setting it to the frame's width pushed the
      preview 20px past the card's right edge. */
-  el.style.width = (Math.max(box.w, 150) + 20) + 'px';
+  if (!PHONE.matches) el.style.width = (Math.max(box.w, 150) + 20) + 'px';
   var live = reframe && reframe.gid === o.gid && sameTarget(reframe, o);
   if (live) el.setAttribute('data-live', '1');
 
@@ -2629,9 +2682,10 @@ function card(o){
     applyPreview(im, SRC[o.src], o.w, o.h, o.f, box.w, box.h);
     fr.appendChild(im);
     var hint = document.createElement('div'); hint.className = 'rfhint';
-    hint.textContent = 'Double-click to reframe';
+    hint.textContent = TOUCH ? 'Tap to reframe' : 'Double-click to reframe';
     fr.appendChild(hint);
-    fr.ondblclick = function(ev){
+    fr[TOUCH ? 'onclick' : 'ondblclick'] = function(ev){
+      if (live) return;
       ev.preventDefault();
       reframe = {gid:o.gid, key:o.key, zone:o.zone, idx:o.idx, entryId:o.entry && o.entry.id, kind:o.kind};
       render();
@@ -3056,6 +3110,7 @@ function exportBlockers(r){
 /* ============================================================
    9. FOLDER + EXPORT
    ============================================================ */
+if (!folderSupported()) document.documentElement.setAttribute('data-nofolder', '');
 function folderSupported(){ return typeof window.showDirectoryPicker === 'function'; }
 
 /* One folder PER CANVAS. Projects, Area and Developers each write their own

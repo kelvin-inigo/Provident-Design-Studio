@@ -214,7 +214,8 @@
   .pp3-facts{display:flex;align-items:stretch}
   .pp3-attach{padding-left:var(--pds-sp-4)}
   .pp3 :is(.pp3-add,.pp3-rm,.pp3-due){height:var(--pds-tap)}
-  .pp3 .pp3-flow > button{height:calc(var(--pds-tap) - var(--pds-sp-4))}
+  .pp3 .pp3-flow > button{position:relative;height:calc(var(--pds-tap) - var(--pds-sp-4))}
+  .pp3 .pp3-flow > button::after{content:"";position:absolute;inset:calc(var(--pds-sp-4) * -1) 0}
   .pp3-th{padding-top:var(--pds-sp-64)}
 }
 
@@ -293,6 +294,10 @@
 :root:root .gd .gd-qrow .up-a svg{width:16px !important;height:16px !important;flex:none}
 :root:root .gd .gd-qrow .up-a.up-done{width:var(--pds-h-sm) !important;padding:0 !important;font-size:0 !important;gap:0 !important;box-shadow:none !important;color:var(--pds-ink-2) !important}
 :root:root .gd .gd-qrow .up-a.up-rm{margin-left:auto !important}
+@media (max-width:760px){
+  :root:root .gd .gd-qrow > .up-acts > .up-a{height:var(--pds-tap) !important}
+  :root:root .gd .gd-qrow > .up-acts > .up-a.up-done{width:var(--pds-tap) !important}
+}
 :root:root .gd .gd-qrow-t > s:first-child{display:none !important}
 :root:root .gd .gd-qrow-t > s{font:var(--pds-t-label) !important}
 /* + Add a point: an outlined action pill, its count quiet on the right */
@@ -434,8 +439,9 @@
 /* guided run: the step's number stands on the step's title; every page row is one height, Delete is quiet until it is meant */
 :root:root .gd[data-mode="guide"] .gd-sec-n{top:50% !important;translate:0 calc(-50% + var(--pds-sp-2))}
 :root:root .gd .gd-page-r{min-height:44px;padding:0 var(--pds-sp-6) 0 var(--pds-sp-12) !important;box-sizing:border-box}
-:root:root .gd .gd-page-r s[data-fixed]{padding-right:var(--pds-sp-8);font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important;opacity:1 !important}
-:root:root .gd .gd-page-r .gd-page-x{height:var(--pds-h-sm) !important;padding:0 var(--pds-sp-12) !important;border:0 !important;box-shadow:none !important;background:transparent !important;color:var(--pds-ink-2) !important;font:var(--pds-t-control) !important}
+:root:root .gd .gd-page-r .gd-page-x{width:var(--pds-h-sm);height:var(--pds-h-sm) !important;padding:0 !important;place-items:center;border:0 !important;box-shadow:none !important;background:transparent !important;color:var(--pds-ink-2) !important;font:var(--pds-t-control) !important}
+:root:root .gd .gd-page-r .gd-page-x[data-can]{display:grid}
+:root:root .gd .gd-page-r .gd-page-x svg{width:var(--pds-icon);height:var(--pds-icon);fill:currentColor}
 :root:root .gd .gd-page-r .gd-page-x:is(:hover,:focus-visible){background:var(--pds-fill-hover) !important;color:var(--pds-bad) !important}
 /* the film strip: the page in hand is its ringed thumbnail and its name at full strength (a half-hidden grey tab stuck out under it) */
 :root:root .gd .gd-ptile[data-on]{background:transparent !important;box-shadow:none !important}
@@ -528,6 +534,32 @@
 :root:root .p-shell .p-share-m .sx-eps:hover{background:var(--pds-fill) !important}
 :root:root .p-shell .p-share-m .sx-eps.sx-lk{box-shadow:none !important;color:var(--pds-ink-2) !important}
 :root:root .p-shell .p-share-m .sx-eps.sx-lk:hover{color:var(--pds-ink) !important}
+/* ── A FINGER, NOT A POINTER: ALL CONTROLS AND SHARE, PHONE (2026-12-24) ── */
+@media (max-width:760px){
+  /* Share scrolls, its rows keep their height (they were squeezed to 18px on the smallest phone) */
+  :root:root .p-shell .p-share-m > *,:root:root .p-shell .p-share-m::before{flex:none}
+  :root:root .p-shell .p-share-m > .p-grp{padding:0}
+  :root:root .p-shell .p-share-m .sx-ep{margin-top:0}
+  :root:root .p-shell .p-share-m .sx-ep > summary{min-height:var(--pds-tap);padding:0 var(--pds-sp-4)}
+  :root:root .p-shell .p-share-m .sx-ep > summary :is(b,s){font:var(--pds-t-label)}
+  /* the template's panel is one list: the pages, then the layouts. The pages had a box of their own that
+     scrolled inside the sheet, two and a half rows high */
+  :root:root .p-shell .p-rail.p-rail-l{overflow:hidden auto;overscroll-behavior:contain}
+  :root:root .p-shell .p-rail-l > .sn-list{flex:none;min-height:0;overflow:visible;padding-bottom:var(--pds-sp-20)}
+  :root:root .p-shell .p-rail-l > .sn-foot{max-height:none;overflow:visible;padding-bottom:0}
+  :root:root .p-shell .p-rail-l .sn-foot .p-acc-ops{margin-top:0;padding-top:var(--pds-sp-8)}
+  :root:root .p-shell .p-acc > summary{min-height:var(--pds-tap)}
+  :root:root .p-shell .p-rail-l .p-nav .sn-x{right:0;width:var(--pds-tap);height:var(--pds-tap);margin-top:calc(var(--pds-tap) / -2)}
+  :root:root .p-shell .sn-x svg{width:var(--pds-icon);height:var(--pds-icon)}
+  :root:root .p-shell .sn-add{height:var(--pds-tap) !important}
+  :root:root .gd[data-mode="editor"] .gd-head{padding-top:0 !important}
+  /* the block types: six icons, a finger wide each (the names are their tooltips) */
+  :root:root .gd .rt-bar{height:var(--pds-tap) !important}
+  :root:root .gd .rt-bar > .rt-b.hi-b{width:var(--pds-tap) !important;margin-left:0 !important;padding:0 !important;font-size:0 !important;gap:0 !important}
+  /* a switch in a question's head: 44 whatever stands above it */
+  :root:root .gd .gd-ask-h:has(> .gd-switch){min-height:var(--pds-tap)}
+  :root:root .gd .gd-ask-h > .gd-switch{z-index:1}
+}
 /* a canvas's head: its size, ratio and pixels on one line, the tools at its end */
 :root:root .p-shell .p-stage .p-szh > .p-meta{margin-left:var(--pds-sp-4)}
 :root:root .p-shell .p-stage .p-szh > .p-szx{margin-left:auto !important}
@@ -543,3 +575,6 @@
 }
 /* the guided preview's head carries the pixels too, beside the shape */
 :root:root .gd .gd-pvh > i{margin-left:0 !important}
+/* a tablet: six pages and Finish stay on one row */
+@media (min-width:761px) and (max-width:1024px){:root:root .p-shell .gd .gd-pstrip{gap:var(--pds-sp-6) !important}
+  :root:root .p-shell .gd[data-mode="guide"] .gd-pv-zone{padding-inline:var(--pds-sp-12) !important}}

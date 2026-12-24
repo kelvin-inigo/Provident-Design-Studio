@@ -11,6 +11,7 @@
   'use strict';
   const $ = (s, r) => (r || document).querySelector(s);
   const IC = window.providentVideoIcons || {};
+  const byHand = matchMedia('(hover:none) and (pointer:coarse)').matches, dz = (drop, tap) => byHand ? tap : drop;   // nothing is dropped with a finger
   const ico = n => '<i class="vs-i"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="' + (IC[n] || '') + '"/></svg></i>';
   // the few icons the Material file does not carry, drawn on a 24 grid at the same weight
   const ICS = {
@@ -238,7 +239,8 @@
     ].filter(x => x[1]).map(x => x[0] + '\n' + x[1]).join('\n\n');
   }
   const ANIMS = [['none', 'None'], ['fade', 'Fade'], ['rise', 'Rise'], ['lines', 'Line by line'], ['words', 'Word by word'], ['focus', 'Focus pull in'], ['defocus', 'Focus pull out'], ['parallax', 'Parallax push in'], ['pardrift', 'Parallax drift'], ['glue', 'Glued to a surface'], ['stand', 'Standing in the scene'], ['pin', 'Pinned to a point'], ['swing', '3D swing in'], ['tilt', '3D tilt back'], ['fly', '3D fly in'], ['card', '3D card turn']];
-  const LBL = 112;
+  const LBL = matchMedia('(max-width:760px)').matches ? 48 : 112;      // a phone shows a track's icon alone
+  document.documentElement.style.setProperty('--vs-lbl', LBL + 'px');
 
   // ── state ────────────────────────────────────────────────────────────────────────────
   const PKEY = 'provident-video-project', LKEY = 'provident-video-dev-logos', TKEY = 'provident-video-theme';
@@ -2921,7 +2923,8 @@
     const g = G(), box = $('#cvw');
     if (cv.width !== g.w || cv.height !== g.h) { cv.width = g.w; cv.height = g.h; }
     const pt = matchMedia('(orientation:portrait) and (min-width:1025px)').matches;   // a vertical monitor: the picture meets its column's edges
-    const s = Math.min((box.clientWidth - (pt ? 4 : 36)) / g.w, (box.clientHeight - (pt ? 8 : 24)) / g.h);
+    const ph = matchMedia('(max-width:760px)').matches;    // so does a phone's
+    const s = Math.min((box.clientWidth - (ph ? 16 : pt ? 4 : 36)) / g.w, (box.clientHeight - (ph ? 12 : pt ? 8 : 24)) / g.h);
     cv.style.width = Math.max(40, Math.floor(g.w * s)) + 'px'; cv.style.height = Math.max(40, Math.floor(g.h * s)) + 'px';
     if (showSafe) guideShow();
     dirty = true;
@@ -3005,7 +3008,7 @@
         const kind = tr.id === 'text' ? 'text' : tr.id === 'logo' ? 'logo' : 'audio';
         const items = kind === 'audio' ? P.audio.filter(a => a.track === tr.id) : listOf(kind);
         const ln = lanes(items), ih = kind === 'audio' ? 36 : 30;
-        if (!items.length && kind === 'audio') body += '<span class="vs-trk-e" style="left:' + (LBL + 10) + 'px">' + (tr.id === 'music' ? 'Drop music here' : 'Drop a sound here') + '</span>';
+        if (!items.length && kind === 'audio') body += '<span class="vs-trk-e" style="left:' + (LBL + 10) + 'px">' + (tr.id === 'music' ? dz('Drop music here', 'No music yet') : dz('Drop a sound here', 'No sound yet')) + '</span>';
         rowH = ln.n * (ih + 4) + 4;
         items.forEach(it => {
           const m = media[it.mid] || {};
@@ -3819,14 +3822,14 @@
   const mBtn = id => '<span class="vs-mo" role="button" tabindex="0" data-more="' + id + '" aria-haspopup="menu" aria-label="Rename, move or remove" title="Rename, move or remove">' + sico('more') + '</span>';
   function libList(key, M) {
     const v = libPick(key, M), all = libAll(key, M).length, st = LQ[key];
-    if (!all) return '<div class="vs-none"><b>Nothing here yet</b>' + (key === 'media' ? 'Videos and photos you upload stay in this list, ready to add again.' : key === 'audio' ? 'Upload a track or a voiceover, or make one above.' : 'Upload one, or drop an image on the video.') + '</div>';
+    if (!all) return '<div class="vs-none"><b>Nothing here yet</b></div>';
     if (!v.length) return '<div class="vs-none"><b>No file matches</b>' + (st.q.trim() ? 'Nothing is named “' + esc(st.q.trim()) + '”' + (st.f !== 'all' || st.dir ? ' in this view.' : '.') : 'Nothing fits this filter or folder.') + '<button class="vs-link" data-libclear="1">Show every file</button></div>';
     const dirTag = m => { const d = lm(m.id).dir; return d && !st.dir ? '<span class="vs-dir">' + sico('folder') + esc(d) + '</span>' : ''; };
     const usedTxt = u => u ? 'In video' + (u > 1 ? ' ×' + u : '') : '';
     if (key === 'audio') return v.map(m => { const u = libUses(key, m.id), on = hear && hear.id === m.id; return (
       '<div class="vs-arow"' + (on ? ' data-on="1"' : '') + '><button class="mk" data-hear="' + m.id + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Stop ' : 'Play ') + esc(nmOf(m)) + '" title="' + (on ? 'Stop' : 'Listen') + '">' + ico(on ? 'pause' : 'play_arrow') + '</button>' +
       '<div class="n"><b title="' + esc(nmOf(m)) + '">' + esc(nmOf(m)) + '</b>' + dirTag(m) + '</div>' +
-      '<div class="a"><s' + (u ? ' title="On the timeline' + (u > 1 ? ' ' + u + ' times' : '') + '"' : '') + '>' + fmt(m.dur).slice(0, -3) + (u ? ' · used' + (u > 1 ? ' ×' + u : '') : '') + '</s><button class="vs-mini" data-addaudio="' + m.id + '" data-trk="music" title="Add as the music bed, from the start">Music</button><button class="vs-mini" data-addaudio="' + m.id + '" data-trk="sfx" title="Add as a sound at the playhead">Sound</button></div>' +
+      '<div class="a"><s' + (u ? ' title="On the timeline' + (u > 1 ? ' ' + u + ' times' : '') + '"' : '') + '>' + fmt(m.dur).slice(0, -3) + (u ? ' · ×' + u : '') + '</s><button class="vs-mini" data-addaudio="' + m.id + '" data-trk="music" title="Add as the music bed, from the start">Music</button><button class="vs-mini" data-addaudio="' + m.id + '" data-trk="sfx" title="Add as a sound at the playhead">Sound</button></div>' +
       '<span class="vs-rt">' + sBtn(m.id) + mBtn(m.id) + '</span></div>'); }).join('');
     const add = key === 'media' ? 'data-addclip' : 'data-addlogo', tip = key === 'media' ? 'Click to add it to the end of the video track.' : 'Click to place it at the playhead.';
     // on Google Drive or only on this computer, once the video is linked to an ad set (the Drive link)
@@ -3935,7 +3938,7 @@
     const none = (t, body) => '<div class="vs-none"><b>' + t + '</b>' + body + '</div>';
     if (tab === 'media' || tab === 'audio' || tab === 'logos') h += driveSec();
     if (tab === 'media' || tab === 'audio') {
-      h += '<div class="vs-sec">' + (tab === 'media' ? drop('media', 'Drop video or photos', 'MP4, MOV, WebM, JPG or PNG') + '<div class="vs-srcs"><button class="vs-src" data-hf="1" title="Browse the videos you made on Higgsfield and import them">' + ico('movie') + 'Higgsfield</button><button class="vs-src" data-pdf="1" title="Take the photos out of a brochure PDF, keep the ones you pick on Drive, and expand them with Firefly">' + ico('image') + 'From a PDF</button></div>' : drop('audio', 'Drop music or sound', 'MP3, WAV or M4A') + '<div class="vs-srcs"><button class="vs-src" data-mk="vo" title="Make a voiceover or music in Voice & music, on the right">' + ico('graphic_eq') + 'Make voice or music</button></div>') + '</div>';
+      h += '<div class="vs-sec">' + (tab === 'media' ? drop('media', dz('Drop video or photos', 'Video or photos'), 'MP4, MOV, WebM, JPG or PNG') + '<div class="vs-srcs"><button class="vs-src" data-hf="1" title="Browse the videos you made on Higgsfield and import them">' + ico('movie') + 'Higgsfield</button><button class="vs-src" data-pdf="1" title="Take the photos out of a brochure PDF, keep the ones you pick on Drive, and expand them with Firefly">' + ico('image') + 'From a PDF</button></div>' : drop('audio', dz('Drop music or sound', 'Music or sound'), 'MP3, WAV or M4A') + '<div class="vs-srcs"><button class="vs-src" data-mk="vo" title="Make a voiceover or music in Voice & music, on the right">' + ico('graphic_eq') + 'Make voice or music</button></div>') + '</div>';
       h += libSec(tab, M) + (tab === 'media' && P.casBg ? '<div class="vs-sec"><button class="vs-mini" data-liball="1">' + (P.casBg.all ? 'Show only this video\'s media' : 'Show everything in the library') + '</button></div>' : '');
     } else if (tab === 'text') {
       // each tile is a specimen of what it adds, in the chrome's ink; the full description is its tooltip
@@ -3952,14 +3955,14 @@
         ['data-addcall', 'cta', 'End card', 'End card: a frosted panel at the end with your message, a button and the wordmark', '<span class="vs-m" data-a="c"><span class="k"><u style="width:26px"></u><u class="t" style="width:18px"></u><b></b></span></span>']
       ];
       const grp = (name, list) => '<div class="vs-cg"><s>' + name + '</s><div class="vs-grid">' + list.join('') + '</div></div>';
-      h += '<div class="vs-sec vs-tx">' + H('Add text', 'at the playhead') + (alOld() || alHands() ? '<div class="vs-tidy"><span>' + (alOld() ? 'Some items here do not see each other.' : 'Some texts are placed by hand.') + '</span><button class="p-ghost p-sm" data-altidy="1" title="Lay everything out automatically so nothing overlaps. ⌘Z undoes it.">Tidy layout</button></div>' : '') +
+      h += '<div class="vs-sec vs-tx">' + H('Add text') + (alOld() || alHands() ? '<div class="vs-tidy"><span>' + (alOld() ? 'Some items here do not see each other.' : 'Some texts are placed by hand.') + '</span><button class="p-ghost p-sm" data-altidy="1" title="Lay everything out automatically so nothing overlaps. ⌘Z undoes it.">Tidy layout</button></div>' : '') +
         grp('Ready made', pre.map(o => tile(o[0], o.slice(1)))) +
         (CK ? COMP_GROUPS.map(gp => grp(gp[0], gp[1].map(ty => tile('data-addcomp', [ty, COMP_TL[ty], COMP_TL[ty] + ': ' + COMP_TIP[ty] + '. ' + CK.VOPT[ty].length + (CK.VOPT[ty].length === 1 ? ' style' : ' styles') + ', S to XL.', COMP_SPEC[ty]])))).join('') : '') + '</div>';
     } else {
-      h += '<div class="vs-sec">' + drop('logo', 'Drop a mograph or logo', 'Video, PNG or SVG · WebM keeps transparency') +
+      h += '<div class="vs-sec">' + drop('logo', dz('Drop a mograph or logo', 'Mograph or logo'), 'Video, PNG or SVG · WebM keeps transparency') +
         (CMW ? cmWaitHtml() : '<button class="vs-link" data-cm="1" title="Paste a Claude Motion link; CASV adds its export by itself">Or bring one from Claude Motion</button>') + '</div>';
       h += libSec('logos', M);
-      h += '<div class="vs-sec"><button class="vs-link" data-go="doc" title="The Provident wordmark and the collaboration logo are set once for the whole video">The wordmark and partner logo are in Brand</button></div>';
+      h += '<div class="vs-sec"><button class="vs-link" data-go="doc" title="The Provident wordmark and the collaboration logo are set once for the whole video">Wordmark and partner logo</button></div>';
     }
     $('#lib').innerHTML = h;
   }
@@ -3985,7 +3988,7 @@
       '<div class="vs-acts"><button class="p-ghost p-sm" data-lkphoto="1" title="Read the colours from the picture under the playhead">From the picture</button><button class="p-ghost p-sm" data-lkgen="1" title="A new palette (locked colours stay)">Shuffle</button></div>' +
       '<div class="vs-row"><span>Tone</span><div class="vs-seg">' + [['d', 'Light on dark'], ['l', 'Dark on light']].map(o => '<button data-lktone="' + o[0] + '"' + (L.tone === o[0] ? ' data-on="1"' : '') + '>' + o[1] + '</button>').join('') + '</div></div>' +
       '<datalist id="lkFonts">' + lookFontOpts() + '</datalist>' +
-      [['H', 'Headline font'], ['B', 'Body font']].map(f => '<div class="vs-f"><label for="lkF' + f[0] + '">' + f[1] + '</label><input class="p-in" id="lkF' + f[0] + '" data-lkf="' + f[0] + '" list="lkFonts" value="' + esc(L['f' + f[0]]) + '" placeholder="Search Google Fonts" spellcheck="false" autocomplete="off" style="font-family:\'' + esc(L['f' + f[0]]) + '\',var(--ps-font)"></div>').join('') +
+      [['H', 'Headline font'], ['B', 'Body font']].map(f => '<div class="vs-f"><label for="lkF' + f[0] + '">' + f[1] + '</label><input class="p-in" id="lkF' + f[0] + '" data-lkf="' + f[0] + '" list="lkFonts" value="' + esc(L['f' + f[0]]) + '" placeholder="Search Google Fonts" spellcheck="false" autocomplete="off" style="font-family:\'' + esc(L['f' + f[0]]) + '\',var(--pds-font)"></div>').join('') +
       rng('lk', 'trk', 'Eyebrow spacing', +L.trk || 0, 0, 30, '') +
       rng('lk', 'rad', 'Corners', +L.rad || 0, 0, 64, 'px') + rng('lk', 'blur', 'Glass blur', +L.blur || 0, 0, 40, 'px') + rng('lk', 'gop', 'Glass fill', +L.gop || 0, 0, 40, '%');
     return h + '</div>';
@@ -4000,7 +4003,7 @@
     const w = $('#brp'), on = brOpen && brOut(), el = $('#brpIn'); w.hidden = !on; if (!on) { el.innerHTML = ''; return; }
     const y = el.scrollTop; el.innerHTML = brandHtml(); el.scrollTop = y;
   }
-  const noneSel = () => '<div class="vs-sec"><div class="vs-none"><b>Nothing selected</b>Click anything on the timeline or the picture to edit it here.</div></div>';
+  const noneSel = () => '<div class="vs-sec"><div class="vs-none"><b>Nothing selected</b></div></div>';
   function docHtml() {
     const g = G(), out = brOut(), more = casNotesHtml() + scriptHtml();
     return '<div class="vs-cap"><b>' + (out ? 'Whole video' : 'Brand') + '</b><s>' + g.name + (total() ? ' · ' + fmt(total()) : '') + '</s></div>' + more +
@@ -4143,10 +4146,10 @@
     const row = (k, label, body) => '<div class="vs-row"><span><i class="vs-mkd" data-k="' + k + '"></i>' + label + '</span>' + body + '</div>';
     const onoff = [[true, 'On'], [false, 'Off']];
     const mus = P.audio.filter(a => a.track === 'music').map(a => media[a.mid]).filter(Boolean);
-    const beat = MK.beat === 'off' ? '' : !mus.length ? 'There is no music on the Music track yet. ' : mus.some(m => m._beating || !m.beats) ? 'Listening to the music… ' : mus.every(m => !m.beats.all.length) ? 'No steady beat was found in the music. ' : 'The music runs at about ' + mus.filter(m => m.beats.bpm).map(m => m.beats.bpm).join(' and ') + ' beats a minute. ';
+    const beat = MK.beat === 'off' ? '' : !mus.length ? 'There is no music yet' : mus.some(m => m._beating || !m.beats) ? 'Listening to the music…' : mus.every(m => !m.beats.all.length) ? 'No steady beat was found in the music' : '';
     pop.innerHTML = '<b>Markers</b>' + row('scene', 'Scene changes', seg('scene', onoff, 's')) + row('cut', 'Clip cuts', seg('cut', onoff, 's')) +
       row('voice', 'Voice pauses', seg('voice', onoff, 's')) + row('beat', 'Music beats', seg('beat', [['off', 'Off'], ['bar', 'Bars'], ['beat', 'Beats']])) +
-      '<p>' + beat + 'The playhead and anything you drag snap to the markers that are on. Voice pauses are read from the Sound track, beats from the Music track.</p>';
+      (beat ? '<p>' + beat + '</p>' : '');
   }
   function paintPane() {
     const p = document.body.dataset.pane || 'add';
@@ -4340,7 +4343,7 @@
         row('Line&nbsp;spacing', segv('lead', leadOf(it), [['tight', 'Tight'], ['normal', 'Normal'], ['open', 'Open']])) +
         row('Position', seg('pos', [['top', 'Top'], ['centre', 'Centre'], ['bottom', 'Bottom']])) + alHtml(it) + row('Alignment', seg('align', [['left', 'Left'], ['centre', 'Centre']])) +
         washCtl(55, it.pos === 'centre' ? 'Centred: an overlay over the whole picture.' : 'At the ' + (it.pos === 'top' ? 'top' : 'bottom') + ': a scrim from that edge, past the text.')) +
-        sec('Effect', 'how it arrives', '<select class="p-in" data-s="anim">' + ANIMS.map(a => '<option value="' + a[0] + '"' + (it.anim === a[0] ? ' selected' : '') + '>' + a[1] + '</option>').join('') + '</select>' +
+        sec('Effect', '', '<select class="p-in" data-s="anim">' + ANIMS.map(a => '<option value="' + a[0] + '"' + (it.anim === a[0] ? ' selected' : '') + '>' + a[1] + '</option>').join('') + '</select>' +
         (is3d(it) ? row('Moves by', segv('by3', it.by3 || 'line', [['line', 'Line'], ['word', 'Word']])) : '') +
         (isTrk(it) ? '<div class="vs-wn" id="trkNote">' + esc(trkLine(it)) + '</div><div class="vs-acts"><button class="p-ghost p-sm" id="trkAgain">Follow again</button></div>' : '') +
         '<div class="vs-acts"><button class="p-ghost p-sm" id="previewBtn">' + ico('play_arrow') + 'Play this text</button></div>') + timing();
@@ -4355,7 +4358,7 @@
         washCtl(40, 'Over the whole picture while the mograph is on.') +
         '<div class="vs-acts"><button class="p-ghost p-sm" data-place="50,50">Centre it</button><button class="p-ghost p-sm" data-place="corner">Bottom corner</button></div>' +
         (it.auto ? alHtml(it) : P.lay && m.w && !alFrame(it, m.w, m.h) ? '<div class="vs-acts"><button class="p-ghost p-sm" data-al="auto">Back to automatic</button></div>' : '') +
-        '</div>' + (m.kind === 'video' ? sec('Speed', 'time stretch', speedSec(it, it.dur, VRATE)) : '') + (m.cm ? sec('Claude Motion', 'where it was made',
+        '</div>' + (m.kind === 'video' ? sec('Speed', '', speedSec(it, it.dur, VRATE)) : '') + (m.cm ? sec('Claude Motion', '',
           '<div class="vs-acts"><button class="p-ghost p-sm" data-cmopen="' + it.mid + '" title="' + esc(m.cm) + '">Open in Claude Motion</button><button class="p-ghost p-sm" data-cmup="' + it.mid + '" title="Open the film, Export it again, and the new file replaces this one wherever it is on the timeline">Update from Claude Motion</button></div>') : '') + timing();
     }
     if (it) h += allHtml(it);
@@ -4472,7 +4475,7 @@
     h += off ? '<span class="vs-note">' + (eng === 'grok'
         ? '<b>Grok needs an xAI API key on this Mac.</b> In Terminal, in CASV’s folder, run <code>python3 tools/video-dev/serve.py --grok-key</code>, then press Grok again.'
         : '<b>Claude Code is not on this Mac.</b> Install CASV again, then sign in with <code>bash tools/video-dev/casv-local.sh signin</code>.') + '</span>'
-      : '<span class="vs-note">It works with the files already in this video’s library and changes the timeline here, step by step. Nothing is saved to Drive or sent anywhere. ⌘Return starts it.</span>';
+      : '';
     h += '</div>';
     const rows = AI.log.slice();
     if (AI.busy && AI.wait) rows.push({ t: AI.ear ? 'Listening to the voiceover on this Mac…' : who + (AI.log.length ? ' is fixing the steps that did not work' : ' is reading the video and planning') + '…', s: 'run', e: mmss((Date.now() - AI.t0) / 1000) });
@@ -5151,7 +5154,7 @@
     if (DL.phase === 'check' && !DL.at) return ['run', 'Checking Video › Assets…'];
     if (DL.phase === 'partial') return ['bad', 'Completed with ' + DL.files.filter(f => f.st === 'fail').length + ' problem(s) · checked ' + when + '. Press Sync now to try them again.'];
     if (DL.at) return ['done', 'Completed · ' + (n ? inn + ' of ' + n + (n === 1 ? ' file' : ' files') + ' in step' : 'the folder is empty') + ' · checked ' + when];
-    return ['idle', 'Press Sync now to bring in what is in Video › Assets.'];
+    return ['idle', ''];
   }
   function driveSec() {
     const linked = !!(P.drive && P.drive.set), s = dlStatus(), pct = DL.bytes ? DL.bytesDone / DL.bytes : DL.total ? DL.done / DL.total : 0;
@@ -5323,7 +5326,7 @@
   // removed; if the browser has no room, nothing changes.
   const inboxSeen = {};
   async function casInbox() {
-    if (document.hidden || exporting || casBusy || loading || $('#ask').open) return;
+    if (document.hidden || exporting || casBusy || loading || pdsBox.on()) return;
     let row = null;
     try { const j = await (await fetch('/api/inbox/list')).json(); row = (j.projects || []).find(p => !inboxSeen[p.id + ':' + p.at]); } catch (e) { return; }
     if (!row) return;
@@ -5360,7 +5363,7 @@
   // brings it back whole.
   const isCasv = f => !!f && /\.casv$/i.test(f.name || '');
   async function openProject(file) {
-    if (!file || exporting || casBusy || loading || $('#ask').open) return;
+    if (!file || exporting || casBusy || loading || pdsBox.on()) return;
     let u = null;
     try { u = await casUnpack(file); } catch (e) { toast('“' + (file.name || 'That file') + '” is not a Video Studio project (.casv). Nothing was changed.'); return; }
     const nm = (u.head.project.name || (u.head.project.cas && u.head.project.cas.title) || String(file.name || '').replace(/\.casv$/i, '') || 'this project').slice(0, 60);
@@ -5387,7 +5390,7 @@
   projIn.addEventListener('change', () => { const f = projIn.files[0]; projIn.value = ''; openProject(f); });
   function casDone(packed) {
     const d = document.createElement('div'); d.className = 'vs-ov'; d.dataset.on = '1';
-    d.innerHTML = '<div class="vs-dlg" role="dialog" aria-modal="true"><b>Ready for CAS</b><p>The Reel 9:16 and the Square 1:1 are waiting on this computer' + (packed ? ', with this project and its media' : '') + '. In CAS, open the ad set, press <b>Add video</b> on the audience and choose <b>From CASV on this computer</b>.' + (packed ? ' CAS saves the project in the ad set’s Drive folder with the video.' : ' The project could not be packed, so only the video goes to the ad set.') + '</p>' +
+    d.innerHTML = '<div class="vs-dlg" role="dialog" aria-modal="true"><b>Ready for CAS</b><p>In CAS, press Add video on the audience.' + (packed ? '' : ' The project could not be packed, so only the video goes.') + '</p>' +
       '<div class="vs-dlg-a"><button class="p-ghost" data-go="0">Close</button><button class="p-btn" data-go="1">' + (bkSet() ? 'Open the campaign' : 'Open CAS') + '</button></div></div>';
     d.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b && e.target !== d) return; if (b && b.dataset.go === '1') pdsGo(bkSet() ? bkPath() : ''); d.remove(); });
     document.body.appendChild(d);
@@ -5446,7 +5449,7 @@
     const st = it.job && it.job.status;
     if (st === 'confirm' || st === 'working' || st === 'queued' || st === 'describe') return '';
     const pv = preOn(it);                // the people are the previz's, and /animate-photos does not know how to send one
-    return sec('Animate this photo', gpOn() ? (pv ? 'direction and prompt' : 'people, direction and prompt') : 'set the move under the picture',
+    return sec('Animate this photo', '',
 
       (wideOf(it) ? row('<span title="A photo wider than the video is not cropped: Nano Banana 2.1 adds more of the scene above and below first (' + EXT_CR + ' credits). No crops it to the frame.">Extend to ' + (P.size === '1x1' ? '1:1' : '9:16') + '</span>', '<div class="vs-seg s">' + [[1, 'Yes'], [0, 'No']].map(q => '<button data-gx="' + q[0] + '"' + ((extOn(it) ? 1 : 0) === q[0] ? ' data-on="1"' : '') + '>' + q[1] + '</button>').join('') + '</div>') : '') +
       promptBox(it) +
@@ -5669,7 +5672,7 @@
         '<div class="vs-gp-flt" role="group" aria-label="Show">' + [['all', 'All'], ['todo', 'To do'], ['run', 'Generating'], ['done', 'Done']].map(f => '<button data-gpf="' + f[0] + '" aria-pressed="' + (GP.filt === f[0]) + '">' + f[1] + '</button>').join('') + '</div></div>' +
       '<div class="vs-gp-list" role="list">' + (rows.length ? '<div class="vs-gp-gh"><span>On the Video track</span>' + (ready ? '<button class="vs-link" data-gpall="1">' + (GP.tick.size >= ready ? 'Untick all' : 'Tick all ' + ready + ' ready') + '</button>' : '') + '</div>' + shown.map(([c, i]) => gpRow(c, i, st)).join('') + (shown.length ? '' : '<p class="vs-gp-none">Nothing here.</p>')
         : '<div class="vs-none"><b>No photos on the Video track yet</b>Add photos on Edit (or bring a brochure in from a PDF), then set each one\'s take here.</div>') + '</div>' +
-      '<div class="vs-gp-ft"><span class="vs-gp-sum">' + (tk.length ? '<b>' + tk.length + ' ticked</b> · ' + Object.keys(models).map(k => k + (models[k] > 1 ? ' × ' + models[k] : '')).join(', ') + '' : ready ? 'Every ready shot, or tick to choose' : 'Tick the shots to generate together') + '</span>' +
+      '<div class="vs-gp-ft"><span class="vs-gp-sum">' + (tk.length ? '<b>' + tk.length + ' ticked</b> · ' + Object.keys(models).map(k => k + (models[k] > 1 ? ' × ' + models[k] : '')).join(', ') + '' : '') + '</span>' +
         (tk.length ? '<button class="p-ghost" data-gpcopy="1"' + (barSel() ? '' : ' disabled') + ' title="Give every ticked shot this shot\'s model, length and quality">Copy settings to ticked</button>' : '') +
         // NOTHING TICKED, SHOTS READY (2026-12-08, critique P1): the main button takes every ready shot, with its estimate
         ((tk.length || ready) ? '<button class="p-btn" data-gpgo="1" title="Higgsfield quotes each take first; nothing is spent until you say yes"' + (GP.busy ? ' disabled' : '') + '>' + (GP.busy ? 'Asking Higgsfield…' : tk.length ? 'Generate ' + tk.length + ' · about ' + sum + ' credits' : 'Generate ' + ready + ' ready · about ' + gpReadySum() + ' credits') + '</button>' : '') +
@@ -5688,7 +5691,7 @@
       h = '<div class="vs-seg vs-gp-v" role="group" aria-label="Preview">' + [['mine', 'On your photo'], ['site', 'Their example'], ['pv', 'Previz']].map(o => '<button data-gpv="' + o[0] + '" aria-pressed="' + (vw === o[0]) + '"' + (vw === o[0] ? ' data-on="1"' : '') + '>' + o[1] + '</button>').join('') + '</div>' +
         (vw === 'pv' ? preHtml(it) : (site ? '<div class="vs-gp-big vs-gp-site"><video src="' + acmFile(id, 'mp4') + '" poster="' + acmFile(id, 'jpg') + '" autoplay muted loop playsinline aria-label="' + esc((mv ? mv[1] : '') + ' on aicameramovements.com') + '"></video><s class="vs-tk-cr">Preview: aicameramovements.com</s></div>'
           : '<div class="vs-gp-big' + (P.size === '1x1' ? ' is-sq' : '') + (id === 'tilt_shift' ? ' vs-tk-ts' : '') + '">' + tkU(it, id) + '</div>') +
-        '<p class="vs-gp-cap">' + (mv ? '<b>' + mv[1] + (GP.hover && GP.hover !== it.move ? ' <em>Preview</em>' : '') + '</b>' + esc(mv[4]) : '<b>Choose a camera move</b>Point at a move on the right to see it play on this photo, or plan the shot yourself with Previz.') + '</p>');
+        '<p class="vs-gp-cap">' + (mv ? '<b>' + mv[1] + (GP.hover && GP.hover !== it.move ? ' <em>Preview</em>' : '') + '</b>' + esc(mv[4]) : '<b>Choose a camera move</b>') + '</p>');
     }
     if (V._h !== h) {                    // what is being typed in the previz card outlives a repaint
       const a = document.activeElement, keep = a && a.id === 'preAsk' && [a.selectionStart, a.selectionEnd];
@@ -5846,7 +5849,7 @@
     if (b.id === 'preX') preShut(); else if (b.id === 'preUse') preUse();
     else if (b.id === 'preGh') { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); PRES.st.ghost(on ? .5 : 0); if (on) PRES.st.start(); } });
   // the stage has its own keys; while it is open none of CASV's reach the video behind it (Backspace there removes a clip)
-  window.addEventListener('keydown', e => { if (PRES && !$('#ask').open && e.key !== 'Tab' && !(e.target.closest && e.target.closest('#gpS button') && (e.key === 'Enter' || e.key === ' '))) e.stopImmediatePropagation(); }, true);
+  window.addEventListener('keydown', e => { if (PRES && !pdsBox.on() && e.key !== 'Tab' && !(e.target.closest && e.target.closest('#gpS button') && (e.key === 'Enter' || e.key === ' '))) e.stopImmediatePropagation(); }, true);
   function gpTick() {                    // the clocks and bars of the shots generating
     if (!gpOn()) return;
     document.querySelectorAll('#gpL [data-gpp]').forEach(el => { const j = JOBS.find(x => x.id === el.dataset.gpp); if (j) el.style.transform = 'scaleX(' + (jobProg(j).pct / 100).toFixed(3) + ')'; });
@@ -5886,7 +5889,7 @@
       '<input class="p-in" id="gpFind" type="search" placeholder="Find a move" autocomplete="off" aria-label="Find a move" value="' + esc(GP.find) + '">' +
       '<div class="vs-gp-grp" role="group" aria-label="Groups">' + ['Suggested'].concat(MV_GROUPS).map(g => '<button data-gpg="' + g + '" aria-pressed="' + (!k && GP.grp === g) + '">' + (g === 'Suggested' ? 'Suggested' : MV_GNAME[g]) + '</button>').join('') + '</div>' +
       '<div class="vs-gp-mvs" id="gpMvs">' + tiles + '</div>' +
-      (it.pv && it.pv.scene ? '' : '<button class="vs-link" data-prego="1" title="Block the room in 3D, move the camera and walk a person through it; the take follows it">Plan it in 3D with Previz instead</button>') + '</div>';
+      (it.pv && it.pv.scene ? '' : '<button class="vs-link" data-prego="1" title="Block the room in 3D, move the camera and walk a person through it; the take follows it">Plan it in 3D</button>') + '</div>';
     h += sec('Take', genWhat(it),
       row('Model', '<div class="vs-seg vs-gp-mdl">' + GEN_MODELS.map(x => '<button data-gm="' + x[0] + '"' + (genModel(it)[0] === x[0] ? ' data-on="1"' : '') + (busy || (preOn(it) && !PRE_FOR[x[0]]) ? ' disabled' : '') + (preOn(it) && !PRE_FOR[x[0]] ? ' title="' + x[1] + ' cannot follow a previz"' : '') + '>' + x[1] + '</button>').join('') + '</div>') +
       (preOn(it) ? row('Length', '<span class="vs-note">' + d + ' s, from the previz</span>') : rng('i', 'genDur', 'Length', d, lim[0], lim[1], ' s')) + row('Quality', q));
@@ -6049,9 +6052,9 @@
     const fold = (f, dir, label, n) => '<button class="vs-mpf" data-mpf="' + f + '" data-mpd="' + esc(dir) + '" aria-pressed="' + (st.f === f && st.dir === dir) + '"><span>' + label + '</span><s>' + n + '</s></button>';
     const left = '<div class="vs-mp-l">' + driveSec() +
       '<div class="vs-sec"><div class="vs-h"><b>Bring in</b></div>' +
-        '<button class="vs-drop" data-up="media">' + ico('upload') + '<span>Drop or upload</span><s>Video, photos</s></button>' +
+        '<button class="vs-drop" data-up="media">' + ico('upload') + '<span>' + dz('Drop or upload', 'Upload') + '</span><s>Video, photos</s></button>' +
         '<button class="vs-mps" data-pdf="1" title="Take the photos out of a brochure PDF">' + ico('image') + 'From a PDF</button>' +
-        '<button class="vs-mps" data-hf="1" title="Bring in videos you made on Higgsfield">' + ico('movie') + 'From Higgsfield</button></div>' +
+        '<button class="vs-mps" data-hf="1" title="Bring in videos you made on Higgsfield">' + ico('movie') + 'Higgsfield</button></div>' +
       '<div class="vs-sec vs-mp-dirs"><div class="vs-h"><b>Folders</b><button class="vs-sq" data-dirnew="1" title="New folder" aria-label="New folder">' + sico('folder_add') + '</button></div>' +
         fold('all', '', 'All media', all.length) + fold('star', '', 'Starred', cnt('star')) + fold('used', '', 'In video', cnt('used')) + fold('free', '', 'Not used', cnt('free')) +
         dirsHere().map(d => fold('all', d, esc(d), all.filter(m => lm(m.id).dir === d).length)).join('') + '</div></div>';
@@ -6064,7 +6067,7 @@
         (u ? '<u>In video</u>' : '') + '<s>' + tag + '</s>' + (P.drive && P.drive.set && m.gid ? '<em title="On Google Drive"></em>' : '') + '</i><b title="' + esc(nmOf(m)) + '">' + esc(nmOf(m)) + '</b></div>'; };
     const groups = {}; v.forEach(m => { const d = st.dir ? '' : lm(m.id).dir || ''; (groups[d] = groups[d] || []).push(m); });
     const keys = Object.keys(groups).sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
-    const grid = !all.length ? '<div class="vs-none"><b>No media yet</b>Drop video or photos here, or bring them in from a PDF or Higgsfield.</div>'
+    const grid = !all.length ? '<div class="vs-none"><b>No media yet</b>' + dz('Drop video or photos here', 'Upload video or photos') + ', or bring them in from a PDF or Higgsfield.</div>'
       : !v.length ? '<div class="vs-none"><b>No file matches</b>Nothing fits this search, filter or folder.</div>'
       : keys.map(d => (keys.length > 1 || d ? '<div class="vs-mpgh"><b>' + (d ? esc(d) : 'Not in a folder') + '</b><s>' + groups[d].length + '</s></div>' : '') + '<div class="vs-mpgg">' + groups[d].map(tile).join('') + '</div>').join('');
     const tk = MP.tick.map(id => media[id]).filter(Boolean), ph = tk.filter(m => m.kind === 'image'), runs = ph.reduce((a, m) => a + MP.sizes.filter(z => !mpShaped(m, z)).length, 0);
@@ -6110,7 +6113,7 @@
       '<div class="vs-sec"><div class="vs-mpfacts">' + fact('Folder', x.dir ? esc(x.dir) : 'None') +
         (P.drive && P.drive.set ? fact('On Drive', m.gid ? 'Video › Assets' : 'Not yet; the Drive link uploads it') : '') +
         fact('In the video', u ? (u === 1 ? 'Once' : u + ' times') : 'Not yet') + (src ? fact('Extended from', esc(nmOf(src))) : '') + '</div></div>';
-    if (m.kind === 'image' && window.ProvidentGenfill) h += '<div class="vs-sec">' + H('Extend', 'to the Reel or the Square') +
+    if (m.kind === 'image' && window.ProvidentGenfill) h += '<div class="vs-sec">' + H('Extend', '') +
       '<div class="vs-acts"><button class="p-ghost p-sm" data-mpone="1" title="Opens the Generative fill editor (Firefly or Nano Banana). The result is a new photo; this one is kept.">' + ico('image') + 'Extend this photo…</button></div></div>';
     h += '<div class="vs-sec">' + H('This file') + '<div class="vs-acts">' +
       '<button class="p-btn p-sm" data-mpadd1="1">' + ico('add') + 'Add to the video</button>' +
@@ -6439,7 +6442,7 @@
   function hfIds() { return HFL.pick.size ? [...HFL.pick] : HFL.cur ? [HFL.cur] : []; }
   function hfFoot() {
     const n = hfIds().length;
-    $('#hfN').textContent = HFL.imp || (n ? n + (n === 1 ? ' video chosen' : ' videos chosen') : HFL.items && HFL.items.length ? 'Click a video to play it. Tick several to import them together.' : '');
+    $('#hfN').textContent = HFL.imp || (n ? n + (n === 1 ? ' video chosen' : ' videos chosen') : HFL.items && HFL.items.length ? '' : '');
     $('#hfAdd').disabled = $('#hfAddT').disabled = !n || !!HFL.imp;
     $('#hfAdd').textContent = n > 1 ? 'Import ' + n : 'Import';
   }
@@ -6568,21 +6571,18 @@
     $('#pxS').textContent = PX.name ? PX.name + (PX.items.length ? ' · ' + PX.items.length + (PX.items.length === 1 ? ' picture' : ' pictures') : '') : '';
     const linked = !!(P.drive && P.drive.set); $('#pxNew').style.display = PX.items.length && !PX.busy ? '' : 'none';
     $('#pxP').innerHTML = PX.step === 'pick' || PX.step === 'scan' || PX.step === 'keep'
-      ? '<b>1 · Keep</b><p>Tick the pictures you want. They go into the library and into ' + (linked ? esc(P.drive.set.name) + ' › ' : '') + 'Video › Assets on Google Drive.</p>' +
-        (linked ? '' : '<p class="q">This video is not linked to an ad set yet. Keep asks you to link it first.</p>') +
-        '<b>2 · Firefly</b><p>One click fills each kept picture out to the video’s frame with Generative Expand. The pictures you leave out of the run move to Video › Assets › Removed.</p>'
-      : '<b>Generative Expand</b><p>Firefly fills each picture out to the frame. The photo itself is kept pixel for pixel; only the new edges are generated.</p>' +
+      ? (linked ? '' : '<p>Not linked to an ad set yet. Keep asks you to link it.</p>')
+      : '<b>Fill out to</b>' +
         '<div class="vs-px-sz" role="group" aria-label="Expand to">' + ['9:16', '1:1'].map(s => '<button data-pxsz="' + s + '" aria-pressed="' + !!PX.sizes[s] + '"' + (PX.step !== 'fire' ? ' disabled' : '') + '>' + (s === '9:16' ? 'Reel 9:16' : 'Square 1:1') + '</button>').join('') + '</div>' +
-        '<p class="q">Each picture and size is one Firefly generation, billed to the Adobe account connected to Claude on this Mac (about 1 generative credit each; Adobe’s own counter is final).</p>' +
-        '<p class="q">Untick a picture to leave it out. It moves to Video › Assets › Removed when the run ends.</p>';
+        '<p class="q">About 1 Adobe credit a picture and size. A picture you untick moves to Removed.</p>';
     pxGrid();
   }
   function pxGrid() {
     const g = $('#pxG'); if (!g) return;
     const none = (t, b) => '<div class="vs-none"><b>' + t + '</b>' + b + '</div>';
     const list = PX.step === 'pick' || PX.step === 'scan' || PX.step === 'keep' ? PX.items : pxKept();
-    if (!list.length) g.innerHTML = PX.step === 'scan' ? none('Reading the PDF…', 'Pictures appear here as they are found.')
-      : '<button class="vs-drop vs-px-in" data-pxin="1">' + ico('upload') + '<span>Choose a PDF</span><s>A brochure or fact sheet · its photos come out at full size</s></button>' + (PX.msg ? '<p class="vs-px-m">' + esc(PX.msg) + '</p>' : '');
+    if (!list.length) g.innerHTML = PX.step === 'scan' ? none('Reading the PDF…', '')
+      : '<button class="vs-drop vs-px-in" data-pxin="1">' + ico('upload') + '<span>Choose a PDF</span></button>' + (PX.msg ? '<p class="vs-px-m">' + esc(PX.msg) + '</p>' : '');
     else {
       const fire = PX.step === 'fire' || PX.step === 'run' || PX.step === 'done';
       g.innerHTML = list.map(x => { const on = fire ? !!x.run : !!x.pick, lock = PX.busy || x.mid && !fire || PX.step === 'done';
@@ -7001,7 +7001,7 @@
     $('#ovT').textContent = title; $('#ovN').textContent = note; $('#ovP').style.width = (of ? done / of * 100 : 0) + '%';
     $('#ovC').textContent = of ? done + ' of ' + of : ''; $('#ovX').hidden = true; $('#ov').dataset.on = '1';
   }
-  function scriptProgEnd() { delete $('#ov').dataset.on; $('#ovX').hidden = false; $('#ovT').textContent = 'Exporting the video'; $('#ovN').textContent = 'The video is recorded as it plays, so this takes as long as the video. Keep this tab in front until it finishes.'; }
+  function scriptProgEnd() { delete $('#ov').dataset.on; $('#ovX').hidden = false; $('#ovT').textContent = 'Exporting the video'; $('#ovN').textContent = 'Keep this tab in front until it finishes.'; }
   async function importScript(files) {
     files = Array.from(files || []);
     const mdF = files.find(f => /\.(md|markdown|txt)$/i.test(f.name)); let pdfF = files.find(f => /\.pdf$/i.test(f.name));
@@ -7022,10 +7022,10 @@
     const pageMid = {}, missing = [], wholePages = [];
     if (pdfF) {
       try {
-        scriptProg('Reading the brochure', 'Each page the script uses becomes a photo in Your media.', 0, want.length);
+        scriptProg('Reading the brochure', '', 0, want.length);
         const lib = await pdfjs(), doc = await lib.getDocument({ data: new Uint8Array(await pdfF.arrayBuffer()) }).promise;
         for (let i = 0; i < want.length; i++) {
-          const n = want[i]; scriptProg('Reading the brochure', 'Page ' + n + ' of ' + doc.numPages + ' · each page the script uses becomes a photo in Your media.', i, want.length);
+          const n = want[i]; scriptProg('Reading the brochure', 'Page ' + n + ' of ' + doc.numPages, i, want.length);
           if (n < 1 || n > doc.numPages) { missing.push(n); continue; }
           const pi = await pageImage(doc, n, hint[n]), nm = S.name + ' · p' + n;
           const rec = { id: uid(), kind: 'image', name: nm, blob: new File([pi.blob], nm + '.jpg', { type: 'image/jpeg' }) };
@@ -7249,17 +7249,8 @@
   $('#emptyUp').addEventListener('click', () => pickFiles('media'));
   // one small dialog for the questions the studio asks (the kit's card; Esc cancels). With `value`
   // it carries a field and answers with the text; without, it answers true. Cancelled, null.
-  function ask(title, body, yes, value) {
-    const d = $('#ask'), inp = $('#askIn');
-    $('#askT').textContent = title; $('#askN').textContent = body; $('#askYes').textContent = yes;
-    inp.hidden = value == null; inp.value = value || '';
-    return new Promise(res => {
-      d.onclose = () => res(d.returnValue === 'yes' ? (value == null ? true : inp.value) : null);
-      d.returnValue = ''; d.showModal(); if (value != null) { inp.focus(); inp.select(); }
-    });
-  }
-  $('#askYes').addEventListener('click', () => $('#ask').close('yes')); $('#askNo').addEventListener('click', () => $('#ask').close(''));
-  $('#askIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#ask').close('yes'); } });
+  // the shared box (design-system/ask.js): true, the text typed, or null
+  function ask(title, body, yes, value) { return pdsBox({ title, text: body, yes, value }).then(r => r === false ? null : r); }
   // START NEW (2026-11-16): the video being replaced is kept as "the last video" (PREV), so a new
   // one never loses it: the empty timeline offers Reopen the last video. CAS's Make a new one in
   // CASV opens this page with #new=<ad set name>: the same question, and the name is what Send to
@@ -7375,7 +7366,7 @@
   $('#frameBtn').innerHTML = ico('photo_camera') + 'Save this frame<s>PNG</s>'; $('#exportBtn').innerHTML = ico('download') + 'Export the video<s>MP4</s>'; $('#outBtn').innerHTML = ico('download') + '<span class="vs-l2">Export</span>' + CHEV;
   function paintTheme() {
     const light = document.documentElement.dataset.theme === 'light'; $('#themeBtn').innerHTML = ico(light ? 'dark_mode' : 'light_mode') + (light ? 'Switch to the dark theme' : 'Switch to the light theme');
-    const tc = document.querySelector('meta[name="theme-color"]'), app = getComputedStyle(document.documentElement).getPropertyValue('--ps-app').trim();
+    const tc = document.querySelector('meta[name="theme-color"]'), app = getComputedStyle(document.documentElement).getPropertyValue('--pds-bg').trim();
     if (tc && app) tc.content = app;   // the app window's title bar takes the chrome's ground
   }
   // Chrome web app (casv-manifest.json). Chrome offers the install once the page qualifies; the
@@ -7402,7 +7393,7 @@
   const PGKEY = 'provident-video-page', PG_ORDER = ['script', 'media', 'gen', 'edit'], PG_BUILT = { script: 1, media: 1, gen: 1, edit: 1 };
   function setPage(p) {
     if (!PG_BUILT[p]) return; if (p !== 'gen') preShut();
-    if (p !== 'edit' && matchMedia('(max-width:860px)').matches) p = 'edit';   // phones keep the one screen for now
+    if (p !== 'edit' && matchMedia('(min-width:761px) and (max-width:860px)').matches) p = 'edit';   // between a phone and a tablet: one screen
     document.documentElement.dataset.page = p;
     if (p === 'gen') { rtab = 'sel'; if (playing) pause(); if (!barSel()) { const c = P.clips.find(gpPhoto) || (sel && sel.kind === 'clip' && find(sel)) || P.clips.find(c => c.genDone); if (c) sel = { kind: 'clip', id: c.id }; } }
     // Script and Media open Edit's screen on their own panels until they get pages of their own
@@ -7475,7 +7466,7 @@
   lz.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); setLibW(railL.offsetWidth + (e.key === 'ArrowRight' ? 24 : -24), true); } });
   window.addEventListener('resize', () => { const w = parseFloat(document.documentElement.style.getPropertyValue('--vs-lw')); if (w > 0) setLibW(w); });
   document.addEventListener('keydown', e => {
-    if (exporting || $('#ask').open) return;
+    if (exporting || pdsBox.on()) return;
     if (document.querySelector('.gf-ov')) return;                 // Extend photo's editor is a modal with its own keys
     if (HFL.open) { if (e.key === 'Escape') hfClose(); return; }
     if (PX.open) { if (e.key === 'Escape') pxClose(); return; }

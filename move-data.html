@@ -2,57 +2,55 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
 <title>Move PDS data — Provident Design Studio</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
-<link rel="stylesheet" href="ui-design-system/provident-ui.css">
-<script>try { if (localStorage.getItem('provident-theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}</script>
+<script>try { document.documentElement.setAttribute('data-theme', localStorage.getItem('provident-theme') === 'dark' ? 'dark' : 'light'); } catch (e) {}</script>
+<link rel="stylesheet" href="design-system/pds.css?v=2026122470">
+<script src="design-system/ask.js?v=2026122470"></script>
 <style>
-  /* Chrome only: --ps-* tokens, no artwork. */
-  body{margin:0;background:var(--ps-app);color:var(--ps-ink);font:300 15px/1.55 var(--ps-font)}
-  main{max-width:640px;margin:0 auto;padding:48px 16px 64px}
-  h1{font-weight:400;font-size:28px;line-height:1.2;margin:0 0 8px}
-  h2{font-weight:400;font-size:20px;margin:0 0 6px}
-  .eb{font-weight:500;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ps-dim);margin:0 0 12px}
-  .lede{color:var(--ps-ink-2);margin:0 0 32px}
-  .card{border:1px solid var(--ps-line);border-radius:12px;padding:20px;margin:0 0 16px}
-  .card p{color:var(--ps-ink-2);margin:0 0 16px}
-  button,.file{font:500 14px var(--ps-font);border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;border:0;
-    background:var(--ps-primary);color:var(--ps-primary-i)}
-  button:hover{background:var(--ps-primary-h)}
-  button:disabled{opacity:.5;cursor:default}
-  input[type=file]{font:300 14px var(--ps-font);color:var(--ps-ink-2);max-width:100%}
-  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-  #log{white-space:pre-wrap;font:300 13px/1.5 var(--ps-font);color:var(--ps-ink-2);margin-top:12px;min-height:1.5em}
-  .where{font-weight:500;color:var(--ps-ink)}
-  a{color:inherit}
+  /* Carries what this browser holds for this address to another one.
+     Drawn from the design system's own classes since 2026-12-24. */
+  body{margin:0;background:var(--pds-bg);color:var(--pds-ink);font:var(--pds-t-body)}
+  .mv{display:grid;gap:var(--pds-sp-12);max-width:calc(var(--pds-sp-64) * 10);margin:0 auto;padding:calc(var(--pds-sp-48) + var(--pds-safe-t)) var(--pds-gutter) calc(var(--pds-sp-48) + var(--pds-safe-b))}
+  .mv-h{display:grid;gap:var(--pds-sp-12);margin-bottom:var(--pds-sp-20)}
+  .mv-h > *,.mv .pds-panel > *{margin:0;text-wrap:pretty}
+  .mv .pds-panel{display:grid;gap:var(--pds-sp-8)}
+  .mv .pds-cluster{margin-top:var(--pds-sp-12)}
+  .mv-f{position:relative;overflow:hidden}
+  .mv-f input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+  .mv-f:focus-within{outline:2px solid var(--pds-focus);outline-offset:2px}
+  #fn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #log{margin:0;white-space:pre-wrap;min-height:1lh}
+  .where{color:var(--pds-ink);font-weight:var(--pds-fw-medium)}
+  .mv a{justify-self:start}
 </style>
 </head>
-<body>
-<main>
-  <p class="eb">Provident Design Studio</p>
-  <h1>Move this browser’s PDS data</h1>
-  <p class="lede">Each address keeps its own saved work in the browser: projects on this computer, photos, clips, settings.
-    To carry it to another address (the old Vercel site, the office server’s ngrok link), save it here as a file, then open
-    this page at the other address and load the file. You are on <span class="where" id="here"></span>.</p>
+<body class="pds">
+<main class="mv">
+  <header class="mv-h"><h1 class="pds-display">Move this browser’s PDS data</h1>
+    <p class="pds-body">Each address keeps its own saved work in the browser: projects on this computer, photos, clips and settings.
+      Save it here as a file, then open this page at the other address and load the file. You are on <span class="where" id="here"></span>.</p></header>
 
-  <section class="card">
-    <h2>Save this address’s data</h2>
-    <p>Writes every database and setting this browser holds for this address into one file. Nothing leaves the computer.
-      Sign-in tokens are left out; you sign in again at the other address.</p>
-    <div class="row"><button id="save">Save to a file</button></div>
+  <section class="pds-panel">
+    <h2 class="pds-title">Save this address’s data</h2>
+    <p class="pds-label">Everything this browser holds for this address goes into one file. Nothing leaves the computer.
+      Sign-in is left out; you sign in again at the other address.</p>
+    <div class="pds-cluster"><button class="pds-btn is-solid" id="save" type="button">Save to a file</button></div>
   </section>
 
-  <section class="card">
-    <h2>Load a saved file here</h2>
-    <p>Adds the file’s data to this address. An item already here with the same name is replaced; nothing else is removed.
+  <section class="pds-panel">
+    <h2 class="pds-title">Load a saved file here</h2>
+    <p class="pds-label">An item already here with the same name is replaced; nothing else is removed.
       Close other PDS tabs on this address first.</p>
-    <div class="row"><input type="file" id="pick" accept=".pdsdata,application/json"><button id="load" disabled>Load</button></div>
+    <div class="pds-cluster"><label class="pds-btn mv-f">Choose a file<input type="file" id="pick" accept=".pdsdata,application/json" aria-describedby="fn"></label>
+      <span class="pds-label" id="fn">No file yet</span><button class="pds-btn is-solid" id="load" type="button" disabled>Load</button></div>
   </section>
 
-  <div id="log" role="status" aria-live="polite"></div>
-  <p class="lede" style="margin-top:24px"><a href="./">Back to PDS</a></p>
+  <p class="pds-label" id="log" role="status" aria-live="polite"></p>
+  <a class="pds-btn is-quiet" href="./">Back to PDS</a>
 </main>
 <script>
 (function () {
@@ -163,14 +161,14 @@
     btn.disabled = false;
   };
 
-  $('pick').onchange = function () { $('load').disabled = !this.files.length; };
+  $('pick').onchange = function () { $('load').disabled = !this.files.length; $('fn').textContent = this.files.length ? this.files[0].name : 'No file yet'; };
   $('load').onclick = async function () {
     var btn = this, f = $('pick').files[0]; if (!f) return; btn.disabled = true;
     try {
       log('Reading the file…');
       var data = JSON.parse(await f.text());
       if (!data || data.format !== FORMAT) throw new Error('This is not a PDS data file.');
-      if (data.from === location.origin && !confirm('This file was saved from this same address. Load it anyway?')) { btn.disabled = false; return log(''); }
+      if (data.from === location.origin && !await pdsAsk('This file was saved from this same address. Load it anyway?', { yes: 'Load it' })) { btn.disabled = false; return log(''); }
       var rows = 0, sets = 0;
       for (var n = 0; n < data.dbs.length; n++) {
         var src = data.dbs[n]; log('Writing ' + src.name + '…');

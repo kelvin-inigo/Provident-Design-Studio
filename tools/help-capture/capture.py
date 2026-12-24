@@ -261,7 +261,7 @@ try:
         if str(have).startswith('0|'):
             print('script:', ev("""const get=async(u,t)=>new File([await (await fetch('/_test-media/'+u)).blob()],u,{type:t});
               const run=VideoStudio.importScript([await get('palm-springs-demo-script.md','text/markdown'), await get('palm-springs-brochure.pdf','application/pdf')]);
-              for(let i=0;i<40;i++){ """ + sleep(250) + """ const d=document.getElementById('ask'); if(d&&d.open){ document.getElementById('askYes').click(); break; } }
+              for(let i=0;i<40;i++){ """ + sleep(250) + """ const y=document.querySelector('.pds-ask[open] .pds-btn:last-child'); if(y){ y.click(); break; } }
               await run; """ + sleep(2000) + """ return VideoStudio.project.clips.length+' clips';""", 240)); time.sleep(6)
         step = lambda n: ev("const b=[...document.querySelectorAll('.p-top button')].find(e=>e.offsetParent&&new RegExp('"+n+"$').test(e.innerText.trim())); if(b) b.click(); " + sleep(1600))
         ev("[...document.querySelectorAll('.p-top button')].find(e=>e.offsetParent&&/Edit$/.test(e.innerText.trim())).id='hpS4';")

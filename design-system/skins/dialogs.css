@@ -3,37 +3,167 @@
    Home only, so the same dialog looked older in CAS. One sheet, loaded by both, so a fix lands once.
    Loaded after home.css, and before cas-skin.css. */
 
-/* every dialog share-link.js opens (Ad set settings among them) */
-body .shl-dlg{background:var(--pds-veil)}
-body .shl-dlg .shl-dlg-c{border-radius:var(--pds-r-lg);background:var(--pds-raised);box-shadow:var(--pds-shadow-sheet);font-family:var(--pds-font);color:var(--pds-ink)}
-body .shl-dlg h2{font:var(--pds-t-title);letter-spacing:0;color:var(--pds-ink)}
-body .shl-dlg .shl-lead{font:var(--pds-t-label);color:var(--pds-ink-2)}
+/* ── THE ONE WINDOW (2026-12-24, by request: "i always see design inconsistency there") ─────────────
+   Every pop-up in PDS is this one, whoever draws it: .shl-dlg (share-link.js), .acx-pk (access.js),
+   .an-dlg (video-bg.js), .gf-ov (genfill.js), and .pds-ask, the question box it was drawn from.
+   One veil. The raised surface, one radius, one shadow. 24px on all four sides. The title at 18, top left;
+   at most one line under it, saying WHAT this is about, never how it works. 16 between the parts. The foot
+   on the right: Cancel in plain words, then the one solid. A × only where there is no Cancel.
+   Three widths: a question 400, a form 512, a settings form 768. A new pop-up takes these rules, not its own. */
+body :is(.shl-dlg,.acx-pk,.an-dlg,.gf-ov){background:var(--pds-veil);-webkit-backdrop-filter:none;backdrop-filter:none}
+body :is(.shl-dlg .shl-dlg-c,.acx-pk .acx-pk-in,.an-dlg .an-dlg-c,.gf-ov .gf-in){border:0;border-radius:var(--pds-r-lg);background:var(--pds-raised);box-shadow:var(--pds-shadow-sheet);
+  font-family:var(--pds-font);color:var(--pds-ink);scrollbar-width:thin;scrollbar-color:var(--pds-line-strong) transparent}
+body :is(.shl-dlg .shl-dlg-c:not(.rss,.vda,.vdo),.acx-pk .acx-pk-in,.an-dlg .an-dlg-c){display:flex;flex-direction:column;align-items:stretch;gap:var(--pds-sp-16);box-sizing:border-box;
+  width:min(var(--pds-dialog-w),100%);max-height:calc(100dvh - var(--pds-sp-32));padding:var(--pds-sp-24);overflow:auto}
+body :is(.shl-dlg .shl-dlg-c:is(.shl-wide,:has(> .rnx-row)),.acx-pk .acx-pk-in){width:min(calc(var(--pds-rail-w) * 1.6),100%)}
+body :is(.shl-dlg .shl-dlg-c:not(.rss,.vda,.vdo),.acx-pk .acx-pk-in,.an-dlg .an-dlg-c) > *{margin:0;flex:none}
+/* the head */
+body :is(.shl-dlg,.acx-pk,.an-dlg,.gf-ov) h2{margin:0;font:var(--pds-t-title);letter-spacing:0;color:var(--pds-ink);text-wrap:balance;overflow-wrap:anywhere}
+body :is(.shl-dlg .shl-lead,.acx-pk .acx-pk-l,.an-dlg .an-dlg-s){font:var(--pds-t-label);color:var(--pds-ink-2);font-variant-numeric:tabular-nums}
+body :is(.shl-dlg .shl-dlg-c,.acx-pk .acx-pk-in,.an-dlg .an-dlg-c) > h2 + :is(.shl-lead,.acx-pk-l,.an-dlg-s){margin-top:calc(var(--pds-sp-12) * -1)}
 body .shl-dlg .shl-lead b{font-weight:var(--pds-fw-medium);color:var(--pds-ink)}
-body .shl-dlg .p-tabs{padding:var(--pds-sp-2);gap:var(--pds-sp-2);border-radius:var(--pds-r-full);background:none;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line)}
-body .shl-dlg .p-tabs button{min-height:calc(var(--pds-h) - var(--pds-sp-6));padding:0 var(--pds-px-sm);font:var(--pds-t-control);color:var(--pds-ink-2);background:none;transition:var(--pds-tr)}
-body .shl-dlg .p-tabs button:hover{background:none;color:var(--pds-ink)}
-body .shl-dlg .p-tabs button[data-on],body .shl-dlg .p-tabs button[data-on]:hover{background:var(--pds-selected);color:var(--pds-ink);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line)}
-body .shl-dlg .rss{gap:var(--pds-sp-20)}
-body .shl-dlg .rss-pane{gap:var(--pds-sp-20)}
-body .shl-dlg :is(.rsp-f > span,.rsp-g > span,.rss-ph b){font:var(--pds-t-label);color:var(--pds-ink-3)}
-body .shl-dlg .rss-ph .rsp-n,body .shl-dlg .rss-has{font:var(--pds-t-label);color:var(--pds-ink-3)}
-body .shl-dlg .rss-help{font:var(--pds-t-label);color:var(--pds-ink-2)}
-body .shl-dlg .rss-help b{font-weight:var(--pds-fw-medium);color:var(--pds-ink)}
-body .shl-dlg .rss textarea.p-in{padding:var(--pds-sp-12) var(--pds-px);font:var(--pds-t-body)}
-/* markets and audiences: no tray behind the choices; a choice that is on is solid */
-body .shl-dlg .rss .rsp-more{display:flex;flex-direction:column;gap:var(--pds-sp-16);padding:0;border-radius:0;background:none;box-shadow:none}
+body .shl-dlg :is(.shl-lead,.shl-note):empty{display:none}
+/* the line that says how it is going: out of the way while it has nothing to say, and still announced */
+body .shl-dlg :is(.shl-note,.shl-st){min-height:0;font:var(--pds-t-label);font-style:normal;color:var(--pds-ink-2)}
+body .shl-dlg .shl-st.bad{color:var(--pds-bad)}
+body .shl-dlg .shl-dlg-c > .shl-st:empty{position:absolute;width:var(--pds-bw);height:var(--pds-bw);overflow:hidden}
+/* a field: its name small above it, its box outlined */
+body .shl-dlg .shl-fld{display:flex;flex-direction:column;gap:var(--pds-sp-8);min-width:0}
+body .shl-dlg .shl-fld[hidden]{display:none}
+body .shl-dlg .shl-fld > span{font:var(--pds-t-label);color:var(--pds-ink-3)}
+body .shl-dlg .p-in{height:var(--pds-h) !important;padding:0 var(--pds-px) !important;border:0 !important;border-radius:var(--pds-r-full) !important;background-color:transparent !important;
+  box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;font:var(--pds-t-body) !important;font-size:var(--pds-fs-field) !important;color:var(--pds-ink) !important;transition:var(--pds-tr)}
+body .shl-dlg select.p-in{padding-right:var(--pds-sp-32) !important}
+body .shl-dlg textarea.p-in{height:auto !important;padding:var(--pds-sp-12) var(--pds-px) !important;border-radius:var(--pds-r-md) !important}
+body .shl-dlg .p-in:hover{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important}
+body .shl-dlg .p-in:focus{outline:0 !important;box-shadow:inset 0 0 0 calc(var(--pds-bw) * 2) var(--pds-ink) !important}
+body .shl-dlg .p-in::placeholder{color:var(--pds-ink-3) !important}
+/* a switch: the outlined capsule, the choice the light pill with a hairline */
+body .shl-dlg :is(.p-tabs,.vda-seg){padding:var(--pds-sp-2) !important;gap:var(--pds-sp-2) !important;border-radius:var(--pds-r-full) !important;background:none !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+body .shl-dlg :is(.p-tabs,.vda-seg)[hidden]{display:none}
+body .shl-dlg :is(.p-tabs,.vda-seg) button{height:auto;min-height:calc(var(--pds-h) - var(--pds-sp-6)) !important;padding:0 var(--pds-sp-16) !important;border-radius:var(--pds-r-full) !important;background:none !important;box-shadow:none !important;
+  font:var(--pds-t-control) !important;color:var(--pds-ink-2) !important;transition:var(--pds-tr)}
+body .shl-dlg :is(.p-tabs,.vda-seg) button:hover{color:var(--pds-ink) !important}
+body .shl-dlg :is(.p-tabs button[data-on],.vda-seg button[aria-checked="true"]){background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
+/* a tick box takes the ink, not the browser's blue */
+body .shl-dlg input:is([type="checkbox"],[type="radio"]){accent-color:var(--pds-solid)}
+/* the foot */
+body .shl-dlg :is(.shl-acts,.vda-ft),body .acx-pk .acx-pk-f{display:flex;flex-wrap:nowrap;justify-content:flex-end;align-items:center;gap:var(--pds-sp-8);background:none}
+body :is(.shl-dlg .shl-dlg-c:not(.rss,.vda,.vdo) > .shl-acts,.acx-pk .acx-pk-f,.an-dlg .an-dlg-c > .p-ghost){margin-top:var(--pds-sp-8)}
+body :is(.shl-dlg :is(.shl-acts,.vda-ft) :is(.p-btn,.p-ghost),.acx-pk .acx-pk-f :is(.acx-btn,.acx-ghost),.an-dlg .p-ghost){height:var(--pds-h) !important;min-height:0;padding:0 var(--pds-px) !important;gap:var(--pds-sp-6);border:0;border-radius:var(--pds-r-full) !important;
+  font:var(--pds-t-control) !important;letter-spacing:0;white-space:nowrap;transition:var(--pds-tr)}
+body :is(.shl-dlg :is(.shl-acts,.vda-ft) .p-ghost,.acx-pk .acx-ghost,.an-dlg .p-ghost){background-color:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important}
+body :is(.shl-dlg :is(.shl-acts,.vda-ft) .p-ghost,.acx-pk .acx-ghost,.an-dlg .p-ghost):hover{background-color:var(--pds-fill) !important;color:var(--pds-ink) !important}
+body :is(.shl-dlg :is(.shl-acts,.vda-ft) .p-btn:not(:disabled),.acx-pk .acx-btn){background-color:var(--pds-solid) !important;color:var(--pds-on-solid) !important;box-shadow:none !important}
+body :is(.shl-dlg :is(.shl-acts,.vda-ft) .p-btn:not(:disabled),.acx-pk .acx-btn):hover{background-color:var(--pds-solid-hover) !important}
+body .an-dlg .an-dlg-c > .p-ghost{align-self:flex-end}
+/* the ×, only in a window you look around in: a 32 circle whose glyph stands on the same 24 */
+body :is(.shl-dlg .vdo-x,.gf-ov .gf-x){flex:none;display:grid;place-items:center;width:var(--pds-h-sm);height:var(--pds-h-sm);margin:0 calc(var(--pds-sp-8) * -1) 0 auto;padding:0;border:0;border-radius:var(--pds-r-full);background:none;color:var(--pds-ink-2);cursor:pointer;transition:var(--pds-tr)}
+body :is(.shl-dlg .vdo-x,.gf-ov .gf-x):hover{background:var(--pds-fill);color:var(--pds-ink)}
+body :is(.shl-dlg .vdo-x,.gf-ov .gf-x) svg{width:var(--pds-icon);height:var(--pds-icon);fill:currentColor}
+/* on a phone every one of them is a sheet from the foot of the screen, its buttons in reach */
+@media (max-width:760px){
+  body :is(.shl-dlg,.acx-pk,.an-dlg){box-sizing:border-box;place-items:end stretch;padding:var(--pds-sp-12) 0 0}
+  body :is(.shl-dlg .shl-dlg-c,.shl-dlg .shl-dlg-c:not(.rss,.vda,.vdo),.shl-dlg .shl-dlg-c:is(.shl-wide,:has(> .rnx-row)),.acx-pk .acx-pk-in,.an-dlg .an-dlg-c){width:100%;max-width:none;max-height:100%;border-radius:var(--pds-r-lg) var(--pds-r-lg) 0 0;box-shadow:var(--pds-shadow-sheet)}
+  body :is(.shl-dlg .shl-dlg-c:not(.rss,.vda,.vdo),.acx-pk .acx-pk-in,.an-dlg .an-dlg-c){padding:var(--pds-sp-24) var(--pds-sp-16) 0}
+  body :is(.shl-dlg .shl-dlg-c:not(.rss,.vda,.vdo) > .shl-acts,.acx-pk .acx-pk-f){position:sticky;bottom:0;z-index:2;margin:0 calc(var(--pds-sp-16) * -1);padding:var(--pds-sp-8) var(--pds-sp-16) calc(var(--pds-sp-16) + env(safe-area-inset-bottom,0px));background:var(--pds-raised);box-shadow:none}
+  body :is(.shl-dlg .shl-dlg-c > .shl-acts,.acx-pk .acx-pk-f) > button{flex:1 1 0;min-width:0;justify-content:center}
+  body .an-dlg .an-dlg-c > .p-ghost{align-self:stretch;justify-content:center;margin-bottom:calc(var(--pds-sp-16) + env(safe-area-inset-bottom,0px))}
+  body .shl-dlg .shl-dlg-c{scroll-padding-bottom:calc(var(--pds-sp-64) + var(--pds-sp-16))}
+}
+
+/* ── WHAT GOES IN THEM ───────────────────────────────────────────────────────────────────────────── */
+/* rows that report (Carry the design, This tab is now): the name, then its state, a hairline between */
+body .shl-dlg .shl-dlg-c > .rnx-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--pds-sp-4) var(--pds-sp-16);padding:var(--pds-sp-12) 0;border-top:var(--pds-bw) solid var(--pds-line)}
+body .shl-dlg .shl-dlg-c > .rnx-row + .rnx-row{margin-top:calc(var(--pds-sp-16) * -1)}
+body .shl-dlg .rnx-row + .shl-acts{border-top:0;padding-top:0}
+body .shl-dlg .rnx-row b{font:var(--pds-t-control);font-weight:var(--pds-fw-regular);color:var(--pds-ink)}
+body .shl-dlg .rnx-st{font:var(--pds-t-label);color:var(--pds-ink-2)}
+body .shl-dlg .rnx-st.bad{color:var(--pds-bad)}
+body .shl-dlg .cry-w{display:flex;align-items:center;gap:var(--pds-sp-8);font:var(--pds-t-control);font-weight:var(--pds-fw-regular);color:var(--pds-ink);cursor:pointer}
+/* Send to…: a picture and a name a task, three groups told apart by a line */
+body .shl-dlg .sto .sto-l{display:flex;flex-direction:column;gap:var(--pds-sp-2);margin:0 calc(var(--pds-sp-12) * -1)}
+body .shl-dlg .sto .sto-g + .sto-g{padding-top:var(--pds-sp-8);border-top:var(--pds-bw) solid var(--pds-line)}
+body .shl-dlg .shl-dlg-c.sto{gap:var(--pds-sp-8)}
+body .shl-dlg .shl-dlg-c.sto > h2 + .shl-lead{margin:calc(var(--pds-sp-4) * -1) 0 var(--pds-sp-4)}
+body .shl-dlg .sto .sto-o{display:flex;align-items:center;gap:var(--pds-sp-12);width:100%;height:var(--pds-h-lg);padding:0 var(--pds-sp-12);border-radius:var(--pds-r-sm);background:none;box-shadow:none;color:var(--pds-ink);transition:var(--pds-tr)}
+body .shl-dlg .sto .sto-o:hover:not([disabled]),body .shl-dlg .sto .sto-o[aria-expanded="true"]{background:var(--pds-fill)}
+body .shl-dlg .sto .sto-o > b{flex:1;min-width:0;font:var(--pds-t-control);font-weight:var(--pds-fw-regular);color:inherit}
+body .shl-dlg .sto .sto-o > i{flex:none;font:var(--pds-t-label);font-style:normal;color:var(--pds-ink-3)}
+body .shl-dlg .sto .sto-o[disabled]{color:var(--pds-ink-3);background:none}
+body .shl-dlg .sto-i{flex:none;display:grid;place-items:center;width:var(--pds-sp-20);height:var(--pds-sp-20);color:var(--pds-ink-2)}
+body .shl-dlg .sto-i svg{width:var(--pds-icon);height:var(--pds-icon);fill:currentColor}
+body .shl-dlg .sto-i b{font:var(--pds-t-control)}
+body .shl-dlg .sto .sto-ask{margin:var(--pds-sp-4) var(--pds-sp-12) var(--pds-sp-8);padding:var(--pds-sp-16);border-radius:var(--pds-r-md);background:var(--pds-fill)}
+body .shl-dlg .sto .sto-ask :is(p,label){font:var(--pds-t-label);color:var(--pds-ink)}
+body .shl-dlg .sto .sto-ask ul{font:var(--pds-t-label);color:var(--pds-ink-2)}
+/* Making or joining an ad set: the choice, the name, who this design is for */
+body .shl-dlg .shl-dlg-c > .rsd,body .shl-dlg .rsd > .rsd-new{display:flex;flex-direction:column;gap:var(--pds-sp-16)}
+body .shl-dlg .shl-dlg-c :is(.rsd,.rsd *)[hidden]{display:none}
+body .shl-dlg .rsd > .rsd-mode{align-self:stretch}
+body .shl-dlg .rsd > .rsd-mode button{flex:1;justify-content:center}
+body .shl-dlg .rsd .rsd-prod{align-self:flex-start}
+body .shl-dlg .rsd > .rsd-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--pds-sp-8)}
+body .shl-dlg .rsd-row .p-in{width:100%;min-width:0;padding:0 var(--pds-sp-24) 0 var(--pds-sp-16) !important}
+/* what is loading, a step a line */
+body .shl-dlg .sho-steps b{font:var(--pds-t-control);font-weight:var(--pds-fw-regular)}
+body .shl-dlg .sho-steps s{font:var(--pds-t-label)}
+/* Installing CASV */
+body .shl-dlg .cvg :is(.cvg-steps,.cvg-line code){font:var(--pds-t-label)}
+body .shl-dlg .cvg .cvg-steps{margin:0 0 var(--pds-sp-12);padding-left:var(--pds-sp-16);color:var(--pds-ink-2)}
+body .shl-dlg .cvg .cvg-line{border-radius:var(--pds-r-md);background:var(--pds-fill);box-shadow:none}
+/* Add video, Upload a design: the parts scroll between a head and a foot that stay */
+body .shl-dlg .shl-dlg-c.vda{width:min(calc(var(--pds-rail-w) * 1.6),100%)}
+body .shl-dlg .vda .vda-h{flex:none;display:flex;flex-direction:column;gap:var(--pds-sp-4);padding:var(--pds-sp-24) var(--pds-sp-24) var(--pds-sp-16);border:0}
+body .shl-dlg .vda .vda-h .shl-lead{margin:0}
+body .shl-dlg .vda .vda-b{gap:var(--pds-sp-16);padding:0 var(--pds-sp-24)}
+body .shl-dlg .vda .vda-ft{flex:none;padding:var(--pds-sp-24);border:0;gap:var(--pds-sp-8)}
+body .shl-dlg .vda .vda-ft .p-ghost{margin-left:0}
+body .shl-dlg .vda .vda-f{gap:var(--pds-sp-8)}
+body .shl-dlg .vda .vda-f > span{font:var(--pds-t-label);letter-spacing:0;text-transform:none;color:var(--pds-ink-3)}
+body .shl-dlg .vda .vda-st{position:static;width:auto;height:auto}
+body .shl-dlg .vda .vda-seg b{padding:0;background:none;font:var(--pds-t-label);color:var(--pds-ink-3)}
+body .shl-dlg .vda :is(.vda-vc,.vda-mk,.vda-sl,.vda-empty,.vda-sum){border-radius:var(--pds-r-md)}
+body .shl-dlg .vda .vda-vc{padding:var(--pds-sp-8) var(--pds-sp-16) var(--pds-sp-8) var(--pds-sp-8)}
+body .shl-dlg .vda .vda-mk{padding:var(--pds-sp-12) var(--pds-sp-16)}
+body .shl-dlg .vda .vda-pl{border-radius:var(--pds-r-full)}
+body .shl-dlg .vda .vda-po{border-radius:var(--pds-r-sm)}
+body .shl-dlg .vda .vda-vc[aria-pressed="true"]{background:var(--pds-selected);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong)}
+/* a video opened */
+body .shl-dlg .shl-dlg-c.vdo{padding:var(--pds-sp-24)}
+body .shl-dlg .vdo .vdo-h{align-items:center;margin:0 0 var(--pds-sp-16)}
+body .shl-dlg .vdo .vdo-h span{font:var(--pds-t-label)}
+body .shl-dlg .vdo .vdo-notes li[data-done]{opacity:.8}
+body .shl-dlg .vdo .vdo-tl button[data-done]{opacity:.7}
+body .shl-dlg .vdo .vdo-stage{border-radius:var(--pds-r-md)}
+/* the animated export */
+body .an-dlg .an-dlg-cv{align-self:center;border-radius:var(--pds-r-sm)}
+body .an-dlg .an-dlg-b{height:var(--pds-bar);border-radius:var(--pds-r-full);background:var(--pds-fill)}
+body .an-dlg .an-dlg-b i{background:var(--pds-solid)}
+/* Generative fill, Add people: a work window, its picture beside its controls */
+body .gf-ov .gf-hd{align-items:center;padding:var(--pds-sp-16) var(--pds-sp-24);border-color:var(--pds-line)}
+body .gf-ov .gf-sc{overflow-x:hidden;padding:var(--pds-sp-24);gap:var(--pds-sp-24)}
+body .gf-ov .gf-ft{padding:var(--pds-sp-16) var(--pds-sp-24) var(--pds-sp-24);border:0;background:none}
+body .gf-ov .gf-sum:empty{display:none}
+body .gf-ov :is(.gf-go,.gf-use,.gf-two .gf-gh){height:var(--pds-h);font:var(--pds-t-control)}
+body .gf-ov .gf-seg button{min-width:0;padding:0 var(--pds-sp-12)}
+body .gf-ov .gf-eo{align-items:center}
+body .gf-ov .gf-eo .gf-dot{grid-row:1;margin:0}
+body .gf-ov .gf-lb{font:var(--pds-t-control);font-weight:var(--pds-fw-regular)}
+body .gf-ov .gf-lb small{font:var(--pds-t-label)}
+@media (max-width:760px){
+  body .shl-dlg .rsd > .rsd-row{grid-auto-flow:row}
+  body .shl-dlg .vda .vda-h{padding:var(--pds-sp-24) var(--pds-sp-16) var(--pds-sp-16)}
+  body .shl-dlg .vda .vda-b{padding:0 var(--pds-sp-16)}
+  body .shl-dlg .vda .vda-ft{position:static;margin:0;padding:var(--pds-sp-16) var(--pds-sp-16) calc(var(--pds-sp-16) + env(safe-area-inset-bottom,0px));background:none;box-shadow:none}
+  body .shl-dlg .shl-dlg-c.vdo{padding:var(--pds-sp-24) var(--pds-sp-16) var(--pds-sp-16)}
+  body .gf-ov :is(.gf-hd,.gf-sc,.gf-ft){padding-inline:var(--pds-sp-16)}
+}
+/* Ad set settings' own parts: a choice that is on is solid */
 body .shl-dlg .rsp-t{height:var(--pds-h-sm);padding:0 var(--pds-px-sm);gap:var(--pds-sp-4);background:transparent;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line);font:var(--pds-t-label);color:var(--pds-ink-2);transition:var(--pds-tr)}
 body .shl-dlg .rsp-t:hover{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong);color:var(--pds-ink)}
 body .shl-dlg .rsp-t[aria-pressed="true"]{background:var(--pds-solid);box-shadow:none;color:var(--pds-on-solid)}
-body .shl-dlg .rss .rsp-tile{padding:var(--pds-sp-12) var(--pds-sp-16);border-radius:var(--pds-r-md);background:var(--pds-fill);box-shadow:none}
-body .shl-dlg .rsp-tt s{font:var(--pds-t-label);color:var(--pds-ink-3);text-decoration:none}
-body .shl-dlg .rsp-tt b{font:var(--pds-t-heading);color:var(--pds-ink)}
-body .shl-dlg .rss-foot{background:var(--pds-raised);box-shadow:0 calc(var(--pds-bw) * -1) 0 var(--pds-line)}
 /* the hand-off picker (access.js): who it goes to */
-body .acx-pk{background:var(--pds-veil);-webkit-backdrop-filter:none;backdrop-filter:none}
-body .acx-pk .acx-pk-in{padding:var(--pds-sp-24);border-radius:var(--pds-r-lg);background:var(--pds-raised);box-shadow:var(--pds-shadow-sheet);font-family:var(--pds-font);color:var(--pds-ink)}
-body .acx-pk h2{margin:0 0 var(--pds-sp-8);font:var(--pds-t-title);color:var(--pds-ink)}
-body .acx-pk .acx-pk-l{font:var(--pds-t-label);color:var(--pds-ink-2)}
 body .acx-pk .acx-pk-w{border-radius:var(--pds-r-md);font:var(--pds-t-label);color:var(--pds-ink)}
 body .acx-pk .acx-pk-list{gap:var(--pds-sp-8)}
 body .acx-pk .acx-pk-p{gap:var(--pds-sp-12);padding:var(--pds-sp-12) var(--pds-sp-16);border-radius:var(--pds-r-md);background:transparent;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line);color:var(--pds-ink);transition:var(--pds-tr)}
@@ -46,87 +176,196 @@ body .acx-pk .acx-pk-t small + small{color:var(--pds-ink-3)}
 body .acx-pk .acx-av{background:var(--pds-fill);color:var(--pds-ink);font:var(--pds-t-label)}
 body .acx-pk .acx-pk-r{width:var(--pds-check);height:var(--pds-check);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong)}
 body .acx-pk .acx-pk-p[data-on] .acx-pk-r{background:var(--pds-solid);box-shadow:none;color:var(--pds-on-solid)}
-body .acx-pk .acx-pk-nl{font:var(--pds-t-label);color:var(--pds-ink-3)}
-body .acx-pk .acx-pk-nl s{color:var(--pds-ink-3)}
 body .acx-pk .acx-pk-nt{padding:var(--pds-sp-12) var(--pds-px);border-radius:var(--pds-r-md);background:transparent;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line);font:var(--pds-t-body);color:var(--pds-ink)}
 body .acx-pk .acx-pk-nt::placeholder{color:var(--pds-ink-3)}
 body .acx-pk .acx-pk-nt:focus{outline:0;box-shadow:inset 0 0 0 calc(var(--pds-bw) * 2) var(--pds-ink)}
-body .acx-pk :is(.acx-btn,.acx-ghost){height:var(--pds-h);padding:0 var(--pds-px);gap:var(--pds-sp-6);font:var(--pds-t-control);letter-spacing:0;transition:var(--pds-tr)}
-body .acx-pk .acx-btn{background:var(--pds-solid);color:var(--pds-on-solid)}
-body .acx-pk .acx-btn:hover{background:var(--pds-solid-hover)}
-body .acx-pk .acx-ghost{background:transparent;color:var(--pds-ink-2);box-shadow:none}
-body .acx-pk .acx-ghost:hover{background:var(--pds-fill);color:var(--pds-ink)}
-body .acx-pk .acx-pk-f{background:var(--pds-raised)}
 /* its foot: the way back on the left, Cancel and the one solid together on the right, on one line */
-body .acx-pk .acx-pk-in{width:min(calc(var(--pds-rail-w) * 1.6),100%)}
-body .acx-pk .acx-pk-f{flex-wrap:nowrap}
+body .acx-pk .acx-pk-f .acx-pk-bk{margin-right:auto;padding-left:var(--pds-sp-12) !important}
 body .acx-pk .acx-pk-f :is([data-pk=no],[data-pk=go]){flex:none}
 body .acx-pk .acx-pk-f [data-pk=go]{max-width:60%}
 @media (max-width:760px){
   body .acx-pk .acx-pk-f{flex-wrap:wrap}
-  body .acx-pk .acx-pk-f [data-pk=go]{order:-1;flex:1 1 100%;max-width:none;justify-content:center}
-  body .acx-pk .acx-pk-f [data-pk=no]{flex:1 1 0;justify-content:center}
+  body .acx-pk .acx-pk-f [data-pk=go]{order:-1;flex:1 1 100%;max-width:none}
+  body .acx-pk .acx-pk-f [data-pk=no]{flex:1 1 0}
 }
 
 /* ── Ad set settings: a settings form. The title and the two panes' switch share the head; each field is a row,
-   its name on the left and its control on the right, a rule between rows (the page's own group pattern, smaller). */
-body .shl-dlg .shl-dlg-c.rss{--lab:calc(var(--pds-card-w) * .7);width:min(calc(var(--pds-rail-w) * 2.4),100%);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto 1fr auto;
-  gap:0 var(--pds-sp-24);padding:var(--pds-sp-32) var(--pds-sp-32) 0}
-body .shl-dlg .rss > h2{grid-column:1;grid-row:1;margin:0;font:var(--pds-t-value);letter-spacing:-0.01em}
-body .shl-dlg .rss > .shl-lead{grid-column:1;grid-row:2;margin:var(--pds-sp-4) 0 0}
-body .shl-dlg .rss > .rss-tabs{grid-column:2;grid-row:1 / span 2;align-self:center}
-body .shl-dlg .rss > .rss-pane{grid-column:1 / -1;grid-row:3;gap:0;margin-top:var(--pds-sp-24);padding-bottom:var(--pds-sp-24)}
-body .shl-dlg .rss > .rss-foot{grid-column:1 / -1;grid-row:4;margin:0 calc(var(--pds-sp-32) * -1);padding:var(--pds-sp-16) var(--pds-sp-32) var(--pds-sp-20)}
+   its name on the left and its control on the right, a rule between rows (the page's own group pattern, smaller).
+   The head and the foot stay; the pane between them scrolls, so the scroll bar never runs over a corner. */
+body .shl-dlg .shl-dlg-c.rss{--lab:calc(var(--pds-card-w) * .5);width:min(calc(var(--pds-rail-w) * 2.4),100%);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;gap:0;padding:0;overflow:hidden}
+body .shl-dlg .rss > h2{grid-column:1;grid-row:1;align-self:center;padding:var(--pds-sp-20) 0 var(--pds-sp-20) var(--pds-sp-24)}
+body .shl-dlg .rss > .rss-tabs{grid-column:2;grid-row:1;align-self:center;margin-right:var(--pds-sp-24)}
+body .shl-dlg .rss > .rss-pane{grid-column:1 / -1;grid-row:2;gap:0;min-height:0;overflow-y:auto;padding:0 var(--pds-sp-24);scrollbar-width:thin;scrollbar-color:var(--pds-line-strong) transparent}
+body .shl-dlg .rss > .rss-foot{position:static;grid-column:1 / -1;grid-row:3;margin:0;padding:var(--pds-sp-16) var(--pds-sp-24) var(--pds-sp-24);background:none;box-shadow:0 calc(var(--pds-bw) * -1) 0 var(--pds-line)}
 body .shl-dlg .rss .rss-q{display:contents}
-/* a row */
-body .shl-dlg .rss :is(.rsp-f,.rss-phs,.rss-plan){display:grid;grid-template-columns:var(--lab) minmax(0,1fr);align-items:center;gap:0 var(--pds-sp-24);
-  padding:var(--pds-sp-16) 0;border-top:var(--pds-bw) solid var(--pds-line)}
-body .shl-dlg .rss :is(.rsp-f,.rss-phs) > :not(:first-child) + *{margin-top:var(--pds-sp-8)}
-body .shl-dlg .shl-dlg-c{scrollbar-width:thin;scrollbar-color:var(--pds-line-strong) transparent}
-body .shl-dlg .rss :is(.rsp-f,.rss-phs,.rss-plan)[hidden]{display:none}
-body .shl-dlg .rss :is(.rsp-f,.rss-phs) > span:first-child,body .shl-dlg .rss .rss-ph{grid-column:1;grid-row:1 / span 5;align-self:start;padding-top:var(--pds-sp-8)}
-body .shl-dlg .rss :is(.rsp-f,.rss-phs) > span:first-child,body .shl-dlg .rss .rss-ph b{font:var(--pds-t-heading);color:var(--pds-ink)}
-body .shl-dlg .rss .rss-ph{display:flex;flex-direction:column;align-items:flex-start;gap:var(--pds-sp-4)}
-body .shl-dlg .rss :is(.rsp-f,.rss-phs,.rss-plan) > :not(:first-child){grid-column:2;min-width:0}
-body .shl-dlg .rss .rsp-f .p-tabs{justify-self:start}
-body .shl-dlg .rss .rsp-f .p-in{height:var(--pds-h);font:var(--pds-t-body);font-size:var(--pds-fs-field)}
-body .shl-dlg .rss .rsp-f textarea.p-in{height:auto;min-height:calc(var(--pds-h) * 2.4)}
-body .shl-dlg .rss .rss-help{margin-bottom:0;margin-left:0;margin-right:0}
-body .shl-dlg .rss .rss-ph .rsp-n{white-space:normal}
+/* a row: the name on the control's own line, 40 tall, so every row starts on one line */
+body .shl-dlg .rss .rsp-f{flex:none;display:grid;grid-template-columns:var(--lab) minmax(0,1fr);align-items:center;gap:var(--pds-sp-8) var(--pds-sp-24);padding:var(--pds-sp-16) 0;border-top:var(--pds-bw) solid var(--pds-line)}
+body .shl-dlg .rss .rsp-f[hidden]{display:none}
+body .shl-dlg .rss .rsp-f > span:first-child{grid-column:1;grid-row:1;align-self:start;min-height:var(--pds-h);display:flex;align-items:center;gap:var(--pds-sp-8);font:var(--pds-t-control);font-weight:var(--pds-fw-regular);color:var(--pds-ink)}
+body .shl-dlg .rss .rsp-f > :not(:first-child){grid-column:2;min-width:0}
+body .shl-dlg .rss .rsp-f .p-tabs{justify-self:start;height:var(--pds-h);box-sizing:border-box}
+body .shl-dlg .rss .rsp-f textarea.p-in{min-height:calc(var(--pds-h) * 2.4)}
+body .shl-dlg .rss .rsp-tg{align-items:center;min-height:var(--pds-h);gap:var(--pds-sp-8)}
 body .shl-dlg .rss .rss-qr{display:flex;align-items:center;justify-content:space-between;gap:var(--pds-sp-16)}
-body .shl-dlg .rss .rss-qrt s{font:var(--pds-t-label);color:var(--pds-ink-2);text-decoration:none}
-/* the plan: phases, then who it is for */
-body .shl-dlg .rss .rss-plan{align-items:start}
-body .shl-dlg .rss .rss-plan > .rsp-tiles{margin-top:var(--pds-sp-20)}
-body .shl-dlg .rss .rss-plan > .rss-dup{margin-top:var(--pds-sp-12);border-top:0;padding:0}
-body .shl-dlg .rss .rss-pc{height:var(--pds-h);padding:0 var(--pds-sp-4) 0 var(--pds-px);background:transparent;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong)}
-body .shl-dlg .rss .rss-pn{font:var(--pds-t-control);color:var(--pds-ink)}
-body .shl-dlg .rss .rss-pc button{color:var(--pds-ink-3);transition:var(--pds-tr)}
+/* a phase: its name to type over, whether it runs broad, and × while it holds no project */
+body .shl-dlg .rss .rss-pc{gap:var(--pds-sp-8);height:var(--pds-h);padding:0 var(--pds-sp-4) 0 var(--pds-px);background:transparent;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line)}
+body .shl-dlg .rss .rss-pn{field-sizing:content;width:auto;min-width:var(--pds-sp-32);max-width:var(--pds-card-w);font:var(--pds-t-control);font-weight:var(--pds-fw-regular);color:var(--pds-ink)}
+body .shl-dlg .rss .rss-pc button{width:var(--pds-h-sm);height:var(--pds-h-sm);min-height:0;color:var(--pds-ink-3);transition:var(--pds-tr)}
 body .shl-dlg .rss .rss-pc button:hover{background:var(--pds-fill);color:var(--pds-ink)}
-body .shl-dlg .rss .rss-pc button[data-reach]{padding:0 var(--pds-sp-8);border-radius:var(--pds-r-full);font:var(--pds-t-label);color:var(--pds-ink-2);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line)}
-body .shl-dlg .rss .rss-pc button[data-reach][aria-pressed="true"]{background:var(--pds-solid);color:var(--pds-on-solid);box-shadow:none}
-body .shl-dlg .rss .rss-phx{gap:var(--pds-sp-8);max-width:none}
-body .shl-dlg .rss .rss-phx .p-in{height:var(--pds-h);font:var(--pds-t-body);font-size:var(--pds-fs-field)}
-body .shl-dlg .rss .rsp-more .rsp-g{display:grid;grid-template-columns:calc(var(--pds-sp-64) + var(--pds-sp-16)) minmax(0,1fr);align-items:center;gap:var(--pds-sp-12)}
-body .shl-dlg .rss .rsp-more{gap:var(--pds-sp-12)}
-body .shl-dlg .rss .rsp-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pds-sp-8)}
-body .shl-dlg .rss .rsp-tile{flex-wrap:nowrap;align-items:center}
-body .shl-dlg .rss .rsp-l{width:auto;min-width:var(--pds-h-sm);height:var(--pds-h-sm);padding:0 var(--pds-sp-8);border-radius:var(--pds-r-full);background:none;font:var(--pds-t-label);color:var(--pds-ink-3)}
-body .shl-dlg .rss .rsp-ar{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong);color:var(--pds-ink-2);transition:var(--pds-tr)}
-body .shl-dlg .rss .rsp-ar:hover{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-ink);color:var(--pds-ink)}
+body .shl-dlg .rss .rss-pc button[data-reach]{width:auto;height:calc(var(--pds-h-sm) - var(--pds-sp-8));min-height:0;margin:0 0 0 var(--pds-sp-4);padding:0 var(--pds-sp-8);border-radius:var(--pds-r-full);font:var(--pds-t-label);color:var(--pds-ink-2);box-shadow:none}
+body .shl-dlg .rss .rss-pc button[data-reach]:last-child{margin-right:var(--pds-sp-4)}
+body .shl-dlg .rss .rss-pc button[data-reach][aria-pressed="true"]{background:var(--pds-solid);color:var(--pds-on-solid)}
+body .shl-dlg .rss .rss-phx{position:relative;display:block;max-width:none}
+body .shl-dlg .rss .rss-phx .p-in{width:100%;padding-right:var(--pds-h) !important}
+body .shl-dlg .rss .rss-phx .p-ghost{position:absolute;top:var(--pds-sp-4);right:var(--pds-sp-4);display:grid;place-items:center;width:var(--pds-h-sm);height:var(--pds-h-sm) !important;min-height:0;padding:0 !important;border-radius:var(--pds-r-full) !important;background:none !important;box-shadow:none !important;color:var(--pds-ink-2)}
+body .shl-dlg .rss .rss-phx .p-ghost:hover{background:var(--pds-fill) !important;color:var(--pds-ink)}
+body .shl-dlg .rss .rss-phx .p-ghost svg{width:var(--pds-icon);height:var(--pds-icon);fill:currentColor}
+/* the designs: a row each, a phase a column, the Arabic where they meet */
+body .shl-dlg .rss .rsp-n{font:var(--pds-t-control);font-weight:var(--pds-fw-regular);font-style:normal;color:var(--pds-ink-3);white-space:nowrap}
+body .shl-dlg .rss .rss-ds{align-items:start}
+body .shl-dlg .rss .rss-tbw{overflow-x:auto;scrollbar-width:thin}
+body .shl-dlg .rss .rss-tb{width:100%;border-collapse:collapse}
+body .shl-dlg .rss .rss-tb :is(th,td){padding:0;border:0;text-align:left;font:var(--pds-t-control);font-weight:var(--pds-fw-regular);color:var(--pds-ink)}
+body .shl-dlg .rss .rss-tb tr{height:var(--pds-h)}
+body .shl-dlg .rss .rss-tb tr + tr > *,body .shl-dlg .rss .rss-tb :is(thead,tbody) + tbody > tr:first-child > *{border-top:var(--pds-bw) solid var(--pds-hair)}
+body .shl-dlg .rss .rss-tb th[scope="row"]{width:100%;padding-right:var(--pds-sp-16);white-space:nowrap;position:sticky;left:0;background:var(--pds-raised)}
+body .shl-dlg .rss .rss-tb :is(td,th[scope="col"]){min-width:var(--pds-sp-64);padding:0 var(--pds-sp-4);text-align:center}
+body .shl-dlg .rss .rss-tb :is(th[scope="col"],.rss-mk th){font:var(--pds-t-label);color:var(--pds-ink-3)}
+body .shl-dlg .rss .rss-tb th[scope="col"] > span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+body .shl-dlg .rss .rss-tb:not(:has(thead)) td{min-width:0;text-align:right}
+body .shl-dlg .rss .rsp-ar{display:inline-grid;place-items:center;width:var(--pds-sp-40);height:calc(var(--pds-sp-24) + var(--pds-sp-4));min-width:0;min-height:0;padding:0;border:0;border-radius:var(--pds-r-full);background:none;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line);font:var(--pds-t-label);letter-spacing:0;color:var(--pds-ink-3);cursor:pointer;transition:var(--pds-tr)}
+body .shl-dlg .rss .rsp-ar:hover{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong);color:var(--pds-ink)}
 body .shl-dlg .rss .rsp-ar[aria-pressed="true"]{background:var(--pds-solid);box-shadow:none;color:var(--pds-on-solid)}
-/* the foot: Cancel sits back, Save is the one solid */
-body .shl-dlg .shl-acts .p-ghost{box-shadow:none !important;color:var(--pds-ink-2)}
-body .shl-dlg .shl-acts .p-ghost:hover{background-color:var(--pds-fill) !important;box-shadow:none !important;color:var(--pds-ink)}
 @media (max-width:760px){
-  body .shl-dlg .shl-dlg-c.rss{--lab:1fr;grid-template-columns:minmax(0,1fr);padding:var(--pds-sp-24) var(--pds-sp-16) 0}
-  body .shl-dlg .rss > .rss-tabs{grid-column:1;grid-row:auto;justify-self:start;margin-top:var(--pds-sp-16)}
-  body .shl-dlg .rss > :is(.rss-pane,.rss-foot){grid-row:auto}
-  body .shl-dlg .rss > .rss-foot{margin:0 calc(var(--pds-sp-16) * -1);padding-inline:var(--pds-sp-16)}
-  body .shl-dlg .rss :is(.rsp-f,.rss-phs,.rss-plan){grid-template-columns:minmax(0,1fr)}
-  body .shl-dlg .rss :is(.rsp-f,.rss-phs) > span:first-child,body .shl-dlg .rss .rss-ph{grid-row:auto;padding-top:0}
-  body .shl-dlg .rss :is(.rsp-f,.rss-phs,.rss-plan) > :not(:first-child){grid-column:1}
-  body .shl-dlg .rss .rsp-tiles{grid-template-columns:minmax(0,1fr)}
+  body .shl-dlg .shl-dlg-c.rss{display:flex;flex-direction:column;height:auto;padding:0}
+  body .shl-dlg .rss > h2{align-self:stretch;padding:var(--pds-sp-24) var(--pds-sp-16) var(--pds-sp-12)}
+  body .shl-dlg .rss > .rss-tabs{align-self:flex-start;margin:0 var(--pds-sp-16) var(--pds-sp-16)}
+  body .shl-dlg .rss > .rss-pane{flex:1 1 auto;padding:0 var(--pds-sp-16)}
+  body .shl-dlg .rss > .rss-foot{margin:0;padding:var(--pds-sp-12) var(--pds-sp-16) calc(var(--pds-sp-16) + env(safe-area-inset-bottom,0px))}
+  body .shl-dlg .rss > .rss-foot .shl-acts > button{flex:1 1 0;justify-content:center}
+  body .shl-dlg .rss .rsp-f{grid-template-columns:minmax(0,1fr);gap:var(--pds-sp-8)}
+  body .shl-dlg .rss .rsp-f > span:first-child{min-height:0}
+  body .shl-dlg .rss .rsp-f > :not(:first-child){grid-column:1}
+  body .shl-dlg .rss .rsp-ar{width:var(--pds-sp-48);height:var(--pds-h-sm)}
+  body .shl-dlg .rss .rss-tb :is(td,th[scope="col"]){padding:0 var(--pds-sp-2)}
+  body .shl-dlg .rss .rss-tb tr{height:var(--pds-h-lg)}
 }
-/* a tick box in a dialog takes the ink, not the browser's blue */
-body .shl-dlg input:is([type="checkbox"],[type="radio"]){accent-color:var(--pds-solid)}
+
+/* ── A FINGER, NOT A POINTER (2026-12-24) ──────────────────────────────────────────────────────────
+   320 to 430. A control keeps its size and answers 44 through an invisible ::after; × is 44; words in a
+   switch give a little before they are cut; and a work window is a sheet the height of the screen. */
+@media (max-width:760px){
+  body .shl-dlg :is(.p-tabs,.vda-seg){max-width:100%;box-sizing:border-box}
+  /* the foot: each button as wide as its words need, then they share what is left */
+  body :is(.shl-dlg .shl-dlg-c .shl-acts,.acx-pk .acx-pk-f) > button{flex:1 1 auto;padding-inline:var(--pds-sp-12) !important}
+  body .shl-dlg :is(.p-tabs,.vda-seg) button{min-width:min-content !important;padding:0 var(--pds-sp-8) !important;font-size:clamp(var(--pds-fs-13),4.3vw,var(--pds-fs-16)) !important}
+  body .shl-dlg .rss > .rss-tabs button{min-width:calc(var(--pds-tap) * 2) !important}
+  body .shl-dlg .rsd > .rsd-mode{width:100%}
+  body .shl-dlg :is(.p-tabs button,.vda-seg button,.rsp-t,.rsp-ar,.rss-pc button,.rss-phx .p-ghost,.vdo-notes .vdo-nt,.vdo-na button){position:relative}
+  body .shl-dlg .rss .rss-phx .p-ghost{position:absolute}
+  body .shl-dlg :is(.p-tabs button,.vda-seg button,.rsp-t,.rsp-ar,.rss-pc button,.rss-phx .p-ghost,.vdo-tl button)::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,var(--pds-tap));height:var(--pds-tap);transform:translate(-50%,-50%)}
+  body .shl-dlg .rss .rss-pc button[data-reach]::after{width:100%}
+  body :is(.shl-dlg .vdo-x,.gf-ov .gf-x,.asm-ov .asm-x){width:var(--pds-tap);height:var(--pds-tap);margin-right:calc(var(--pds-sp-12) * -1)}
+  /* a tick box and its words are one target */
+  body .shl-dlg .cry-w{min-height:var(--pds-tap)}
+  body .shl-dlg .cry-w input{flex:none;width:var(--pds-check);height:var(--pds-check);margin:0}
+  /* who a design is for: three names never share 288px */
+  body .shl-dlg .rsd > .rsd-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body .shl-dlg .rsd > .rsd-row > :last-child:nth-child(odd){grid-column:1 / -1}
+
+  /* a video opened: its name, its length under it, × beside; the pins and the notes take a finger */
+  body .shl-dlg .vdo .vdo-h{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--pds-sp-4) var(--pds-sp-12)}
+  body .shl-dlg .vdo .vdo-h > span{grid-row:2}
+  body .shl-dlg .vdo .vdo-h > .vdo-x{grid-area:1 / 2 / 3}
+  body .shl-dlg .vdo .vdo-b{grid-auto-rows:max-content;padding-bottom:calc(var(--pds-sp-16) + var(--pds-safe-b));overscroll-behavior:contain}
+  body .shl-dlg .shl-dlg-c.vdo{padding-bottom:0}
+  body .shl-dlg .vdo .vdo-stage{height:42dvh}
+  body .shl-dlg .vdo .vdo-tl{height:var(--pds-tap);border-radius:var(--pds-r-sm)}
+  body .shl-dlg .vdo .vdo-tl button{top:50%;margin-top:calc(var(--pds-sp-20) / -2)}
+  body .shl-dlg .vdo .vdo-notes li{padding:0 var(--pds-sp-16) var(--pds-sp-4)}
+  body .shl-dlg .vdo .vdo-notes .vdo-nt{min-height:var(--pds-tap);font:var(--pds-t-label)}
+  body .shl-dlg .vdo .vdo-notes p{margin:0;font:var(--pds-t-body)}
+  body .shl-dlg .vdo .vdo-notes .vdo-na{gap:var(--pds-sp-4);margin:0 calc(var(--pds-sp-8) * -1)}
+  body .shl-dlg .vdo .vdo-notes .vdo-na button{min-height:var(--pds-tap);padding:0 var(--pds-sp-8);font:var(--pds-t-label)}
+  body .shl-dlg .vda .vda-po i{font-size:11px}
+
+  /* Generative fill and Assisted: the picture stays, what changes it scrolls, the one solid at the foot */
+  body :is(.gf-ov,.asm-ov){padding:var(--pds-sp-12) 0 var(--pds-kb);align-items:stretch}
+  body :is(.gf-ov .gf-in,.asm-ov .asm-in){width:100%;height:auto;border-radius:var(--pds-r-lg) var(--pds-r-lg) 0 0;grid-template-columns:minmax(0,1fr)}
+  body .gf-ov .gf-in{grid-template-rows:auto minmax(calc(var(--pds-tap) * 3),1fr) auto}
+  body .gf-ov .gf-hd{padding-block:var(--pds-sp-8)}
+  body .gf-ov .gf-rl{max-height:58dvh;min-width:0}
+  body .gf-ov .gf-sc{gap:var(--pds-sp-16);padding-block:var(--pds-sp-16);grid-template-columns:minmax(0,1fr);overscroll-behavior:contain}
+  body .gf-ov .gf-ft{padding-block:var(--pds-sp-8) calc(var(--pds-sp-16) + var(--pds-safe-b))}
+  body .gf-ov .gf-eo{min-height:var(--pds-tap);align-content:center}
+  body .gf-ov .gf-seg{display:flex;flex-wrap:nowrap;width:100%;height:var(--pds-h);box-sizing:border-box;padding:var(--pds-sp-2)}
+  body .gf-ov .gf-seg button{position:relative;flex:1 1 auto;height:100%;padding:0 var(--pds-sp-4);font-size:clamp(var(--pds-fs-13),4.3vw,var(--pds-fs-16));letter-spacing:0}
+  body .gf-ov .gf-seg button::after{content:"";position:absolute;inset:calc(var(--pds-sp-2) * -1) 0}
+  body .gf-ov .gf-gh{height:var(--pds-tap);padding:0 var(--pds-px-sm);font:var(--pds-t-control)}
+  body .gf-ov .gf-rg input{height:var(--pds-tap)}
+  body .gf-ov .gf-ta,body .asm-ov .asm-ta{font:var(--pds-t-body);font-size:var(--pds-fs-field)}
+  html[data-kb] body .gf-ov .gf-in{grid-template-rows:auto 0 minmax(0,1fr)}
+  html[data-kb] body .gf-ov .gf-rl{max-height:none}
+  html[data-kb] body .gf-ov .gf-ft{display:none}
+  /* Assisted is one long sheet: its head stays, its button is always in reach */
+  body .asm-ov .asm-in{display:flex;flex-direction:column;overflow:hidden auto;overscroll-behavior:contain}
+  body .asm-ov .asm-hd{position:sticky;top:0;z-index:2;padding:var(--pds-sp-8) var(--pds-sp-16);background:var(--pds-raised)}
+  body .asm-ov .asm-rl{display:contents}
+  body .asm-ov .asm-sc{flex:none;overflow:visible;padding:var(--pds-sp-16);grid-template-columns:minmax(0,1fr)}
+  body .asm-ov .asm-st{order:1;flex:1 0 auto;overflow:visible;padding:var(--pds-sp-16)}
+  body .asm-ov .asm-st:has(> .asm-em:not([hidden]) > b:empty){display:none}
+  body .asm-ov .asm-em{padding:var(--pds-sp-32) 0}
+  body .asm-ov .asm-ft{order:2;position:sticky;bottom:0;z-index:2;margin-top:auto;padding:var(--pds-sp-12) var(--pds-sp-16) calc(var(--pds-sp-16) + var(--pds-safe-b));border-top:0;background:var(--pds-raised)}
+  body .asm-ov .asm-ck{align-items:center;min-height:var(--pds-tap);font:var(--pds-t-body)}
+  body .asm-ov .asm-ck input{width:var(--pds-check);height:var(--pds-check);margin:0}
+}
+
+/* CHANGES IS AN ICON IN THE TOP BAR (2026-12-24), beside the theme switch, which leaves it the place. It was a
+   pill floating in the corner, over OPS's Next button on a phone and the status line on a tablet. On a phone it
+   is a row in the More menu (studio-phone.js). Pages without the bar (a review link) keep the pill. */
+html.shl-on:not(.shl-as,.rs-on,.rv-pm,[data-phs]):not([data-rv-role="ct"]):has(.p-shell > .p-top):has(.shl:not([data-camp])) .p-shell.p-shell.p-shell > .p-top > .p-ico-o{margin-left:calc(var(--pds-h-sm) + var(--pds-sp-8)) !important}
+html.shl-on:not(.shl-as,.rs-on,.rv-pm,[data-phs]):has(.p-shell > .p-top) body .shl .shl-pill{display:grid;place-items:center;z-index:172;top:12px;right:52px;bottom:auto;width:var(--pds-h-sm);height:var(--pds-h-sm);padding:0;background:transparent;box-shadow:none;color:var(--pds-ink)}
+html.shl-on:not(.shl-as,.rs-on,.rv-pm,[data-phs]):has(.p-shell > .p-top) body .shl .shl-pill:hover{background:var(--pds-fill)}
+html.shl-on:not(.shl-as,.rs-on,.rv-pm,[data-phs]):has(.p-shell > .p-top) body .shl.open .shl-pill{background:var(--pds-selected);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line)}
+html.shl-on:not(.shl-as,.rs-on,.rv-pm,[data-phs]):has(.p-shell > .p-top) .shl-pill > span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html.shl-on:not(.shl-as,.rs-on,.rv-pm,[data-phs]):has(.p-shell > .p-top) .shl-pill > .shl-n{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 var(--pds-sp-4);font:var(--pds-t-label);font-size:11px;line-height:16px}
+html.shl-on:not(.shl-as,.rs-on,.rv-pm,[data-phs]):has(.p-shell > .p-top) .shl-pill > .shl-dot{position:absolute;top:2px;right:2px;width:6px;height:6px}
+html.shl-on .shl:not([data-st="saving"],[data-st="error"]) .shl-pill > .shl-dot{display:none}
+html[data-phs] body .shl.shl .shl-pill.shl-pill{display:none}
+
+/* ── THE SIDE PANEL (2026-12-24): changes, comments and a post's step. A floating card like the windows,
+   not a square strip glued to the edge; the step's action is the full width, the others share a row ── */
+body .shl-panel{top:calc(56px + var(--pds-sp-4));right:var(--pds-sp-12);bottom:var(--pds-sp-12);width:360px;max-width:calc(100vw - var(--pds-sp-24));
+  border-radius:var(--pds-r-lg);background:var(--pds-raised);box-shadow:var(--pds-shadow-pop);overflow:hidden}
+body .shl-panel > header{align-items:center;padding:var(--pds-sp-20) var(--pds-sp-16) var(--pds-sp-12) var(--pds-sp-24)}
+body .shl-panel h2{font:var(--pds-t-title);letter-spacing:0}
+body .shl-panel .shl-sub{font:var(--pds-t-label);color:var(--pds-ink-3)}
+body .shl-panel .shl-close{width:var(--pds-h);height:var(--pds-h)}
+body .shl-panel .rv-acts{display:flex;flex-wrap:wrap;gap:var(--pds-sp-8)}
+body .shl-panel .rv-acts > *{flex:1 1 0;min-width:max-content;height:var(--pds-h);margin:0;padding:0 var(--pds-sp-12);justify-content:center;border-radius:var(--pds-r-full);font:var(--pds-t-control);white-space:nowrap}
+body .shl-panel .rv-acts > .p-btn{flex:1 0 100%}
+body .shl-panel > footer{padding:var(--pds-sp-12) var(--pds-sp-24) var(--pds-sp-16)}
+body .shl-panel > .rv{padding-inline:var(--pds-sp-24)}
+body .shl-panel > .shl-share{padding-inline:var(--pds-sp-24)}
+body .shl-panel > :is(.shl-ph,.shl-me,.shl-state){margin-inline:var(--pds-sp-24)}
+body .shl-panel > .shl-list{padding-inline:var(--pds-sp-24);scrollbar-gutter:stable}
+body .shl-panel :is(.shl-who b,.shl-me b,.shl-list b){font-weight:var(--pds-fw-medium)}
+@media (max-width:760px){
+  /* on a phone it is a sheet like the rest: page-wide, its head in reach, one scroll instead of a list inside a card */
+  body .shl .shl-panel.shl-panel{z-index:212;top:calc(var(--pds-sp-12) + var(--pds-safe-t));right:0;bottom:0;left:0;width:auto;max-width:none;border-radius:var(--pds-r-lg) var(--pds-r-lg) 0 0;overflow:hidden auto;overscroll-behavior:contain;
+    padding-bottom:var(--pds-safe-b);box-shadow:var(--pds-shadow-sheet)}
+  body .shl-panel > header{position:sticky;top:0;z-index:2;flex:none;padding:var(--pds-sp-16) var(--pds-sp-8) var(--pds-sp-12) var(--pds-sp-16);background:var(--pds-raised)}
+  body .shl-panel > *{flex:none}
+  body .shl-panel > :is(.rv,.shl-share,.shl-list){padding-inline:var(--pds-sp-16);overflow:visible}
+  body .shl-panel > :is(.shl-ph,.shl-me,.shl-state){margin-inline:var(--pds-sp-16)}
+  body .shl-panel > footer{padding:0 var(--pds-sp-16) var(--pds-sp-16);box-shadow:none}
+  body .shl-panel :is(.rv-camp,.rv-ntf,.shl-leave,.shl-me button){min-height:var(--pds-tap)}
+  body .shl-panel .rv :is(.rv-sum,.rv-ntf){margin-block:0}
+  body .shl-panel .rv .rv-dd{margin-top:var(--pds-sp-4);padding-block:0}
+  body .shl-panel .rv .rv-dd[open]{padding-bottom:var(--pds-sp-12)}
+  body .shl-panel .rv .rv-dd > summary{padding-block:var(--pds-sp-12);line-height:var(--pds-sp-20)}
+  body .shl-panel :is(.rv-camp,.rv-ntf,.shl-leave,.shl-me button){display:inline-flex;align-items:center}
+}
+@media (min-width:761px){html:is(.shl-as,.rs-on) body .shl-panel{top:var(--pds-sp-12)}}
+/* the browser's own date picker mark follows the theme */
+[data-theme="dark"] :is(.shl-dlg,.shl-panel) input[type="date"]{color-scheme:dark}

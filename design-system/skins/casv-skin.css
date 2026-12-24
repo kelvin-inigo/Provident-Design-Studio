@@ -38,7 +38,7 @@
 
 /* ── 6. PHONE: the Assistant sat on top of the Add / Edit switch's Edit half; it floats above the bar */
 @media (max-width:760px){
-  .vs-aipill,.vs-aiw{bottom:calc(var(--pds-h-lg) + var(--pds-sp-24) + env(safe-area-inset-bottom)) !important}
+  .vs-aiw{bottom:calc(var(--pds-h-lg) + var(--pds-sp-24) + env(safe-area-inset-bottom)) !important}
 }
 
 /* ════ RECOMPOSED (2026-12-11, "try harder"): the same regions, laid out as the system's floating
@@ -159,12 +159,12 @@
 
 /* ── 15. GOOGLE DRIVE lives under the top bar's cloud button (casv.js moves it there):
    a popover (r-md, the panel, lifted), the section inside it plain ── */
-:root:root .casv-dspop{position:fixed;inset:auto;margin:0;padding:0;border:0;border-radius:var(--pds-r-md);background:var(--pds-raised);color:var(--pds-ink);
-  box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-hair),var(--pds-shadow-pop);overflow:hidden}
-:root:root .casv-dspop .vs-ds{background:transparent !important;border-radius:0 !important;padding:var(--pds-sp-16) var(--pds-sp-20) var(--pds-sp-20) !important;gap:var(--pds-sp-12) !important}
+:root:root .casv-dspop{position:fixed;inset:auto;margin:0;padding:0;border:0;border-radius:var(--pds-r-md);background:var(--pds-raised);color:var(--pds-ink);box-shadow:var(--pds-shadow-pop);overflow:hidden}
+:root:root .casv-dspop .vs-ds{background:transparent !important;border-radius:0 !important;padding:var(--pds-sp-20) !important;gap:var(--pds-sp-8) !important}
 :root:root .casv-dspop .vs-dsh b{font:var(--pds-t-title) !important}
-:root:root .casv-dspop .vs-dss{font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
-:root:root .casv-dspop .vs-dsp p{font:var(--pds-t-body) !important;color:var(--pds-ink-2) !important}
+:root:root .casv-dspop .vs-dss{margin:0;font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+:root:root .casv-dspop .vs-dsp p{font:var(--pds-t-label) !important;color:var(--pds-ink-2) !important}
+:root:root .casv-dspop .vs-dsp p[data-k=idle]{display:none}
 :root:root .casv-dspop .vs-mini{height:var(--pds-h-sm) !important;padding:0 var(--pds-sp-16) !important;background:var(--pds-solid) !important;color:var(--pds-on-solid) !important;box-shadow:none !important;font:var(--pds-t-control) !important}
 :root:root #syncBtn[aria-expanded=true]{background:var(--pds-selected) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
 /* (13, fixed) CASV's grid placement of the drop label (align-self end/start) would push it sideways in the column */
@@ -213,7 +213,8 @@
   border-radius:var(--pds-r-full) !important;font:var(--pds-t-control) !important;color:var(--pds-ink-2) !important;white-space:nowrap;background:transparent !important;box-shadow:none !important}
 :root:root :is(#tabs,#rtabs) button:hover{color:var(--pds-ink) !important}
 :root:root :is(#tabs,#rtabs) button[data-on]{background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
-:root:root #tabs button .vs-i{display:none !important}
+:root:root #tabs button .vs-i{width:var(--pds-icon);height:var(--pds-icon)}
+:root:root #tabs button > span:not(.vs-i){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* icons alone: the names are the tooltip and a screen reader's */
 
 /* (3–6) the settings rail: one grid for every row, so the switches line up in one column;
    every row name in the same voice; a head never wraps (its note truncates) */
@@ -331,17 +332,15 @@
 
 /* (14) the Assistant: one raised card; the ask is one composer — the words, and under them, inside the
    same field, which assistant and Let it work — the note quiet under it */
-:root:root .vs-aiw{width:368px !important;border-radius:var(--pds-r-lg) !important;background:var(--pds-raised) !important;border:0 !important;
-  box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-hair),var(--pds-shadow-pop) !important}
+:root:root .vs-aiw{width:368px !important;border-radius:var(--pds-r-md) !important;background:var(--pds-raised) !important;border:0 !important;box-shadow:var(--pds-shadow-pop) !important}
 :root:root .vs-aiw-h{align-items:center !important;padding:var(--pds-sp-16) var(--pds-sp-12) var(--pds-sp-12) var(--pds-sp-20) !important}
-:root:root .vs-aiw-h b{font:var(--pds-t-heading) !important;color:var(--pds-ink) !important}
-:root:root .vs-aiw-h s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
-:root:root .vs-aiw-x{width:32px !important;height:32px !important;border-radius:var(--pds-r-full) !important}
+:root:root .vs-aiw-h b{margin-right:auto;font:var(--pds-t-title) !important;color:var(--pds-ink) !important}
+:root:root .vs-aiw-x{width:var(--pds-h-sm) !important;height:var(--pds-h-sm) !important;border-radius:var(--pds-r-full) !important}
 :root:root #ai > .vs-sec{display:grid !important;grid-template-columns:minmax(0,1fr);gap:var(--pds-sp-12) !important;padding:0 var(--pds-sp-16) var(--pds-sp-16) !important;border:0 !important}
 :root:root #ai #aiIn{grid-row:2;grid-column:1;min-height:148px;padding:var(--pds-sp-16) var(--pds-sp-16) 60px !important;border:0 !important;border-radius:var(--pds-r-md) !important;
   background:var(--pds-fill) !important;box-shadow:inset 0 0 0 var(--pds-bw) transparent !important;outline:none !important;resize:none !important;font:var(--pds-t-body) !important;line-height:1.5 !important;color:var(--pds-ink) !important}
 :root:root #ai #aiIn:hover{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
-:root:root #ai #aiIn:focus{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-ink) !important}
+:root:root #ai #aiIn:focus{background:var(--pds-fill-hover) !important;box-shadow:none !important}   /* no box round a large field */
 :root:root #ai .vs-ai-row{grid-row:2;grid-column:1;align-self:end;display:flex !important;align-items:center;justify-content:space-between;padding:var(--pds-sp-8) !important;margin:0 !important;pointer-events:none}
 :root:root #ai .vs-ai-row > *{pointer-events:auto}
 :root:root #ai .vs-ai-row .vs-seg{background:transparent !important;padding:0 !important;gap:2px !important}
@@ -670,13 +669,11 @@
 :root:root #filePop{width:296px !important;padding:var(--pds-sp-6) !important;border-radius:var(--pds-r-md) !important;background:var(--pds-raised) !important;
   box-shadow:var(--pds-shadow-pop),inset 0 0 0 var(--pds-bw) var(--pds-hair) !important}
 :root:root #filePop .vs-mname{display:flex !important;flex-direction:column;gap:2px !important;padding:var(--pds-sp-8) var(--pds-sp-8) var(--pds-sp-6) !important;margin:0 !important}
-:root:root #filePop .vs-mname label{font:var(--pds-t-micro) !important;letter-spacing:.08em;text-transform:uppercase;color:var(--pds-ink-3) !important;padding:0 var(--pds-sp-8)}
 :root:root #filePop .vs-mname input{height:40px !important;padding:0 var(--pds-sp-8) !important;border-radius:var(--pds-r-xs) !important;background:transparent !important;box-shadow:none !important;
   font:var(--pds-t-title) !important;color:var(--pds-ink) !important;text-overflow:ellipsis}
 :root:root #filePop .vs-mname input:hover{background:var(--pds-fill) !important}
 :root:root #filePop .vs-mname input:focus{background:var(--pds-fill) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong) !important;outline:0}
 :root:root #filePop .casv-mgrp{display:flex;flex-direction:column;gap:0;padding:var(--pds-sp-6) 0 var(--pds-sp-4);border-top:var(--pds-bw) solid var(--pds-hair)}
-:root:root #filePop .casv-mcap{padding:var(--pds-sp-6) var(--pds-sp-12) var(--pds-sp-4);font:var(--pds-t-micro);letter-spacing:.08em;text-transform:uppercase;color:var(--pds-ink-3)}
 :root:root #filePop .vs-mi{height:36px !important;min-height:0 !important;padding:0 var(--pds-sp-12) !important;gap:var(--pds-sp-12) !important;border-radius:var(--pds-r-sm) !important;
   font:var(--pds-t-control) !important;color:var(--pds-ink) !important;background:transparent !important}
 :root:root #filePop .vs-mi:hover{background:var(--pds-fill) !important}
@@ -861,7 +858,7 @@
 }
 /* a phone: preview and Export ride with undo and redo, so the bar is two rows, not three */
 @media (max-width:760px){
-  :root:root .p-top > :is(#previewBtn2,#outBtn){order:3 !important}
+  :root:root .p-top > :is(.vs-aipill,#previewBtn2,#outBtn){order:3 !important}
   :root:root .p-top > #fileBtn{flex:1 1 60px !important;min-width:0 !important;max-width:150px !important}
   :root:root .p-top > :is(#syncBtn,#saveBtn,#sendBtn){width:var(--pds-h-sm) !important;min-width:0 !important;padding:0 !important;flex:none !important}
 }
@@ -919,8 +916,15 @@
 :root:root .casv-side.r > button:is([aria-pressed=true],[aria-expanded=true]){background:var(--pds-selected) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
 :root:root .casv-side button:focus-visible{outline:2px solid var(--pds-ink) !important;outline-offset:-2px}
 :root:root :is(.casv-side.r > button,.vs-aipill) > svg{width:16px;height:16px;flex:none}
-:root:root .vs-aipill:not(.casv-side > *){display:inline-flex;align-items:center;justify-content:center;gap:var(--pds-sp-6)}
-:root:root .vs-aipill[aria-expanded=true]:not(.casv-side > *){display:none !important}
+/* no room beside the play bar, or no play bar: the Assistant is one more icon in the top bar. It floated in the
+   corner as a pill and covered whatever the settings had there (2026-12-24). */
+:root:root .p-top > .vs-aipill{display:inline-grid;place-items:center;flex:none;width:var(--pds-h-sm);height:var(--pds-h-sm);padding:0;border:0;border-radius:var(--pds-r-full);background:transparent;color:var(--pds-ink);cursor:pointer;transition:var(--pds-tr)}
+:root:root[data-page="gen"][data-pre] .p-top > .vs-aipill{display:none}   /* the Previz stage has the window to itself */
+:root:root .p-top > .vs-aipill:hover{background:var(--pds-fill)}
+:root:root .p-top > .vs-aipill[aria-expanded=true]{background:var(--pds-selected);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line)}
+:root:root .p-top > .vs-aipill:focus-visible{outline:2px solid var(--pds-ink);outline-offset:-2px}
+:root:root .p-top > .vs-aipill > svg{width:var(--pds-icon);height:var(--pds-icon)}
+:root:root .p-top > .vs-aipill > span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 :root:root[data-casv-side="mid"] .casv-side.r > button{padding:0 var(--pds-sp-8) !important}
 :root:root[data-casv-side="mid"] .casv-side .casv-lkbtn > span{position:static;width:auto;height:auto;clip-path:none}
 :root:root[data-casv-side="mid"] .casv-side.r > button > svg{display:none}
@@ -1000,9 +1004,8 @@
   :root:root[data-pds-app="casv"] .p-top{height:auto !important;flex-wrap:wrap !important;row-gap:var(--pds-sp-8) !important;padding-top:var(--pds-sp-12) !important}
   :root:root[data-pds-app="casv"] .p-top > .vs-sp:not(:first-of-type){display:none}
   :root:root[data-pds-app="casv"] .p-top .vs-file{flex:0 1 auto !important;max-width:clamp(230px,calc(100vw - 830px),420px) !important}
-  :root:root[data-pds-app="casv"] .p-top > .vs-pg{order:9;flex:0 0 calc(100% - 118px) !important;display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 0 calc(-1 * var(--pds-sp-8)) !important}
+  :root:root[data-pds-app="casv"] .p-top > .vs-pg{order:9;flex:0 0 100% !important;display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 0 calc(-1 * var(--pds-sp-8)) !important}
   :root:root[data-pds-app="casv"] .p-top > .vs-pg button{justify-content:center;gap:var(--pds-sp-8) !important;padding:0 var(--pds-sp-12) !important;font:var(--pds-t-control) !important}
-  :root:root[data-pds-app="casv"] .vs-aipill{top:calc(var(--pds-sp-12) + var(--pds-h-sm) + var(--pds-sp-8));right:var(--pds-sp-12);bottom:auto !important;width:114px;height:var(--pds-h-sm) !important;padding:0 !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
 
   /* material left, picture right, timeline across, settings along the foot */
   :where(:root[data-pds-app="casv"]) .vs-rail.l{grid-row:2;grid-column:1}
@@ -1182,3 +1185,383 @@ body .gf-ov .gf-in{border-radius:var(--pds-r-lg);background:var(--pds-raised);bo
 @media (max-width:1024px){
   :root:root[data-page="script"] :is(#homeBtn,#endBtn,#shotBtn,.vs-bar .vs-zm){display:none !important}
 }
+
+/* ── THE ONE WINDOW, HERE TOO (2026-12-24) ── the layout in dialogs.css, on CASV's own class names. A window
+   (.vs-dlg): 24 on all sides, the title at 18 top left, 16 between the parts, the foot on the right with Cancel in
+   plain words. A window you look around in (.vs-hf) has a 32 circle for its ×. A small panel that opens from a
+   button (.vs-pop) is the same idea one step smaller: 20 on all sides, the menu's radius. */
+:root:root .vs-ov .vs-dlg{gap:var(--pds-sp-16);width:min(var(--pds-dialog-w),100%);padding:var(--pds-sp-24);border-radius:var(--pds-r-lg);background:var(--pds-raised);box-shadow:var(--pds-shadow-sheet)}
+:root:root .vs-ov .vs-dlg.vs-hf{width:min(980px,100%);padding:var(--pds-sp-24)}
+:root:root .vs-ov :is(.vs-dlg > b,.vs-hf-h b){font:var(--pds-t-title) !important;color:var(--pds-ink)}
+:root:root .vs-ov .vs-dlg > p{margin-top:calc(var(--pds-sp-8) * -1);font:var(--pds-t-label);color:var(--pds-ink-2)}
+:root:root .vs-ov .vs-dlg > p:empty{display:none}
+:root:root .vs-ov .vs-prog{margin:0;height:var(--pds-bar)}
+:root:root .vs-ov .vs-dlg-a{margin-top:var(--pds-sp-8);gap:var(--pds-sp-8)}
+:root:root .vs-ov .vs-hf .vs-dlg-a{margin-top:0}
+:root:root .vs-ov .vs-dlg-a > s{font:var(--pds-t-label);color:var(--pds-ink-2)}
+:root:root .vs-ov .vs-dlg-a > :is(.p-btn,.p-ghost){height:var(--pds-h) !important;padding:0 var(--pds-px) !important;border-radius:var(--pds-r-full) !important;font:var(--pds-t-control) !important}
+:root:root .vs-ov .vs-dlg-a > .p-ghost{background:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important}
+:root:root .vs-ov .vs-dlg-a > .p-ghost:hover:not(:disabled){background:var(--pds-fill) !important;color:var(--pds-ink) !important}
+:root:root .vs-ov .vs-hf-h{min-height:var(--pds-h-sm)}
+:root:root .vs-ov .vs-hf-h > s{font:var(--pds-t-label)}
+:root:root .vs-ov .vs-hf-h > .p-ico-t{flex:none;display:grid;place-items:center;width:var(--pds-h-sm) !important;min-width:0 !important;height:var(--pds-h-sm) !important;margin-right:calc(var(--pds-sp-8) * -1);padding:0 !important;
+  border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important}
+:root:root .vs-ov .vs-hf-h > .p-ico-t:hover{background:var(--pds-fill) !important;color:var(--pds-ink) !important}
+:root:root .vs-ov .vs-hf-p:empty{display:none}
+:root:root .vs-ov .vs-hf-b:has(> .vs-hf-p:empty){grid-template-columns:minmax(0,1fr)}
+:root:root .vs-pop:not(.vs-menu){padding:var(--pds-sp-20);border-radius:var(--pds-r-md);background:var(--pds-raised);box-shadow:var(--pds-shadow-pop)}
+:root:root .vs-pop.vs-menu{border-radius:var(--pds-r-md);background:var(--pds-raised);box-shadow:var(--pds-shadow-pop)}
+:root:root .vs-pop > b{margin-bottom:var(--pds-sp-12);font:var(--pds-t-title) !important}
+:root:root .vs-pop > p{margin-top:var(--pds-sp-12);padding:0;border:0;font:var(--pds-t-label);color:var(--pds-ink-2)}
+@media (max-width:760px){
+  :root:root .vs-ov{align-items:flex-end;padding:var(--pds-sp-12) 0 0}
+  :root:root .vs-ov .vs-dlg,:root:root .vs-ov .vs-dlg.vs-hf{width:100%;border-radius:var(--pds-r-lg) var(--pds-r-lg) 0 0;padding:var(--pds-sp-24) var(--pds-sp-16) calc(var(--pds-sp-16) + env(safe-area-inset-bottom,0px))}
+}
+
+/* ══ A PHONE (2026-12-24) ══ CASV was the desk's page stacked into one 1705px column: a two-row bar of 30px
+   buttons, the timeline under the fold, and Script, Media and Generate out of reach. Here it is one screen:
+   a row on top, the picture, its play bar, the tools and the timeline, and the four stages on Home's own tab
+   bar at the foot. The library and the settings are sheets; while one is open the picture stands above it.
+   casv-phone.js puts the buttons there; every one is CASV's own. ══ */
+.casv-pgi,.casv-shx,#casvMoreBtn{display:none}
+.vs-mseg button > svg{display:none;width:var(--pds-icon);height:var(--pds-icon)}
+@media (max-width:760px){
+  :root:root{--casv-top:calc(var(--pds-sp-48) + var(--pds-safe-t));--casv-tab:calc(var(--pds-tab-h) + var(--pds-sp-12) + var(--pds-sp-8) + var(--pds-safe-b));--casv-sh:min(60dvh,calc(100dvh - var(--casv-top) - 148px))}
+  :root:root,:root:root body{height:100dvh;overflow:hidden;overscroll-behavior:none}
+  :root:root[data-pds-app="casv"]:root body{display:grid;grid-template:auto minmax(0,1fr) auto auto / minmax(0,1fr) !important;min-height:0;box-sizing:border-box;padding:0 var(--pds-safe-r) var(--casv-tab) var(--pds-safe-l)}
+
+  /* the top row */
+  :root:root .p-top{box-sizing:border-box;position:relative;z-index:auto !important;grid-area:1 / 1;display:flex;flex-wrap:nowrap !important;align-items:center;gap:0 !important;height:var(--casv-top) !important;min-height:0;padding:var(--pds-safe-t) var(--pds-sp-4) 0 !important;
+    -webkit-backdrop-filter:none !important;backdrop-filter:none !important;border:0 !important;background:none !important}
+  :root:root .p-top > *{order:0 !important}
+  :root:root .p-top > :is(.p-wm,#sizeSeg,.vs-sp,.vs-brk,.vs-aipill,#previewBtn2,#syncBtn,#saveBtn,#sendBtn,#outBtn,.casv-lkbtn){display:none !important}
+  :root:root .p-top > .vs-bk,:root:root .p-top > #casvMoreBtn{display:grid;place-items:center;flex:none;width:var(--pds-tap) !important;height:var(--pds-tap) !important;padding:0 !important;border:0 !important;background:none !important;box-shadow:none !important;color:var(--pds-ink)}
+  :root:root .p-top > .vs-bk :is(.vs-i,i){display:grid;place-items:center;width:auto;height:auto}
+  :root:root .p-top > .vs-bk svg,:root:root .p-top > #casvMoreBtn svg{width:calc(var(--pds-icon) * 1.2);height:calc(var(--pds-icon) * 1.2)}
+  :root:root .p-top > #fileBtn{flex:1 1 0 !important;min-width:0 !important;max-width:none !important;height:var(--pds-tap) !important;justify-content:flex-start !important;padding:0 var(--pds-sp-8) !important;font:var(--pds-t-control) !important}
+  :root:root .p-top > #histGrp{flex:none;display:flex;align-items:center;height:var(--pds-tap) !important;gap:0 !important;margin:0 !important;padding:0 !important;border:0;background:none;box-shadow:none}
+  :root:root .p-top > #histGrp > button:not(:disabled){display:grid !important;place-items:center;padding:0 !important;width:var(--pds-tap) !important;height:var(--pds-tap) !important;background:none !important}
+  :root:root .p-top > #histGrp > button:disabled{display:none}
+
+  /* the four stages: Home's tab bar */
+  :root:root .p-top .vs-pg{position:fixed;z-index:70;left:calc(var(--pds-gutter) + var(--pds-safe-l));right:calc(var(--pds-gutter) + var(--pds-safe-r));bottom:calc(var(--pds-sp-12) + var(--pds-safe-b));display:flex;height:var(--pds-tab-h) !important;box-sizing:border-box;
+    gap:0 !important;padding:0 var(--pds-sp-8) !important;border:0;border-radius:var(--pds-r-full);background:var(--pds-raised) !important;box-shadow:var(--pds-shadow-pop) !important}
+  :root:root .p-top .vs-pg > button{position:relative;isolation:isolate;flex:1 1 0;min-width:0;height:var(--pds-tab-h) !important;display:flex;align-items:center;justify-content:center;gap:0;padding:0 !important;font-size:0 !important;border-radius:var(--pds-r-full) !important;background:none !important;box-shadow:none !important;color:var(--pds-ink) !important}
+  :root:root .p-top .vs-pg > button > kbd{display:none}
+  :root:root .p-top .vs-pg > button::before{content:"";position:absolute;z-index:-1;inset:0;margin:auto;width:var(--pds-tab-active);height:var(--pds-tab-active);border-radius:var(--pds-r-full);background:var(--pds-solid);transform:scale(.6);opacity:0;
+    transition:transform var(--pds-dur-base) var(--pds-ease-spring),opacity var(--pds-dur-fast) var(--pds-ease)}
+  :root:root .p-top .vs-pg > button[aria-current]{color:var(--pds-on-solid) !important}
+  :root:root .p-top .vs-pg > button[aria-current]::before{transform:none;opacity:1}
+  .casv-pgi{display:block;width:calc(var(--pds-icon) * 1.2);height:calc(var(--pds-icon) * 1.2)}
+  .casv-pgi svg{display:block;width:100%;height:100%}
+
+  /* the picture and its play bar */
+  :root:root .vs-stage{grid-area:2 / 1;order:0;height:auto;min-height:0;background:none !important}
+  :root:root .vs-cvw{padding:var(--pds-sp-4) var(--pds-sp-8) var(--pds-sp-8) !important}
+  :root:root .vs-tp{justify-self:stretch;width:auto;max-width:none;height:var(--pds-sp-48) !important;margin:0 !important;padding:0 var(--pds-sp-4) 0 var(--pds-sp-16) !important;border:0 !important;border-radius:0 !important;background:none !important;box-shadow:none !important}
+  :root:root #tp :is(.vs-ib,.vs-chipb){display:grid;place-items:center;flex:none;width:var(--pds-tap) !important;height:var(--pds-tap) !important;padding:0 !important}
+  :root:root .vs-tp :is(#homeBtn,#endBtn,#shotBtn){display:none !important}
+  :root:root .vs-tp :is(.vs-ib,.vs-chipb) .vs-i{width:var(--pds-icon) !important;height:var(--pds-icon) !important}
+
+  /* the tools: + for the library, the cuts, and the settings at the far end */
+  :root:root .vs-bar{grid-area:3 / 1;order:0;display:flex;align-items:center;justify-content:center;gap:0;min-height:var(--pds-sp-48) !important;padding:0 calc(var(--pds-sp-4) + var(--pds-tap)) !important;border:0 !important;border-top:var(--pds-bw) solid var(--pds-hair) !important;border-radius:0;background:none !important}
+  :root:root .vs-bar.vs-bar > div,:root:root .vs-bar.vs-bar .p-tgrp{display:flex;gap:0 !important;margin:0 !important;padding:0;border:0;background:none;box-shadow:none}
+  :root:root .vs-bar.vs-bar :is(.p-ghost.p-ico-t,.vs-ib,.vs-chipb){display:grid;margin:0 !important;place-items:center;flex:none;width:var(--pds-tap) !important;min-width:0 !important;height:var(--pds-tap) !important;padding:0 !important;border:0 !important;box-shadow:none !important;font-size:0 !important}
+  :root:root .vs-bar.vs-bar :is(.p-ghost.p-ico-t,.vs-ib,.vs-chipb):not([aria-pressed=true]){background:none !important}
+  :root:root .vs-bar .vs-chipb[aria-pressed=true]{background:var(--pds-selected) !important;border-radius:var(--pds-r-full)}
+  :root:root .vs-bar .vs-chipb > span:not(.vs-i){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  :root:root .vs-bar.vs-bar #splitBtn::before{display:none}
+  :root:root .vs-bar :is(#lenBtn,#mkBtn,#keysBtn,.vs-zm,.vs-rz){display:none !important}
+  :root:root .vs-mseg{grid-area:3 / 1;order:0;position:relative;display:block;z-index:1;padding:0 var(--pds-sp-4);border:0;background:none;pointer-events:none}
+  :root:root .vs-mseg > .vs-seg{display:flex !important;align-items:center;justify-content:space-between;height:var(--pds-sp-48) !important;padding:0 !important;border:0 !important;background:none !important;box-shadow:none !important}
+  :root:root .vs-mseg.vs-mseg > .vs-seg > button:is(button,[data-on]){pointer-events:auto;display:grid;place-items:center;flex:none;width:var(--pds-tap);height:var(--pds-tap) !important;padding:0 !important;border-radius:var(--pds-r-full) !important;background:none !important;box-shadow:none !important;color:var(--pds-ink) !important}
+  :root:root .vs-mseg button > svg{display:block}
+  :root:root .vs-mseg button > .casv-lb{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+  /* the timeline: a drag moves it, what is selected is held */
+  :root:root .vs-tl{grid-area:4 / 1;order:0;height:clamp(118px,23dvh,212px);margin:0 !important;border-radius:0 !important;background:none !important;touch-action:pan-x pan-y;overscroll-behavior:contain;-webkit-touch-callout:none}
+  :root:root .vs-tl :is(.vs-ph,.vs-ruler,.vs-tr,.vs-it[data-on]){touch-action:none}
+  :root:root .vs-tl .vs-it[data-on]:not([data-kind=audio]){touch-action:pan-y}
+  :root:root .vs-tl .vs-tr::before{content:"";position:absolute;inset:-8px -10px}
+  :root:root .vs-trk-l{justify-content:center;padding:0 !important;gap:0 !important;font-size:0 !important;background:var(--pds-bg) !important}
+  :root:root .vs-trk-l .vs-i{width:var(--pds-icon) !important;height:var(--pds-icon) !important}
+  :root:root[data-focus] :is(.vs-mseg,.vs-bar.vs-bar,.vs-tl){display:none !important}
+
+  /* ── the sheets ── */
+  :root:root .vs-body > .vs-rail:is(.l,.r):not(.casv-brp){position:fixed;z-index:75;inset:auto 0 0 0;order:0;display:flex !important;flex-direction:column;width:auto;height:var(--casv-sh);box-sizing:border-box;padding:0 0 calc(var(--pds-sp-24) + var(--pds-safe-b)) !important;overflow:hidden auto;overscroll-behavior:contain;scroll-padding:var(--pds-h-lg) 0 var(--pds-sp-24);
+    border:0 !important;border-radius:var(--pds-r-lg) var(--pds-r-lg) 0 0 !important;background:var(--pds-raised) !important;box-shadow:var(--pds-shadow-sheet) !important;visibility:hidden;transform:translateY(105%);
+    transition:transform var(--pds-dur-base) var(--pds-ease),visibility 0s var(--pds-dur-base)}
+  :root:root[data-casv-sheet="add"] .vs-body > .vs-rail.l,:root:root[data-casv-sheet="edit"] .vs-body > .vs-rail.r:not(.casv-brp){visibility:visible;transform:none;transition:transform var(--pds-dur-base) var(--pds-ease)}
+  :root:root .vs-body > .vs-rail > .vs-rh{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:var(--pds-sp-4);flex:none;padding:var(--pds-sp-20) var(--pds-sp-4) var(--pds-sp-8) var(--pds-sp-16) !important;background:var(--pds-raised) !important;touch-action:none}
+  :root:root .vs-body > .vs-rail > .vs-rh::before{content:"";position:absolute;left:50%;top:var(--pds-sp-8);width:36px;height:5px;margin-left:-18px;border-radius:var(--pds-r-full);background:var(--pds-line-strong)}
+  :root:root .vs-body > .vs-rail > .vs-rh > .vs-seg{flex:1 1 0;min-width:0;height:var(--pds-tap) !important}
+  :root:root .vs-body > .vs-rail > .vs-rh > .vs-seg > button{font-size:clamp(13px,4vw,16px) !important;padding:0 var(--pds-sp-4) !important}
+  .casv-shx{display:grid;place-items:center;flex:none;width:var(--pds-tap);height:var(--pds-tap);padding:0;border:0;border-radius:var(--pds-r-full);background:none;color:var(--pds-ink-2);cursor:pointer}
+  .casv-shx svg{width:var(--pds-icon);height:var(--pds-icon)}
+  /* a take's or a file's settings carry their own name: the tabs beside it belong to the timeline */
+  :root:root:is([data-page="media"],[data-page="gen"]) .vs-body > .vs-rail.r:not(.casv-brp) > .vs-rh{justify-content:flex-end}
+  :root:root:is([data-page="media"],[data-page="gen"]) .vs-body > .vs-rail.r:not(.casv-brp) > .vs-rh > .vs-seg{display:none !important}
+  :root:root:is([data-page="media"],[data-page="gen"]) .vs-body > .vs-rail.r:not(.casv-brp) #insp > .vs-cap:first-child{min-height:var(--pds-tap);margin:calc(-1 * (var(--pds-tap) + var(--pds-sp-8))) var(--pds-h-lg) 0 0;padding:0 var(--pds-sp-8) var(--pds-sp-8) var(--pds-gutter) !important;border:0 !important;position:relative;z-index:5;pointer-events:none}
+  /* the picture stands above an open sheet */
+  :root:root[data-pds-app="casv"]:root[data-casv-sheet] body{padding-bottom:var(--casv-sh)}
+  :root:root[data-casv-sheet] :is(.vs-bar,.vs-mseg,.vs-tl){display:none !important}
+  :root:root[data-kb] .p-top .vs-pg{display:none}
+  :root:root[data-pds-app="casv"]:root[data-kb] body{padding-bottom:var(--pds-kb)}
+  :root:root[data-kb][data-casv-sheet]{--casv-sh:calc(100dvh - var(--casv-top) - var(--pds-kb))}
+  :root:root[data-kb][data-casv-sheet] .vs-body > .vs-rail:is(.l,.r):not(.casv-brp){bottom:var(--pds-kb);padding-bottom:var(--pds-sp-20) !important}
+  :root:root[data-kb][data-casv-sheet] .vs-stage{visibility:hidden}
+
+  /* ── Script: the scenes, one list; a scene's settings open under its picture ── */
+  :root:root[data-page="script"] .vs-spg{grid-area:2 / 1 / 5 / 2;display:flex;flex-direction:column;min-height:0;height:auto !important;overflow:hidden auto;overscroll-behavior:contain;background:none}
+  :root:root[data-page="script"] .vs-spg > *{flex:none}
+  :root:root[data-page="script"] .vs-spg > .vs-sp-tabs{display:none !important}
+  :root:root[data-page="script"] .vs-sp-hd{padding:var(--pds-sp-8) var(--pds-gutter) var(--pds-sp-12);border:0 !important}
+  :root:root[data-page="script"] .vs-sp-r{min-height:var(--pds-tap)}
+  :root:root[data-page="script"] .vs-sp-r .p-sm{flex:none;height:var(--pds-tap) !important;padding:0 var(--pds-sp-16) !important;margin:0 !important}
+  :root:root[data-page="script"] .vs-sp-tags{flex-wrap:nowrap;margin:0 calc(-1 * var(--pds-gutter));padding:0 var(--pds-gutter);overflow:auto hidden;scrollbar-width:none}
+  :root:root[data-page="script"] .vs-sp-tags > *{flex:none;max-width:60vw}
+  :root:root[data-page="script"] .vs-sp-need{margin:0 var(--pds-gutter) var(--pds-sp-12);font:var(--pds-t-label)}
+  :root:root[data-page="script"] .vs-sp-need .vs-link{position:relative}
+  :root:root[data-page="script"] .vs-sp-need .vs-link::after{content:"";position:absolute;inset:calc(-1 * var(--pds-sp-12)) calc(-1 * var(--pds-sp-8))}
+  :root:root[data-page="script"] .vs-sp-list{overflow:visible;gap:var(--pds-sp-12);padding:0 var(--pds-gutter) var(--pds-sp-16)}
+  :root:root[data-page="script"] .vs-spc .vs-spf .p-in{font-size:var(--pds-fs-field) !important;min-height:var(--pds-tap) !important;padding-block:var(--pds-sp-8) !important}
+  :root:root[data-page="script"] .vs-spc .vs-sp-st{flex-wrap:wrap}
+  :root:root[data-page="script"] .vs-spc button.vs-gp-tag{position:relative;height:var(--pds-h-sm);padding-inline:var(--pds-sp-12)}
+  :root:root[data-page="script"] .vs-spc button.vs-gp-tag::after{content:"";position:absolute;inset:-4px 0}
+  :root:root[data-page="script"]:not([data-casv-sheet]) :is(.vs-stage,.vs-bar,.vs-mseg,.vs-tl){display:none !important}
+  :root:root[data-page="script"][data-casv-sheet] .vs-spg{visibility:hidden}
+  :root:root:is([data-page="script"],[data-page="media"],[data-page="gen"]) .vs-pgnx{padding:var(--pds-sp-8) var(--pds-gutter) var(--pds-sp-20) !important;border:0 !important;background:none !important}
+  :root:root:is([data-page="script"],[data-page="media"],[data-page="gen"]) .vs-pgnx > button{flex:1 1 auto;height:var(--pds-h-lg) !important;justify-content:center;font:var(--pds-t-control) !important}
+
+  /* ── Media: three ways in, the folders to slide along, the files ── */
+  :root:root[data-page="media"] .vs-mpg{grid-area:2 / 1 / 5 / 2;display:flex !important;flex-direction:column;min-height:0;overflow:hidden auto;overscroll-behavior:contain;background:none}
+  :root:root[data-page="media"] .vs-mpg > :is(.vs-mp-l,.vs-mp-c){flex:none;width:auto;min-height:0;max-height:none !important;border:0 !important;overflow:visible;background:none !important}
+  :root:root[data-page="media"] .vs-mpg > .vs-mp-l{display:block !important}
+  :root:root[data-page="media"] .vs-mpg > .vs-mp-c{flex:1 0 auto}
+  :root:root[data-page="media"] .vs-mp-l > .vs-sec{border:0 !important;padding:var(--pds-sp-8) var(--pds-gutter) !important}
+  :root:root[data-page="media"] .vs-mp-l > .vs-sec > .vs-h{display:none !important}
+  :root:root[data-page="media"] .vs-mp-l > .vs-sec:has(> .vs-drop){display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:var(--pds-sp-8) !important}
+  :root:root[data-page="media"] .vs-mp-l > .vs-sec > :is(.vs-drop,.vs-mps){grid-column:auto !important;display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:var(--pds-sp-8) !important;width:auto;height:auto !important;min-height:88px !important;padding:var(--pds-sp-8) !important;border:var(--pds-bw) solid var(--pds-line) !important;border-radius:var(--pds-r-md) !important;background:none !important;box-shadow:none !important;
+    color:var(--pds-ink) !important;font:var(--pds-t-label) !important;text-align:center}
+  :root:root[data-page="media"] .vs-mp-l > .vs-sec > :is(.vs-drop,.vs-mps) .vs-i{width:var(--pds-icon) !important;height:var(--pds-icon) !important;margin:0 !important;background:none !important}
+  :root:root[data-page="media"] .vs-mp-l > .vs-sec > :is(.vs-drop,.vs-mps) .vs-i svg{width:100%;height:100%}
+  :root:root[data-page="media"] .vs-mp-l .vs-drop > span{font:var(--pds-t-label) !important}
+  :root:root[data-page="media"] .vs-mp-l .vs-drop > s{display:none}
+  :root:root[data-page="media"] .vs-mp-l > .vs-mp-dirs{display:flex !important;flex-flow:row nowrap !important;gap:var(--pds-sp-8) !important;overflow:auto hidden;scrollbar-width:none;padding-block:var(--pds-sp-4) !important}
+  :root:root[data-page="media"] .vs-mp-dirs > .vs-h:has(.vs-sq){display:block !important;order:1;flex:none;margin:0 !important}
+  :root:root[data-page="media"] .vs-mp-dirs > .vs-h > b{display:none}
+  :root:root[data-page="media"] .vs-mp-dirs .vs-sq{width:var(--pds-tap) !important;height:var(--pds-tap) !important}
+  :root:root[data-page="media"] .vs-mp-dirs > .vs-mpf{flex:none;width:auto;max-width:60vw;height:var(--pds-tap) !important;padding:0 var(--pds-sp-16) !important;gap:var(--pds-sp-8);border-radius:var(--pds-r-full) !important;font:var(--pds-t-label) !important;background:var(--pds-fill) !important;box-shadow:none !important}
+  :root:root[data-page="media"] .vs-mp-dirs > .vs-mpf[aria-pressed=true]{background:var(--pds-solid) !important;color:var(--pds-on-solid) !important}
+  :root:root[data-page="media"] .vs-mp-dirs > .vs-mpf[aria-pressed=true] s{color:inherit !important}
+  :root:root[data-pds-app="casv"][data-page="media"] .vs-mph{position:sticky;top:0;z-index:4;gap:var(--pds-sp-8) !important;padding:var(--pds-sp-8) var(--pds-gutter) !important;border:0 !important;background:var(--pds-bg)}
+  :root:root[data-pds-app="casv"][data-page="media"] .vs-mph > .vs-q{flex:1 1 0 !important}
+  :root:root[data-pds-app="casv"][data-page="media"] .vs-mph::after{content:"";order:1;flex:1 0 100%}
+  :root:root[data-page="media"] .vs-mph > .vs-q input,:root:root[data-page="media"] .vs-mph > select{height:var(--pds-tap) !important;font-size:var(--pds-fs-field) !important}
+  :root:root[data-page="media"] .vs-mph > select{order:1;flex:none !important;width:auto !important;max-width:46vw}
+  :root:root[data-page="media"] .vs-mph > .vs-fc{order:2;height:var(--pds-tap) !important;padding:0 var(--pds-sp-12) !important;font:var(--pds-t-label) !important}
+  :root:root[data-page="media"] .vs-mph > .vs-sp{order:3;flex:1 1 0;min-width:0}
+  :root:root[data-page="media"] .vs-mph > .vs-link{order:4;min-height:var(--pds-tap);margin:0}
+  :root:root[data-page="media"] .vs-mph > .vs-mpzs{display:none !important}
+  :root:root[data-page="media"] .vs-mp-g{overflow:visible;padding:var(--pds-sp-8) var(--pds-gutter) var(--pds-sp-16)}
+  :root:root[data-page="media"] .vs-mpgg{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--pds-sp-12) var(--pds-sp-8)}
+  :root:root[data-page="media"] .vs-mpt > i > s{left:var(--pds-sp-6);right:auto}
+  :root:root[data-page="media"] .vs-mpt > i > u{bottom:calc(var(--pds-sp-6) + var(--pds-sp-24))}
+  :root:root[data-page="media"] .vs-mptk{left:0;top:0;width:var(--pds-tap);height:var(--pds-tap);background:none !important;box-shadow:none !important;opacity:1}
+  :root:root[data-page="media"] .vs-mptk::before{content:"";grid-area:1 / 1;width:var(--pds-check);height:var(--pds-check);border-radius:var(--pds-r-full);background:color-mix(in srgb,black 45%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,white 80%,transparent)}
+  :root:root[data-page="media"] .vs-mptk[aria-pressed=true]::before{background:white;box-shadow:none}
+  :root:root[data-page="media"] .vs-mptk[aria-pressed=true]::after{grid-area:1 / 1}
+  :root:root[data-page="media"] .vs-mptr{position:sticky;bottom:0;z-index:5;padding:var(--pds-sp-12) var(--pds-gutter) !important;gap:var(--pds-sp-8);background:var(--pds-raised) !important;border:0 !important;border-radius:var(--pds-r-lg) var(--pds-r-lg) 0 0;box-shadow:var(--pds-shadow-sheet)}
+  :root:root[data-page="media"] .vs-mptr :is(.p-sm,select,.vs-seg,.vs-link){height:var(--pds-tap) !important}
+  :root:root[data-page="media"] .vs-mptr select{flex:1 1 0;width:auto;min-width:0;padding-inline:var(--pds-sp-12) var(--pds-sp-32);font-size:var(--pds-fs-field) !important}
+  :root:root[data-page="media"] .vs-mptr .vs-icb{width:var(--pds-tap) !important;padding:0 !important}
+  :root:root[data-page="media"] .vs-mptr > .vs-mpn{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  :root:root[data-page="media"] .vs-mptr > [data-mpadd]{width:var(--pds-tap);padding:0 !important;gap:0;font-size:0 !important}
+  :root:root[data-page="media"] .vs-mptr > .vs-mpsz{flex:1 1 150px}
+  :root:root[data-page="media"] .vs-mptr > .p-btn{flex:1 1 170px;min-width:0;padding:0 var(--pds-sp-12) !important;font:var(--pds-t-label) !important;white-space:normal;text-wrap:balance}
+  :root:root[data-page="media"] .vs-mptr > .vs-sp{flex:1 0 100%;height:0;margin-top:calc(-1 * var(--pds-sp-8))}
+  :root:root[data-page="media"] .vs-mptr > .vs-mpn:has(> b){font-size:0 !important}
+  :root:root[data-page="media"] .vs-mptr > .vs-mpn:has(> b){flex:0 0 max-content}
+  :root:root[data-page="media"] .vs-mptr > .vs-mpn > b{font:var(--pds-t-control)}
+
+  /* ── Generate: the shot playing, the shots under it ── */
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-gp{grid-area:2 / 1 / 5 / 2;display:flex !important;flex-direction:column;min-height:0;overflow:hidden auto;overscroll-behavior:contain}
+  :root:root[data-page="gen"] #gpV{order:0;flex:none;padding:var(--pds-sp-8) var(--pds-gutter) var(--pds-sp-12) !important;gap:var(--pds-sp-12) !important;container-type:normal !important;height:auto !important}
+  :root:root[data-page="gen"] #gpV .vs-seg{height:var(--pds-tap) !important}
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-gp-big,:root:root[data-pds-app="casv"][data-page="gen"] .vs-gp-big.is-sq{height:min(42dvh,calc(100vw - 2 * var(--pds-gutter)))}
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-gp-big.vs-gp-site{width:100%;height:auto}
+  :root:root[data-page="gen"] .vs-gp-cap{font:var(--pds-t-label) !important}
+  :root:root[data-page="gen"] #gpL{display:contents}
+  :root:root[data-page="gen"] #gpL > *{order:1;flex:none}
+  :root:root[data-page="gen"] #gpL > .vs-pgnx{order:2}
+  :root:root[data-page="gen"] #gpL > .vs-gp-ft{order:3;margin-top:auto}
+  :root:root[data-page="gen"] .vs-gp-hd{flex-wrap:wrap;padding:var(--pds-sp-8) var(--pds-gutter) !important}
+  :root:root[data-page="gen"] .vs-gp-hd > .vs-gp-flt{flex:1 0 100%;margin:0 !important}
+  :root:root[data-page="gen"] .vs-gp-flt button{flex:1 1 auto;height:auto !important;min-height:0 !important;padding:0 var(--pds-sp-4) !important;font:var(--pds-t-label) !important}
+  :root:root[data-page="gen"] .vs-gp-flt{height:var(--pds-tap) !important;box-sizing:border-box}
+  :root:root[data-page="gen"] .vs-gp-list{overflow:visible;gap:var(--pds-sp-8);padding:0 var(--pds-gutter) var(--pds-sp-16) !important}
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-gpr{grid-template-columns:var(--pds-check) 40px minmax(0,1fr) auto !important;gap:var(--pds-sp-4) var(--pds-sp-12) !important;padding:var(--pds-sp-12) !important}
+  :root:root[data-page="gen"] .vs-gpr > :is(.vs-gpck,.vs-gpth){grid-row:1 / span 2}
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-gpr > .vs-gpw{grid-row:1;grid-column:3 / -1;align-self:end}
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-gpr > .vs-gps{grid-row:2;grid-column:3;justify-self:start;align-items:flex-start;min-width:max-content}
+  :root:root[data-pds-app="casv"][data-page="gen"] .vs-gpr > .vs-gpk{grid-row:2;grid-column:4;justify-self:end;align-self:center;min-width:0;max-width:100%}
+  :root:root[data-page="gen"] .vs-gpr :is(.vs-gpk svg,.vs-gpk s),:root:root[data-page="gen"] .vs-gpr[data-st=set] > .vs-gps > .vs-gp-sub{display:none}
+  :root:root[data-page="gen"] .vs-gpck{position:relative;width:var(--pds-check) !important;height:var(--pds-check) !important}
+  :root:root[data-page="gen"] .vs-gpck::before{content:"";position:absolute;inset:calc((var(--pds-check) - var(--pds-tap)) / 2)}
+  :root:root[data-page="gen"] .vs-gp-ft{position:sticky;bottom:0;z-index:4;flex-wrap:wrap;gap:var(--pds-sp-8);padding:var(--pds-sp-8) var(--pds-gutter) !important;border:0 !important;background:linear-gradient(transparent,var(--pds-bg) 40%) !important}
+  :root:root[data-page="gen"] .vs-gp-ft > :is(.p-btn,.p-ghost){flex:1 1 auto;height:var(--pds-h-lg) !important;margin:0 !important}
+  :root:root[data-page="gen"] .vs-gp-ft > .vs-gp-sum{flex:1 1 100%;text-align:center}
+  :root:root[data-page="gen"] .vs-gp-ft > .vs-gp-sum:empty,:root:root[data-page="gen"] .vs-gp-ft:has(> [data-gpgo]) > .vs-gp-sum{display:none}
+  :root:root[data-page="gen"] .vs-gp-ft [data-pgnext]{display:none !important}      /* the bar at the foot goes there */
+  :root:root:is([data-page="media"],[data-page="gen"]) :is(.vs-mseg,.vs-stage,.vs-bar,.vs-tl){display:none !important}
+  :root:root[data-pds-app="casv"]:root:is([data-page="media"],[data-page="gen"])[data-casv-sheet] body{padding-bottom:var(--casv-tab)}
+  /* the 3D stage has the screen to itself: its three answers in a row, the stage under them */
+  :root:root[data-page="gen"][data-pre]:root{--casv-tab:var(--pds-safe-b)}
+  :root:root[data-page="gen"][data-pre] :is(#gpL,#gpV,.p-top .vs-pg),:root:root[data-page="gen"][data-pre] .vs-body > .vs-rail.r{display:none !important}
+  :root:root[data-page="gen"][data-pre] .vs-gp.vs-gp{overflow:hidden !important}
+  :root:root[data-page="gen"][data-pre] .vs-gp-s{flex:1 1 0;min-height:0}
+  :root:root[data-page="gen"][data-pre] .vs-pre-h{flex-wrap:wrap;gap:var(--pds-sp-8);padding:0 var(--pds-gutter) var(--pds-sp-12)}
+  :root:root[data-page="gen"][data-pre] .vs-pre-h > :is(b,s){display:none}
+  :root:root[data-page="gen"][data-pre] .vs-pre-h > #preSay{flex:1 0 100%;order:9;text-align:center;font:var(--pds-t-label)}
+  :root:root[data-page="gen"][data-pre] .vs-pre-h > #preSay:empty{display:none}
+  :root:root[data-page="gen"][data-pre] .vs-pre-h > button{flex:1 1 auto;justify-content:center;height:var(--pds-tap) !important;padding:0 var(--pds-sp-12) !important;font:var(--pds-t-control) !important}
+  :root:root[data-page="gen"][data-pre] .vs-pre-h > #preGh{flex:1 0 100%;order:3}
+  :root:root[data-page="gen"][data-pre] .vs-pre-s{border-radius:0}
+  :root:root[data-page="gen"] .vs-pre-a > button{flex:1 1 auto;height:var(--pds-h-lg) !important}
+  :root:root[data-page="gen"] .vs-pre textarea{font-size:var(--pds-fs-field) !important}
+  /* the shot plays above its settings */
+  :root:root[data-page="gen"][data-casv-sheet] #gpV .vs-gp-big{height:calc(100dvh - var(--casv-top) - var(--casv-sh) - var(--pds-tap) - var(--pds-sp-32)) !important}
+  :root:root[data-page="gen"][data-casv-sheet] #gpV .vs-gp-cap{visibility:hidden}
+
+  /* ── every small panel is a sheet from the foot: the file menu, More, markers, a file's menu, the Drive link, a transition ── */
+  :root:root :is(#_,.vs-pop,.casv-dspop):popover-open{position:fixed;inset:auto 0 0 0 !important;width:auto !important;max-width:none !important;max-height:calc(100dvh - var(--casv-top)) !important;box-sizing:border-box;margin:0;padding:var(--pds-sp-24) var(--pds-sp-16) calc(var(--pds-sp-16) + var(--pds-safe-b)) !important;overflow:hidden auto;overscroll-behavior:contain;
+    border:0;border-radius:var(--pds-r-lg) var(--pds-r-lg) 0 0 !important;background:var(--pds-raised) !important;box-shadow:var(--pds-shadow-sheet) !important}
+  :root:root :is(#_,.vs-pop,.casv-dspop)::backdrop{background:color-mix(in srgb,black 34%,transparent)}
+  :root:root :is(#_,.vs-pop,.casv-dspop):popover-open::before{content:"";position:absolute;left:50%;top:var(--pds-sp-8);width:36px;height:5px;margin-left:-18px;border-radius:var(--pds-r-full);background:var(--pds-line-strong)}
+  :root:root[data-kb] :is(#_,.vs-pop,.casv-dspop):popover-open{bottom:var(--pds-kb) !important;max-height:calc(100dvh - var(--casv-top) - var(--pds-kb)) !important}
+  :root:root :is(#_,.vs-pop.vs-menu) .vs-mi,:root:root #libMenu > button{min-height:var(--pds-h-lg) !important;height:auto;padding:0 var(--pds-sp-16) !important;gap:var(--pds-sp-12) !important;font:var(--pds-t-control) !important}
+  :root:root :is(#_,.vs-pop.vs-menu) .casv-mgrp{border-radius:var(--pds-r-md) !important;background:var(--pds-fill);overflow:hidden;margin:var(--pds-sp-12) 0 0;padding:0 !important;border:0 !important}
+  :root:root #filePop .vs-mi > s{display:none}
+  :root:root :is(#_,.vs-pop.vs-menu) .casv-mgrp > .vs-mi:not(.casv-go){border-radius:0 !important;background:none !important}
+  :root:root .casv-more > .casv-sz{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:var(--pds-tap) !important;box-sizing:border-box}
+  :root:root :is(#_,.casv-more) > .casv-sz > button{height:auto !important;min-height:0 !important;padding:0 !important;justify-content:center;text-align:center;border-radius:var(--pds-r-full) !important;font:var(--pds-t-control) !important}
+  :root:root .casv-more .vs-mi > svg{flex:none;width:var(--pds-icon);height:var(--pds-icon)}
+  :root:root :is(#_,.casv-more) .vs-mi.casv-go{border-radius:0 !important;background:var(--pds-solid) !important;color:var(--pds-on-solid) !important}
+  :root:root #filePop .casv-mtheme{min-height:var(--pds-h-lg);margin:var(--pds-sp-12) 0 0;padding:0 var(--pds-sp-4) 0 var(--pds-sp-16) !important;border:0 !important;border-radius:var(--pds-r-md);background:var(--pds-fill)}
+  :root:root #filePop > .vs-mi{margin-top:var(--pds-sp-12);border-radius:var(--pds-r-md) !important;background:var(--pds-fill) !important}
+  :root:root #filePop .casv-mseg{height:var(--pds-tap);padding:3px;background:none}
+  :root:root #filePop .casv-mseg > button{width:var(--pds-h-lg);height:auto}
+  :root:root #filePop .casv-mseg svg{width:var(--pds-icon);height:var(--pds-icon)}
+  :root:root #filePop .vs-mname{padding:0 !important}
+  :root:root #filePop .vs-mname input{height:var(--pds-tap) !important}
+
+  :root:root .casv-dspop .vs-ds{padding:0 !important}
+  :root:root .casv-dspop .vs-dsh{flex-wrap:wrap;row-gap:var(--pds-sp-12) !important}
+  :root:root .casv-dspop .vs-dsh > b{flex:1 1 60%;min-width:0}
+  :root:root .casv-dspop .vs-dsh > .vs-mini{flex:1 1 100%;order:9;height:var(--pds-h-lg) !important;font:var(--pds-t-control) !important}
+
+  /* the Assistant is one too; the picture stays in sight while it works */
+  :root:root .vs-aiw{inset:auto 0 0 0 !important;z-index:80;width:100% !important;max-width:none !important;margin:0;max-height:calc(100dvh - var(--casv-top)) !important;padding-bottom:var(--pds-safe-b);border-radius:var(--pds-r-lg) var(--pds-r-lg) 0 0;box-shadow:var(--pds-shadow-sheet)}
+  :root:root[data-kb] .vs-aiw{bottom:var(--pds-kb) !important;max-height:calc(100dvh - var(--casv-top) - var(--pds-kb)) !important;padding-bottom:0}
+  :root:root .vs-aiw-x{width:var(--pds-tap) !important;height:var(--pds-tap) !important}
+  /* ── the windows: Higgsfield's videos and a PDF's photos fill the screen, the small one is a sheet ── */
+  :root:root .vs-ov{z-index:90;padding:0 !important;align-items:flex-end}
+  :root:root .vs-ov .vs-dlg:not(.vs-hf){width:100%;padding:var(--pds-sp-24) var(--pds-gutter) calc(var(--pds-sp-16) + var(--pds-safe-b));border-radius:var(--pds-r-lg) var(--pds-r-lg) 0 0}
+  :root:root .vs-ov .vs-dlg:not(.vs-hf) > .vs-dlg-a > :is(.p-btn,.p-ghost){flex:1 1 auto}
+  :root:root .vs-ov .vs-dlg.vs-hf{width:100%;height:100dvh;max-height:none;padding:calc(var(--pds-sp-4) + var(--pds-safe-t)) var(--pds-gutter) calc(var(--pds-sp-12) + var(--pds-safe-b));gap:var(--pds-sp-12);border-radius:0;box-shadow:none}
+  :root:root .vs-ov .vs-hf-h{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--pds-sp-8);min-height:var(--pds-tap)}
+  :root:root .vs-ov .vs-hf-h > b{grid-area:1 / 1;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  :root:root .vs-ov .vs-hf-h > .p-ico-t{grid-area:1 / 2;width:var(--pds-tap) !important;height:var(--pds-tap) !important;margin-right:calc(-1 * var(--pds-sp-12))}
+  :root:root .vs-ov .vs-hf-h > .vs-seg{grid-column:1 / -1;height:var(--pds-tap) !important;box-sizing:border-box}
+  :root:root .vs-ov .vs-hf-h > .vs-seg > button{position:relative;flex:1 1 0;height:auto !important;padding:0 var(--pds-sp-4) !important}
+  :root:root .vs-ov .vs-hf-h > s{grid-area:2 / 1;margin:0}
+  :root:root .vs-ov .vs-hf-h > s:empty{display:none}
+  :root:root .vs-ov .vs-hf-h > #pxNew{grid-column:2;height:var(--pds-tap) !important}
+  :root:root .vs-ov .vs-hf-b{flex:1 1 0;min-height:0}
+  :root:root .vs-ov .vs-px-g{grid-template-columns:repeat(2,minmax(0,1fr))}
+  :root:root .vs-ov .vs-px-g:has(> .vs-drop,> [data-pxup]){grid-template-columns:minmax(0,1fr)}
+  :root:root .vs-ov .vs-hf .vs-dlg-a{flex:none;flex-wrap:wrap}
+  :root:root .vs-ov .vs-hf .vs-dlg-a > s{flex:1 0 100%;margin:0;line-height:1.4}
+  :root:root .vs-ov .vs-hf .vs-dlg-a > s:empty{display:none}
+  :root:root .vs-ov .vs-hf .vs-dlg-a > :is(.p-btn,.p-ghost){flex:1 1 auto;padding:0 var(--pds-sp-12) !important}
+  :root:root .vs-ov .vs-hf .vs-dlg-a > .p-ghost{background:var(--pds-fill) !important;color:var(--pds-ink) !important}
+
+  /* Generative fill, as in CAS (dialogs.css, which this page does not load) */
+  body .gf-ov :is(.gf-hd,.gf-sc,.gf-ft){padding-inline:var(--pds-gutter)}
+  body .gf-ov .gf-x{width:var(--pds-tap);height:var(--pds-tap);margin-right:calc(var(--pds-sp-12) * -1)}
+  body .gf-ov{padding:var(--pds-sp-12) 0 var(--pds-kb);align-items:stretch}
+  body .gf-ov .gf-in{width:100%;height:auto;border-radius:var(--pds-r-lg) var(--pds-r-lg) 0 0;grid-template-columns:minmax(0,1fr)}
+  body .gf-ov .gf-in{grid-template-rows:auto minmax(calc(var(--pds-tap) * 3),1fr) auto}
+  body .gf-ov .gf-hd{align-items:center;padding-block:var(--pds-sp-8)}
+  body .gf-ov .gf-rl{max-height:58dvh;min-width:0}
+  body .gf-ov .gf-sc{gap:var(--pds-sp-16);padding-block:var(--pds-sp-16);grid-template-columns:minmax(0,1fr);overscroll-behavior:contain}
+  body .gf-ov .gf-ft{padding-block:var(--pds-sp-8) calc(var(--pds-sp-16) + var(--pds-safe-b))}
+  body .gf-ov .gf-eo{min-height:var(--pds-tap);align-content:center}
+  body .gf-ov .gf-seg{display:flex;flex-wrap:nowrap;width:100%;height:var(--pds-h);box-sizing:border-box;padding:var(--pds-sp-2)}
+  body .gf-ov .gf-seg button{position:relative;flex:1 1 auto;height:100%;padding:0 var(--pds-sp-4);font-size:clamp(var(--pds-fs-13),4.3vw,var(--pds-fs-16));letter-spacing:0}
+  body .gf-ov .gf-seg button::after{content:"";position:absolute;inset:calc(var(--pds-sp-2) * -1) 0}
+  body .gf-ov .gf-gh{height:var(--pds-tap);padding:0 var(--pds-px-sm);font:var(--pds-t-control)}
+  body .gf-ov .gf-rg input{height:var(--pds-tap)}
+  body .gf-ov .gf-ta{font:var(--pds-t-body);font-size:var(--pds-fs-field)}
+  html[data-kb] body .gf-ov .gf-in{grid-template-rows:auto 0 minmax(0,1fr)}
+  html[data-kb] body .gf-ov .gf-rl{max-height:none}
+  html[data-kb] body .gf-ov .gf-ft{display:none}
+
+  /* the placement preview */
+  :root:root .mk-ov .mk-bar{padding:calc(var(--pds-sp-4) + var(--pds-safe-t)) var(--pds-gutter) var(--pds-sp-8) !important;gap:var(--pds-sp-8) !important}
+  :root:root .mk-ov .mk-bar > [data-pv=close]{width:var(--pds-tap) !important;min-width:0 !important;height:var(--pds-tap) !important;margin-right:calc(-1 * var(--pds-sp-12));padding:0 !important;justify-content:center;gap:0 !important;border:0 !important;box-shadow:none !important;font-size:0 !important}
+  :root:root .mk-ov .mk-bar > [data-pv=close] svg{width:var(--pds-icon);height:var(--pds-icon)}
+  :root:root .mk-ov .mk-bar > b{grid-column:1 / -1;padding-right:var(--pds-tap)}
+  :root:root .mk-ov .mk-tp .vs-ib{flex:none;width:var(--pds-tap) !important;height:var(--pds-tap) !important}
+  :root:root .mk-ov .mk-seg{height:var(--pds-tap);box-sizing:border-box}
+  :root:root .mk-ov .mk-seg button{height:auto !important;padding:0 clamp(6px,2.4vw,14px) !important;font-size:clamp(13px,3.9vw,16px) !important}
+
+  /* ── a finger on the two panels ── (#_ only lends these an id's weight: #lib and #insp size their own parts) */
+  :root:root :is(#_,.vs-rail) :is(.p-btn,.p-ghost,.vs-src,.vs-mini,.vs-scq):not(.p-ico-t,.vs-icb){height:auto !important;min-height:var(--pds-tap) !important}
+  :root:root :is(#_,.vs-rail) :is(.p-ico-t,.vs-icb,.casv-fltbtn,.vs-sq,.vs-chev,.vs-ib){flex:none;width:var(--pds-tap) !important;height:var(--pds-tap) !important}
+  :root:root :is(#_,.vs-rail) :is(input.p-in:not([type=checkbox]),select){height:var(--pds-tap) !important;font-size:var(--pds-fs-field) !important}
+  :root:root :is(#_,.vs-rail) textarea.p-in{font-size:var(--pds-fs-field) !important}
+  :root:root :is(#_,.vs-rail) input.p-range{height:var(--pds-tap) !important}
+  :root:root :is(#_,.vs-rail) .vs-f:has(> .p-range){grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) var(--pds-tap) !important;min-height:var(--pds-tap) !important}
+  :root:root :is(#_,.vs-rail) summary{min-height:var(--pds-tap) !important;align-content:center}
+  :root:root :is(#_,.vs-rail,#gpV,.vs-pop,.vs-mptr) .vs-seg:not(.s,.casv-sz){height:var(--pds-tap) !important;box-sizing:border-box;padding:3px !important;align-items:stretch}
+  :root:root :is(#_,.vs-rail,#gpV,.vs-pop,.vs-mptr) .vs-seg:not(.s,.casv-sz) > button{position:relative;height:auto !important;min-height:0 !important}
+  :root:root :is(#_,.vs-rail,#gpV,.vs-pop,.vs-mptr,.vs-hf-h) .vs-seg:not(.s) > button::after,:root:root .vs-gp-flt button::after{content:"";position:absolute;inset:-3px 0}
+  :root:root .vs-gp-flt button,:root:root .casv-sz > button{position:relative}
+  :root:root :is(.vs-link,.vs-hi){position:relative}
+  :root:root :is(.vs-link,.vs-hi)::after{content:"";position:absolute;inset:-14px -8px}
+  :root:root :is(#_,.vs-rail) :is(.vs-row,.vs-f,.vs-sec) > .vs-seg.s{width:var(--pds-switch-w) !important;height:var(--pds-switch-h) !important}
+  :root:root :is(#_,.vs-rail) .vs-seg.s::after{top:2px;left:2px;width:calc(var(--pds-switch-h) - 4px);height:calc(var(--pds-switch-h) - 4px)}
+  :root:root :is(#_,.vs-rail) .vs-seg.s:has(> button:first-child[data-on])::after{transform:translateX(calc(var(--pds-switch-w) - var(--pds-switch-h)))}
+  :root:root :is(#_,.vs-rail) .vs-seg.s > button{inset:calc((var(--pds-switch-h) - var(--pds-tap)) / 2) 0 !important}
+  :root:root :is(#_,.vs-rail) .vs-sws{display:grid !important;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--pds-sp-12) 0 !important;justify-items:center;margin-block:var(--pds-sp-8)}
+  :root:root :is(#_,.vs-rail) .vs-sws > button{position:relative;width:32px !important;height:32px !important}
+  :root:root :is(#_,.vs-rail) .vs-sws > button::after{content:"";position:absolute;inset:-6px}
+  :root:root :is(#_,.vs-rail) .vs-votg > :is(button,select){height:var(--pds-tap) !important;padding-inline:var(--pds-sp-12)}
+  :root:root :is(#_,.vs-rail) .vs-votg > select{max-width:none}
+  :root:root :is(#_,.vs-rail) #voTarget{height:var(--pds-tap) !important}
+  :root:root :is(#_,.vs-rail,.vs-mph) .vs-fc{min-width:var(--pds-tap)}
+  :root:root #ai .vs-ai-row :is(.vs-seg button,.p-btn){height:var(--pds-tap) !important}
+  :root:root #ai #aiIn{padding-bottom:var(--pds-sp-64) !important}
+  :root:root .vs-rail :is(.vs-rh,.vs-cap){background:var(--pds-raised) !important}
+  /* the library: a short row to bring files in, three pictures to a line, their menu on a finger's reach (the star is in it) */
+  :root:root :is(#_,.vs-rail.l) .vs-drop{flex-direction:row !important;justify-content:center;gap:var(--pds-sp-8) !important;min-height:var(--pds-h-lg) !important;padding:0 var(--pds-sp-16) !important}
+  :root:root :is(#_,.vs-rail.l) .vs-drop > s{display:none !important}
+  :root:root :is(#_,.vs-rail.l) .vs-drop .vs-i{width:var(--pds-icon) !important;height:var(--pds-icon) !important;margin:0 !important;background:none !important}
+  :root:root :is(#_,.vs-rail.l) .vs-srcs{display:grid !important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--pds-sp-8) !important}
+  :root:root :is(#_,.vs-rail.l) .vs-grid[data-m]{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+  :root:root :is(#_,.vs-rail.l) .vs-t > i > .vs-st:not([data-on]){display:none}
+  :root:root :is(#_,.vs-rail.l) :is(.vs-st,.vs-mo){width:28px;height:28px}
+  :root:root :is(#_,.vs-rail.l) .vs-t > i > .vs-mo::after{content:"";position:absolute;inset:-14px -4px -4px -14px}
+  :root:root :is(#_,.vs-rail.l) .vs-arow :is(.vs-st,.vs-mo){width:36px;height:36px;position:relative}
+  :root:root :is(#_,.vs-rail.l) .vs-arow :is(.vs-st,.vs-mo)::after{content:"";position:absolute;inset:-4px}
+  :root:root :is(#_,.vs-rail.l) .vs-arow > .mk{position:relative}
+  :root:root :is(#_,.vs-rail.l) .vs-arow > .mk::after{content:"";position:absolute;inset:-7px}
+  /* a segment's 44px tray answers over its whole height */
+  :root:root :is([data-casvth],[data-mk],[data-pv]){position:relative}
+  :root:root :is([data-casvth],[data-mk],[data-pv])::after{content:"";position:absolute;left:0;right:0;top:50%;height:var(--pds-tap);transform:translateY(-50%)}
+  :root:root :is(#_,.vs-rail.r) .vs-t.vs-t{min-height:var(--pds-tap)}
+  /* a message stands over the tab bar */
+  :root:root .vs-toast{bottom:calc(var(--casv-tab) + var(--pds-sp-8)) !important;width:max-content;max-width:calc(100vw - 2 * var(--pds-gutter));text-wrap:pretty}
+}
+@media (max-width:760px) and (prefers-reduced-motion:reduce){:root:root .vs-body > .vs-rail:is(.l,.r):not(.casv-brp),:root:root .p-top .vs-pg > button::before{transition:none}}

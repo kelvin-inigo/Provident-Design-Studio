@@ -799,6 +799,41 @@ class StudioBase {
     return { transform: 'scale(' + z + ')', transformOrigin: '0 0',
       marginRight: ((z - 1) * W).toFixed(2) + 'px', marginBottom: ((z - 1) * H).toFixed(2) + 'px' };
   }
+  // THE TIPS (2026-12-24: one copy for both studios). Anything with class .tip and data-tip says its
+  // words in a small card (.p-tipbox, the skins). A mouse gets it on hover, as before; a finger gets
+  // it on a tap, and the next tap, a scroll or Escape puts it away. The card opens under its name, or
+  // above it where there is no room below, and keeps to the screen. Returns the function that stops it.
+  static tips() {
+    let el = null, touch = false;
+    const of = e => e.target && e.target.closest ? e.target.closest('.tip[data-tip]') : null;
+    const hide = () => { if (el) { el.remove(); el = null; } };
+    const show = t => {
+      hide();
+      const words = t.getAttribute('data-tip'); if (!words) return;
+      const d = document.createElement('div');
+      d.className = 'p-tipbox'; d.setAttribute('role', 'tooltip'); d.textContent = words; d._for = t;
+      document.body.appendChild(d); el = d;
+      const r = t.getBoundingClientRect(), b = d.getBoundingClientRect(), gap = 8, edge = 12;
+      const bar = document.querySelector('.p-panelbar'), pb = bar && bar.getClientRects().length ? bar.getBoundingClientRect().top : Infinity;
+      const foot = Math.min(window.innerHeight - edge, pb - gap), above = r.top - gap - b.height;
+      d.style.left = Math.max(edge, Math.min(document.documentElement.clientWidth - b.width - edge, r.left + r.width / 2 - b.width / 2)) + 'px';
+      d.style.top = (r.bottom + gap + b.height > foot && above > edge ? above : r.bottom + gap) + 'px';
+    };
+    const down = e => { touch = e.pointerType !== 'mouse'; };
+    const over = e => { if (touch) return; const t = of(e); if (t && (!el || el._for !== t)) show(t); };
+    const out = e => { if (!touch && el && of(e) === el._for) hide(); };
+    const tap = e => {
+      if (!touch) return;
+      const t = of(e);
+      if (!t || t.closest('button,a')) { hide(); return; }
+      const same = el && el._for === t; if (same) hide(); else show(t);
+      e.preventDefault(); e.stopPropagation();
+    };
+    const key = e => { if (e.key === 'Escape') hide(); };
+    const on = [['pointerdown', down], ['mouseover', over], ['mouseout', out], ['click', tap], ['keydown', key], ['scroll', hide]];
+    on.forEach(x => document.addEventListener(x[0], x[1], true));
+    return () => { on.forEach(x => document.removeEventListener(x[0], x[1], true)); hide(); };
+  }
   // A VERTICAL MONITOR (2026-12-18, by request: "take advantage of the vertical screen"). A window
   // taller than it is wide, wider than a tablet, gets the portrait layout: the stage across the
   // top, the panels side by side in a deck under it. The CSS lives in the skins under the same
@@ -816,6 +851,9 @@ class StudioBase {
   // Added to a studio's width band so a resize re-renders when the window turns, and (in
   // portrait, where the canvas follows the height) when the height moves by a step. '' in landscape.
   static ptBand() {
+    // on a phone the canvas is cut to the screen's own width, so turning it or folding it is a new band
+    const w = (typeof window !== 'undefined' && window.innerWidth) || 1400;
+    if (w <= 760) return 'w' + w;
     return StudioBase.portrait() ? 'p' + Math.round((((typeof window !== 'undefined' && window.innerHeight) || 900)) / 48) : '';
   }
 
@@ -995,14 +1033,14 @@ class StudioBase {
     // themes work — the old #4E7A9E / #fff pair was invisible on a light panel.
     const row = on => ({
       display: 'flex', flexDirection: 'column', gap: '1px', alignItems: 'flex-start',
-      textAlign: 'left', background: on ? 'var(--ps-accent-q)' : 'transparent',
-      border: '1px solid ' + (on ? 'var(--ps-link)' : 'transparent'),
-      borderRadius: '8px', padding: '8px 12px', color: 'var(--ps-ink)', cursor: 'pointer'
+      textAlign: 'left', background: on ? 'var(--pds-fill)' : 'transparent',
+      border: '1px solid ' + (on ? 'var(--pds-ink)' : 'transparent'),
+      borderRadius: '8px', padding: '8px 12px', color: 'var(--pds-ink)', cursor: 'pointer'
     });
     const o = {
       exportSel: sel,
       exportMainLabel: 'Export ' + StudioBase.EXPNAMES[sel],
-      exportMainBtnStyle: { width: '100%', background: 'var(--ps-accent-h)', color: 'var(--ps-primary-i)', border: 'none', borderRadius: '999px', padding: '10px 16px', fontWeight: 500, fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' },
+      exportMainBtnStyle: { width: '100%', background: 'var(--pds-solid)', color: 'var(--pds-on-solid)', border: 'none', borderRadius: '999px', padding: '10px 16px', fontWeight: 500, fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' },
       runExport: () => this.doExport(sel)
     };
     K.forEach(k => {
@@ -1116,9 +1154,12 @@ class StudioBase {
   markSaved() { this._dirty = false; }
   // One line for the native prompt and the in-app confirms, so they can't diverge.
   unsavedMsg() { return 'This project has unsaved changes. Save it before leaving?'; }
+  // true, or a promise of the answer: every caller awaits it. A yes stands for the steps that follow it at once
+  // (OPS asks before the template and again inside it).
   confirmDiscard() {
-    if (!this.isDirty()) return true;
-    return window.confirm(this.unsavedMsg() + '\n\nOK leaves without saving. Cancel goes back so you can Save.');
+    if (!this.isDirty() || Date.now() - (this._leaveAt || 0) < 3000) return true;
+    return pdsAsk('Leave without saving?\n\nThis project has changes that are not saved. Go back to save them first.', { yes: 'Leave without saving', no: 'Go back', danger: true })
+      .then(y => { if (y) this._leaveAt = Date.now(); return y; });
   }
   // `opt.clean`: the file IS the whole project, so a delivery that carried no photos also clears this
   // studio's slots — otherwise it opened over whatever photos the store held from the last project.
@@ -1407,7 +1448,7 @@ class StudioBase {
   }
   async hubOpenItem(it) {
     const h = this._hub || {};
-    if (!h.base || !this.confirmDiscard()) return;
+    if (!h.base || !await this.confirmDiscard()) return;
     const title = (it.title || 'the delivery').trim();
     const fail = msg => this.setState({ exportStatus: msg });
     fail('Opening “' + title + '” from the hub…');
@@ -1798,8 +1839,8 @@ class StudioBase {
     if (clash.length && f.askBeforeOverwrite) {
       const shown = clash.slice(0, 12).join('\n');
       const more = clash.length > 12 ? '\n… and ' + (clash.length - 12) + ' more' : '';
-      const ok = window.confirm('Replace ' + clash.length + ' file' + (clash.length === 1 ? '' : 's') +
-        ' in "' + f.name + '"?\n\n' + shown + more + '\n\nOK replaces them. Cancel keeps what is there.');
+      const ok = await pdsAsk('Replace ' + clash.length + ' file' + (clash.length === 1 ? '' : 's') +
+        ' in “' + f.name + '”?\n\n' + shown + more, { yes: 'Replace', no: 'Keep what is there' });
       if (!ok) { this.setState({ exportStatus: 'Cancelled — nothing was replaced in "' + f.name + '".' }); return false; }
     }
     // Name the file that failed and say what to do about it. A folder handle survives in
@@ -1931,8 +1972,8 @@ StudioBase.warn = function (text) {
     if (!el) {
       el = document.createElement('div'); el.id = 'sb-warn'; el.setAttribute('role', 'alert');
       el.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:14px;max-width:min(560px,calc(100vw - 32px));' +
-        'padding:12px 12px 12px 16px;border-radius:12px;background:var(--ps-card);color:var(--ps-ink);box-shadow:inset 0 0 0 1px var(--ps-warn),0 12px 32px -12px rgba(0,0,0,.5);font:400 13.5px/1.45 var(--ps-font)';
-      el.innerHTML = '<span style="flex:1"></span><button type="button" style="flex:none;height:30px;padding:0 12px;border:0;border-radius:999px;background:var(--ps-fill);color:var(--ps-ink);font:500 13px var(--ps-font);cursor:pointer">OK</button>';
+        'padding:12px 12px 12px 16px;border-radius:12px;background:var(--pds-panel);color:var(--pds-ink);box-shadow:inset 0 0 0 1px var(--pds-warn),0 12px 32px -12px rgba(0,0,0,.5);font:400 13.5px/1.45 var(--pds-font)';
+      el.innerHTML = '<span style="flex:1"></span><button type="button" style="flex:none;height:30px;padding:0 12px;border:0;border-radius:999px;background:var(--pds-fill);color:var(--pds-ink);font:500 13px var(--pds-font);cursor:pointer">OK</button>';
       el.querySelector('button').addEventListener('click', () => el.remove());
       document.body.appendChild(el);
     }

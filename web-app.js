@@ -46,7 +46,17 @@
   var reveal = function () {
     var el = d.activeElement; if (!isField(el) || !vv) return;
     var r = el.getBoundingClientRect(), top = vv.offsetTop + 56, foot = vv.offsetTop + vv.height - 12;
-    if (r.bottom > foot || r.top < top) { try { el.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) {} }
+    // how far to move it: into the room above the keys, which is not the middle of the window
+    // (scrollIntoView's centre is often under them). A field taller than that room shows its first
+    // line; once it fills the room it is left alone, so typing at its foot does not jump to its top.
+    var by = r.height > foot - top ? (r.top > top ? r.top - top : 0) : r.bottom > foot ? r.bottom - foot : r.top < top ? r.top - top : 0;
+    if (!by) return;
+    for (var p = el.parentElement; p && p !== d.body && p !== root; p = p.parentElement) {
+      if (p.scrollHeight <= p.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(p).overflowY)) continue;
+      var was = p.scrollTop; p.scrollTop += by; by -= p.scrollTop - was;
+      if (Math.abs(by) < 2) return;
+    }
+    if (!locked()) window.scrollBy(0, by);
   };
   var kbRead = function () {
     var h = 0;
@@ -149,7 +159,7 @@
   // ── THE STATUS BAR'S COLOUR FOLLOWS THE THEME ────────────────────────────────────────────
   var tc = function () {
     var m = d.querySelector('meta[name="theme-color"]'); if (!m) return;
-    var c = ''; try { c = getComputedStyle(root).getPropertyValue('--ps-app').trim(); } catch (e) {}
+    var c = ''; try { c = getComputedStyle(root).getPropertyValue('--pds-bg').trim(); } catch (e) {}
     if (!c) c = root.getAttribute('data-theme') === 'light' ? '#FFFFFF' : '#131519';
     if (m.getAttribute('content') !== c) m.setAttribute('content', c);
   };

@@ -67,6 +67,7 @@ body[data-gate] :is(.hm-top,.pds-tabbar,.pds-navbar,.hm-foot){display:none}
 .hm-hero{display:grid;grid-template-columns:minmax(0,1fr) auto var(--pds-rail-w);align-items:end;gap:var(--pds-sp-40);
   padding:var(--pds-sp-32) var(--pds-sp-4) var(--pds-sp-20)}
 .hm-hero.is-two{grid-template-columns:minmax(0,1fr) var(--pds-rail-w)}
+.hm-hero:has(> .hm-who){align-items:start}
 .hm-next a{text-decoration:none;color:var(--pds-ink)}
 .hm-hero-main{display:flex;flex-direction:column;gap:var(--pds-sp-8);min-width:0}
 .hm-hero-main > .pds-stats{margin-top:var(--pds-sp-32)}
@@ -197,7 +198,7 @@ body[data-gate] :is(.hm-top,.pds-tabbar,.pds-navbar,.hm-foot){display:none}
    attribute in the open they beat share-link.js's own field sizes, and the form's small fields went
    from 14px to 16px on a phone. */
 html[data-pds-host]{text-size-adjust:100%}
-:where(html[data-pds-host]) body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--pds-bg);color:var(--pds-ink);
+:where(html[data-pds-host]) body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:var(--pds-bg);color:var(--pds-ink);
   font-family:var(--pds-font);-webkit-tap-highlight-color:transparent;padding:0 var(--pds-safe-r) var(--pds-safe-b) var(--pds-safe-l)}
 :where(html[data-pds-host]) button{font-family:inherit}
 :where(html[data-pds-host]) body :is(.p-ghost:not([data-on]),.p-in,.p-btn-q){background-color:transparent !important;
@@ -305,8 +306,8 @@ main :is(h1,.h1):where(html[data-pds-host="engine"] #pg,html[data-pds-host="engi
 
 /* ═════ THE AD SET PAGE (#cas-host, rebuilt 2026-12-23, by request, from an approved mock-up) ═════
    share-link.js draws it (AV.detHtml, AV.ticketHtml) in the system's own .pds-* parts; .adp-* below is
-   its layout. It stays a host page only for the token bridge: the dialogs it opens are still drawn
-   with the old token names. Rhythm, top to bottom:
+   its layout. It stays a host page only for host-kit: the dialogs it opens are still drawn
+   with the old class names. Rhythm, top to bottom:
      1 open   the campaign's name alone, one line under it
      2 now    who it waits on, large; how far it is, small beside it
      3 work   the designs themselves, with the brief they answer to beside them
@@ -525,6 +526,16 @@ button.adp-wd:hover > .pds-preview{transform:translateY(calc(var(--pds-sp-2) * -
 .adp-sent > button:hover{background:color-mix(in oklab,currentColor 14%,transparent)}
 .adp-sent > .is-x{display:grid;place-items:center;width:var(--pds-h);padding:0}
 .adp .adp-sent > button:focus-visible{outline-color:currentColor;outline-offset:-4px}
+/* on a phone it is a card as wide as the page, its words on their own lines and × beside them; it stands
+   clear of the tab bar */
+@media (max-width:760px){
+  .adp-sent{left:var(--pds-gutter);right:var(--pds-gutter);bottom:calc(var(--pds-tab-h) + var(--pds-sp-24) + var(--pds-safe-b));width:auto;max-width:none;transform:none;flex-wrap:wrap;align-items:flex-start;gap:var(--pds-sp-4) var(--pds-sp-8);padding:var(--pds-sp-8) var(--pds-sp-8) var(--pds-sp-8) var(--pds-sp-20);border-radius:var(--pds-r-lg)}
+  .adp-sent > span{flex:1 1 0;padding:var(--pds-sp-8) 0}
+  .adp-sent > .is-x{order:1}
+  .adp-sent > button:not(.is-x){order:2;flex:1 0 100%;margin-left:calc(var(--pds-sp-12) * -1);width:calc(100% + var(--pds-sp-12))}
+  /* the page behind a sheet or a window holds still */
+  html:is([data-sheet],:has(> body > :is(.shl-dlg,.acx-pk,.rva-mod,.vdo-dlg,dialog[open]))){overflow:hidden}
+}
 .adp-load .pds-skeleton{display:block}
 /* Home's own line about the Drive connection sits under the page, quiet */
 #cas-host .rva-hl{order:9;flex-flow:row wrap;align-items:center;gap:var(--pds-sp-8) var(--pds-sp-16);margin:var(--pds-sp-32) 0 0;
@@ -771,7 +782,6 @@ button.adp-wd:hover > .pds-preview{transform:translateY(calc(var(--pds-sp-2) * -
   .po-bar{display:none}
   .po-g{display:flex;flex-direction:column;padding-top:var(--pds-sp-20)}
   .po > .po-open,.po.is-check > .po-open{padding-top:var(--pds-sp-20)}
-  .po-h1{font-size:var(--pds-fs-34);line-height:1.12}
   .po-h1.is-long{font-size:var(--pds-fs-22);line-height:1.25}
   .po .po-line{margin-top:var(--pds-sp-12)}
   .po > .po-now,.po-g > .po-now{margin-top:var(--pds-sp-20);padding:var(--pds-sp-20)}
@@ -805,8 +815,8 @@ button.adp-wd:hover > .pds-preview{transform:translateY(calc(var(--pds-sp-2) * -
 
 /* ═════ NEW CAMPAIGN (#plan-host, rebuilt 2026-12-23, by request, from an approved mock-up) ═════
    share-link.js draws the form (PlanView) in the system's own .pds-* parts; .nc-* below is its
-   layout. It stays a host page only for the token bridge: the designer picker it opens is still
-   drawn with the old token names. Rhythm, top to bottom:
+   layout. It stays a host page only for host-kit: the designer picker it opens is still
+   drawn with the old class names. Rhythm, top to bottom:
      1 open       the name alone, at display size
      2 wide       the brief, with the five facts beside it
      3 dense      who it is for, a row an audience, the currency as the choice
@@ -1306,7 +1316,8 @@ section.acc-adm .ac .ac-ev > time{font:var(--pds-t-label);color:var(--pds-ink-3)
 #pg .eg .eg-n[data-own]{box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line-strong)}
 #pg .eg .eg-map .eg-n:is(:hover,:focus-visible){box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-ink);outline:0}
 #pg .eg .eg-n b{font:var(--pds-t-heading);color:var(--pds-ink)}
-#pg .eg .eg-n small{font:var(--pds-t-label);color:var(--pds-ink-3)}
+#pg .eg .eg-n{grid-template-rows:auto 1fr auto}
+#pg .eg .eg-n small{align-self:start;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:var(--pds-t-label);color:var(--pds-ink-3)}
 #pg .eg .eg-n-st{margin-top:var(--pds-sp-6);gap:var(--pds-sp-6);font:var(--pds-t-label);color:var(--pds-ink-2)}
 #pg .eg .eg-n[data-s="bad"] .eg-n-st{color:var(--pds-bad)}
 #pg .eg .eg-wire{stroke:var(--pds-line-strong)}
@@ -1688,6 +1699,10 @@ body .eg-toast .eg-dot:is([data-s="warn"],[data-s="run"]) i{background:var(--pds
 body .eg-toast .eg-dot[data-s="bad"] i{background:var(--pds-bad-mark)}
 body .eg-toast button{color:var(--pds-ink-2);transition:var(--pds-tr)}
 body .eg-toast button:hover{background:var(--pds-fill);color:var(--pds-ink)}
+/* an alert lives in the body, outside the page that dresses .b and svg.i */
+body .eg-toast button{width:var(--pds-h-sm);height:var(--pds-h-sm)}
+body .eg-toast button svg.i{width:var(--pds-sp-16);height:var(--pds-sp-16);fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+body .eg-toast .b-l{flex:none;color:var(--pds-ink);font:var(--pds-t-label);font-weight:var(--pds-fw-medium);text-decoration:underline;text-underline-offset:calc(var(--pds-sp-2) + 1px)}
 @media (max-width:760px){
   body .eg-toasts{bottom:calc(var(--pds-tab-h) + var(--pds-sp-24) + var(--pds-safe-b))}
 }
@@ -1854,5 +1869,48 @@ body .eg-toast button:hover{background:var(--pds-fill);color:var(--pds-ink)}
   #cas-host .rva :is(.rva-gd *){font-size:var(--pds-fs-13)}
   #cas-host .rva :is(.p-btn,.p-ghost:not(.rvd-ic)){font-size:var(--pds-fs-16)}
   body .pds-badge,body .pds-tag{font-size:var(--pds-fs-13)}
-  .hm-page > .pds-segment[id="pj-f"] > button{font-size:var(--pds-fs-16)}
+}
+
+/* ═════ THE SMALLEST PHONES (2026-12-24) ═════ 320 to 430: words whole, targets 44, no table to drag. */
+@media (max-width:760px){
+  /* Access: its tabs are the segment above; a role's list and the small links are full targets */
+  section.acc-adm .ac .ac-tabs{overflow:visible}
+  section.acc-adm .ac .ac-tabs button{height:calc(var(--pds-tap) - var(--pds-sp-6));min-width:min-content;padding:0 var(--pds-sp-4);font-size:clamp(var(--pds-fs-13),4.3vw,var(--pds-fs-16))}
+  section.acc-adm .ac .ac-t:not(.ac-rl) td .ac-sel{font:var(--pds-t-body)}
+  section.acc-adm .ac .ac-who small{overflow-wrap:anywhere}
+  .acx-link{display:inline-flex;align-items:center;min-height:var(--pds-tap)}
+  /* Roles: a table of seven columns is a card a capability, its roles two to a row with their own names */
+  section.acc-adm .ac .ac-rl-wrap{overflow:visible}
+  section.acc-adm .ac .ac-rl,section.acc-adm .ac .ac-rl tbody{display:block;min-width:0}
+  section.acc-adm .ac .ac-rl thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  section.acc-adm .ac .ac-rl tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--pds-sp-24);padding:var(--pds-sp-16) 0 var(--pds-sp-8)}
+  section.acc-adm .ac .ac-rl tbody tr:hover{background:none}
+  section.acc-adm .ac .ac-rl tbody th{grid-column:1 / -1;min-width:0;padding:0 0 var(--pds-sp-8)}
+  section.acc-adm .ac .ac-rl tbody td{position:relative;display:flex;align-items:center;justify-content:space-between;gap:var(--pds-sp-8);min-height:var(--pds-tap);padding:0;text-align:left}
+  section.acc-adm .ac .ac-rl tbody td[data-l]::before{content:attr(data-l);min-width:0;font:var(--pds-t-label);color:var(--pds-ink-2)}
+  section.acc-adm .ac .ac-rl .ac-ck{flex:none;margin-right:calc((var(--pds-h) - var(--pds-check)) / -2)}
+  section.acc-adm .ac .ac-rl .ac-ck:hover{background:none}
+  /* the name beside a box presses it too */
+  section.acc-adm .ac .ac-rl .ac-ck::before{content:"";position:absolute;inset:0 0 0 auto;width:calc((100vw - 2 * var(--pds-gutter) - var(--pds-sp-24)) / 2)}
+  section.acc-adm .ac .ac-rl-fix td{grid-column:1 / -1}
+
+  /* Engine: what it says, then its two tools as icons */
+  #pg .eg .eg-hd-a{gap:var(--pds-sp-8)}
+  #pg .eg .eg-live{flex:1;min-width:0;margin-right:0}
+  #pg .eg .eg-live-t{flex:1;min-width:0}
+  #pg .eg .eg-hd-a :is([data-eg="refresh"],[data-eg="share"]){justify-content:center;width:var(--pds-tap);height:var(--pds-tap);padding:0;border-radius:var(--pds-r-full);font-size:0;gap:0}
+
+  /* a new campaign: the Arabic switch answers the whole row's height */
+  .nc-switch::before{inset:calc((var(--pds-switch-h) - var(--pds-tap)) / 2) calc(var(--pds-sp-8) * -1)}
+  /* a post's title is every page's title */
+  .po .po-h1:not(.is-long){font:var(--pds-t-display)}
+  /* Help's numbers on a screen keep their size and take a finger */
+  .he-map{overflow-x:clip;overflow-y:visible}   /* a pin on the picture's edge keeps its whole 44px */
+  section.acc-adm .ac .ac-tabs button{overflow:visible}
+  .he button.he-pin::after{content:"";position:absolute;left:50%;top:50%;width:var(--pds-tap);height:var(--pds-tap);transform:translate(-50%,-50%)}
+
+  /* More: the theme is two icons; the accents have the row to themselves, each a full slot */
+  [id="sht-p"] .pds-segment > [data-thm]{flex:none;width:var(--pds-tap);padding:0}
+  [id="sht-p"] .pds-row:has(> .pds-swatches) > .pds-row-main{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  [id="sht-p"] .pds-swatches > .pds-swatch::after{left:calc(var(--pds-sp-4) * -1);right:calc(var(--pds-sp-4) * -1)}
 }

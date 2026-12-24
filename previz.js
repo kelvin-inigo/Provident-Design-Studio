@@ -106,8 +106,26 @@
   function css() {
     var v = INK; var line = Object.keys(v).map(function (k) { return k + ':' + v[k]; }).join(';');
     return ':root{' + line + '}html,body,button,select,input,textarea{font-family:"Google Sans Flex",system-ui,sans-serif!important}b,strong,h1,h2,h3{font-weight:500}' + HIDE + '{display:none!important}' +
-      '#preGhost{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;opacity:0;transition:opacity .18s}';
+      '#preGhost{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;opacity:0;transition:opacity .18s}' + PHONE;
   }
+  // A phone (2026-12-24): the picture on top, one panel under it, the clock at the foot. The editor's own Build and Frame pick the panel:
+  // people and props, or the camera. Every control is 44 high and every field 16px, so iOS does not zoom.
+  var PHONE = '@media (max-width:760px){' +
+    '#top .topL button:disabled{display:none}.ov .ib,#camTools .ib,#shotTools button,#camBar button{min-width:0;min-height:44px;justify-content:center;font-size:13px}.ov:has(> #bSnapGrid){left:8px!important;right:8px!important;display:flex}.ov:has(> #bSnapGrid) > .ib{flex:1 1 0;padding:0}.ov .ib svg{width:20px;height:20px}' +
+    '#camBar#camBar,#camTools#camTools{top:1px}#camBar#camBar{left:8px!important;right:auto!important;max-width:none!important;flex-wrap:nowrap}#camBar#camBar button{padding:0 clamp(4px,calc(4vw - 8px),12px);white-space:nowrap}#camTools#camTools{right:8px!important;padding:0;gap:0}' +
+    'html,body{overflow:hidden;overscroll-behavior:none}#c,.lane,#tlHead,input[type=range]{touch-action:none}' +
+    '#app#app{height:100dvh;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) minmax(0,42dvh) auto;grid-template-areas:"top" "vp" "panel" "tl"}' +
+    '#app#app > :is(#left,#right){grid-area:panel;min-width:0;border:0;border-top:1px solid var(--line);overscroll-behavior:contain}' +
+    '#app:has(#stepSeg [data-step=build].on) > #right,#app:not(:has(#stepSeg [data-step=build].on)) > #left{display:none}' +
+    '#app#app.lfold #left > #leftHead{display:flex!important}#app#app.lfold #left > #addArea:not([hidden]){display:block!important}#app#app #leftStrip,#bFold#bFold,#bSplit,#viewGrp .lbl,#shotSide,#tframe{display:none!important}' +
+    '#top#top{height:auto;padding:4px 12px;gap:8px;justify-content:space-between}#top .topL,#top .topR{flex:none}#stepSeg{height:44px;box-sizing:border-box}#stepSeg button{height:100%;padding:0 14px 0 6px;font-size:16px;position:relative}#stepSeg button::after{content:"";position:absolute;inset:-4px 0}' +
+    '#top .icon,#bPlay,.tp button,#bKey,#bLoop,#bTracks{min-width:44px;height:44px;padding:0 10px;font-size:16px}#top .icon svg,.tp svg{width:20px;height:20px}' +
+    '.tabs button{height:44px;font-size:16px}#shotRow#shotRow{grid-template-columns:minmax(0,1fr);justify-items:center;padding:4px 12px}#shotBar{display:none}' +
+    '#viewGrp,#viewSeg{width:100%;box-sizing:border-box}#viewSeg{display:flex;height:44px}#viewGrp .seg button{flex:1;height:100%;font-size:16px;padding:0}' +
+    '#tlBar#tlBar{flex-wrap:nowrap;gap:12px;padding:4px 12px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}#tlBar::-webkit-scrollbar{display:none}#tlBar .tlc{flex:none}#tlBar .spacer{display:none}' +
+    '#lenSet button{min-width:44px;height:44px;font-size:16px}#tcode{font-size:16px}' +
+    '.addgrid{gap:8px;padding:8px}.tile{min-height:72px;font-size:13px}.addcat{font-size:13px}' +
+    '#props button:not(.tile,.x,.icon){min-height:44px}input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea{font-size:16px!important;min-height:44px;box-sizing:border-box}input[type=range]{height:44px}}';
   var html = null;
   async function open(o) {               // o: { host, project, aspect, photo }
     html = html || fetch(SRC).then(function (r) { if (!r.ok) throw new Error('the 3D stage is missing (' + r.status + ')'); return r.text(); }).catch(function (e) { html = null; throw e; });
@@ -119,6 +137,7 @@
       '<style>@font-face{font-family:"Google Sans Flex";src:url("' + font + '") format("woff2");font-weight:1 1000}</style><script>(' + shim.toString() + ')(' + E + ')<\/script>';
     var i = doc.search(/<head[^>]*>/i), j = i < 0 ? 0 : i + doc.slice(i).indexOf('>') + 1;
     var f = document.createElement('iframe'); f.title = 'The 3D stage'; f.className = 'vs-pre-f'; f.allow = '';
+    if (matchMedia('(max-width:760px)').matches) doc = doc.replace('Click a person or prop on the left, then click the floor.', 'Tap a person or prop, then tap the floor.');
     f.srcdoc = doc.slice(0, j) + head + doc.slice(j);
     o.host.replaceChildren(f);
     var t0 = Date.now(), w;

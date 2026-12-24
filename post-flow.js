@@ -181,8 +181,8 @@
   // the step body for a hand-off: who sent it, and the person it goes to (null: cancelled)
   async function stepBody(rs, act, sid) {
     const it = ((rs && rs.items) || []).find(x => x.sid === sid) || stage(rs).it;
-    if (act === 'approved' && !window.confirm(role() === 'smm' ? 'Mark this post done?\n\nIt skips the designer and the copy check and goes straight to Ready to publish. The log says you marked it.'
-      : 'Send this post to the social media manager?\n\nIt skips the copy check: the post is ready to download and publish. The log says you sent it.')) return null;
+    if (act === 'approved' && !await pdsAsk(role() === 'smm' ? 'Mark this post done?\n\nIt skips the designer and the copy check and goes straight to Ready to publish. The log says you marked it.'
+      : 'Send this post to the social media manager?\n\nIt skips the copy check: the post is ready to download and publish. The log says you sent it.', { yes: role() === 'smm' ? 'Mark it done' : 'Send it' })) return null;
     const ho = window.providentHandOff ? await window.providentHandOff(rs, it, act, { note: true, ret: true }) : {};
     if (!ho) return null;
     return Object.assign({ act, p: sid, by: StudioBase.shareName() || 'Someone' }, ho);
@@ -449,7 +449,7 @@
       const send = smm || !role() || role() === 'admin';
       if (this.state.solo) return { pfOn: '1', pfState: 'solo', pfSegs: [], pfStep: 'Just you', pfWhere: 'Exports go to Drive · ' + fileDest(this.state).join('/'),
         pfTip: 'Only you work on this post and it is not on Status. Click to hand it on after all: it is saved to Google Drive and put on Status.',
-        pfGo: () => { if (window.confirm('Hand this post on?\n\nIt is saved to Google Drive and put on Status, where the designer and the content team pick it up.')) { this.upd(x => { delete x.solo; return x; }); this.postToDrive(false); } },
+        pfGo: async () => { if (await pdsAsk('Hand this post on?\n\nIt is saved to Google Drive and put on All work, where the designer and the content team pick it up.', { yes: 'Hand it on' })) { this.upd(x => { delete x.solo; return x; }); this.postToDrive(false); } },
         pfFlowOn: send ? '1' : undefined, pfFlowLabel: 'Send to designer', pfFlowTip: 'Saves the post to Google Drive and puts it on Status, where a designer approves it',
         pfFlow: () => { if (this._pfBusy) return; this.upd(x => { delete x.solo; return x; }); this.postToDrive(true); } };
       return { pfOn: '1', pfState: 'none', pfSegs: segs(-1).map(g => ({ s: 'todo', t: g.t })), pfStep: 'Not on Drive', pfWhere: 'Save it to Google Drive to hand it off',
@@ -490,7 +490,7 @@
   SP.postToDrive = async function (send) {
     if (this._pfBusy) return;
     if (!(await dsGate('Save the post to Google Drive'))) return;
-    const dlg = busyDlg(send ? 'Send to designer' : 'Save to Google Drive', 'The post gets its own folder in “' + fileDest(this.state).join(' › ') + '” on Google Drive. Everyone on it opens the same file, and every change is saved there.');
+    const dlg = busyDlg(send ? 'Send to designer' : 'Save to Google Drive');
     this._pfBusy = true;
     try {
       const plan = { name: this.shName(), tpl: this.state.tpl, st: this.state, by: StudioBase.shareName() || 'Someone' };
@@ -511,7 +511,7 @@
     try { localStorage.removeItem(PICK); } catch (e) {}
     if (this._sh) return;
     if (!(await dsGate('Start the post'))) return;
-    const dlg = busyDlg('Starting the post', 'Saving the design into the post’s folder on Google Drive.');
+    const dlg = busyDlg('Starting the post');
     try { await addProject(this, g.tok, dlg); dlg.close(); this.forceUpdate(); }
     catch (e) { dlg.fail(e.message || String(e)); }
   };
@@ -596,8 +596,8 @@
         // JUST ME: finished here, never put on Status (its exports still go to Drive). A REEL
         // THUMBNAIL always starts this way (2026-11-06, by request): it stays with the social media
         // manager unless they send it to a designer for approval from the top bar.
-        if (Plan.draft().flow === 'solo' || t === 'rcover') { if (!this.confirmDiscard()) return; Plan.clear(); return pick.call(this, t, { solo: true }); }
-        if (!this.confirmDiscard()) return;
+        if (Plan.draft().flow === 'solo' || t === 'rcover') { if (!await this.confirmDiscard()) return; Plan.clear(); return pick.call(this, t, { solo: true }); }
+        if (!await this.confirmDiscard()) return;
         // NO EMPTY DRAFTS ON DRIVE (2026-11-04, by request): a template picked with no name, brief or
         // files opens on this computer only ("Not on Drive"); Send to designer / Save to Drive puts
         // it on Drive under the project's own name. Every look at a template made an "Untitled post".
@@ -605,7 +605,7 @@
         if (!String(d.name || '').trim() && !String(d.brief || '').trim() && !Plan.files.length) { Plan.clear(); return pick.call(this, t); }
         if (!(await dsGate('Start the post on Google Drive'))) return;
         const name = String(d.name || '').trim() || 'Untitled post · ' + day(Date.now());
-        const dlg = busyDlg('Starting “' + name + '”', 'The post gets its own folder on Google Drive. Pick up where you left off from Status, on any computer.');
+        const dlg = busyDlg('Starting “' + name + '”');
         try {
           const rs = await makePost({ name, brief: d.brief, deadline: d.deadline, tpl: t, by: StudioBase.shareName() || 'Someone', pending: true }, Plan.files, dlg.busy);
           lsSet(PICK, JSON.stringify({ tok: rs.tok.dd, at: Date.now() }));
@@ -753,14 +753,14 @@
       try { return await this.run; } finally { this.run = null; }
     }
   };
-  function openProject(eng, sid) {
+  async function openProject(eng, sid) {
     if (eng._sh && eng._sh.id === sid) { eng.upd(x => { x.screen = 'editor'; return x; }); return; }
-    if (eng.confirmDiscard && !eng.confirmDiscard()) return;
+    if (eng.confirmDiscard && !await eng.confirmDiscard()) return;
     eng.markSaved && eng.markSaved();
     eng.shareOpenLink(sid);
   }
-  function startDesign(eng, tok) {
-    if (eng.confirmDiscard && !eng.confirmDiscard()) return;
+  async function startDesign(eng, tok) {
+    if (eng.confirmDiscard && !await eng.confirmDiscard()) return;
     const x = (Feed.cached() || []).find(y => y.id === tok);
     lsSet(PICK, JSON.stringify({ tok, at: Date.now(), name: (x && x.rs && x.rs.name) || '' }));
     eng.upd(x => { x.screen = 'pick'; return x; });   // Home's stand-in opens OPS on #view=tpl
@@ -853,7 +853,7 @@
       const say = this.el.querySelector('.po-what'); this.el.querySelectorAll('.po-acts > button').forEach(y => { y.disabled = true; });
       if (mn) { if (say) say.textContent = 'Saving…'; } else b.lastChild.textContent = 'Saving…';
       try { await api('rsstep', { id: sid }, body); askNotify(); await this.load(true); const n = this.el.querySelector('.po-now'); if (n) n.focus({ preventScroll: true }); }
-      catch (e) { window.alert(e.message || String(e)); this.html = ''; this.draw(); }
+      catch (e) { pdsSay(e.message || String(e), 'Not saved'); this.html = ''; this.draw(); }
     }
     else if (a === 'delete') {
       // ASKED ON THE PAGE (2026-11-11): the first click arms the button, the second deletes. A
@@ -872,10 +872,10 @@
         // A POST ALREADY GONE (2026-11-11): deleted elsewhere, or its file no longer readable — the
         // delete found nothing, so the post only lived on in this computer's list; it leaves it
         if (e && (e.code === 404 || /not valid|not found|cannot find|any more/i.test(e.message || ''))) { gone(); return; }
-        window.alert('Couldn’t delete it: ' + (e.message || String(e))); b.disabled = false; b.textContent = 'Delete for everyone';
+        pdsSay(e.message || String(e), 'Couldn’t delete it'); b.disabled = false; b.textContent = 'Delete for everyone';
       }
     }
-    else if (a === 'remove') { if (window.confirm('Hide this post on this computer? It stays on Google Drive.')) { Posts.drop(id); this.items = (this.items || []).filter(x => x.id !== id); this.det = null; this.draw(); } }
+    else if (a === 'remove') { if (await pdsAsk('Hide this post on this computer? It stays on Google Drive.', { yes: 'Hide it' })) { Posts.drop(id); this.items = (this.items || []).filter(x => x.id !== id); this.det = null; this.draw(); } }
   };
   const STEP_DOT = ['draft', 'design', 'copy', 'ready'];
   function cardHtml(x) {
@@ -1140,50 +1140,50 @@
   // ── styles ──────────────────────────────────────────────────────────────────────────────
   const css = `
 .pf-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.pf-a{background:none;border:0;padding:0;font:500 13px/1.3 var(--ps-font);color:var(--ps-link);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.pf-a:hover{color:var(--ps-ink)}
-.pf-k{display:block;font:400 12.5px/1.3 var(--ps-font);color:var(--ps-ink-2)}
+.pf-a{background:none;border:0;padding:0;font:500 13px/1.3 var(--pds-font);color:var(--pds-ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.pf-a:hover{color:var(--pds-ink)}
+.pf-k{display:block;font:400 12.5px/1.3 var(--pds-font);color:var(--pds-ink-2)}
 /* the panel */
 .pf-now{display:grid;gap:6px;margin:0 0 14px}
-.pf-now b{font:500 20px/1.2 var(--ps-font);color:var(--ps-ink)}
-.pf-segs{display:flex;gap:4px}.pf-segs i{flex:1;height:4px;border-radius:9999px;background:var(--ps-line)}
-.pf-segs i[data-s=done]{background:var(--ps-good)}.pf-segs i[data-s=cur]{background:var(--ps-link)}
-.pf-w{margin:2px 0 0;font:400 13px/1.4 var(--ps-font);color:var(--ps-ink-2)}
+.pf-now b{font:500 20px/1.2 var(--pds-font);color:var(--pds-ink)}
+.pf-segs{display:flex;gap:4px}.pf-segs i{flex:1;height:4px;border-radius:9999px;background:var(--pds-line)}
+.pf-segs i[data-s=done]{background:var(--pds-good)}.pf-segs i[data-s=cur]{background:var(--pds-ink)}
+.pf-w{margin:2px 0 0;font:400 13px/1.4 var(--pds-font);color:var(--pds-ink-2)}
 .pf-who{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}
-.pf-who li{display:flex;justify-content:space-between;gap:12px;font:400 12.5px/1.35 var(--ps-font);color:var(--ps-ink-2)}.pf-who b{font-weight:500;color:var(--ps-ink)}
-.pf-brief{margin:14px 0 0;font:400 13px/1.5 var(--ps-font)}.pf-brief summary{cursor:pointer;color:var(--ps-ink);font-weight:500}.pf-brief p{white-space:pre-wrap;color:var(--ps-ink-2);margin:6px 0 0}
+.pf-who li{display:flex;justify-content:space-between;gap:12px;font:400 12.5px/1.35 var(--pds-font);color:var(--pds-ink-2)}.pf-who b{font-weight:500;color:var(--pds-ink)}
+.pf-brief{margin:14px 0 0;font:400 13px/1.5 var(--pds-font)}.pf-brief summary{cursor:pointer;color:var(--pds-ink);font-weight:500}.pf-brief p{white-space:pre-wrap;color:var(--pds-ink-2);margin:6px 0 0}
 .pf-links{display:flex;gap:16px;margin:14px 0 0}
 /* the top bar: CAS's flow (its section 61), mirrored */
-.p-flow{display:flex;align-items:center;gap:4px;height:36px;box-sizing:border-box;padding:0 3px 0 0;border-radius:var(--ps-pill);background:var(--ps-fill);flex:0 1 auto;min-width:0}
-.p-flow-at{display:flex;align-items:center;gap:10px;height:36px;padding:0 12px 0 14px;border:none;border-radius:var(--ps-pill);background:none;color:var(--ps-ink);cursor:pointer;min-width:0;font-family:var(--ps-font)}
-.p-flow-at:hover{background:var(--ps-fill-h)}
+.p-flow{display:flex;align-items:center;gap:4px;height:36px;box-sizing:border-box;padding:0 3px 0 0;border-radius:var(--pds-r-full);background:var(--pds-fill);flex:0 1 auto;min-width:0}
+.p-flow-at{display:flex;align-items:center;gap:10px;height:36px;padding:0 12px 0 14px;border:none;border-radius:var(--pds-r-full);background:none;color:var(--pds-ink);cursor:pointer;min-width:0;font-family:var(--pds-font)}
+.p-flow-at:hover{background:var(--pds-fill-hover)}
 .p-flow-segs{display:flex;align-items:center;gap:3px;flex:none}
-.p-flow-segs i{display:block;width:12px;height:4px;border-radius:9999px;background:var(--ps-line)}
-.p-flow-segs i[data-s="done"]{background:var(--ps-good)}
-.p-flow-segs i[data-s="cur"]{background:var(--ps-link)}
-.p-flow[data-state="ct"] .p-flow-segs i[data-s="cur"]{background:var(--ps-warn)}
+.p-flow-segs i{display:block;width:12px;height:4px;border-radius:9999px;background:var(--pds-line)}
+.p-flow-segs i[data-s="done"]{background:var(--pds-good)}
+.p-flow-segs i[data-s="cur"]{background:var(--pds-ink)}
+.p-flow[data-state="ct"] .p-flow-segs i[data-s="cur"]{background:var(--pds-warn)}
 .p-flow-t{display:flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap}
-.p-flow-t b{flex:none;font:600 13.5px/1 var(--ps-font);letter-spacing:.01em}
-.p-flow-t s{text-decoration:none;font:400 12.5px/1 var(--ps-font);color:var(--ps-ink-2);overflow:hidden;text-overflow:ellipsis}
-.p-flow[data-state="none"] .p-flow-t b,.p-flow[data-state="find"] .p-flow-t b{font-weight:500;color:var(--ps-ink-2)}
-.p-flow[data-state="find"] .p-flow-segs::before{content:'';width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:2px solid var(--ps-line);border-top-color:var(--ps-link);animation:p-flow-spin .8s linear infinite}
+.p-flow-t b{flex:none;font:600 13.5px/1 var(--pds-font);letter-spacing:.01em}
+.p-flow-t s{text-decoration:none;font:400 12.5px/1 var(--pds-font);color:var(--pds-ink-2);overflow:hidden;text-overflow:ellipsis}
+.p-flow[data-state="none"] .p-flow-t b,.p-flow[data-state="find"] .p-flow-t b{font-weight:500;color:var(--pds-ink-2)}
+.p-flow[data-state="find"] .p-flow-segs::before{content:'';width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:2px solid var(--pds-line);border-top-color:var(--pds-ink);animation:p-flow-spin .8s linear infinite}
 @keyframes p-flow-spin{to{transform:rotate(360deg)}}
-.p-flow-go{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px 0 14px;border:none;border-radius:var(--ps-pill);background:var(--ps-primary);color:var(--ps-primary-i);font:600 13.5px/1 var(--ps-font);letter-spacing:.01em;white-space:nowrap;cursor:pointer;flex:none}
-.p-flow-go:hover{background:var(--ps-primary-h)}
-.p-flow-fin{height:30px;padding:0 12px;border:none;border-radius:var(--ps-pill);background:transparent;color:var(--ps-ink);box-shadow:inset 0 0 0 1px var(--ps-line);font:600 13.5px/1 var(--ps-font);white-space:nowrap;cursor:pointer;flex:none}
-.p-flow-fin:hover{background:var(--ps-fill)}
-.p-flow-fin:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
+.p-flow-go{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px 0 14px;border:none;border-radius:var(--pds-r-full);background:var(--pds-solid);color:var(--pds-on-solid);font:600 13.5px/1 var(--pds-font);letter-spacing:.01em;white-space:nowrap;cursor:pointer;flex:none}
+.p-flow-go:hover{background:var(--pds-solid-hover)}
+.p-flow-fin{height:30px;padding:0 12px;border:none;border-radius:var(--pds-r-full);background:transparent;color:var(--pds-ink);box-shadow:inset 0 0 0 1px var(--pds-line);font:600 13.5px/1 var(--pds-font);white-space:nowrap;cursor:pointer;flex:none}
+.p-flow-fin:hover{background:var(--pds-fill)}
+.p-flow-fin:focus-visible{outline:2px solid var(--pds-ink);outline-offset:2px}
 .p-flow-gi{width:16px;height:16px;fill:currentColor;flex:none}
-.p-flow-at:focus-visible,.p-flow-go:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
+.p-flow-at:focus-visible,.p-flow-go:focus-visible{outline:2px solid var(--pds-ink);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.p-flow[data-state="find"] .p-flow-segs::before{animation:none}}
 @media (max-width:1599px){.p-top:has(.p-flow) > .p-seg:not(.p-seg-mode){display:none}}
 @media (max-width:1360px){.p-flow-t s{display:none}}
 /* the step name never clips: the flow keeps its own width, and Preview gives up its word first */
 .p-flow-at{flex:none}
 @media (max-width:760px){.p-flow{order:6;flex:1 1 100%;justify-content:space-between}.p-flow-go{margin-left:auto}}
-.p-flow[data-state="done"] .p-flow-segs i{background:var(--ps-good)}
-.p-top:has(.p-flow-go) .p-share > .p-ghost{background:transparent;color:var(--ps-ink);box-shadow:inset 0 0 0 1px var(--ps-line)}
-.p-top:has(.p-flow-go) .p-share > .p-ghost:hover,.p-top:has(.p-flow-go) .p-share > .p-ghost[data-on]{background:var(--ps-fill);color:var(--ps-ink);box-shadow:inset 0 0 0 1px var(--ps-line)}
+.p-flow[data-state="done"] .p-flow-segs i{background:var(--pds-good)}
+.p-top:has(.p-flow-go) .p-share > .p-ghost{background:transparent;color:var(--pds-ink);box-shadow:inset 0 0 0 1px var(--pds-line)}
+.p-top:has(.p-flow-go) .p-share > .p-ghost:hover,.p-top:has(.p-flow-go) .p-share > .p-ghost[data-on]{background:var(--pds-fill);color:var(--pds-ink);box-shadow:inset 0 0 0 1px var(--pds-line)}
 /* the flow takes room the delivery trio's words had: below 1720 they are icons only (each
    names itself in its title), and the step's "with whom" goes before the step name */
 @media (max-width:1720px){.p-top:has(.p-flow) .p-tgrp:not(.p-tgrp-h) > .p-ghost{font-size:0;gap:0;padding:0 11px;letter-spacing:0}}
@@ -1192,34 +1192,34 @@
 .pf-i{width:18px;height:18px;fill:currentColor;flex:none}
 
 /* Status */
-.ps{font-family:var(--ps-font);color:var(--ps-ink)}
+.ps{font-family:var(--pds-font);color:var(--pds-ink)}
 .ps-bar{display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px;margin:0 0 20px}
-.ps-sum{display:flex;align-items:baseline;gap:10px;margin-right:auto}.ps-sum b{font:500 18px/1 var(--ps-font)}.ps-sum span{font:400 13.5px/1 var(--ps-font);color:var(--ps-ink-2)}
-.ps-at{font:400 12.5px/1 var(--ps-font);color:var(--ps-dim)}
+.ps-sum{display:flex;align-items:baseline;gap:10px;margin-right:auto}.ps-sum b{font:500 18px/1 var(--pds-font)}.ps-sum span{font:400 13.5px/1 var(--pds-font);color:var(--pds-ink-2)}
+.ps-at{font:400 12.5px/1 var(--pds-font);color:var(--pds-ink-3)}
 .ps-f{width:auto}
 .ps-cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start}
-.ps-col{display:grid;gap:10px;padding:14px;border-radius:16px;background:var(--ps-fill);min-width:0}
-.ps-col h3{margin:0 0 2px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:8px;font:600 14px/1.3 var(--ps-font)}
-.ps-col h3 i{width:8px;height:8px;border-radius:50%;background:var(--ps-dim)}
-.ps-col[data-k=design] h3 i{background:var(--ps-link)}.ps-col[data-k=copy] h3 i{background:var(--ps-warn)}.ps-col[data-k=ready] h3 i{background:var(--ps-good)}
-.ps-col h3 s{text-decoration:none;font:500 12px/1 var(--ps-font);color:var(--ps-ink-2);padding:4px 8px;border-radius:9999px;background:var(--ps-fill-h)}
-.ps-col h3 small{grid-column:2/-1;font:400 12px/1.3 var(--ps-font);color:var(--ps-ink-2)}
-.ps-c{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;width:100%;padding:10px;border:0;border-radius:12px;background:var(--ps-card);box-shadow:inset 0 0 0 1px var(--ps-hair);color:var(--ps-ink);text-align:left;cursor:pointer;font-family:var(--ps-font)}
-.ps-c:hover{box-shadow:inset 0 0 0 1px var(--ps-line)}
-.ps-c[data-me]{box-shadow:inset 0 0 0 2px var(--ps-link)}
-.ps-c:focus-visible{outline:2px solid var(--ps-ink);outline-offset:2px}
-.ps-th{display:block;width:54px;aspect-ratio:3/4;border-radius:6px;overflow:hidden;background:var(--ps-fill-h)}
+.ps-col{display:grid;gap:10px;padding:14px;border-radius:16px;background:var(--pds-fill);min-width:0}
+.ps-col h3{margin:0 0 2px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:8px;font:600 14px/1.3 var(--pds-font)}
+.ps-col h3 i{width:8px;height:8px;border-radius:50%;background:var(--pds-ink-3)}
+.ps-col[data-k=design] h3 i{background:var(--pds-ink)}.ps-col[data-k=copy] h3 i{background:var(--pds-warn)}.ps-col[data-k=ready] h3 i{background:var(--pds-good)}
+.ps-col h3 s{text-decoration:none;font:500 12px/1 var(--pds-font);color:var(--pds-ink-2);padding:4px 8px;border-radius:9999px;background:var(--pds-fill-hover)}
+.ps-col h3 small{grid-column:2/-1;font:400 12px/1.3 var(--pds-font);color:var(--pds-ink-2)}
+.ps-c{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;width:100%;padding:10px;border:0;border-radius:12px;background:var(--pds-panel);box-shadow:inset 0 0 0 1px var(--pds-hair);color:var(--pds-ink);text-align:left;cursor:pointer;font-family:var(--pds-font)}
+.ps-c:hover{box-shadow:inset 0 0 0 1px var(--pds-line)}
+.ps-c[data-me]{box-shadow:inset 0 0 0 2px var(--pds-ink)}
+.ps-c:focus-visible{outline:2px solid var(--pds-ink);outline-offset:2px}
+.ps-th{display:block;width:54px;aspect-ratio:3/4;border-radius:6px;overflow:hidden;background:var(--pds-fill-hover)}
 .ps-th img{width:100%;height:100%;object-fit:cover;display:block}
 .ps-ct{display:grid;align-content:start;gap:4px;min-width:0}
-.ps-ct b{font:500 14px/1.3 var(--ps-font);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.ps-ct small{font:400 12.5px/1.3 var(--ps-font);color:var(--ps-ink-2)}
-.ps-m{display:flex;flex-wrap:wrap;gap:4px 10px;font:400 12px/1.3 var(--ps-font);color:var(--ps-dim)}
-.ps-due[data-late]{color:var(--ps-bad);font-weight:500}
-.ps-you{justify-self:start;margin-top:2px;padding:3px 8px;border-radius:9999px;background:var(--ps-accent);color:var(--ps-accent-i);font:600 11.5px/1 var(--ps-font)}
-.ps-none{margin:4px 2px;font:400 12.5px/1.4 var(--ps-font);color:var(--ps-dim)}
-.ps-empty{display:grid;justify-items:start;gap:8px;max-width:520px;padding:28px;border-radius:16px;background:var(--ps-fill)}
-.ps-empty b{font:500 17px/1.3 var(--ps-font)}.ps-empty span{font:400 14px/1.5 var(--ps-font);color:var(--ps-ink-2)}.ps-empty button{margin-top:6px}
-.ps-load{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.ps-load i{height:180px;border-radius:16px;background:var(--ps-fill);animation:psPulse 1.4s ease-in-out infinite}
+.ps-ct b{font:500 14px/1.3 var(--pds-font);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ps-ct small{font:400 12.5px/1.3 var(--pds-font);color:var(--pds-ink-2)}
+.ps-m{display:flex;flex-wrap:wrap;gap:4px 10px;font:400 12px/1.3 var(--pds-font);color:var(--pds-ink-3)}
+.ps-due[data-late]{color:var(--pds-bad);font-weight:500}
+.ps-you{justify-self:start;margin-top:2px;padding:3px 8px;border-radius:9999px;background:var(--pds-selected);color:var(--pds-ink);font:600 11.5px/1 var(--pds-font)}
+.ps-none{margin:4px 2px;font:400 12.5px/1.4 var(--pds-font);color:var(--pds-ink-3)}
+.ps-empty{display:grid;justify-items:start;gap:8px;max-width:520px;padding:28px;border-radius:16px;background:var(--pds-fill)}
+.ps-empty b{font:500 17px/1.3 var(--pds-font)}.ps-empty span{font:400 14px/1.5 var(--pds-font);color:var(--pds-ink-2)}.ps-empty button{margin-top:6px}
+.ps-load{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.ps-load i{height:180px;border-radius:16px;background:var(--pds-fill);animation:psPulse 1.4s ease-in-out infinite}
 @keyframes psPulse{50%{opacity:.5}}
 @media (prefers-reduced-motion:reduce){.ps-load i{animation:none}}
 @container (max-width:1000px){.ps-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
