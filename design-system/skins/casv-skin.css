@@ -4,7 +4,7 @@
 /* ── 1. TYPE: the brand's weights. Headings Regular 400, controls 500, nothing bold ───────── */
 .p-top :is(.p-ghost,.p-btn,.p-seg button,.vs-pg button),.vs-seg button,.vs-chipb,.vs-fc,.vs-src,.vs-mini,.vs-drop b,
 .vs-rail .p-ghost,.vs-rail .p-btn{font-weight:var(--pds-fw-medium) !important}
-.vs-rail b,.vs-rail .vs-l2,.vs-sec b,.vs-cap b,.vs-dlg > b,.vs-pop > b,.vs-hf-h b,.vs-tk-h b{font-weight:var(--pds-fw-regular) !important}
+.vs-rail b,.vs-rail .vs-l2,.vs-sec b,.vs-cap b,.vs-dlg > b,.vs-pop > b,.vs-hf-h b{font-weight:var(--pds-fw-regular) !important}
 
 /* ── 2. CHOSEN is one state everywhere: the light fill and one hairline (never a solid, never bare) */
 :root:root .p-top .p-seg button[data-on],
@@ -233,9 +233,9 @@
 
 /* the rail's text buttons (Remove, Replace, Add footage…): outlined pills in an even row */
 :root:root .vs-rail.r .vs-acts:not(:has(.vs-icb,.p-btn)){display:grid !important;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:var(--pds-sp-8) !important}
-:root:root .vs-rail.r .vs-acts > .p-ghost:not(.vs-icb),:root:root .vs-rail.r .vs-qa > .p-ghost{height:var(--pds-h-sm) !important;padding:0 var(--pds-sp-16) !important;border-radius:var(--pds-r-full) !important;
+:root:root .vs-rail.r .vs-acts > .p-ghost:not(.vs-icb){height:var(--pds-h-sm) !important;padding:0 var(--pds-sp-16) !important;border-radius:var(--pds-r-full) !important;
   background:transparent !important;border:0 !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important;color:var(--pds-ink) !important;font:var(--pds-t-control) !important;justify-content:center}
-:root:root .vs-rail.r .vs-acts > .p-ghost:hover,:root:root .vs-rail.r .vs-qa > .p-ghost:hover{background:var(--pds-fill) !important}
+:root:root .vs-rail.r .vs-acts > .p-ghost:hover{background:var(--pds-fill) !important}
 /* a row with one solid action and icon buttons (This file; Hear + Make voiceover): the action fills the row */
 :root:root .vs-rail.r .vs-acts:has(.p-btn){display:flex !important;flex-wrap:nowrap !important;gap:var(--pds-sp-8) !important;align-items:center}
 :root:root .vs-rail.r .vs-acts:has(.p-btn) > .p-btn{flex:1 1 auto !important;order:-1;height:var(--pds-h-sm) !important;border-radius:var(--pds-r-full) !important;justify-content:center}
@@ -265,7 +265,6 @@
 :root:root .vs-rail.r .vs-pr > summary{min-height:var(--pds-h-sm);padding:0 var(--pds-sp-12) 0 var(--pds-sp-16) !important}
 :root:root .vs-rail.r .vs-pr > summary b{font:var(--pds-t-body) !important;color:var(--pds-ink) !important}
 :root:root .vs-rail.r .vs-pr > summary s{font:var(--pds-t-label) !important;color:var(--pds-ink-3) !important}
-:root:root .vs-votools{gap:var(--pds-sp-6) !important;margin-top:var(--pds-sp-8) !important}
 
 /* (7) Script scenes: cards on the standard r-md; the chosen one is selected + one line (no 1.5px ink ring);
    the thumbnail is a plain fill; the voice line grows to show all of itself instead of scrolling inside */
@@ -329,7 +328,6 @@
   padding:var(--pds-sp-48) var(--pds-sp-24) !important;margin:0 !important;max-width:none !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important;
   font:var(--pds-t-body) !important;color:var(--pds-ink-3) !important;text-wrap:balance}
 :root:root .vs-none > b{display:block;margin:0 !important;font:var(--pds-t-title) !important;color:var(--pds-ink) !important}
-:root:root .vs-none .vs-qa{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--pds-sp-8);margin-top:var(--pds-sp-12)}
 
 /* (14) the Assistant: one raised card; the ask is one composer — the words, and under them, inside the
    same field, which assistant and Let it work — the note quiet under it */
@@ -430,7 +428,6 @@
   width:min(360px,calc(100vw - 24px));max-height:min(64vh,620px);overflow:auto;padding:var(--pds-sp-16) var(--pds-sp-20) var(--pds-sp-20) !important;
   border-radius:var(--pds-r-lg) !important;background:var(--pds-raised) !important;border:0 !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-hair),var(--pds-shadow-pop) !important}
 :root:root .vs-stage{position:relative}
-:root:root .casv-lkdock{position:absolute;z-index:6;left:var(--pds-sp-16);top:var(--pds-sp-16)}
 :root:root .casv-lkseg{display:flex;gap:2px;height:44px;padding:4px;border-radius:var(--pds-r-full);background:var(--pds-glass);
   -webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-hair)}
 :root:root .casv-lkseg button{border:0;background:transparent;color:var(--pds-ink-2);font:var(--pds-t-control);padding:0 var(--pds-sp-16);border-radius:var(--pds-r-full);cursor:pointer;transition:var(--pds-tr)}
@@ -444,7 +441,6 @@
 /* on a phone the canvas fills the stage, so a floating switch would sit on the artwork:
    there Look stays in the Edit sheet's Brand tab, where it was */
 @media (max-width:760px){
-  :root:root .casv-lkdock{display:none !important}
   :root:root #insp > .vs-sec:has(> .vs-seg > [data-look]){display:flex !important}
   :root:root #insp > .vs-sec:has(> .vs-seg > [data-look]) > .vs-seg{display:flex !important}
 }
@@ -566,22 +562,6 @@
 :root:root .vs-sec:has(> .vs-fl) .vs-q{flex:1 1 auto;min-width:0;height:var(--pds-h-sm) !important}
 :root:root .vs-sec:has(> .vs-fl) .vs-q input{height:var(--pds-h-sm) !important;padding-left:34px !important;font:var(--pds-t-control) !important;border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important;box-shadow:none !important}
 :root:root .vs-sec:has(> .vs-fl) .vs-q > .vs-i{left:12px !important;width:16px !important;height:16px !important;color:var(--pds-ink-3) !important}
-/* view: an icon track like the Brand rows */
-:root:root .vs-sec:has(> .vs-fl) .vs-vw{display:inline-grid !important;grid-auto-flow:column;gap:2px !important;height:var(--pds-h-sm) !important;padding:2px !important;flex:none;
-  border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important;box-shadow:none !important}
-:root:root .vs-sec:has(> .vs-fl) .vs-vw > button{width:32px !important;height:auto !important;padding:0 !important;display:grid !important;place-items:center;border:0 !important;
-  border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:none !important;color:var(--pds-ink-3) !important}
-:root:root .vs-sec:has(> .vs-fl) .vs-vw > button:hover{color:var(--pds-ink) !important}
-:root:root .vs-sec:has(> .vs-fl) .vs-vw > button[aria-pressed=true]{background:var(--pds-raised) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
-:root:root .vs-sec:has(> .vs-fl) .vs-vw .vs-i{width:16px !important;height:16px !important}
-/* filters: one track that scrolls sideways (all six reachable), fading at the edge it continues past */
-:root:root .vs-sec > .vs-fl{display:flex !important;flex-wrap:nowrap !important;gap:2px !important;height:var(--pds-h-sm) !important;padding:2px !important;margin:0 !important;
-  border-radius:var(--pds-r-full) !important;background:var(--pds-fill) !important;overflow-x:auto !important;scrollbar-width:none;overscroll-behavior-x:contain}
-:root:root .vs-sec > .vs-fl::-webkit-scrollbar{display:none}
-:root:root .vs-sec > .vs-fl > .vs-fc{flex:none;height:auto !important;padding:0 var(--pds-sp-12) !important;border:0 !important;border-radius:var(--pds-r-full) !important;
-  background:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important;font:var(--pds-t-control) !important;white-space:nowrap}
-:root:root .vs-sec > .vs-fl > .vs-fc:hover{color:var(--pds-ink) !important}
-:root:root .vs-sec > .vs-fl > .vs-fc[aria-pressed=true]{background:var(--pds-raised) !important;color:var(--pds-ink) !important;box-shadow:inset 0 0 0 var(--pds-bw) var(--pds-line) !important}
 /* folder, new folder, sort on one line: two compact menus and an icon button */
 :root:root .vs-sec:has(> .vs-fl) select.p-in{height:var(--pds-h-sm) !important;min-width:0 !important;flex:1 1 0;padding:0 32px 0 var(--pds-sp-12) !important;font:var(--pds-t-control) !important;
   border-radius:var(--pds-r-full) !important;background-color:var(--pds-fill) !important;box-shadow:none !important;background-position:calc(100% - 12px) 50% !important}
@@ -589,11 +569,8 @@
   border-radius:var(--pds-r-full) !important;background:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important}
 :root:root .vs-sec:has(> .vs-fl) .vs-sq:hover{background:var(--pds-fill) !important;color:var(--pds-ink) !important}
 :root:root .vs-sec:has(> .vs-fl) .vs-sq .vs-i{width:16px !important;height:16px !important}
-:root:root .vs-sec > .vs-fl{box-sizing:border-box !important;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
-:root:root .vs-sec > .vs-fl[data-casv-end]{-webkit-mask-image:none;mask-image:none}
-:root:root .vs-sec:has(> .vs-fl) .vs-vw{box-sizing:border-box !important}
 
-/* ── 24. (2026-12-11) the library is one line: search · Filter · view. Show, Folder and Sort open in a
+/* ── 24. (2026-12-11) the library is one line: search · Filter. Show, Folder, Sort and View (2026-12-24) open in a
    menu under it (Framer's property popover): a list of choices, then label-left rows ── */
 :root:root #lib .vs-sec:has(> .casv-flt){position:relative}
 :root:root #lib .casv-fltbtn{display:inline-flex;align-items:center;gap:var(--pds-sp-6);flex:none;height:var(--pds-h-sm);padding:0 var(--pds-sp-12) 0 var(--pds-sp-8);border:0;cursor:pointer;
@@ -633,14 +610,6 @@
    in a row as wide as the artwork; the transport below it, regrouped ── */
 :root:root .vs-stage{grid-template-rows:minmax(0,1fr) auto auto auto !important}
 :root:root .vs-cvw{padding-bottom:var(--pds-sp-8) !important}
-:root:root .casv-cvfoot{justify-self:center;width:var(--casv-cw,100%);max-width:calc(100% - var(--pds-sp-24));display:flex;align-items:center;justify-content:space-between;gap:var(--pds-sp-12);
-  margin:0 0 var(--pds-sp-12);min-width:0}
-:root:root .casv-cvfoot .casv-lkdock{position:static !important;inset:auto !important}
-:root:root .casv-cvfoot .casv-lkseg{height:var(--pds-h-sm) !important;padding:2px !important;gap:2px !important;box-sizing:border-box;background:var(--pds-fill) !important;
-  -webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:none !important}
-:root:root .casv-cvfoot .casv-lkseg > button{height:auto !important;padding:0 var(--pds-sp-12) !important;font:var(--pds-t-control) !important;color:var(--pds-ink-2) !important}
-:root:root .casv-cvfoot .casv-lkseg > button[data-on]{color:var(--pds-ink) !important}
-:root:root .casv-cvfoot .vs-tpm{margin:0 !important;padding:0 !important;font:var(--pds-t-micro) !important;letter-spacing:.02em;color:var(--pds-ink-3) !important;white-space:nowrap;text-decoration:none}
 /* the Unbranded panel opens upward from the switch */
 :root:root[data-casv-lk="open"] #insp > .vs-sec:has(> .vs-seg > [data-look]){top:auto !important;bottom:var(--casv-lk-b) !important;max-height:var(--casv-lk-h) !important}
 
@@ -657,7 +626,6 @@
 :root:root .vs-tp .vs-ib.p{width:36px !important;height:36px !important;margin:0 var(--pds-sp-4)}
 :root:root .vs-tp :is(.vs-ib,.vs-chipb) .vs-i{width:18px !important;height:18px !important}
 :root:root .vs-tp #safeBtn{margin-left:var(--pds-sp-4) !important}
-@media (max-width:760px){ :root:root .casv-cvfoot{display:none} }
 :root:root .vs-tp .vs-tpc{left:auto !important;top:auto !important;transform:none !important}
 /* on a phone the transport spans the screen: no dividers or fixed time width, tighter edges */
 @media (max-width:760px){
@@ -675,7 +643,6 @@
 /* ── 26. (2026-12-11) Look moves to the top bar, beside the video size: a menu button naming the
    current look; its menu is the Brand rail's Look section as a popover (switch first, then the
    Unbranded options). The size and length become the size switch's tooltip. ── */
-:root:root .casv-cvfoot,:root:root .casv-lkdock{display:none !important}
 :root:root .casv-lkbtn{display:inline-flex;align-items:center;gap:var(--pds-sp-6);flex:none;height:var(--pds-h-sm);padding:0 var(--pds-sp-8) 0 var(--pds-sp-12);border:0;cursor:pointer;
   border-radius:var(--pds-r-full);background:var(--pds-fill);color:var(--pds-ink);font:var(--pds-t-control);white-space:nowrap}
 :root:root .casv-lkbtn:hover{background:var(--pds-fill-hover)}
@@ -859,7 +826,7 @@
 :root:root .vs-rail.l #lib .vs-h > b{white-space:nowrap;flex:none}
 :root:root .vs-rail.l #lib .vs-h > s{min-width:0}
 /* nothing in the chrome is heavier than medium */
-:root:root :is(.p-btn,.vs-nx,.vs-acts .p-btn){font-weight:var(--pds-fw-medium) !important}
+:root:root :is(.p-btn,.p-ghost,.vs-nx,.vs-acts .p-btn){font-weight:var(--pds-fw-medium) !important}
 /* undo and redo are two quiet icons: the divider between them drew as a curve on a round button */
 :root:root .p-top .p-tgrp > .p-ghost{border:0 !important;box-shadow:none !important;width:var(--pds-h-sm) !important;min-width:0 !important;padding:0 !important;justify-content:center !important}
 /* the Start card clears the transport bar, and its later steps need no extra word: they are numbered */
@@ -873,7 +840,7 @@
 :root:root .vs-mph{flex-wrap:nowrap !important}
 :root:root .vs-mph > .vs-q{flex:1 1 120px !important;min-width:0 !important}
 :root:root .vs-mph > .vs-link{flex:none;white-space:nowrap}
-@media (max-width:760px){:root:root .vs-mph{flex-wrap:wrap !important}}
+@media (max-width:1360px){:root:root .vs-mph{flex-wrap:wrap !important}}
 /* the step in hand shows its number: a done step's white tick was drawn over it on the white disc */
 :root:root .vs-pg button[aria-current=page] kbd::after{display:none !important}
 /* the steps are the bar's 32px track, like CAS's and OPS's */
@@ -1147,4 +1114,71 @@
   :root:root[data-pds-app="casv"][data-page="script"][data-sptab="text"] .vs-rail.l{grid-row:2;grid-column:1}
 
   :root:root[data-pds-app="casv"] .vs-toast{bottom:calc(var(--pt-foot) + var(--pds-sp-24))}
+}
+
+/* ── THE CLEAN-UP (2026-12-24): what every window still did its own way ─────────────────────────────── */
+/* one way back, first in the bar: a quiet round button like the ones at the other end */
+:root:root .p-top > .vs-bk{flex:none;width:var(--pds-h-sm) !important;height:var(--pds-h-sm) !important;min-width:0 !important;padding:0 !important;justify-content:center;border-radius:var(--pds-r-full) !important;
+  background:transparent !important;box-shadow:none !important;color:var(--pds-ink-2) !important}
+:root:root .p-top > .vs-bk:hover{background:var(--pds-fill) !important;color:var(--pds-ink) !important}
+:root:root .p-top > :is(#previewBtn2,#syncBtn,#saveBtn,#sendBtn){flex:none}
+/* a laptop or less: the wordmark alone, without its DESIGN STUDIO tag, so the bar holds one more button.
+   The lockup is one drawing: the link shows its first 45% (the wordmark ends at 361 of its 802 units) */
+@media (max-width:1360px){
+  :root:root .p-top > .p-wm{overflow:hidden;flex:none;justify-content:flex-start;width:78px}
+  :root:root .p-top > .p-wm > svg{flex:none;clip-path:inset(0 54.6% 0 0)}
+}
+@media (max-width:760px){
+  :root:root .p-top > .p-wm{width:66px}
+  :root:root .p-top > .vs-bk{order:0}
+}
+/* the file menu names only the groups that hold something */
+:root:root #filePop .casv-mgrp:not(:has(.vs-mi:not([hidden]))){display:none !important}
+/* the library's View row: the track at the row's end */
+:root:root #lib .casv-flt-row > .vs-vw{margin-left:auto}
+/* the whole-video panel: what the script still needs reads as a list, its scene on its own line */
+:root:root .vs-need{gap:var(--pds-sp-8);padding:var(--pds-sp-12) var(--pds-sp-16);border-radius:var(--pds-r-sm);background:var(--pds-fill);font:var(--pds-t-control);color:var(--pds-ink-2)}
+:root:root .vs-need > b{font:var(--pds-t-control) !important;color:var(--pds-ink) !important}
+:root:root .vs-need li{display:flex;flex-direction:column;align-items:flex-start;text-wrap:pretty}
+:root:root .vs-need li + li{padding-top:var(--pds-sp-6);border-top:var(--pds-bw) solid var(--pds-hair)}
+:root:root .vs-need li > .vs-link{margin:0}
+:root:root .vs-open{font:var(--pds-t-control);color:var(--pds-ink-2);text-wrap:pretty}
+:root:root .vs-scq{width:100%}
+/* the shortcuts: two columns, so the card stays above the timeline's bar */
+:root:root #keys{width:min(640px,calc(100vw - 24px))}
+:root:root #keys dl{display:block;columns:2 240px;column-gap:var(--pds-sp-32)}
+:root:root #keys dl > div{break-inside:avoid;min-height:28px}
+/* the Assistant's pill floats over the right rail's foot: the last field can always scroll clear of it */
+:root:root:is([data-page="media"],[data-page="gen"]) .vs-rail.r > #insp{padding-bottom:calc(var(--pds-h) + var(--pds-sp-32)) !important}
+/* a picker with nothing to pick: its message sits in the middle of the window, not in the first cell */
+:root:root .vs-hf-g:has(> .vs-none:only-child){grid-auto-rows:auto;align-content:center;justify-items:center}
+:root:root .vs-hf-b:has(> #hfG > .vs-none:only-child){grid-template-columns:minmax(0,1fr) !important}
+:root:root .vs-hf-b:has(> #hfG > .vs-none:only-child) > #hfP{display:none !important}
+/* Photos from a PDF before one is chosen: the whole window is the drop zone */
+:root:root .vs-px-g:has(> .vs-px-in){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-auto-rows:auto;align-content:stretch}
+:root:root .vs-px-g > .vs-px-in{height:100% !important;min-height:240px;display:flex !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;gap:var(--pds-sp-6) !important;text-align:center !important;
+  border-radius:var(--pds-r-md) !important}
+:root:root .vs-px-g > .vs-px-in > *{align-self:center !important;margin:0 !important;flex:none !important}
+:root:root .vs-px-g > .vs-px-in > .vs-i{width:24px !important;height:24px !important}
+/* Generative fill, shared with CAS: the same veil and sheet it has there */
+body .gf-ov{background:var(--pds-veil);-webkit-backdrop-filter:none;backdrop-filter:none}
+body .gf-ov .gf-in{border-radius:var(--pds-r-lg);background:var(--pds-raised);box-shadow:var(--pds-shadow-sheet)}
+/* Media on a narrow desk: the tile-size slider gives way so the search box keeps its room */
+@media (max-width:1360px){
+  :root:root .vs-mph .vs-mpzs .vs-i{display:none}
+  :root:root .vs-mph .vs-mpzs input[type=range]{width:56px !important}
+  :root:root .vs-mph > .vs-q{min-width:104px !important}
+}
+/* Script on a narrow desk: the scenes give way, Trim and Ripple are their icons and the play bar keeps only
+   what this page uses, so neither bar runs into the panel beside it */
+@media (max-width:1360px){
+  :root:root[data-page="script"] body{grid-template-columns:clamp(320px,34vw,440px) minmax(0,1fr) var(--vs-rw,332px)}
+  :root:root[data-page="script"] .vs-tp .vs-time > s{display:none}
+  :root:root[data-page="script"] .vs-tp .vs-time{min-width:0 !important;width:auto !important}
+  :root:root[data-page="script"] .vs-bar :is(#trimBtn,#ripBtn){width:var(--pds-h-sm);padding:0 !important;justify-content:center;gap:0;font-size:0 !important}
+  :root:root[data-page="script"] .vs-bar .vs-zm > .vs-i{display:none}
+  :root:root[data-page="script"] .vs-bar .vs-zm input[type=range]{width:64px !important}
+}
+@media (max-width:1024px){
+  :root:root[data-page="script"] :is(#homeBtn,#endBtn,#shotBtn,.vs-bar .vs-zm){display:none !important}
 }

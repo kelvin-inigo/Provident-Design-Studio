@@ -82,13 +82,13 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
 <script src="post-flow.js"></script>
 <script src="engine.js"></script>
 <!-- HELP (2026-11-18; rebuilt 2026-12-23): the support page, #/help: the guides each role sees, on the real screens -->
-<script src="help-content.js?v=2026122421"></script>
-<script src="help.js?v=2026122421"></script>
+<script src="help-content.js?v=2026122430"></script>
+<script src="help.js?v=2026122430"></script>
 
-<link rel="stylesheet" href="design-system/pds.css?v=2026122421">
-<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026122421">
-<link rel="stylesheet" href="design-system/skins/home.css?v=2026122421">
-<link rel="stylesheet" href="design-system/skins/dialogs.css?v=2026122421">
+<link rel="stylesheet" href="design-system/pds.css?v=2026122430">
+<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026122430">
+<link rel="stylesheet" href="design-system/skins/home.css?v=2026122430">
+<link rel="stylesheet" href="design-system/skins/dialogs.css?v=2026122430">
 <script src="design-system/pds.js"></script>
 <script>(function(){var r=document.documentElement;function f(){if(!r.hasAttribute("data-theme"))r.setAttribute("data-theme","dark")}f();new MutationObserver(f).observe(r,{attributes:true,attributeFilter:["data-theme"]})})()</script>
 </head>
@@ -413,14 +413,15 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
   // home shows everything, as before
   function cap(c){ return !rawRole() || !acc || !acc.can || acc.can(c); }
   // PERFORMANCE MARKETING SEES CAMPAIGNS ONLY (2026-11-04, by request): no posts on Home or Status
-  // the Video Studio row: CASV on demand (2026-11-26) — not on this Mac yet → share-link.js offers to install it
+  // a link to CASV (Help's guides carry them): not on this Mac yet → share-link.js offers to install it (2026-11-26)
   document.addEventListener('click', function(e){
     var a = e.target.closest && e.target.closest('a[data-casv]');
     if (!a || !window.CasvGet || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
-    CasvGet.ensure({}).then(function(ok){ if (ok) window.open(a.href, '_blank', 'noopener'); });
+    CasvGet.ensure({}).then(function(ok){ if (ok) CasvGet.go(a.href); });
   });
-  function casvAt(){ var v = ''; try { v = localStorage.getItem('provident-casv-local') || ''; } catch (x) {} return (/^https?:\/\//.test(v) ? v.replace(/\/+$/, '') : 'http://localhost:8794') + '/'; }
+  // CASV'S WAY BACK (2026-12-24): this tab is `pds`, so CASV's wordmark and its way back come here, not to a new one
+  try { if (window.top === window && !window.name) window.name = 'pds'; } catch (x) {}
   // VIEW AD SETS (2026-11-18, by request): which of the two a signed-in role has on Home and Status
   // is access.js's answer (sees): a role outside the campaign process gets campaigns only with
   // "View ad sets" (or by filing tickets or designing), and posts only with a posts capability
@@ -1218,6 +1219,7 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
       var d = document.querySelector('.pds-segment [data-nav="' + t.dataset.nav + '"]'); if (d) t.hidden = d.hidden; });
     skyPaint();
   }
+  var atAsk = '';   // the folder a fresh read was asked for, once
   function route(anim){
     data = build();
     var hs = location.hash.replace(/^#\/?/, ''), q = {}, path = hs.split('?')[0], parts = path.split('/');
@@ -1228,6 +1230,13 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
     if (nav === 'status') { nav = 'tracker'; q.v = 'kanban'; try { history.replaceState(null, '', '#/tracker?v=kanban' + (q.stage ? '&stage=' + encodeURIComponent(q.stage) : '')); } catch (x) {} }
     // a role that only opens the engine (AI Engineers) lands there instead of an empty home
     if (nav === 'home' && !parts[0] && seesEngine() && !isAdmin() && !designs().length && !canStart(data.r).length && (rawRole() === 'ai' || /^x-/.test(rawRole() || ''))) nav = 'engine';
+    // #/tracker?at=<Drive folder> is the campaign whose folder that is (CASV knows no more): straight to
+    // its page once the list has it, All work until then
+    if (nav === 'tracker' && q.at && !gated()) {
+      var at = data.rows.concat(data.closed).filter(function(x){ return x.studio === 'cas' && x.folder === q.at; })[0];
+      if (at) { try { history.replaceState(null, '', '#/item/cas/' + encodeURIComponent(at.id)); } catch (x) {} return route(anim); }
+      if (atAsk !== q.at && phase === 'in') { atAsk = q.at; setTimeout(function(){ refreshAll(true); }, 0); }
+    }
     var host = null;
     document.body.toggleAttribute('data-gate', gated());
     var hctx = nav === 'help' && window.providentHelp && !(phase === 'error' && gated()) ? helpCtx() : null, hk = hctx ? parts.join('/') + '|' + [hctx.out, hctx.phase, hctx.admin, hctx.raw].join('|') : '';

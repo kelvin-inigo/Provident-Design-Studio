@@ -1109,7 +1109,7 @@ An ad set can also deliver a **video**. The video is made in the **Video Studio 
 on the designer's own computer, and reaches the ad set through CAS.
 
 **CASV not on this Mac yet?** Anything that opens CASV (**Make a new one in CASV**, **Edit in CASV**,
-the home's **Video Studio** row) asks **Install CASV on this Mac?**. Press **Install CASV**: it copies
+**Open the Video Studio** in a Help guide) asks **Install CASV on this Mac?**. Press **Install CASV**: it copies
 one line. Open Terminal (⌘ Space, type Terminal, Return), paste it with ⌘V and press Return; the
 progress bar shows on the page. If Apple asks to install its Command Line Tools, click Install. When
 it is done press **Open CASV**. From then on CASV starts with the Mac, updates itself, and is also in
@@ -1118,8 +1118,11 @@ installer prints at the end.
 
 **CASV as its own app.** In CASV, the file menu (the video's name, top left) › **Install CASV as an
 app** gives it its own window and **CASV** icon, separate from PDS. Applications › **Provident Video
-Studio** then updates CASV and opens that window. CASV's **provident.** wordmark opens PDS in its own
-window or tab.
+Studio** then updates CASV and opens that window. CASV's **provident.** wordmark opens PDS.
+
+**Between PDS and CASV.** Each keeps one tab: whatever opens CASV brings the CASV tab forward instead of
+adding another, and CASV does the same with PDS. The button beside CASV's wordmark goes to the campaign's page
+once the video is linked to an ad set (saving to Drive links it), and to **Projects** before that.
 
 **It is always on.** Every campaign delivers the MVP video, so there is no switch in **Ad set
 settings** any more. Every ad set page, old or new, shows an **MVP video** section with a **Make
@@ -1148,7 +1151,7 @@ the MVP video** placeholder, which opens Add video. Only the designer and the ad
 uses into one file. Add video (or Replace video) saves that file in the ad set's Drive folder, in
 **Video**, beside the two sizes, named like the video and ending in `.casv`. To carry on with it, on
 any computer that runs the Video Studio: open the video's tile and press **Open in Video Studio**,
-then switch to the Video Studio and press **Open it**. It replaces the project open there, so it
+the Video Studio comes forward, and press **Open it** there. It replaces the project open there, so it
 asks first. The Drive copy is only as new as the last Send to CAS; choosing the two files by hand
 saves no project.
 

@@ -4197,3 +4197,9 @@ themselves out edge to edge, and the extra padding ran Deadline into Brand.
 
 One veil (`--pds-veil`) behind every window, Generative fill and the animated export included. A dialog is
 `--pds-raised`, `--pds-r-lg`, `--pds-shadow-sheet`. Figures are `--pds-t-value` (light), never bold. A tick box is ink.
+
+## CASV on the system everywhere (2026-12-24, Revision 1.177)
+
+CASV's own sheet has 222 fewer rules and `casv-skin.css` 13 fewer; type is 12px and 11px (`micro`) where it was 11.5, weights stop at 500, radii
+are 6 / 12 / 20 / 28. The end of `casv-skin.css` holds the clean-up's rules. `casv-save.html` loads `pds.css` and carries
+the `?v=` stamp too: **five documents** to raise now. Generative fill's titles went from 600 to 500 (`genfill.js`, shared with CAS).

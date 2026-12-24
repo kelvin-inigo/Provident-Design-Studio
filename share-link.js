@@ -6145,6 +6145,7 @@
       }
       return {
         dlv: dl, brand: rs.brand || '', dsg: auds.length, auds: new Set(auds.map(a => a.phase + '|' + a.market + '|' + audRoot(a.aud))).size,
+        folder: rs.folder || '',   // CASV knows its campaign by its Drive folder (Home's #/tracker?at=)
         studio: 'cas', id: x.id, name: rs.name || 'Campaign', mine: !!rsMine(rs), ready: !!(ov && ov.ready) && !lv, open,
         live: lv ? lv.at || 1 : 0, launch: ov && ov.ready && !lv && isDs(lid) ? lid : '',
         step: open ? 'Ticket' : lv ? 'Launched' : ov.ready ? 'Ready to run' : chk.length ? (chkAr ? STEP_LABELS[2] : STEP_LABELS[1]) : STEP_LABELS[k] || 'Design',
@@ -7392,7 +7393,16 @@
       });
     });
   }
-  window.CasvGet = { ensure: casvEnsure, up: casvUp, at: CASV_AT };
+  // ONE CASV TAB (2026-12-24): every way into the Video Studio lands in the tab named `casv` — two on the same
+  // working copy would save over each other. Open already, it comes forward as it is; an address that brings
+  // something (#new=…) is handed to it. `w`: a tab the click opened before it had to wait.
+  function casvGo(url, w) {
+    w = w || window.open('', 'casv'); if (!w) return null;
+    let fresh = false; try { fresh = w.location.href === 'about:blank'; } catch (e) {}
+    if (fresh || url.indexOf('#') > 0) w.location.href = url;
+    w.focus(); return w;
+  }
+  window.CasvGet = { ensure: casvEnsure, up: casvUp, at: CASV_AT, go: casvGo };
   // ADD (or replace) a video: ONE dialog (2026-11-30 redesign, by request; mock
   // https://claude.ai/artifact/838PRDno1FKP5aNP633oDN). The chooser it used to open first is folded
   // in: "Make a new one in CASV" is the last tile of the From CASV list, and the video CASV sends
@@ -7571,7 +7581,7 @@
         const r = await fetch(CASV_AT() + '/api/inbox/photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: qi, photo }) });
         if (r.ok) qid = qi;
       } catch (er) {}
-      window.open(CASV_PAGE() + '#new=' + encodeURIComponent(rs.name || '') + (qid ? '&qr=' + qid : ''), '_blank');
+      casvGo(CASV_PAGE() + '#new=' + encodeURIComponent(rs.name || '') + (qid ? '&qr=' + qid : ''));
       waiting = true; down = false; drawOut();
       clearInterval(poll);
       poll = setInterval(async () => {
@@ -7966,7 +7976,7 @@
           let r = null;
           try { r = await fetch(CASV_AT() + '/api/outbox/back?id=' + (v.casv || 'p' + Date.now().toString(36)) + '&title=' + encodeURIComponent(v.title), { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: pb }); } catch (er) {}
           if (!r || !r.ok) st('The Video Studio is not running on this computer. Start it, then press Open in Video Studio again.');
-          else { lsSet('provident-casv-seen', '1'); st('The project is waiting in the Video Studio on this computer. Switch to it and press Open it.', false); }
+          else { lsSet('provident-casv-seen', '1'); casvGo(CASV_PAGE()); st('The project is waiting in the Video Studio on this computer. Press Open it there.', false); }
         } catch (er) { st(er.gdAuth ? 'Sign in with Google to read the project.' : 'The project could not be read from the ad set’s Drive folder.'); }
         b.disabled = false; b.textContent = was; return;
       }

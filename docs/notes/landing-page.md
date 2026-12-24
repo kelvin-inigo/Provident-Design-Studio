@@ -1347,3 +1347,10 @@ phases, and `viewGate()` says which of two things happened:
 A copy on localhost with nobody signed in still opens. An open Home asks every 5 minutes, never while
 someone is typing, and closes only for an ended sign-in; a missed answer is let go. Help is behind the
 gate in this phase. How the door is recognised: `reviews-sharing-drive.md`, "The door in front of the server".
+
+## A campaign by its Drive folder; the tab's name (2026-12-24, Revision 1.177)
+
+- `#/tracker?at=<folder id>` opens the campaign whose folder that is (`atAsk`, `route()`): CASV's way back. The inbox rows
+  carry `folder`. Not in the list → one fresh read, then All work.
+- Home's tab is named `pds` (only a top window with no name), so CASV comes back to it. `casvAt()` went with the last
+  link to CASV on the home; Help's guides keep theirs (`a[data-casv]`).

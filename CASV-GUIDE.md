@@ -8,7 +8,8 @@ press for anything it cannot do itself.
 ## The screen
 
 - Buttons that show only an icon say what they do when you point at them.
-- **Top bar**, left to right: the video's name (click it for the **File** menu), the size switch
+- **Top bar**, left to right: **provident.** (opens PDS), the way back (once the video is linked to an ad
+  set, to that campaign's page in PDS; before that, to **Projects**), the video's name (click it for the **File** menu), the size switch
   **9:16 | 1:1**, **Undo** (⌘Z) and **Redo** (⇧⌘Z), **Preview** (see the video inside Facebook and
   Instagram), the Google Drive cloud (the Drive link), **Save to Google Drive**, **Send to CAS**,
   and **Export**, the one navy button (**Export the video** as an MP4 to Downloads, **Save this frame** as a PNG).
@@ -50,15 +51,15 @@ press for anything it cannot do itself.
   scene's time, frames it from the script's crop words, turns the on-screen lines into texts and the
   last scene into the end card. **Brand › From the script** lists what is still needed (a missing
   developer logo, lines that still say [NEED: …], pages with no photo); **Voiceover** and **Music**
-  open Voice & music with the script's lines filled in; **Queue N camera moves** queues each photo's move.
+  open Voice & music with the script's lines filled in; **Queue N camera moves for Claude** queues each photo's move.
   **Export** and **Send to CAS** ask first while a text still says [NEED: …].
 
 ## The library
 
 - Each tab has **Your media** / **Your audio** / **Your mographs**: search, filters, stars, folders,
-  names, grid or list. Click a file to add it at the playhead.
-- **Google Drive** › the cloud button (Link and sync, or Sync now once linked; the cloud button in the top bar
-  opens the same panel): links this video to an ad set's Video/Assets folder on Drive and keeps the
+  names. Grid or list is **View**, in the filter menu beside the search box. Click a file to add it at the playhead.
+- **Google Drive** › the cloud button in the top bar opens the panel. Its one button reads **Link to an ad
+  set**, then **Sync now**, or **Sign in** when the hour is up: it links this video to an ad set's Video/Assets folder on Drive and keeps the
   two the same, every 20 seconds: what you import goes up, what teammates put there comes in. A small
   window opens for a moment to sign in to Google, then closes; after an hour the panel says **Sign in**.
   The panel shows an overall bar, a bar per file and **Completed** with the time it last checked. A

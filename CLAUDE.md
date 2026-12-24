@@ -70,7 +70,7 @@ the UI's blue into finished posts once.
 
 **A kit change fans out.** Chrome changes start in `design-system/` (tokens, then the app's
 skin in `design-system/skins/`); `python3 design-system/check.py` must say the system is whole;
-raise the `?v=` stamp in all four documents; then measure in the browser in both themes
+raise the `?v=` stamp in all four documents and `casv-save.html`; then measure in the browser in both themes
 (`design-system/demo/census.js`). Skins override the studios' JS style objects with
 `:root:root … !important`.
 

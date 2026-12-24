@@ -1634,7 +1634,7 @@ The mock's three open questions were taken as answered by that yes: the strip le
 - **Shots** (`gpRender`, `gpRow`): every photo clip on the Video track, plus clips that came out of a take (`c.genDone`, set when `animPoll` puts the finished video in the photo's place). `gpState`: none / set / ask / wait / run / fail / done / video. Filters All / To do / Generating / Done; ticks only on set or failed rows (`GP.tick`); **Tick all N ready**; arrows and Enter walk the rows. Clocks and bars tick every second (`gpTick`, `jobProg`).
 - **The take** (`gpTake`, rendered into `#insp` so the inspector's own handlers keep working: `data-mv`, `data-gm`, `data-gr`/`data-gq`, `data-ir=genDur`, and all of `animHtml`): Camera move (Find a move `#gpFind`, Suggested + the seven groups as chips, the drawn tiles `mvGlyph`), Take (Model as a 2×2 switch, Length, Quality), then Animate this photo as before, and **Generate this one**. Pointing at a move previews it in the middle (`GP.hover`, `gpPrev`, On your photo / Their example shares `tkView`). While a take is out, its controls are disabled and it offers Stop waiting / Take it off the queue.
 - **One yes** (`gpGenerate`): `animSend(c, true)` per ticked shot (the free quote; status confirm), then `ask()` lists each take's quote and the total ("Spend N credits on M takes?"); yes runs them (`animRun`), Cancel takes them all off (`animCancel`). `#askN` keeps line breaks.
-- **Edit**: `#genBar` (the strip) is hidden, so the picture gets its height back; a photo's Selected panel shows **Animate this photo** with where it stands and **Open on Generate** (`data-gpopen`). The Set up the take pop-up is no longer reachable (its code stays). On the Generate page the timeline keys (Space, S, Delete, arrows) do nothing.
+- **Edit**: `#genBar` (the strip) is hidden, so the picture gets its height back; a photo's Selected panel shows **Animate this photo** with where it stands and **Open on Generate** (`data-gpopen`). The Set up the take pop-up is no longer reachable (its code and the strip's went on 2026-12-24). On the Generate page the timeline keys (Space, S, Delete, arrows) do nothing.
 - **Checked on 8796** with real clicks at 1440 × 900 dark and 1280 × 800 light: Open on Generate, key 3, choosing Dolly in and Arc right, ticking both, Generate → Higgsfield's real quotes (35 + 35) in one dialog "Spend 70 credits on 2 takes?" → **Cancel**: no credits spent, both jobs gone from the queue. No sideways overflow; top bar fits.
 - **Not built from the mock:** photos still only in Media (not on the timeline) as rows; "Make another" on a done row; before / after on a done row (the middle plays the finished clip instead). **Not run:** a real paid batch.
 - The 8796 helper stopped by itself once during the test (the next start emptied the test video); unexplained, test data only.
@@ -2186,3 +2186,34 @@ By request: "there are idle spaces being made you try to drag components around"
 - **Kept:** an item under something that leaves half way stays where it is; moving up would be a jump mid-clip.
 - **Proof:** the video's texts and times on 8796: 725 to 381, no hole; 600 random layouts with brushing times: no
   overlap; a hand-over frame holds only the later item's ink; 288 older frames as before; both exports match.
+
+## The clean-up: strays out, one way back (2026-12-24, Revision 1.177)
+
+By request: "now do the same clean-up on CASV" (as CAS 1.170 and OPS 1.173). Polish inside the layout; no artwork code
+changed.
+
+- **Gone:** the generation strip (`#genBar`) and the Set up the take pop-up (`#tkOv`) with their code, the old `#sync` window
+  and its heartbeat, the handlers nothing drew any more (`data-ltab`, `data-go2`, `data-scgo`, `data-qsel` …), and 235 CSS
+  rules no element could match. `video-studio.js` is about 30 KB lighter, `casv-save.html` 9 KB. The save window still takes
+  `#save | #pick | #open | #auth.<port>` with no theme, which is all the `video-studio` branch's copy (10 Dec) asks for;
+  only a copy from before 2026-12-01 asked for `#sync`.
+- **One way back** (`#bkBtn`, `bkSet` / `bkPath` / `bkPaint`): linked → the campaign's page, through Home's
+  `#/tracker?at=<Drive folder>` (CASV knows the folder, not the campaign's id); not linked → `#/projects`.
+- **Named tabs:** Home is `pds`, CASV is `casv`. `pdsGo()` in CASV and `CasvGet.go()` in `share-link.js` reuse them, and
+  so does Edit in CASV (`anToCasv`). `#new=` is read on `hashchange` too, because the tab may be open already.
+  A studio opened in Home's own tab clears the name (`runtime.js`), so CASV never replaces a design with Home. Named
+  tabs only find each other in one browser window group: a PDS tab the user opened by hand and CASV opened as its
+  own app may still get a second tab.
+- **Edit in CASV** still starts without a question; a message now says the video that was open is kept.
+- **After a Save** the Drive panel is redrawn: it said "Not linked" until something else repainted it.
+- **Narrow desks** (≤ 1360): on Script the bars ran over each other at 1280 and over the panel at 1024. The scenes column
+  gives way, Trim and Ripple are icons, the zoom is short; at 1024 the zoom, start, end and frame buttons go
+  (Edit has them). On Media the search box had shrunk to 0 px at 1024: the size slider is short and the row wraps. The
+  wordmark loses its DESIGN STUDIO tag.
+- **The library's grid or list** is a **View** row in the filter menu.
+- `casv-save.html` is on `pds.css` and follows CASV's own theme (`.light | .dark` after the port).
+- **Proof:** 96 frames and 6 layouts (three projects, both sizes) the same as before the edits; a real 20 s export; Save and
+  Link on the Drive stand-in; the way back linked and not linked, and one tab each after repeated clicks; the windows in
+  light at 1440 and in dark at 1280, and pages down to 390. Not run: a paid Higgsfield take, the real Google sign-in.
+- **Not done:** `casv-local.sh` installs from the `video-studio` branch, last changed 2026-12-10, so other Macs do not have
+  the design system or this.

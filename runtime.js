@@ -28,6 +28,8 @@
   'use strict';
 
   var W = window;
+  // CASV's way back opens the tab named `pds` (Home). A studio opened in that tab is work, so it gives the name up.
+  try { if (W.name === 'pds') W.name = ''; } catch (e) {}
 
   // ── 0. Workspace — one tab, one private project ───────────────────────────
   // Every tab of a studio on this origin shares ONE project key in localStorage, ONE

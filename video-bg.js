@@ -457,7 +457,8 @@ const VideoBg = class {
     // CASV on demand (2026-11-26): not on this Mac yet → offer to install it first (share-link.js)
     if (window.CasvGet && !(await CasvGet.ensure({ why: 'Edit in CASV opens this photo in the Video Studio.' }))) return;
     // the window opens on the click itself (after the upload below the browser calls it a pop-up)
-    const w = window.open('', '_blank');
+    // …in the one CASV tab (2026-12-24): open already, the new video starts there and the open one is kept as its last
+    const w = window.open('', 'casv'); let own = true; try { own = w.location.href === 'about:blank'; } catch (e) { own = false; }
     if (!w) { this.setState({ exportStatus: 'The browser blocked the CASV window. Allow pop-ups for this site.' }); return; }
     if (vi == null) vi = this.anCur();
     const key = (this._anPid || '') + '|' + this.anK(vi), photo = await this.anFrame(vi).catch(() => '');
@@ -465,11 +466,11 @@ const VideoBg = class {
     let ok = false;
     if (photo) { try { ok = !(await this.anApi('/api/inbox/photo', { id, photo })).error; } catch (e) {} }
     if (!ok) {
-      w.close();
+      if (own) w.close();
       this.anJobSet(key, { status: 'failed', error: photo ? 'CASV is not running on this computer (' + StudioBase.anCasv() + '), or it is an older copy. Start it, then try again.' : 'Add a background photo first: CASV starts from it.' });
       return;
     }
-    w.location.href = StudioBase.anCasv() + '/Provident%20Video%20Studio.html' + (this.anCfg().app === 'OPS' ? '?ops=1' : '') + '#new=' + encodeURIComponent(name) + '&photo=' + id + '&back=1';
+    w.location.href = StudioBase.anCasv() + '/Provident%20Video%20Studio.html' + (this.anCfg().app === 'OPS' ? '?ops=1' : '') + '#new=' + encodeURIComponent(name) + '&photo=' + id + '&back=1'; w.focus();
     this.anJobSet(key, { id, status: 'casv', at: Date.now() }); this.anWatch();
   }
   // A CLIP THAT IS ONLY ON THIS COMPUTER (added before the project was on Drive) goes up by itself,

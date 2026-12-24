@@ -52,12 +52,6 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
 
-// the library's filter track scrolls sideways; its right-edge fade goes once the end is reached
-document.addEventListener('scroll', function (e) {
-  var f = e.target; if (!f || !f.classList || !f.classList.contains('vs-fl')) return;
-  if (f.scrollLeft + f.clientWidth >= f.scrollWidth - 2) f.setAttribute('data-casv-end', ''); else f.removeAttribute('data-casv-end');
-}, true);
-
 // ── the library's Show / Folder / Sort live in one menu under a Filter button beside the search.
 // They stay inside #lib (CASV's listeners live there and renderLib rebuilds the section), so the
 // skin regroups them after each render and keeps the menu's open state on #lib.
@@ -77,7 +71,7 @@ document.addEventListener('scroll', function (e) {
     var fl = L.querySelector('.vs-sec > .vs-fl'); if (!fl) { sync(); return; }
     var sec = fl.parentElement, first = sec.querySelector(':scope > .vs-lt');
     var menu = document.createElement('div');
-    menu.className = 'casv-flt'; menu.id = 'casvFlt'; menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-label', 'Filter and sort');
+    menu.className = 'casv-flt'; menu.id = 'casvFlt'; menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-label', 'Filter, sort and view');
     var rows = [].slice.call(sec.querySelectorAll(':scope > .vs-lt')).filter(function (r) { return r !== first; });
     var cap = function (t) { var s = document.createElement('span'); s.className = 'casv-flt-cap'; s.textContent = t; return s; };
     menu.appendChild(cap('Show')); menu.appendChild(fl);
@@ -87,12 +81,14 @@ document.addEventListener('scroll', function (e) {
       l.textContent = r.querySelector('#libSort') ? 'Sort' : 'Folder';
       r.insertBefore(l, r.firstChild); menu.appendChild(r);
     });
+    var vw = first.querySelector('.vs-vw');   // grid or list is a view setting too: the search line keeps its width (2026-12-24)
+    if (vw) { var r = document.createElement('div'), n = document.createElement('span'); r.className = 'casv-flt-row'; n.className = 'casv-flt-l'; n.textContent = 'View'; r.appendChild(n); r.appendChild(vw); menu.appendChild(r); }
     first.after(menu);
     var b = document.createElement('button');
-    b.type = 'button'; b.className = 'casv-fltbtn'; b.setAttribute('aria-controls', 'casvFlt'); b.title = 'Filter and sort';
+    b.type = 'button'; b.className = 'casv-fltbtn'; b.setAttribute('aria-controls', 'casvFlt'); b.title = 'Filter, sort and view';
     b.innerHTML = SV + '<span>Filter</span><b></b>';
     var qi = first.querySelector('.vs-q input'); if (qi) qi.placeholder = 'Search';   // the field is narrower now; the label still names what it searches
-    var vw = first.querySelector('.vs-vw'); if (vw) first.insertBefore(b, vw); else first.appendChild(b);
+    first.appendChild(b);
     sync();
   }
   function sync() {

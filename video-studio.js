@@ -15,6 +15,7 @@
   // the few icons the Material file does not carry, drawn on a 24 grid at the same weight
   const ICS = {
     keyboard: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.3 10h.01M13.7 10h.01M17 10h.01M7 14h.01M17 14h.01M10 14h4"/>',
+    back: '<path d="M14.5 6.5 9 12l5.5 5.5"/>', box: '<path d="M12 3.8 19.3 8v8L12 20.2 4.7 16V8Z"/><path d="M4.9 8.2 12 12.2l7.1-4M12 12.2v7.8"/>',
     add_box: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>',
     folder: '<path d="M3.5 8V6.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2V17.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 10h17"/>',
     up: '<path d="m6.5 14.5 5.5-5.5 5.5 5.5"/>',
@@ -3999,11 +4000,11 @@
     const w = $('#brp'), on = brOpen && brOut(), el = $('#brpIn'); w.hidden = !on; if (!on) { el.innerHTML = ''; return; }
     const y = el.scrollTop; el.innerHTML = brandHtml(); el.scrollTop = y;
   }
-  const noneSel = () => '<div class="vs-sec"><div class="vs-none"><b>Nothing selected</b>Click a clip, a text, a graphic or a sound on the timeline, or anything on the picture, to edit it here.<div class="vs-qa"><button class="p-ghost p-sm" data-ltab="media">Add footage</button><button class="p-ghost p-sm" data-ltab="text">Add text</button><button class="p-ghost p-sm" data-ltab="graphics">Add a graphic</button><button class="p-ghost p-sm" data-go2="doc">Logos and QR code</button></div></div></div>';
+  const noneSel = () => '<div class="vs-sec"><div class="vs-none"><b>Nothing selected</b>Click anything on the timeline or the picture to edit it here.</div></div>';
   function docHtml() {
     const g = G(), out = brOut(), more = casNotesHtml() + scriptHtml();
     return '<div class="vs-cap"><b>' + (out ? 'Whole video' : 'Brand') + '</b><s>' + g.name + (total() ? ' · ' + fmt(total()) : '') + '</s></div>' + more +
-      lookHtml() + (out ? noneSel() : brandHtml());
+      lookHtml() + (out ? (more ? '' : noneSel()) : brandHtml());
   }
   function brandHtml() {
     const b = P.brand, lib = devLib();
@@ -4336,7 +4337,7 @@
         '<div class="vs-f"><label>Headline <button class="vs-hi" data-hi="text" title="Paint the selected words, or the word under the caret, in brass. Press again to remove."><i></i>Brass highlight</button></label><textarea class="p-in" data-s="text" rows="3">' + esc(it.text) + '</textarea></div>' +
         f('Line under it <s>optional</s>', '<textarea class="p-in" data-s="sub" rows="2">' + esc(it.sub) + '</textarea>') + '</div>' +
         sec('Layout', '', f('Size', seg('size', ART.order.map(s => [s, s]))) +
-        row('Line spacing', segv('lead', leadOf(it), [['tight', 'Tight'], ['normal', 'Normal'], ['open', 'Open']])) +
+        row('Line&nbsp;spacing', segv('lead', leadOf(it), [['tight', 'Tight'], ['normal', 'Normal'], ['open', 'Open']])) +
         row('Position', seg('pos', [['top', 'Top'], ['centre', 'Centre'], ['bottom', 'Bottom']])) + alHtml(it) + row('Alignment', seg('align', [['left', 'Left'], ['centre', 'Centre']])) +
         washCtl(55, it.pos === 'centre' ? 'Centred: an overlay over the whole picture.' : 'At the ' + (it.pos === 'top' ? 'top' : 'bottom') + ': a scrim from that edge, past the text.')) +
         sec('Effect', 'how it arrives', '<select class="p-in" data-s="anim">' + ANIMS.map(a => '<option value="' + a[0] + '"' + (it.anim === a[0] ? ' selected' : '') + '>' + a[1] + '</option>').join('') + '</select>' +
@@ -4384,7 +4385,7 @@
     if (id) { const b = document.getElementById(id); if (b) { b.focus(); try { if (s0 != null) b.setSelectionRange(s0, s1); } catch (e) {} } }
     el.parentNode.scrollTop = top;
   }
-  function renderGen() { genTab(); if (rtab === 'gen') paintGen(); renderBar(); }
+  function renderGen() { genTab(); if (rtab === 'gen') paintGen(); }
 
   // ── THE ASSISTANT (2026-11-27, by request: "give option for grok or claude cowork to take over,
   // let me prompt instruction then they take over"; the user chose the edits happening live here).
@@ -4609,7 +4610,6 @@
     root.querySelectorAll('.vs-row').forEach(r => { const c = r.querySelector('select,input'), sp = r.querySelector(':scope > span'); if (c && sp && !c.getAttribute('aria-label')) c.setAttribute('aria-label', sp.textContent.trim()); });
   }
   gen.addEventListener('toggle', e => { const a = e.target.dataset && e.target.dataset.acc; if (a) ACC[a] = e.target.open; }, true);
-  gen.addEventListener('keydown', e => { const el = e.target.closest('[data-qcancel],[data-qsel]'); if (el && e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); el.click(); } });
   gen.addEventListener('input', e => {
     const id = e.target.id;
     if (id === 'muText') MU.text = e.target.value; else if (id === 'muLen') { MU.len = e.target.value; MU.quote = null; }
@@ -4622,11 +4622,6 @@
   gen.addEventListener('click', e => {
     const q = a => e.target.closest('[' + a + ']'); let el;
     if ((el = q('data-gtab'))) { gtab = el.dataset.gtab; renderGen(); }
-    else if ((el = q('data-qcancel'))) { e.stopPropagation(); const id = el.dataset.qcancel, c = P.clips.find(x => x.job && x.job.id === id);
-      if (c) animCancel(c); else api('/api/animate/cancel', { id }).catch(() => {}).then(() => { JOBS = JOBS.filter(j => j.id !== id); renderGen(); }); }
-    else if (e.target.closest('#qClear')) { const ids = JOBS.filter(j => jobActive(j) && !jobClip(j) && jobStale(j)).map(j => j.id);
-      Promise.all(ids.map(id => api('/api/animate/cancel', { id }).catch(() => {}))).then(() => { JOBS = JOBS.filter(j => ids.indexOf(j.id) < 0); renderGen(); toast(ids.length + (ids.length === 1 ? ' stalled job' : ' stalled jobs') + ' cleared.'); }); }
-    else if ((el = q('data-qsel'))) { sel = { kind: 'clip', id: el.dataset.qsel }; rtab = 'sel'; const sp = span('clip', find(sel)); if (sp) seek(sp[0]); renderAll(); }
     else if (e.target.closest('#voHear')) voHear();
     else if (e.target.closest('#muBtn')) muMake(false);
     else if (e.target.closest('#muGo')) muMake(true);
@@ -4885,9 +4880,21 @@
   // again replaces the same video and the reviewers' comments find their way back (casNotes).
   let casStop = false, casBusy = false;
   const CAS_SITE = () => { try { return localStorage.getItem('provident-casv-site') || 'https://design-studio.ngrok-free.dev/'; } catch (e) { return 'https://design-studio.ngrok-free.dev/'; } };
-  // The wordmark opens PDS itself (the live site, in its own app or a new tab), never the copy of
-  // the site that sits in CASV's folder, and never inside CASV's app window (2026-11-27).
-  { const wm = document.querySelector('.p-top .p-wm'); if (wm) { wm.href = CAS_SITE(); wm.target = '_blank'; wm.rel = 'noopener'; } }
+  // PDS itself is the live site, never the copy of it in CASV's folder, and never inside CASV's app
+  // window (2026-11-27). ONE TAB EACH WAY (2026-12-24): Home names its tab `pds` and CASV its own `casv`,
+  // so the wordmark, the way back and Ready for CAS land in the Home that is already open. A studio opened
+  // in that tab drops the name (runtime.js), so open work is never replaced.
+  try { if (window.top === window && !window.name) window.name = 'casv'; } catch (e) {}
+  const pdsGo = path => { const w = window.open(CAS_SITE().replace(/\/?$/, '/') + path, 'pds'); if (w) w.focus(); };
+  { const wm = document.querySelector('.p-top .p-wm'); if (wm) { wm.href = CAS_SITE(); wm.target = 'pds'; wm.title = 'Provident Design Studio home'; } }
+  // ONE WAY BACK, as in CAS and OPS: to this video's campaign once it is linked to an ad set, else to Projects
+  const bkSet = () => (P.drive && P.drive.set && P.drive.set.folder ? P.drive.set : null);
+  const bkPath = () => { const s = bkSet(); return s ? '#/tracker?at=' + encodeURIComponent(s.folder) : '#/projects'; };
+  $('#bkBtn').addEventListener('click', () => pdsGo(bkPath()));
+  function bkPaint() {
+    const b = $('#bkBtn'), s = bkSet(), k = s ? 'c' : 'p'; if (b.dataset.k !== k) { b.dataset.k = k; b.innerHTML = sico(s ? 'back' : 'box'); }
+    const t = s ? 'Back to the campaign: ' + s.name : 'Projects'; if (b.title !== t) { b.title = t; b.setAttribute('aria-label', t); }
+  }
   // ── SAVE TO THE AD SET'S DRIVE FOLDER (2026-11-26, by request) ─────────────────────────
   // Google refuses a sign-in from this page's address (localhost), so Save opens a small window of
   // the Design Studio site (casv-save.html), which is signed in. That window reads the project and
@@ -4900,6 +4907,7 @@
   // it was saved, so the button reads Saved until something changes.
   const hashOf = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + '.' + t.length.toString(36); };
   const driveSig = () => { const o = Object.assign({}, P); delete o.drive; return hashOf(JSON.stringify(o)); };
+  const winTag = () => (location.port || '80') + '.' + (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');   // the window opens in CASV's own theme
   const siteOrigin = () => { try { return new URL(CAS_SITE()).origin; } catch (e) { return ''; } };
   let drivePend = '';
   function drivePaint() {
@@ -4912,7 +4920,7 @@
       : 'Save this video and every file it uses to an ad set’s Google Drive folder';
     b.setAttribute('aria-label', want + (d && d.set ? ' to ' + d.set.name : ' to Google Drive'));
     const sb = $('#setBtn'); if (sb) sb.hidden = !(d && d.set);
-    syncPaint();
+    bkPaint(); syncPaint();
   }
   async function driveGo(mode) {
     if (!WS.ok) { toast('Restart the Video Studio on this computer, then try again: it is running an older helper.'); return; }
@@ -4926,7 +4934,7 @@
       }
       clearTimeout(saveT); WS.setItem(PKEY, JSON.stringify(P)); drivePend = driveSig();
     }
-    const w = window.open(CAS_SITE().replace(/\/?$/, '/') + 'casv-save.html#' + mode + '.' + (location.port || '80'), 'casv-save', 'width=520,height=680');
+    const w = window.open(CAS_SITE().replace(/\/?$/, '/') + 'casv-save.html#' + mode + '.' + winTag(), 'casv-save', 'width=520,height=680');
     if (!w) toast('Allow pop-ups for this page, then press ' + (mode === 'open' ? 'Open' : 'Save') + ' again.');
   }
   window.addEventListener('message', async e => {
@@ -4935,7 +4943,6 @@
     if (d.what === 'ready') { await WS.flush(); await DB.idle(); try { e.source.postMessage({ casv: 1, what: 'go' }, site); } catch (x) {} }
     else if (d.what === 'saved') driveSaved(d);
     else if (d.what === 'linked') driveLinked(d);
-    else if (d.what === 'sync') { syncS = d.state === 'off' ? null : Object.assign({}, d, { seen: Date.now() }); syncPaint(); if (d.state === 'ok') syncPull(); }
     else if (d.what === 'token') dlTake(d);
     else if (d.what === 'opened') casInbox();
   });
@@ -4943,7 +4950,7 @@
     if (!d || !d.set || !/^[\w-]{10,}$/.test(d.set.folder || '') || (P.drive && d.at && P.drive.at === d.at)) return;
     const names = {}; Object.keys(d.names || {}).slice(0, 500).forEach(k => { if (/^[a-z0-9]{4,16}$/.test(k) && /^[a-z]+-\d{2,3}\.[a-z0-9]{2,5}$/.test(d.names[k])) names[k] = d.names[k]; });
     P.drive = { set: { name: String(d.set.name || 'Ad set').slice(0, 120), folder: d.set.folder }, names, at: +d.at || Date.now(), sig: drivePend || driveSig() };
-    save(); drivePaint(); toast('Saved to ' + P.drive.set.name + ' › Video on Google Drive');
+    save(); drivePaint(); syncPaint(); renderLib(); toast('Saved to ' + P.drive.set.name + ' › Video on Google Drive');
   }
   // the save window also leaves its answer in the working folder, for a browser that cut the two
   // windows apart: read when this page is looked at again
@@ -4955,11 +4962,6 @@
       const a = JSON.parse(v); if (a && a.what === 'linked') driveLinked(a); else driveSaved(a);
     } catch (e) {}
   };
-  // THE DRIVE LINK (2026-11-27, by request): the site's window (casv-save.html#sync) keeps the
-  // library and <ad set>/Video/Assets on Drive the same while it is open: what is imported here
-  // goes up, what is in the folder comes down into the working folder. This side links the video,
-  // opens the window, shows its state on the cloud button and on each library file, and takes in
-  // files the window downloaded (syncPull). A video's link is P.drive.set, the same as Save's.
   // THE DRIVE LINK RUNS IN CASV (2026-12-01, by request: "redesign this and dont make it as a pop
   // window, make it still a pop but part of the main window, and have progress bar and indicator of
   // completed"). Google refuses a sign-in on localhost, so the site's brief window
@@ -4969,10 +4971,9 @@
   // what is imported goes up, named by its role; what is in the folder comes down; nothing is
   // deleted. The pass lives in this page and in the helper's memory (a reload keeps it), never on disk.
   // The library's Google Drive section shows it all: an overall bar, a bar per file, and Completed.
-  let syncS = null, syncWin = null;      // syncS: an older #sync window's heartbeat, still honoured
   const DL = { pass: null, assets: '', assetsOf: '', phase: 'idle', msg: '', files: [], total: 0, done: 0, bytes: 0, bytesDone: 0, at: 0, busy: false, ups: 0, downs: 0 };
   const dlOk = () => !!(DL.pass && DL.pass.exp > Date.now() + 60000);
-  const syncOn = () => dlOk() || !!(syncS && Date.now() - syncS.seen < 15000);
+  const syncOn = dlOk;
   function driveLinked(d) {
     if (!d || !d.set || !/^[\w-]{10,}$/.test(d.set.folder || '')) return;
     if (P.drive && P.drive.set && P.drive.set.folder === d.set.folder) return;
@@ -4983,8 +4984,7 @@
   function syncGo() {                   // the brief sign-in window (a click opens it, so it is not blocked)
     if (!WS.ok) { toast('Restart the Video Studio on this computer, then try again: it is running an older helper.'); return; }
     clearTimeout(saveT); WS.setItem(PKEY, JSON.stringify(P));
-    const w = window.open(CAS_SITE().replace(/\/?$/, '/') + 'casv-save.html#auth.' + (location.port || '80'), 'casv-auth', 'width=440,height=560');
-    syncWin = w || null;
+    const w = window.open(CAS_SITE().replace(/\/?$/, '/') + 'casv-save.html#auth.' + winTag(), 'casv-auth', 'width=440,height=560');
     if (!w) { toast('Allow pop-ups for this page, then press Sign in again.'); return; }
     DL.phase = 'signin'; DL.msg = ''; dlPaint();
   }
@@ -5143,7 +5143,7 @@
   function dlStatus() {
     const linked = !!(P.drive && P.drive.set), n = DL.files.filter(f => f.st !== 'skip').length, inn = DL.files.filter(f => f.st === 'ok' || f.st === 'new' || f.st === 'sent').length;
     const when = DL.at ? new Date(DL.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-    if (!linked) return ['idle', 'Link this video to its ad set: what you import goes to Video › Assets, and what is there comes in.'];
+    if (!linked) return ['idle', 'What you import goes to the ad set’s Video › Assets folder, and what is there comes in.'];
     if (DL.phase === 'signin' || !dlOk()) return ['signin', 'Sign in to Google to sync. A small window opens for a moment and closes by itself.'];
     if (DL.phase === 'error') return ['bad', DL.msg || 'Google Drive did not answer.'];
     if (DL.phase === 'run') { const cur = DL.files.find(f => f.st === 'up' || f.st === 'down');
@@ -5155,10 +5155,10 @@
   }
   function driveSec() {
     const linked = !!(P.drive && P.drive.set), s = dlStatus(), pct = DL.bytes ? DL.bytesDone / DL.bytes : DL.total ? DL.done / DL.total : 0;
-    const btn = !linked ? 'Link and sync' : s[0] === 'signin' ? 'Sign in' : s[0] === 'run' ? 'Syncing…' : 'Sync now';
+    const btn = !linked ? 'Link to an ad set' : s[0] === 'signin' ? 'Sign in' : s[0] === 'run' ? 'Syncing…' : 'Sync now';
     let h = '<div class="vs-sec vs-ds" id="dsSec" data-st="' + s[0] + '"><div class="vs-dsh">' + ico(s[0] === 'done' ? 'cloud_done' : linked ? (s[0] === 'signin' ? 'cloud_off' : 'cloud_done') : 'cloud_upload') +
-      '<span><b>Google Drive</b></span><button class="vs-mini' + (s[0] === 'signin' || s[0] === 'run' ? '' : ' vs-icb') + '" data-dsync="1" aria-label="' + btn + '"' + (s[0] === 'run' ? ' data-busy="1"' : '') +
-      ' title="' + (linked ? 'Bring in every file in Video › Assets on Google Drive, and send up what is only on this computer' : 'Link and sync: choose the ad set this video belongs to; what you import goes to its Video › Assets folder, and what is there comes in') + '">' + (s[0] === 'signin' || s[0] === 'run' ? btn : ico('cloud_upload')) + '</button></div>' +
+      '<span><b>Google Drive</b></span><button class="vs-mini" data-dsync="1"' + (s[0] === 'run' ? ' data-busy="1"' : '') +
+      ' title="' + (linked ? 'Bring in every file in Video › Assets on Google Drive, and send up what is only on this computer' : 'Link and sync: choose the ad set this video belongs to; what you import goes to its Video › Assets folder, and what is there comes in') + '">' + btn + '</button></div>' +
       '<s class="vs-dss">' + (linked ? esc(P.drive.set.name) + ' › Video › Assets' : 'Not linked to an ad set yet') + '</s>' +
       '<div class="vs-dsp" role="status" aria-live="polite"><p data-k="' + s[0] + '">' + (s[0] === 'done' ? ico('cloud_done') : '') + '<span id="dsMsg">' + esc(s[1]) + '</span></p>' +
       (s[0] === 'run' ? '<div class="vs-dsbar" role="progressbar" aria-label="Google Drive sync" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pct * 100) + '"><i id="dsAll" style="transform:scaleX(' + pct.toFixed(3) + ')"></i></div>' : '') + '</div>';
@@ -5202,13 +5202,9 @@
       if (changed) renderLib();
     } catch (e) {} finally { syncBusy = false; }
   }
-  // every 20 s while signed in and linked; an older #sync window, if one is open, is still honoured
+  // every 20 s while signed in and linked
   setInterval(async () => {
     if (!(P.drive && P.drive.set) && WS.ok) await driveAsk();   // linked from the sign-in window
-    if (P.drive && P.drive.set && WS.ok && !dlOk()) {
-      try { const v = ((await (await fetch('/api/work/state')).json()).state || {}).sync, d = v && JSON.parse(v);
-        if (d && d.at && Date.now() - d.at < 15000) { syncS = Object.assign({}, d, { seen: d.at }); syncPull(); } } catch (e) {}
-    }
     syncPaint();
   }, 5000);
   setInterval(() => { if (dlOk() && P.drive && P.drive.set && document.visibilityState === 'visible') dlRun(); }, 20000);
@@ -5392,8 +5388,8 @@
   function casDone(packed) {
     const d = document.createElement('div'); d.className = 'vs-ov'; d.dataset.on = '1';
     d.innerHTML = '<div class="vs-dlg" role="dialog" aria-modal="true"><b>Ready for CAS</b><p>The Reel 9:16 and the Square 1:1 are waiting on this computer' + (packed ? ', with this project and its media' : '') + '. In CAS, open the ad set, press <b>Add video</b> on the audience and choose <b>From CASV on this computer</b>.' + (packed ? ' CAS saves the project in the ad set’s Drive folder with the video.' : ' The project could not be packed, so only the video goes to the ad set.') + '</p>' +
-      '<div class="vs-dlg-a"><button class="p-ghost" data-go="0">Close</button><button class="p-btn" data-go="1">Open CAS</button></div></div>';
-    d.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b && e.target !== d) return; if (b && b.dataset.go === '1') window.open(CAS_SITE(), '_blank', 'noopener'); d.remove(); });
+      '<div class="vs-dlg-a"><button class="p-ghost" data-go="0">Close</button><button class="p-btn" data-go="1">' + (bkSet() ? 'Open the campaign' : 'Open CAS') + '</button></div></div>';
+    d.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b && e.target !== d) return; if (b && b.dataset.go === '1') pdsGo(bkSet() ? bkPath() : ''); d.remove(); });
     document.body.appendChild(d);
   }
   function saveFrame() {
@@ -5442,11 +5438,6 @@
   const jobStale = j => j.status === 'working' && Date.now() / 1000 - (j.started || j.at || 0) > 2400;
   const jobSince = j => { const t0 = (j.status === 'working' && j.started) || j.at || 0, d = Math.max(0, Math.floor(Date.now() / 1000 - t0)); return !t0 ? '' : d < 3600 ? Math.floor(d / 60) + ':' + String(d % 60).padStart(2, '0') : d < 172800 ? Math.round(d / 3600) + ' h' : Math.round(d / 86400) + ' days'; };
   const jobStep = j => ({ extending: 'Nano Banana is extending the photo to ' + (P.size === '1x1' ? '1:1' : '9:16'), sending:'Sending the photo to Higgsfield', rendering: 'Higgsfield is rendering the clip', downloading: 'Downloading the finished clip' })[j.step] || 'Higgsfield is rendering the clip';
-  function queueLine(id) {            // "2nd of 3 waiting · 1 generating"
-    const w = JOBS.filter(j => j.status === 'queued').sort((a, b) => (a.at || 0) - (b.at || 0)), g = JOBS.filter(j => j.status === 'working' && !jobStale(j)).length;
-    const i = w.findIndex(j => j.id === id), ord = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
-    return [i >= 0 ? (w.length > 1 ? ord(i + 1) + ' of ' + w.length + ' waiting' : 'The only one waiting') : '', g ? g + ' generating' : ''].filter(Boolean).join(' · ');
-  }
   // THE RIGHT PANEL KEEPS ONLY WHAT THE TAKE DECK DOES NOT HAVE (2026-11-26, by request: "remove
   // anything here that is already on the horizontal window"). Move, model, length, quality,
   // Generate, the price, the progress and the queue are the deck's; here: extend, the prompt,
@@ -5527,30 +5518,8 @@
       renderAll(); animWatch(); toast('Claude is reading the photo. The prompt comes back here in about a minute.');
     } catch (e) { toast('Could not reach the local server\'s animate queue (' + e.message + ').'); }
   }
-  // the queue, in the Generate panel's Animate tab: every job still waiting or generating, whichever video it is for
-  function queueHtml() {
-    const all = JOBS.filter(jobActive).sort((a, b) => (a.status === 'working' ? 0 : 1) - (b.status === 'working' ? 0 : 1) || (a.at || 0) - (b.at || 0));
-    const act = all.filter(jobClip), oth = all.filter(j => !jobClip(j)), stale = oth.filter(jobStale).length;
-    if (!all.length) return '';
-    const g = act.filter(j => j.status === 'working' && !jobStale(j)).length, w = act.filter(j => j.status === 'queued').length, dn = act.filter(j => j.status === 'describe').length, x = act.length - g - w - dn;
-    const rowOf = j => { const c = jobClip(j); return (
-        '<div class="vs-qr" data-st="' + j.status + '"' + (c ? ' data-qsel="' + c.id + '" role="button" tabindex="0" title="Show this clip"' : '') + '><i style="background-image:url(\'/_animate/' + esc(j.photo || '') + '\')"></i>' +
-        '<span class="n"><b>' + esc((c && nmOf(media[c.mid])) || nmOf(j) || 'Photo') + '</b><s>' + esc(j.move || '') + ' · ' + (j.duration || 5) + ' s</s>' +
-        (j.status === 'working' && !jobStale(j) ? '<div class="vs-busy"><i></i></div>' : '') +
-        '<s class="t"' + (jobStale(j) ? ' title="No result came back. It has probably stopped; remove it and generate again."' : '') + '>' + (jobStale(j) ? 'Stalled' : j.status === 'working' ? 'Generating' : j.status === 'describe' ? 'Claude is writing the prompt · free' : j.read ? 'Waiting · Claude writes the prompt first' : 'Waiting') + ' · <time data-since="' + j.id + '">' + jobSince(j) + '</time></s></span>' +
-        '<span class="vs-mo" role="button" tabindex="0" data-qcancel="' + j.id + '" aria-label="Remove from the queue" title="Remove from the queue">' + ico('close') + '</span></div>'); };
-    return '<div class="vs-sec" id="animQ">' + (act.length ? '<div class="vs-h"><b>Animating</b><s>' + [g ? g + ' generating' : '', w ? w + ' waiting' : '', dn ? dn + (dn === 1 ? ' prompt' : ' prompts') + ' being written' : '', x ? x + ' stalled' : ''].filter(Boolean).join(' · ') + '</s></div>' +
-      act.map(rowOf).join('') +
-      (w ? '<span class="vs-note">Waiting clips start when you run <b>/animate-photos</b> in Claude, or press <b>Generate</b> on the photo.</span>' : '') : '') +
-      (oth.length ? acc('qoth', 'Other videos', oth.length + (oth.length === 1 ? ' job' : ' jobs') + (stale ? ' · ' + stale + ' stalled' : ''), oth.map(rowOf).join('') +
-        (stale ? '<div class="vs-acts"><button class="p-ghost p-sm" id="qClear" title="Remove every stalled job that is not in this video. Nothing is refunded or charged.">Clear ' + stale + ' stalled</button></div>' : '')) : '') + '</div>';
-  }
   setInterval(() => { document.querySelectorAll('[data-since]').forEach(t => { const j = JOBS.find(x => x.id === t.dataset.since); if (j) t.textContent = jobSince(j); });
-    document.querySelectorAll('time[data-el]').forEach(t => { t.textContent = mmss((Date.now() - +t.dataset.el) / 1000); }); barTick(); }, 1000);
-  // ── THE GENERATION STRIP (2026-11-26, by request): under the picture, the selected photo's
-  // Higgsfield settings in one row with its Generate button, the running job's progress and time,
-  // and this video's queue. It drives the same job as the Generate tab (animSend, animRun,
-  // animCancel), so the price is still asked for and confirmed before anything is spent.
+    document.querySelectorAll('time[data-el]').forEach(t => { t.textContent = mmss((Date.now() - +t.dataset.el) / 1000); }); }, 1000);
   // Higgsfield reports no percentage: the bar is the time so far against how long that model has
   // taken on this computer (the median of its finished jobs), and it never claims to be done.
   const EST0 = { seedance_2_5: 200, kling3_0: 160, cinematic_studio_video_v2: 150 };
@@ -5565,78 +5534,6 @@
     return { pct, txt: mmss(t) + (t <= e ? ' of about ' + mmss(e) : ' · taking longer than usual') };
   }
   const barSel = () => { const it = sel && sel.kind === 'clip' && find(sel), m = it && media[it.mid]; return m && m.kind === 'image' ? it : null; };
-  const barSj = it => it && it.job && (JOBS.find(x => x.id === it.job.id) || it.job);
-  // THE TAKE DECK (2026-11-26, /impeccable redesign). A console card floating on the stage under
-  // the picture. Its thumbnail PLAYS the chosen camera move on this photo (the move tiles' own
-  // keyframes), so the take is seen before credits are spent. One row: the take (preview, name,
-  // what it will be), the settings as labelled pills, one navy action. The same card becomes the
-  // confirmation, then the progress band, without moving. The queue sits at the deck's end as
-  // 9:16 tiles that fill from below while they render. Folds to one line (per computer).
-  let deckFold = false; try { deckFold = localStorage.getItem('provident-video-deck') === 'fold'; } catch (e) {}
-  const FOLD = '<button class="vs-dk-fold" data-gba="fold" aria-expanded="' + '{X}' + '" aria-label="{L}" title="{L}">' + CHEV + '</button>';
-  function barHtml() {
-    const it = barSel(), q = JOBS.filter(j => jobClip(j) && (jobActive(j) || j.status === 'failed')).sort((a, b) => (a.at || 0) - (b.at || 0));
-    if (!it && !q.length) return '';
-    const fold = FOLD.replace('{X}', deckFold ? 'false' : 'true').replace(/\{L\}/g, deckFold ? 'Show the generation deck' : 'Fold the generation deck to one line');
-    const m = it && media[it.mid], j = it && it.job, st = j && j.status, sj = it && barSj(it);
-    const mv = it && MOVES.find(x => x[0] === it.move), photo = m ? (m.url || m.poster) : '';
-    const what = it ? [mv ? mv[1] : '', genDurOf(it) + ' s', genModel(it)[1], genQ(it)].filter(Boolean).join(' · ') : '';
-    const wk = q.filter(x => x.status === 'working' && !jobStale(x)), stale = q.filter(jobStale).length;
-    if (deckFold) {                     // one line: what is happening, and how far along
-      const lead = it && st === 'working' ? jobProg(sj) : wk[0] ? jobProg(wk[0]) : null, who = it && st === 'working' ? m.name : wk[0] ? ((jobClip(wk[0]) && (media[jobClip(wk[0]).mid] || {}).name) || wk[0].name) : '';
-      return '<div class="vs-dk-line">' + (lead ? '<span class="vs-dk-dot" data-s="run"></span><b>Generating</b><span class="vs-dk-who">' + esc(who) + '</span><span class="vs-dk-mini"><i data-gbp="' + (it && st === 'working' ? j.id : wk[0].id) + '" style="transform:scaleX(' + (lead.pct / 100).toFixed(3) + ')"></i></span><time data-gbt="' + (it && st === 'working' ? j.id : wk[0].id) + '">' + lead.txt + '</time>'
-        : it ? '<b>' + esc(nmOf(m)) + '</b><span class="vs-dk-who">' + esc(mv ? what : 'Choose a camera move to animate it') + '</span>' : '<b>Queue</b>') +
-        (q.length ? '<span class="vs-dk-n">' + q.length + (q.length === 1 ? ' in the queue' : ' in the queue') + '</span>' : '') + fold + '</div>';
-    }
-    let h = '';
-    if (it) {
-      const pv = '<span class="vs-dk-pv' + (mv ? '' : ' is-still') + '" aria-hidden="true"><u class="vs-mvx"' + (mv ? ' data-m="' + mv[0] + '"' : '') + ' style="background-image:url(\'' + photo + '\');background-position:' + (it.fx == null ? 50 : it.fx) + '% ' + (it.fy == null ? 50 : it.fy) + '%"></u></span>';
-      const head = (sub, cls) => '<div class="vs-dk-id"><b title="' + esc(nmOf(m)) + '">' + esc(nmOf(m)) + '</b><span' + (cls ? ' class="' + cls + '"' : '') + '>' + sub + '</span></div>';
-      h += '<div class="vs-dk-take" data-st="' + (st === 'working' ? 'run' : st === 'confirm' ? 'ask' : st === 'queued' || st === 'describe' ? 'wait' : 'set') + '">' + pv;
-      if (st === 'working') {
-        const pr = jobProg(sj), tx = pr.txt.split(' '), t0 = tx[0], rest = pr.txt.slice(t0.length).replace(/^ of /, 'of ').replace(/^ · /, '');
-        h += '<div class="vs-dk-run">' + head(esc(jobStep(sj)) + ' · ' + esc(what)) +
-          '<div class="vs-dk-track" role="progressbar" aria-label="Generating ' + esc(nmOf(m)) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(pr.pct) + '"><i data-gbp="' + j.id + '" style="transform:scaleX(' + (pr.pct / 100).toFixed(3) + ')"></i></div>' +
-          '<div class="vs-dk-clock"><time data-gbt="' + j.id + '" data-part="t">' + t0 + '</time><span data-gbt="' + j.id + '" data-part="r">' + esc(rest) + '</span></div></div>' +
-          '<div class="vs-dk-acts"><button class="vs-dk-q" data-gba="cancel" title="Stops waiting for this clip here. Higgsfield may already have charged for it.">Stop waiting</button></div>';
-      } else if (st === 'confirm') {
-        h += head('This comes out of your Higgsfield balance. Nothing has been spent yet.') .replace('<b ', '<b data-ask="1" ').replace('>' + esc(nmOf(m)) + '</b>', '>Spend ' + (j.credits == null ? 'credits' : j.credits + ' credits') + ' on this take?</b>') +
-          '<div class="vs-dk-acts"><button class="p-ghost" data-gba="cancel">Cancel</button><button class="p-btn" data-gba="go">Generate' + (j.credits == null ? '' : ' · ' + j.credits + ' credits') + '</button></div>';
-      } else if (st === 'queued' || st === 'describe') {
-        h += head((st === 'describe' ? 'Claude is writing the prompt' : 'Waiting in the queue for /animate-photos in Claude') + ' · <time data-since="' + j.id + '">' + jobSince(sj) + '</time>') +
-          '<div class="vs-dk-acts"><button class="vs-dk-q" data-gba="cancel">Take it off the queue</button></div>';
-      } else {
-        const opt = (v, l, on) => '<option value="' + v + '"' + (on ? ' selected' : '') + '>' + l + '</option>', lim = genLim(it), d = genDurOf(it);
-        const pill = (k, lab, inner) => '<label class="vs-dk-pill" data-k="' + k + '"><span>' + lab + '</span>' + inner + '</label>';
-        const sel2 = (k, lab, opts) => pill(k, lab, '<select data-gbs="' + k + '" aria-label="' + lab + '">' + opts + '</select>' + CHEV);
-        h += head(st === 'failed' ? 'That take did not work: ' + esc(j.error || 'no reason was given') + '. Change anything and try again.' : mv ? esc(what) : 'Choose a camera move to see it play here', st === 'failed' ? 'is-bad' : '') +
-          // SET UP THE TAKE (2026-12-01, by request: "leave the horizontal strip as queuing window, for setting up
-          // generation for video maybe have a pop up to show more of the preview"): the settings live in the pop-up
-          '<div class="vs-dk-setup"><button class="p-ghost" data-gba="setup">' + (mv ? 'Change the take' : 'Set up the take') + '</button>' +
-          '</div><div class="vs-dk-acts"><button class="p-btn vs-gb-go" data-gba="now"' + (it.move && !it.descJob ? '' : ' disabled') + '>' + (st === 'failed' ? 'Try again' : 'Generate') + (it.move ? ' · ' + genCredits(it) + ' credits' : '') + '</button></div>';
-      }
-      h += '</div>';
-    } else h += '<div class="vs-dk-take" data-st="none"><div class="vs-dk-id"><b>Generating for this video</b><span>Select a photo clip to set up its take.</span></div></div>';
-    if (q.length) {
-      h += '<div class="vs-dk-queue" role="list" aria-label="This video\'s queue"><span class="vs-dk-qh">Queue <s>' + q.length + '</s></span><div class="vs-dk-tiles">' + q.map(x => {
-        const c = jobClip(x), w = x.status === 'working' && !jobStale(x), pr = w ? jobProg(x) : null, s2 = jobStale(x) ? 'stale' : x.status;
-        const dsc = s2 === 'describe', lab = s2 === 'stale' ? 'Stalled' : w ? pr.txt.split(' ')[0] : s2 === 'failed' ? 'Failed' : dsc ? 'Claude is writing the prompt' : 'Waiting';
-        const cm = c && media[c.mid], img = (cm && (cm.poster || cm.url)) || (x.photo ? '/_animate/' + x.photo : '');
-        return '<button class="vs-dk-tile" role="listitem" data-st="' + s2 + '"' + (c ? ' data-gbc="' + c.id + '"' : '') + (sel && c && sel.id === c.id ? ' aria-current="true"' : '') + ' title="' + esc(((cm && cm.name) || x.name || 'Photo') + ' · ' + (x.move || '') + ' · ' + (x.duration || 5) + ' s · ' + lab) + '">' +
-          '<i style="background-image:url(\'' + esc(img) + '\')">' + (w ? '<em data-gbp="' + x.id + '" style="transform:scaleY(' + (pr.pct / 100).toFixed(3) + ')"></em>' : '') + '</i><span' + (dsc ? ' data-since="' + x.id + '">' + (jobSince(x) || '0:00') : '>' + lab) + '</span></button>';
-      }).join('') + '</div>' + (stale ? '<button class="vs-dk-q" data-gba="clear">Clear ' + stale + ' stalled</button>' : '') + '</div>';
-    }
-    return '<div class="vs-dk-body">' + h + '</div>' + fold;
-  }
-  function genSet(it, k, v) {
-    if (k === 'move') it.move = v;
-    else if (k === 'model') { it.genModel = v; it.genDur = genDurOf(it); }
-    else if (k === 'q') { if (genOne(it)) ; else if (genSeed(it)) { it.genRes = v; it.genMode = /1080p|4k/.test(v) ? 'pro' : 'std'; } else { it.genMode = v; delete it.genRes; delete it.genBit; } }
-  }
-  // THE SET UP THE TAKE POP-UP (2026-12-01): every move, the big preview playing the move under the pointer
-  // (else the chosen one), then model, length, quality and Generate, which asks for the credits in the strip
-  // as before. The strip under the picture stays the queue. Redesigned the same day (below).
-  const TK = { id: null, hover: null };
   // THEIR EXAMPLE (2026-12-01, by request: "i mean get the actual preview from the website"): the
   // site's own clip for the move (ACM_FILE: its file under previews/hq/), played from their server
   // with a credit and a link to the move's card (ACM_SHOT). Nothing of theirs is copied into CASV or the repo.
@@ -5716,158 +5613,8 @@
     pass_through: '<rect class="f" x="26" y="8" width="20" height="28" rx="1"/>' + GL.l('M36 8 L36 36 M26 22 L46 22') + GL.a('M8 30 C20 28 30 24 64 16', 64, 16, -13)
   };
   const mvGlyph = id => '<svg viewBox="0 0 72 44" aria-hidden="true" focusable="false">' + (MV_GLYPH[id] || GFR) + '</svg>';
-  const tkIt = () => TK.id && P.clips.find(x => x.id === TK.id);
-  let tkFind = '';
-  function tkOpen(it) {
-    TK.id = it.id; TK.hover = null; tkFind = ''; $('#tkOv').dataset.on = '1'; if (playing) pause(); tkRender();
-    const t = $('#tkG [aria-pressed=true]');         // the chosen move, else the search box: nothing is previewed until asked
-    if (t) { t.focus({ preventScroll: true }); t.scrollIntoView({ block: 'center' }); TK.hover = null; tkBig(it); } else { const f = $('#tkFind'); if (f) f.focus(); }
-  }
-  function tkClose() { TK.id = null; delete $('#tkOv').dataset.on; $('#tkG').innerHTML = ''; $('#tkP').innerHTML = ''; $('#tkNav').innerHTML = ''; }
   const tkU = (it, id) => { const m = media[it.mid] || {}, ph = m.url || m.poster || '';
     return '<u class="vs-mvx"' + (id ? ' data-m="' + id + '"' : '') + ' style="background-image:url(\'' + ph + '\');background-position:' + (it.fx == null ? 50 : it.fx) + '% ' + (it.fy == null ? 50 : it.fy) + '%"></u>'; };
-  function tkBig(it) {
-    const id = TK.hover || it.move, mv = MOVES.find(x => x[0] === id);
-    document.querySelectorAll('#tkP [data-tkv]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.tkv === tkView); b.toggleAttribute('data-on', b.dataset.tkv === tkView); });
-    const big = $('#tkBig');
-    if (tkView === 'site') {
-      big.className = 'vs-tk-big vs-tk-site';
-      const v = big.querySelector('video'), src = acmFile(id, 'mp4'), nm = ((MOVES.find(x => x[0] === id) || [])[1] || '') + ' on aicameramovements.com';
-      if (!id) big.innerHTML = '<p class="vs-tk-pe">Point at a move to see it filmed.</p>';
-      else if (!v) big.innerHTML = '<video src="' + src + '" poster="' + acmFile(id, 'jpg') + '" autoplay muted loop playsinline preload="auto" aria-label="' + esc(nm) + '"></video><s class="vs-tk-cr">Preview: aicameramovements.com</s>';
-      else if (v.getAttribute('src') !== src) { v.src = src; v.poster = acmFile(id, 'jpg'); v.setAttribute('aria-label', nm); v.play().catch(() => {}); }
-    } else { big.className = 'vs-tk-big' + (id === 'tilt_shift' ? ' vs-tk-ts' : ''); big.innerHTML = tkU(it, id); }
-    const a = $('#tkAcm'); if (a) { a.href = acmUrl(id); a.hidden = !id; }
-    const peek = TK.hover && TK.hover !== it.move;
-    $('#tkMv').innerHTML = mv ? '<div class="vs-tk-mvh">' + mvGlyph(mv[0]) + '<b>' + mv[1] + '</b>' + (peek ? '<em>Preview</em>' : '<em data-on="1">Chosen</em>') + '</div><p>' + mv[4] + '</p>'
-      : '<div class="vs-tk-mvh"><b>Choose a camera move</b></div><p>Point at a move to see it play on this photo. Click to choose it.</p>';
-  }
-  function tkTiles(list, it) {
-    return '<div class="vs-tk-gg" role="list">' + list.map(x => '<button class="vs-tk-t" role="listitem" data-tkm="' + x[0] + '" aria-pressed="' + (it.move === x[0]) + '" title="' + esc(x[4]) + '">' +
-      '<span class="vs-tk-gl">' + mvGlyph(x[0]) + '</span><b>' + x[1] + '</b></button>').join('') + '</div>';
-  }
-  function tkGrid() {
-    const it = tkIt(); if (!it) return;
-    const k = tkFind.trim().toLowerCase(), hit = x => !k || (x[1] + ' ' + x[3] + ' ' + x[4]).toLowerCase().indexOf(k) >= 0;
-    let h = '';
-    if (!k) h += '<section data-g="Suggested"><h3 class="vs-tk-gh">Suggested for property</h3>' + tkTiles(MV_SUGGEST.map(id => MOVES.find(x => x[0] === id)).filter(Boolean), it) + '</section>';
-    MV_GROUPS.forEach(g => { const l = MOVES.filter(x => x[3] === g && hit(x)); if (l.length) h += '<section data-g="' + g + '"><h3 class="vs-tk-gh">' + MV_GNAME[g] + '</h3>' + tkTiles(l, it) + '</section>'; });
-    $('#tkG').innerHTML = h || '<p class="vs-tk-none"><b>No move called “' + esc(tkFind.trim()) + '”</b>Try pan, zoom, orbit, drone or crane.</p>';
-    $('#tkNav').querySelectorAll('[data-tkg]').forEach(b => { const n = b.dataset.tkg === 'Suggested' ? (k ? 0 : MV_SUGGEST.length) : MOVES.filter(x => x[3] === b.dataset.tkg && hit(x)).length; b.disabled = !n; b.querySelector('s').textContent = n || ''; });
-    tkSpy();
-  }
-  function tkSpy() {                       // the group list marks the group at the top of the moves
-    const g = $('#tkG'), secs = [...g.querySelectorAll('section')], top = g.getBoundingClientRect().top + 56;
-    let cur = secs[0]; secs.forEach(s => { const h = s.querySelector('h3'); if ((h || s).getBoundingClientRect().top <= top) cur = s; });
-    if (g.scrollTop + g.clientHeight >= g.scrollHeight - 4 && secs.length) cur = secs[secs.length - 1];   // at the end: the last group
-    $('#tkNav').querySelectorAll('[data-tkg]').forEach(b => b.toggleAttribute('data-on', !!cur && b.dataset.tkg === cur.dataset.g));
-  }
-  function tkRender() {
-    const it = tkIt(); if (!it) return tkClose();
-    const m = media[it.mid] || {}, opt = (v, l, on) => '<option value="' + v + '"' + (on ? ' selected' : '') + '>' + l + '</option>', lim = genLim(it), d = genDurOf(it);
-    $('#tkOv .vs-tk').toggleAttribute('data-sq', P.size === '1x1');
-    $('#tkS').innerHTML = '<i style="background-image:url(\'' + esc(m.poster || m.url || '') + '\')"></i><span title="' + esc(nmOf(m) || '') + '">' + esc(nmOf(m) || 'Photo') + '</span>';
-    $('#tkNav').innerHTML = '<label class="vs-tk-find"><input class="p-in" id="tkFind" type="search" placeholder="Find a move" autocomplete="off" aria-label="Find a move" value="' + esc(tkFind) + '"></label>' +
-      '<nav aria-label="Groups">' + ['Suggested'].concat(MV_GROUPS).map(g => '<button data-tkg="' + g + '"><span>' + (g === 'Suggested' ? 'Suggested' : MV_GNAME[g]) + '</span><s></s></button>').join('') + '</nav>';
-    tkGrid();
-    $('#tkP').innerHTML = '<div class="vs-tk-stage"><div id="tkBig"></div><div class="vs-seg vs-tk-v" role="group" aria-label="Preview"><button data-tkv="mine" aria-pressed="' + (tkView === 'mine') + '">On your photo</button><button data-tkv="site" aria-pressed="' + (tkView === 'site') + '">Their example</button></div></div>' +
-      '<div class="vs-tk-card"><div class="vs-tk-mv" id="tkMv"></div>' +
-      '<a class="vs-link" id="tkAcm" href="' + ACM + '" target="_blank" rel="noopener noreferrer">See it filmed on aicameramovements.com</a>' +
-      '<div class="vs-tk-set">' +
-      '<label class="vs-tk-row"><span>Model</span><select class="p-in" data-tks="model">' + GEN_MODELS.map(x => opt(x[0], x[1], genModel(it)[0] === x[0])).join('') + '</select></label>' +
-      '<label class="vs-tk-row"><span>Length</span><input type="range" data-tks="dur" min="' + lim[0] + '" max="' + lim[1] + '" step="1" value="' + d + '"><b data-tko="1">' + d + ' s</b></label>' +
-      '<label class="vs-tk-row"><span>Quality</span><select class="p-in" data-tks="q">' + (genOne(it) ? opt(genOne(it), genOne(it), true) : genSeed(it) ? GEN_RES.map(x => opt(x[0], x[1], genRes(it)[0] === x[0])).join('') : opt('std', 'Standard', (it.genMode || 'std') === 'std') + opt('pro', 'Pro', it.genMode === 'pro')) + '</select></label></div>' +
-      '</div><div class="vs-tk-foot"><button class="p-btn vs-tk-go" id="tkGo"></button><span class="vs-tk-note" id="tkN"></span></div>';
-    tkBig(it); tkFoot(it);
-  }
-  function tkFoot(it) {
-    const g = $('#tkGo'); if (!g) return;
-    g.disabled = !it.move || !!it.descJob;
-    g.innerHTML = it.move ? 'Generate <s>' + genCredits(it) + ' credits</s>' : 'Choose a move to generate';
-    $('#tkN').textContent = it.move ? genWhat(it) + '. You confirm the credits under the picture before anything is spent.' : 'Nothing is spent until you confirm.';
-  }
-  function tkGo() { const it = tkIt(); if (!it || !it.move || it.descJob) return; tkClose(); animSend(it, true); }
-  { const o = $('#tkOv');
-    $('#tkX').innerHTML = ico('close');
-    $('#tkX').addEventListener('click', tkClose);
-    o.addEventListener('pointerdown', e => { if (e.target === o) tkClose(); });
-    const hov = e => { const t = e.target.closest && e.target.closest('[data-tkm]'), it = tkIt(); if (!it) return; const v = t ? t.dataset.tkm : null; if (v !== TK.hover) { TK.hover = v; tkBig(it); } };
-    $('#tkG').addEventListener('pointerover', hov); $('#tkG').addEventListener('focusin', hov);
-    $('#tkG').addEventListener('pointerleave', () => { const it = tkIt(); if (it && TK.hover && !$('#tkG').contains(document.activeElement)) { TK.hover = null; tkBig(it); } });
-    $('#tkG').addEventListener('focusout', e => { const it = tkIt(); if (it && !$('#tkG').contains(e.relatedTarget) && TK.hover) { TK.hover = null; tkBig(it); } });
-    $('#tkG').addEventListener('scroll', tkSpy, { passive: true });
-    $('#tkG').addEventListener('click', e => { const t = e.target.closest('[data-tkm]'), it = tkIt(); if (!t || !it) return;
-      mark(); genSet(it, 'move', t.dataset.tkm); TK.hover = null;
-      $('#tkG').querySelectorAll('[data-tkm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tkm === it.move)); tkBig(it); tkFoot(it); renderAll(); });
-    // arrow keys walk the tiles by rows and columns; Enter chooses (a button); ⌘Enter generates
-    $('#tkG').addEventListener('keydown', e => {
-      const t = e.target.closest('[data-tkm]'); if (!t || !/^Arrow/.test(e.key)) return;
-      const all = [...$('#tkG').querySelectorAll('[data-tkm]')], i = all.indexOf(t), r0 = t.getBoundingClientRect();
-      let n = null;
-      if (e.key === 'ArrowRight') n = all[i + 1]; else if (e.key === 'ArrowLeft') n = all[i - 1];
-      else { const down = e.key === 'ArrowDown', cand = all.filter(b => { const r = b.getBoundingClientRect(); return down ? r.top > r0.top + 4 : r.top < r0.top - 4; });
-        const rowTop = down ? Math.min(...cand.map(b => b.getBoundingClientRect().top)) : Math.max(...cand.map(b => b.getBoundingClientRect().top));
-        const row = cand.filter(b => Math.abs(b.getBoundingClientRect().top - rowTop) < 4);
-        n = row.sort((a, b) => Math.abs(a.getBoundingClientRect().left - r0.left) - Math.abs(b.getBoundingClientRect().left - r0.left))[0]; }
-      if (n) { e.preventDefault(); n.focus(); n.scrollIntoView({ block: 'nearest' }); }
-    });
-    o.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); tkGo(); } });
-    $('#tkNav').addEventListener('click', e => { const b = e.target.closest('[data-tkg]'); if (!b) return; const s = $('#tkG').querySelector('section[data-g="' + b.dataset.tkg + '"]'); if (s) $('#tkG').scrollTo({ top: s.offsetTop - $('#tkG').offsetTop - 4, behavior: 'smooth' }); });
-    $('#tkNav').addEventListener('input', e => { if (e.target.id !== 'tkFind') return; tkFind = e.target.value; tkGrid(); $('#tkG').scrollTop = 0; });
-    $('#tkNav').addEventListener('keydown', e => { if (e.target.id === 'tkFind' && e.key === 'ArrowDown') { const t = $('#tkG [data-tkm]'); if (t) { e.preventDefault(); t.focus(); } } });
-    $('#tkP').addEventListener('click', e => { const v = e.target.closest('[data-tkv]'), it = tkIt();
-      if (e.target.closest('#tkGo')) return tkGo();
-      if (!v || !it) return; tkView = v.dataset.tkv; try { localStorage.setItem('provident-video-tkview', tkView); } catch (x) {} $('#tkBig').innerHTML = ''; tkBig(it); });
-    $('#tkP').addEventListener('change', e => { const k = e.target.dataset.tks, it = tkIt(); if (!k || !it) return;
-      if (k === 'dur') { it.genDur = +e.target.value; } else { mark(); genSet(it, k, e.target.value); }
-      tkRender(); renderAll(); });
-    $('#tkP').addEventListener('pointerdown', e => { if (e.target.dataset.tks === 'dur') mark(); });
-    $('#tkP').addEventListener('input', e => { if (e.target.dataset.tks !== 'dur') return; const it = tkIt(); if (!it) return;
-      it.genDur = +e.target.value; const b = $('#tkP [data-tko]'); if (b) b.textContent = it.genDur + ' s'; tkFoot(it); dirty = true; save(); });
-  }
-  let barShown = null;
-  function renderBar() {
-    const b = $('#genBar'); if (!b) return;
-    if (b.contains(document.activeElement) && document.activeElement.matches('input[type=range]')) return;   // not while its slider is held
-    const h = barHtml();
-    if (b._h !== h) { b._h = h; b.innerHTML = h; }
-    const on = !!h; b.hidden = !on; b.toggleAttribute('data-fold', deckFold);
-    if (barShown !== on + '' + deckFold) { barShown = on + '' + deckFold; fitCanvas(); }
-  }
-  function barTick() {
-    document.querySelectorAll('#genBar [data-gbp]').forEach(el => { const j = JOBS.find(x => x.id === el.dataset.gbp); if (j) el.style.transform = (el.tagName === 'EM' ? 'scaleY(' : 'scaleX(') + (jobProg(j).pct / 100).toFixed(3) + ')'; });
-    document.querySelectorAll('#genBar [data-gbt]').forEach(el => { const j = JOBS.find(x => x.id === el.dataset.gbt); if (!j) return; const t = jobProg(j).txt, t0 = t.split(' ')[0];
-      el.textContent = el.dataset.part === 't' ? t0 : el.dataset.part === 'r' ? t.slice(t0.length).replace(/^ of /, 'of ').replace(/^ · /, '') : t; });
-    document.querySelectorAll('#genBar .vs-dk-tile[data-st=working] span').forEach(el => { const c = el.closest('[data-gbc]'), it = c && P.clips.find(x => x.id === c.dataset.gbc), j = it && it.job && JOBS.find(x => x.id === it.job.id); if (j) el.textContent = jobProg(j).txt.split(' ')[0]; });
-  }
-  { const b = $('#genBar');
-    b.addEventListener('change', e => {
-      const it = barSel(), k = e.target.dataset.gbs; if (!it || !k || k === 'dur') return;
-      mark(); genSet(it, k, e.target.value); renderAll();
-    });
-    b.addEventListener('pointerdown', e => { if (e.target.matches('input[type=range]')) mark(); });
-    b.addEventListener('input', e => {
-      const it = barSel(); if (!it || e.target.dataset.gbs !== 'dur') return;
-      it.genDur = +e.target.value; const o = b.querySelector('[data-gbo]'), g = b.querySelector('.vs-gb-go');
-      if (o) o.textContent = it.genDur + ' s'; if (g && !g.disabled) g.textContent = g.textContent.split(' · ')[0] + ' · ' + genCredits(it) + ' credits';
-      const sub = b.querySelector('.vs-dk-id span'); if (sub && it.move) sub.textContent = genWhat(it);
-      dirty = true; save();
-    });
-    b.addEventListener('change', e => { if (e.target.dataset.gbs === 'dur') { e.target.blur(); renderAll(); } });
-    b.addEventListener('click', e => {
-      const c = e.target.closest('[data-gbc]');
-      if (c) { const it = P.clips.find(x => x.id === c.dataset.gbc); if (!it) return; multi.clear(); pick.clear(); sel = { kind: 'clip', id: it.id }; rtab = 'sel'; if (playing) pause(); seek(clipStarts()[P.clips.indexOf(it)] || 0); renderAll(); return; }
-      const a = e.target.closest('[data-gba]'); if (!a) return;
-      const it = barSel(), k = a.dataset.gba;
-      if (k === 'fold') { deckFold = !deckFold; try { localStorage.setItem('provident-video-deck', deckFold ? 'fold' : 'open'); } catch (x) {} b._h = ''; renderBar(); fitCanvas(); const f = b.querySelector('[data-gba=fold]'); if (f) f.focus(); return; }
-      if (k === 'clear') { const ids = JOBS.filter(j => jobClip(j) && jobStale(j)).map(j => j.id); Promise.all(ids.map(id => api('/api/animate/cancel', { id }).catch(() => {}))).then(() => { JOBS = JOBS.filter(j => ids.indexOf(j.id) < 0); P.clips.forEach(x => { if (x.job && ids.indexOf(x.job.id) >= 0) delete x.job; }); renderAll(); }); return; }
-      if (!it) return;
-      if (k === 'setup') return tkOpen(it);
-      if (k === 'now') return animSend(it, true);
-      if (k === 'go') return animRun(it);
-      if (k === 'cancel') return animCancel(it);
-    });
-  }
   // ── THE GENERATE PAGE (2026-12-01, by request: "Image to Video Generation" as its own stage; mock
   // approved: "Yes, build it"). Every photo clip on the Video track is a row (#gpL); the chosen one's
   // move plays in the middle (#gpV); its whole take (move, model, length, quality, people, direction,
@@ -6331,7 +6078,7 @@
         '<span class="vs-sp"></span>' +
         (ph.length ? sizeSw + '<button class="p-btn p-sm" data-mpext="1"' + (runs ? '' : ' disabled') + ' title="Firefly Generative Expand fills each photo out to the frame; the photo itself is not changed">' + (runs ? 'Extend · about ' + runs + ' Adobe credit' + (runs === 1 ? '' : 's') : 'Already that shape') + '</button>' : '') + '</div>'
       : said;
-    const mid = '<div class="vs-mp-c"><div class="vs-mph"><label class="vs-q">' + sico('search') + '<input class="p-in" type="search" id="mpQ" placeholder="Search by name" aria-label="Search media" value="' + esc(st.q) + '"></label>' +
+    const mid = '<div class="vs-mp-c"><div class="vs-mph"><label class="vs-q">' + sico('search') + '<input class="p-in" type="search" id="mpQ" placeholder="Search" aria-label="Search media" value="' + esc(st.q) + '"></label>' +
         chip('all', 'All') + chip('photo', 'Photos') + chip('video', 'Videos') + '<span class="vs-sp"></span>' +
         '<select class="p-in" id="mpSort" aria-label="Sort by">' + SORTS.filter(o => o[0] !== 'long' && o[0] !== 'short').map(o => '<option value="' + o[0] + '"' + ((LIB.sort || 'new') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
         '<label class="vs-mpzs" title="Thumbnail size">' + ico('zoom_out') + '<input type="range" class="p-range" id="mpSize" min="96" max="300" step="4" value="' + MPTILE + '" aria-label="Thumbnail size">' + ico('zoom_in') + '</label>' +
@@ -6470,7 +6217,6 @@
       if ((el = e.target.closest('[data-mpk]'))) { LQ.media.f = el.dataset.mpk; mpRender(); return; }
       if ((el = e.target.closest('[data-mpz]'))) { const z = el.dataset.mpz, i = MP.sizes.indexOf(z); if (i >= 0) MP.sizes.splice(i, 1); else MP.sizes.push(z); mpRender(); return; }
       if (e.target.closest('[data-mpall]')) { const v = mpPool().map(m => m.id); MP.tick = MP.tick.length >= v.length ? [] : v; mpRender(); return; }
-      if (e.target.closest('[data-mpclr]')) { MP.tick = []; mpRender(); return; }
       if (e.target.closest('[data-mpmsg]')) { MP.msg = ''; mpRender(); return; }
       if (e.target.closest('[data-mpadd]')) return mpAdd(MP.tick.slice());
       if (e.target.closest('[data-mprm]')) return mpRemove(MP.tick.slice());
@@ -7348,21 +7094,17 @@
   function scriptHtml() {
     const s = P.script; if (!s) return '';
     const queued = P.clips.filter(c => (c.move || preOn(c)) && !c.job && !c.genDone && (media[c.mid] || {}).kind === 'image'), onTl = leftNeeds();
-    const li = n => '<li>' + (n.s ? '<button class="vs-link" data-scn="' + n.s + '">Scene ' + n.s + '</button> ' : '') + esc(n.t) + '</li>';
-    return '<div class="vs-sec">' + H('From the script', esc(s.file)) +
-      '<span class="vs-note">' + s.scenes + ' scenes, ' + fmt(s.len || 0) + (s.pdf ? ', pictures from ' + esc(s.pdf) : '') + '. Words are the script\'s; check the framing of each photo.</span>' +
-      (s.needs.length ? '<div class="vs-none vs-need"><b>Still needed</b><ul>' + s.needs.map(li).join('') + '</ul>' +
-        (onTl ? '<span>' + onTl + (onTl === 1 ? ' text on the video still says' : ' texts on the video still say') + ' [NEED: …]. Export asks before it records them.</span>' : '') + '</div>' : '') +
-      (s.open && s.open.length ? '<details class="vs-open"><summary>Open items from the script (' + s.open.length + ')</summary><ul>' + s.open.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul></details>' : '') +
-      '<div class="vs-acts">' + '<button class="p-ghost p-sm" data-scgo="vo">Voiceover</button><button class="p-ghost p-sm" data-scgo="mu">Music</button>' +
-        (queued.length ? '<button class="p-btn p-sm" data-scq="1">Queue ' + queued.length + ' camera move' + (queued.length === 1 ? '' : 's') + '</button>' : '') + '</div>' +
-      (queued.length ? '<span class="vs-note">Queuing costs nothing. Run <b>/animate-photos</b> in Claude to generate them; each clip keeps its scene\'s length.</span>' : '') +
-      (s.voice ? '<span class="vs-note">Voice in the script: ' + esc(s.voice) + '.</span>' : '') + '</div>';
+    const li = n => '<li>' + (n.s ? '<button class="vs-link" data-scn="' + n.s + '" title="Show this scene">Scene ' + n.s + '</button>' : '') + '<span>' + esc(n.t) + '</span></li>';
+    return '<div class="vs-sec vs-scr">' + H('From the script', esc(s.file)) +
+      '<span class="vs-note">' + s.scenes + ' scenes, ' + fmt(s.len || 0) + (s.pdf ? ', pictures from ' + esc(s.pdf) : '') + (s.voice ? '. Voice: ' + esc(s.voice) : '') + '.</span>' +
+      (s.needs.length || onTl ? '<div class="vs-need"><b>Still needed</b>' + (s.needs.length ? '<ul>' + s.needs.map(li).join('') + '</ul>' : '') +
+        (onTl ? '<span class="vs-note">' + onTl + (onTl === 1 ? ' text still says' : ' texts still say') + ' [NEED: …].</span>' : '') + '</div>' : '') +
+      (s.open && s.open.length ? acc('scopen', 'Open items', String(s.open.length), '<ul class="vs-open">' + s.open.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>') : '') +
+      (queued.length ? '<button class="p-ghost p-sm vs-scq" data-scq="1" title="Costs nothing: run /animate-photos in Claude to generate them. Each clip keeps its scene\'s length.">Queue ' + queued.length + ' camera move' + (queued.length === 1 ? '' : 's') + ' for Claude</button>' : '') + '</div>';
   }
   function scriptClick(e) {
     const q = a => e.target.closest('[' + a + ']'); let el;
     if ((el = q('data-scn'))) { const st = clipStarts(), i = P.clips.findIndex(c => c.sc === +el.dataset.scn); if (i >= 0) { if (playing) pause(); seek(st[i] + .05); sel = { kind: 'clip', id: P.clips[i].id }; renderAll(); } return true; }
-    if ((el = q('data-scgo'))) { scriptFill(false); gtab = el.dataset.scgo; rtab = 'gen'; renderInspector(); return true; }
     if ((el = q('data-scq'))) {
       el.disabled = true;
       (async () => {
@@ -7483,7 +7225,7 @@
     $('#empty').style.display = has ? 'none' : '';
     $('#exportBtn').disabled = $('#sendBtn').disabled = $('#frameBtn').disabled = $('#shotBtn').disabled = $('#previewBtn2').disabled = $('#outBtn').disabled = !has;
     { const fn = $('#fileName'), nmv = P.name || (P.cas && P.cas.title) || '', fb = $('#fileBtn'); if (fn.firstChild == null || fn.dataset.v !== nmv) { fn.dataset.v = nmv; fn.textContent = nmv || 'Untitled video'; } if (nmv) delete fb.dataset.none; else fb.dataset.none = '1'; }
-    drivePaint(); renderBar(); gpRender(); mpRender(); spRender(); pgPaint();
+    drivePaint(); gpRender(); mpRender(); spRender(); pgPaint();
     { const l = $('#sendBtn').querySelector('.vs-l2'), want = P.casBg ? 'Send back to ' + (P.casBg.app || 'CAS') : 'Send to CAS'; if (l && l.textContent !== want) l.textContent = want;
       $('#sendBtn').title = P.casBg ? 'Records this video at 9:16 and places it behind the design in ' + (P.casBg.app || 'CAS') + (P.casBg.name ? ' (' + P.casBg.name + ')' : '') : ''; }
     $('#undoBtn').disabled = !undo.length; $('#redoBtn').disabled = !redo.length;
@@ -7527,7 +7269,7 @@
   async function startNew(name, from, quiet) {
     if (total() && !quiet && !(await ask(from ? 'Start a new video for ' + from + '?' : 'Start a new video?',
       'The timeline and the library are cleared for a new video. This one is kept, with its files: Reopen the last video brings it back' + (P.cas ? '' : ' — it has not been sent to CAS') + '.', 'Start new'))) return false;
-    if (total()) { try { WS.setItem(PREV, JSON.stringify(P)); } catch (e) {} }
+    if (total()) { try { WS.setItem(PREV, JSON.stringify(P)); } catch (e) {} if (quiet) toast('“' + (P.name || 'The video that was open') + '” is kept: Reopen the last video, in the file menu, brings it back.'); }
     mark(); const keep = P.size; P = fresh(); P.size = keep; if (name) P.name = String(name).slice(0, 60); sel = null; T = 0; partnerLoad(); voFresh(); renderAll(); prevOn(); save();
     return true;
   }
@@ -7558,7 +7300,8 @@
   // library showing only this video's media — and the top button becomes Send back to CAS.
   // &qr=<id> (2026-11-20): the ad set's QR code (CAS's Ad set settings), parked the same way —
   // the new video's QR code starts as it, kept in the project like an uploaded one
-  { const m = /^#new=([^&]*)(?:&photo=([a-z0-9]{4,16}))?(?:&qr=([a-z0-9]{4,16}))?(&back=1)?$/.exec(location.hash || '');
+  // …and in the CASV tab already open (2026-12-24: one CASV tab), where the address changes without a load
+  const arrive = () => { const m = /^#new=([^&]*)(?:&photo=([a-z0-9]{4,16}))?(?:&qr=([a-z0-9]{4,16}))?(&back=1)?$/.exec(location.hash || '');
     if (m) { history.replaceState(null, '', location.pathname + location.search); let nm = ''; try { nm = decodeURIComponent(m[1]); } catch (e) {}
       setTimeout(async () => {
         const back = !!(m[4] && m[2]);
@@ -7574,7 +7317,8 @@
           const r = await fetch('/api/inbox/photo?id=' + m[2]); if (!r.ok) throw new Error(r.status);
           await addFiles([new File([await r.blob()], (nm || 'CAS') + ' photo.jpg', { type: 'image/jpeg' })]);
         } catch (e) { toast('The photo from CAS could not be opened (' + e.message + ').'); }
-      }, 600); } }
+      }, 600); } };
+  arrive(); window.addEventListener('hashchange', arrive);
   // a card opens above its button (the shortcuts, the markers)
   const popAt = (pop, btn) => e => {
     const open = e.newState === 'open', r = btn.getBoundingClientRect();
@@ -7599,14 +7343,12 @@
   // shortcuts from the right rail's empty state and the Audio tab into the other rail
   document.addEventListener('click', e => {
     let el;
-    if ((el = e.target.closest('[data-ltab]'))) { const b = document.querySelector('[data-tab="' + el.dataset.ltab + '"]'); if (b) b.click(); }
-    else if (e.target.closest('[data-hf]')) hfOpen();
+    if (e.target.closest('[data-hf]')) hfOpen();
     else if (e.target.closest('[data-pdf]')) pxOpen();
     else if (e.target.closest('[data-cm]')) cmStart();
     else if (e.target.closest('[data-cmx]')) { cmStop(); renderLib(); }
     else if (e.target.closest('[data-cmopen]')) { const m = media[e.target.closest('[data-cmopen]').dataset.cmopen]; if (m && m.cm) window.open(m.cm, '_blank', 'noopener'); }
     else if (e.target.closest('[data-cmup]')) { const id = e.target.closest('[data-cmup]').dataset.cmup; if (media[id] && media[id].cm) cmStart(media[id].cm, id); }
-    else if ((el = e.target.closest('[data-go2]'))) { if (el.dataset.go2 === 'doc' && brOut()) brShow(true); else { rtab = el.dataset.go2; renderInspector(); } }
     else if ((el = e.target.closest('[data-mk]'))) { gtab = el.dataset.mk; rtab = 'gen'; document.body.dataset.pane = 'edit'; paintPane(); renderInspector(); }
   });
   $('#mkBtn').innerHTML = sico('flag') + '<span>Markers</span>'; $('#mkBtn').setAttribute('aria-label', 'Markers');
@@ -7737,7 +7479,6 @@
     if (document.querySelector('.gf-ov')) return;                 // Extend photo's editor is a modal with its own keys
     if (HFL.open) { if (e.key === 'Escape') hfClose(); return; }
     if (PX.open) { if (e.key === 'Escape') pxClose(); return; }
-    if (TK.id) { if (e.key === 'Escape') tkClose(); return; }   // the take pop-up is a modal too   // the library is a modal: no timeline shortcut reaches under it
     const tg = e.target, typing = tg.matches && tg.matches('input:not([type=range]),textarea,select');
     const mod = e.metaKey || e.ctrlKey;
     if (mod && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); e.shiftKey ? restore(redo, undo) : restore(undo, redo); return; }
