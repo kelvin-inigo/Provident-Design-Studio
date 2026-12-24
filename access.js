@@ -144,7 +144,7 @@
     on: null,          // the server's answer: is sign-in switched on here
     me: null,          // { email, name, role, status, admin, note, want, first, last }
     phase: 'check',    // check | signin | busy | pending | declined | outside | error | in
-    err: '', domain: 'providentestate.com',
+    err: '', door: false, domain: 'providentestate.com',
     host: null, list: null, listErr: '', tab: 'req', listBusy: false, noteSent: false
   };
   // PREVIEW AS A ROLE, OR AS ONE PERSON (2026-11-04, by request): the value is the role, or
@@ -215,16 +215,26 @@
   if (gated()) document.documentElement.classList.add('acx-hold');
 
   // ── the server ───────────────────────────────────────────────────────────────────────────
+  // THE DOOR IN FRONT OF THE SERVER (2026-12-24): ngrok asks for a Provident Google account before any
+  // request reaches PDS. Once that sign-in runs out every call is sent on to Google, which a script
+  // sees only as a redirect it may not follow. Only loading the page again opens the door, so the
+  // gates say that (A.door) instead of "check the connection" or, on the home, an empty role.
+  const DOOR = 'Your sign-in to PDS has ended. Sign in again to carry on.', DOWN = 'The studio could not reach its access check. Check the connection and try again.';
+  const shut = r => (A.door = !!r && r.type === 'opaqueredirect');
   async function post(op, body) {
     const d = D(); const tok = d && d.tok && d.tok.at;
-    const r = await fetch(base() + op, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ tok }, body || {})) });
+    const r = await fetch(base() + op, { method: 'POST', cache: 'no-store', redirect: 'manual', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ tok }, body || {})) });
+    if (shut(r)) throw new Error(DOOR);
     let j = {}; try { j = await r.json(); } catch (e) {}
+    // refused by something that is not PDS (its own answers always carry words): is it the door?
+    if (!r.ok && !j.error) { await status(); if (A.door) throw new Error(DOOR); }
     if (!r.ok) { const e = new Error(j.error || 'The access check answered HTTP ' + r.status + '.'); e.code = r.status; throw e; }
     return j;
   }
   async function status() {
     try {
-      const r = await fetch(base() + 'accstatus', { cache: 'no-store' });
+      const r = await fetch(base() + 'accstatus', { cache: 'no-store', redirect: 'manual' });
+      if (shut(r)) throw new Error(DOOR);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json(); if (j.domain) A.domain = j.domain;
       return !!j.on;
@@ -249,7 +259,7 @@
     } catch (e) {
       if (e.code === 403 && /account/.test(e.message)) { A.phase = 'outside'; A.err = e.message; }
       else if (e.code === 401) { try { d && d.drop(); } catch (x) {} A.phase = 'signin'; A.err = tryQuiet ? '' : e.message; }
-      else { A.phase = 'error'; A.err = e.message; }
+      else { A.phase = 'error'; A.err = A.door ? DOOR : e.code ? e.message : DOWN; }
     }
     draw();
   }
@@ -355,7 +365,9 @@
         '<div class="acx-row"><button type="submit" class="acx-btn">' + ic('send') + 'Ask again</button></div></form>' + errLine + '<p class="acx-foot">' + other + '</p>';
       case 'outside': return '<h1>That’s not a Provident account</h1><p class="acx-lede">' + esc(A.err) + '</p>' +
         '<button type="button" class="acx-go" data-x="other">' + GOOGLE_G + '<span>Choose another account</span></button>';
-      case 'error': return '<h1>Can’t check your access</h1><p class="acx-lede">' + esc(A.err || 'The studio could not reach its access check.') + '</p>' +
+      case 'error': return A.door ? '<h1>Your sign-in has ended</h1><p class="acx-lede">Sign in with Google again to carry on. Your work is where you left it.</p>' +
+        '<button type="button" class="acx-go" data-x="door">' + GOOGLE_G + '<span>Sign in again</span></button>'
+        : '<h1>Can’t check your access</h1><p class="acx-lede">' + esc(A.err || 'The studio could not reach its access check.') + '</p>' +
         '<div class="acx-row"><button type="button" class="acx-btn" data-x="retry">' + ic('refresh') + 'Try again</button></div><p class="acx-foot">' + other + '</p>';
     }
     return '';
@@ -392,6 +404,7 @@
     if (x === 'in') signIn(false);
     else if (x === 'other') signIn(true);
     else if (x === 'again' || x === 'retry') { A.phase = 'check'; draw(); boot(); }
+    else if (x === 'door') location.reload();
     else if (x === 'endpv') preview(null);
   }
   async function onSubmit(e) {
@@ -801,7 +814,7 @@
       // the landing page: learn who this is when Google is already signed in, never a popup
       const on = await status();
       A.on = on === true;
-      if (!A.on) { A.phase = on === 'down' ? 'error' : 'off'; apply(); return; }
+      if (!A.on) { A.phase = on === 'down' ? 'error' : 'off'; A.err = on !== 'down' ? '' : A.door ? DOOR : DOWN; apply(); return; }
       const d = D();
       if (d && d.valid && d.valid()) await check(false); else { A.phase = 'signin'; A.err = (d && d.takeErr && d.takeErr()) || ''; apply(); }
       return;
@@ -814,7 +827,7 @@
     }
     const on = await status();
     if (on === false) { A.on = false; draw(); return; }
-    if (on === 'down') { A.on = true; A.phase = 'error'; A.err = 'The studio could not reach its access check. Check the connection and try again.'; draw(); return; }
+    if (on === 'down') { A.on = true; A.phase = 'error'; A.err = A.door ? DOOR : DOWN; draw(); return; }
     A.on = true;
     await check(true);
   }
@@ -822,6 +835,20 @@
   // takes effect; the admin's lists refresh every 30s while the Access view is open
   let lastMe = Date.now();
   setInterval(() => {
+    if (HOME) {
+      const age = Date.now() - lastMe, el = document.activeElement;
+      if (document.visibilityState !== 'visible') return;
+      // no answer: ask again by itself, so the page comes back when the server does (or when the
+      // person has signed in again in another tab)
+      if (A.phase === 'error' && age > 9000) { lastMe = Date.now(); boot(); }
+      // a home left open: has the server's own sign-in run out? Only that closes the page (every
+      // action would fail); a missed answer is let go, and nobody is interrupted while typing
+      else if (A.phase === 'in' && age > 300000 && !(el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) {
+        lastMe = Date.now();
+        status().then(() => { if (A.door && A.phase === 'in') { A.phase = 'error'; A.err = DOOR; draw(); } });
+      }
+      return;
+    }
     if (document.visibilityState !== 'visible' || !A.on || !gated()) return;
     const age = Date.now() - lastMe;
     if ((A.phase === 'pending' && age > 20000) || (A.phase === 'in' && age > 300000)) {
@@ -883,6 +910,8 @@
     signIn: () => signIn(false),
     preview: r => preview(r || null),
     phase: () => A.phase,
+    // the server's own sign-in has run out (only a reload opens it), and asking the check again
+    door: () => !!A.door, retry() { A.phase = 'check'; draw(); lastMe = Date.now(); boot(); },
     // the last sign-in failure's words (the home's own gate shows them)
     err: () => A.err,
     signOut
