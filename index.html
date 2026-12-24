@@ -82,13 +82,13 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
 <script src="post-flow.js"></script>
 <script src="engine.js"></script>
 <!-- HELP (2026-11-18; rebuilt 2026-12-23): the support page, #/help: the guides each role sees, on the real screens -->
-<script src="help-content.js?v=2026122420"></script>
-<script src="help.js?v=2026122420"></script>
+<script src="help-content.js?v=2026122421"></script>
+<script src="help.js?v=2026122421"></script>
 
-<link rel="stylesheet" href="design-system/pds.css?v=2026122420">
-<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026122420">
-<link rel="stylesheet" href="design-system/skins/home.css?v=2026122420">
-<link rel="stylesheet" href="design-system/skins/dialogs.css?v=2026122420">
+<link rel="stylesheet" href="design-system/pds.css?v=2026122421">
+<link rel="stylesheet" id="host-bridge" href="design-system/skins/ps-bridge.css?v=2026122421">
+<link rel="stylesheet" href="design-system/skins/home.css?v=2026122421">
+<link rel="stylesheet" href="design-system/skins/dialogs.css?v=2026122421">
 <script src="design-system/pds.js"></script>
 <script>(function(){var r=document.documentElement;function f(){if(!r.hasAttribute("data-theme"))r.setAttribute("data-theme","dark")}f();new MutationObserver(f).observe(r,{attributes:true,attributeFilter:["data-theme"]})})()</script>
 </head>
@@ -349,6 +349,14 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
     return 'design';
   }
 
+  // BACK FROM SIGNING IN AGAIN (2026-12-24): Google's page drops the part of the address after #, so
+  // the page that was open is kept in this tab (signDoor) and put back
+  try {
+    var bk0 = JSON.parse(sessionStorage.getItem('provident-back') || 'null'); sessionStorage.removeItem('provident-back');
+    if (bk0 && !location.hash && Date.now() - bk0.at < 900000 && /^#\//.test(bk0.h)) history.replaceState(null, '', bk0.h);
+  } catch (x) {}
+  function signDoor(){ try { sessionStorage.setItem('provident-back', JSON.stringify({ h: location.hash, at: Date.now() })); } catch (x) {} location.reload(); }
+
   // ── who is here, and what the studios left ──────────────────────────────────────────────
   var me = js('provident-acc-me'), who = js('provident-drive-who');
   if (!me && who && (who.email || who.name)) me = { email: who.email, name: who.name, role: null };
@@ -511,8 +519,13 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
       : 'Read from Google Drive ' + esc(ago(data.at)) + '.' + hubLine() + ' <a href="#" data-refresh>Refresh</a>') + '</p>';
   }
 
-  // ═════ THE GATE: signed out, checking, waiting for the admin, or the wrong account ═════
-  function gated(){ return !!acc && ['check', 'signin', 'busy', 'pending', 'declined', 'outside'].indexOf(phase) >= 0; }
+  // ═════ THE GATE: signed out, checking, waiting for the admin, the wrong account, or no answer ═════
+  // NO ANSWER (2026-12-24): with the check unanswered the role kept from last time opens nothing, and
+  // Home said "No projects for your role" to the admin. It says what happened instead (acc.door).
+  // A copy on this computer with nobody signed in still opens, as it always has
+  function gated(){ return !!acc && (phase === 'error' ? doorShut() || !!(me && me.role) || !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)
+    : ['check', 'signin', 'busy', 'pending', 'declined', 'outside'].indexOf(phase) >= 0); }
+  function doorShut(){ return phase === 'error' && !!(acc && acc.door && acc.door()); }
   function viewGate(){
     var m = {
       check: ['Checking your access', 'One moment.', ''],
@@ -520,10 +533,13 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
       busy: ['Sign in', 'Finish signing in in the Google window.', 'busy'],
       pending: ['Waiting for the admin', 'You asked to use the studios. The admin sees your request and lets you in; this page opens by itself when they do.', 'other'],
       declined: ['No access yet', 'The admin has not let this account in. Ask them, or sign in with another account.', 'other'],
-      outside: ['That account can’t sign in', 'Use your Provident Google account (@providentestate.com).', 'other']
+      outside: ['That account can’t sign in', 'Use your Provident Google account (@providentestate.com).', 'other'],
+      error: doorShut() ? ['Your sign-in has ended', 'Sign in with Google again to carry on. You come back to this page.', 'door']
+        : ['PDS can’t be reached', 'Home could not check who you are. Look at your internet connection. This page tries again by itself.', 'retry']
     }[phase] || ['Sign in', '', 'in'];
     var er = phase === 'signin' && acc && acc.err ? acc.err() : '';
-    return '<div class="pds pds-page hm-page hm-gate"><div class="pds-panel"><div class="pds-empty"><h1 class="pds-display">' + m[0] + '</h1><p class="pds-body">' + m[1] + '</p>' +
+    return '<div class="pds pds-page hm-page hm-gate"><div class="pds-panel"><div class="pds-empty"><h1 class="pds-display">' + m[0] + '</h1><p class="pds-body"' + (phase === 'error' ? ' role="alert"' : '') + '>' + m[1] + '</p>' +
+      (m[2] === 'door' || m[2] === 'retry' ? '<button class="pds-btn is-solid is-lg" type="button" data-sign="' + m[2] + '">' + (m[2] === 'door' ? 'Sign in again' + ico('r') : 'Try again') + '</button>' : '') +
       (er ? '<p class="pds-chip" role="alert"><i class="pds-dot is-bad"></i>' + esc(er) + '</p>' : '') +
       (m[2] === 'in' ? '<button class="pds-btn is-solid is-lg" type="button" data-sign="in">Sign in with Google' + ico('r') + '</button>' : '') +
       (m[2] === 'busy' || phase === 'check' ? '<p class="pds-label">' + (phase === 'check' ? 'Checking…' : 'Signing in…') + '</p>' : '') +
@@ -1214,7 +1230,7 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
     if (nav === 'home' && !parts[0] && seesEngine() && !isAdmin() && !designs().length && !canStart(data.r).length && (rawRole() === 'ai' || /^x-/.test(rawRole() || ''))) nav = 'engine';
     var host = null;
     document.body.toggleAttribute('data-gate', gated());
-    var hctx = nav === 'help' && window.providentHelp ? helpCtx() : null, hk = hctx ? parts.join('/') + '|' + [hctx.out, hctx.phase, hctx.admin, hctx.raw].join('|') : '';
+    var hctx = nav === 'help' && window.providentHelp && !(phase === 'error' && gated()) ? helpCtx() : null, hk = hctx ? parts.join('/') + '|' + [hctx.out, hctx.phase, hctx.admin, hctx.raw].join('|') : '';
     if (hctx) { html = pg._hk === hk && !anim ? null : window.providentHelp.render(parts.slice(1), q, hctx); }
     else if (gated()) { html = viewGate(); nav = 'gate'; }
     else if (nav === 'tracker') html = viewAll();
@@ -1274,7 +1290,7 @@ select.p-in option{background:var(--pds-panel);color:var(--pds-ink)}
     $('mn-r').textContent = data.r ? (roleLabel(rawRole()) || roleLabel(data.r)) : 'No role yet'; $('mn-r').hidden = !(me && me.email);
     var mx = $('mn-x'); mx.hidden = !acc; mx.textContent = phase === 'in' ? 'Sign out' : 'Sign in with Google'; mx.dataset.sign = phase === 'in' ? 'out' : 'in';
     $('mn-pair').hidden = !canPair();
-    document.title = nav === 'gate' ? 'Sign in \u2014 Provident Design Studio' : { projects: 'Projects \u2014 Provident Design Studio', home: 'Provident Design Studio', tracker: 'All work \u2014 Provident Design Studio', new: 'New \u2014 Provident Design Studio', access: 'Access \u2014 Provident Design Studio', engine: 'Engine \u2014 Provident Design Studio', help: 'Help \u2014 Provident Design Studio' }[nav];
+    document.title = nav === 'gate' ? (phase === 'error' && !doorShut() ? 'Can\u2019t be reached' : 'Sign in') + ' \u2014 Provident Design Studio' : { projects: 'Projects \u2014 Provident Design Studio', home: 'Provident Design Studio', tracker: 'All work \u2014 Provident Design Studio', new: 'New \u2014 Provident Design Studio', access: 'Access \u2014 Provident Design Studio', engine: 'Engine \u2014 Provident Design Studio', help: 'Help \u2014 Provident Design Studio' }[nav];
     // the ad set or post page is not the Tracker in the browser's tab list (2026-11-21, phone critique)
     if (nav !== 'gate' && /^#\/item\//.test(location.hash)) document.title = (/^#\/item\/ops\//.test(location.hash) ? 'Post' : 'Ad set') + ' \u2014 Provident Design Studio';
     // THE PHONE'S BAR (2026-11-26): a pushed page (an ad set or post, New, a file list, a help guide)
@@ -1518,7 +1534,7 @@ namePushed(host);
     if (t.dataset.dl){ download(t); return; }
     if (t.hasAttribute('data-endpv')){ if (acc && acc.preview) acc.preview(null); return; }
     if (t.hasAttribute('data-pair')){ try { $('me-menu').hidePopover(); } catch (x) {} providentDrive.pairCode(); return; }
-    if (t.dataset.sign){ try { $('me-menu').hidePopover(); } catch (x) {} if (acc) { if (t.dataset.sign === 'in') acc.signIn(); else if (t.dataset.sign === 'other') { acc.signOut(); acc.signIn(); } else acc.signOut(); } return; }
+    if (t.dataset.sign){ try { $('me-menu').hidePopover(); } catch (x) {} if (acc) { if (t.dataset.sign === 'in') acc.signIn(); else if (t.dataset.sign === 'other') { acc.signOut(); acc.signIn(); } else if (t.dataset.sign === 'door') signDoor(); else if (t.dataset.sign === 'retry') acc.retry(); else acc.signOut(); } return; }
     if (t.closest('#me-menu') && !t.closest('.pds-swatch')) { try { $('me-menu').hidePopover(); } catch (x) {} }
   });
   // Tracker (Progress or Kanban) redrawn in place, the focus put back on the control that was pressed
@@ -1544,7 +1560,9 @@ namePushed(host);
   });
   // the account, live: access.js (home mode) asks the server who this is
   window.addEventListener('provident-access', function(e){
-    var d = e.detail || {}, was = phase, pvNow = acc && acc.now ? acc.now().previewKey : null; phase = d.phase;
+    var d = e.detail || {}, was = phase, wasShut = lastShut, pvNow = acc && acc.now ? acc.now().previewKey : null; phase = d.phase; lastShut = doorShut();
+    // still no answer: the page on show already says so, and a redraw would take the focus off its button
+    if (phase === 'error' && was === 'error' && wasShut === lastShut) return;
     if (phase === 'in') me = js('provident-acc-me') || me;
     else if (phase === 'signin' && was === 'in') signedOut();
     else if (phase === 'signin' && me && me.at) { me = null; try { localStorage.removeItem('provident-acc-me'); } catch (x) {} }
@@ -1572,7 +1590,7 @@ namePushed(host);
     // in a workspace of its own, as a CAS project is (share-link.js casAt): the post open in this tab is not written over
     shareOpenLink: function(sid){ location.href = OPS + '?ws=p' + Math.random().toString(36).slice(2, 12) + '#share=' + encodeURIComponent(sid); },
     upd: function(fn){ var x = fn({}); if (x && x.screen === 'pick') location.href = OPS + '#view=tpl'; } };
-  var busy = false, started = false, tick = null, lastPv = acc && acc.now ? acc.now().previewKey : null;
+  var lastShut = false, busy = false, started = false, tick = null, lastPv = acc && acc.now ? acc.now().previewKey : null;
   // SIGNED OUT: nothing of the last person stays — not on the page, not in this computer's queue
   function signedOut(){
     me = null; inbox = { cas: null, ops: null }; started = false; clearInterval(tick); deskRows = null;

@@ -1331,3 +1331,19 @@ of the queue as rows, and With others folded. All work is the count, the search,
 groups: the first open, the rest folded, all open while searching or filtering. `phoneQ()` picks the
 markup, so crossing 760px redraws both pages. Rules and the FOLD table: `chrome-and-design-system.md`,
 "THE PHONE, ONE THING AT A TIME".
+
+## NO ANSWER IS SAID, NOT SHOWN AS AN EMPTY ROLE (2026-12-24, Revision 1.174)
+
+With the access check unanswered, Home kept the role from last time but `can()` allowed nothing, so the
+admin read "No projects for your role" with Projects and New gone. `error` is now one of `gated()`'s
+phases, and `viewGate()` says which of two things happened:
+
+- **Your sign-in has ended** (`doorShut()`, from `providentAccess.door()`): ngrok's Google sign-in ran out.
+  **Sign in again** reloads (`signDoor`), the only thing that opens that door. Google's page drops the part
+  of the address after #, so it is kept in `sessionStorage['provident-back']` (this tab, 15 minutes) and put back.
+- **PDS can't be reached**: anything else. **Try again** (`providentAccess.retry()`), and it asks by itself
+  about every 10 s. A repeat of the same answer redraws nothing, so the focus stays on the button.
+
+A copy on localhost with nobody signed in still opens. An open Home asks every 5 minutes, never while
+someone is typing, and closes only for an ended sign-in; a missed answer is let go. Help is behind the
+gate in this phase. How the door is recognised: `reviews-sharing-drive.md`, "The door in front of the server".

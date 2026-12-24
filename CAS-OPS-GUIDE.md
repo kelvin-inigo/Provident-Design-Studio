@@ -347,6 +347,10 @@ from Google the first time they do. The admin can still change or remove anyone 
   admin**. Keep the page open: it lets you in by itself once you're approved.
 - **Declined or removed?** The page says so. Write a note and press **Ask again**.
 - **Sign out** is in the menu under your picture, at the top right of the home page.
+- **“Your sign-in has ended”?** The website's own Google sign-in runs out from time to time. Press
+  **Sign in again**: you come back to the page you were on. In a studio, the project is still open.
+- **“PDS can’t be reached”?** The page could not get an answer, usually because the connection dropped
+  or the site is restarting. It tries again by itself; **Try again** asks at once.
 - **Review links still open without signing in.** A content-team or performance-marketing link
   (`#share=…`) is its own key, as before.
 - Opened straight off the disk with no internet, CAS opens without the sign-in screen.
@@ -2271,6 +2275,8 @@ You don't need to set these; the layouts already follow them.
 | **Send** or **From the hub** says the key was refused or is not set | The design key lives on the studio's server: the admin sets `HUB_DESIGN_KEY` in Vercel (and in `.env` for the local test server) to the hub's own. |
 | A project from the hub has no photo | It was sent before a photo was added, or the photo was never in the studio (the sent pictures are the finished exports, which aren't put back). Drop the photo again. |
 | ⌘V does nothing after `/cas-component` | Make sure CAS is showing the **editor** (not the project browser or Copy), then press ⌘V again. Claude also saved it in `custom-components/` — open that file and copy its contents if the clipboard was overwritten. |
+| Home says **Your sign-in has ended** | Press **Sign in again**. You come back to the same page. |
+| Home says **PDS can’t be reached**, or a studio says **Can’t check your access** | Check the internet connection. Home tries again by itself; in a studio press **Try again**. |
 | **Share an edit link** says it isn't switched on | The website's share store hasn't been connected. An admin sets it up once: `docs/share-links-setup.md`. |
 | Others don't see my change | The panel's status line says **All changes saved to the link** once it has gone. If it says it can't reach the share store, check the connection; it tries again by itself. |
 | An export went into the wrong design folder | CAS's Master is **Variant A**, Variant 2 is **B**, Variant 3 is **C**. |

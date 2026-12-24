@@ -1512,7 +1512,8 @@ or OPS on the Vercel site, where that person's saved projects are not.
   the copy-check frame), `engLink()` in `engine.js`.
 - Links are built from ids at render, never stored, so an ad set made on one site shows the other
   site's address when opened there. Only a Roam note carries a fixed address: the sender's.
-- THE TRAP: the office server's door is ngrok's Google sign-in, Provident accounts only. A review
+- THE TRAP: the office server's door is ngrok's Google sign-in, Provident accounts only (what a page
+  says when it runs out: `reviews-sharing-drive.md`, "The door in front of the server"). A review
   link made there does not open for anyone outside the company. Make those on the Vercel site.
 - A new served address is added to `SITES` in `share-link.js`.
 

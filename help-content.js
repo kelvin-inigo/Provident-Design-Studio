@@ -590,6 +590,8 @@
   // SOMETHING NOT WORKING: the guide's troubleshooting, per studio, for the roles it concerns
   var TROUBLE = [
     { area: 'home', who: ['all'], q: 'I signed in but see “Waiting for access”', a: 'The admin hasn’t let you in yet. Add a note saying what you need to do and press **Send to the admin**; keep the page open and it lets you in by itself.' },
+    { area: 'home', who: ['all'], q: 'It says “Your sign-in has ended”', a: 'Press **Sign in again** and pick your Provident Google account. You come back to the page you were on.' },
+    { area: 'home', who: ['all'], q: 'It says “PDS can’t be reached”', a: 'Check your internet connection. The page tries again by itself; **Try again** asks at once.' },
     { area: 'home', who: ['all'], q: 'Something I expect is not on My work or All work', a: 'Press **Refresh** under the list: the page reads Google Drive about every minute. On a new computer, **Connect Google Drive** first. If it still isn’t there, your role may not open that studio: the admin sets it under Access › Roles.' },
     { area: 'home', who: ['design-cas', 'design-ops', 'posts'], q: 'A project isn’t in Projects', a: 'Only saved projects are listed. Open it and press **Save**.' },
     { area: 'home', who: ['all'], q: 'Signing in on the iPhone app ends on “400. That’s an error”', a: 'Use a code instead of Google’s page: on a computer where you are signed in, your photo › **Sign in a phone**, then **Scan the code** in the app. If that is not in the menu, sign out there and sign in again.' },

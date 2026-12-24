@@ -3630,3 +3630,18 @@ emailed link had none at all. **My work** stands before the title (`asHomeOn`, `
 saves words typed a moment before (`aeFlush`, then `RV.save` until nothing is pending) and asks only if a save
 failed. The role was said twice (the line over the title and a pill beside it); the pill is hidden where the
 line shows. On a phone the audiences are a strip under the title and the page has the whole width.
+
+## The door in front of the server (2026-12-24, Revision 1.174)
+
+The live address is behind ngrok's own Google sign-in, before any request reaches PDS. When it runs out every
+call is answered 302 to another origin. A plain `fetch` fails there with a bare TypeError, the same as a dropped
+connection, so both studios said "Check the connection" and **Try again** could never work.
+
+`access.js` asks with `redirect: 'manual'` (`accstatus` and every `post`): `type === 'opaqueredirect'` is the
+door (`shut()` sets `A.door`). A refusal with no words of PDS's own asks `accstatus` once more, in case the door
+answers a POST with a bare 401. The gates then say **Your sign-in has ended** with **Sign in again**, a reload.
+A closed check is still a closed door: nothing opens that did not open before.
+
+Tested with a stand-in for the door (a proxy that redirects to a second origin, whose button lets you back in
+without the #): Home and both studios, a project open in OPS coming back as it was, the server not answering, a
+503, a bare 401. **Not run**: ngrok's real sign-in running out.
