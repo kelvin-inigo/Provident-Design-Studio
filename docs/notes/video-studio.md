@@ -2222,11 +2222,14 @@ changed.
 `casv-local.sh` and the line the site copies (`CASV_LINE` in `share-link.js`) point at `main`. The installer had followed the
 `video-studio` branch, last changed 2026-12-10, so other Macs never got the design system.
 
-- **Crossing over:** a Mac already installed updates from the branch's copy of the script. That copy knows nothing of `main`,
-  so the branch must stay, and needs ONE last push that brings its `casv-local.sh` to this version. Not done yet: it waits
-  for the user's yes. Until then those Macs stay on the 2026-12-10 version; a new install gets `main`.
-- **Tested** in a throwaway home folder on its own ports and login item. Not tested: the raw install line from GitHub `main`,
-  and a real branch install crossing over.
+- **Crossing over:** a Mac already installed updates from the branch's copy of the script, so the branch must stay on GitHub. Its
+  last commit, `55dfd1f` (pushed 2026-12-24, by request), is the 10 December version with only this installer changed. It takes
+  two openings: the first brings the installer, the second brings the current CASV from `main`. Push nothing else to the branch.
+- The local `video-studio` branch and its worktree are 30 commits ahead of `c93a0a4`, all of them already in `main`, and do not
+  have `55dfd1f`: a push from there is refused, which is right.
+- **Tested** in a throwaway home folder on its own ports and login item, then the crossing itself from the real GitHub, on a
+  folder holding the 10 December version (the login item and Chrome replaced by stand-ins). The designer's folders are kept.
+  Not tested: another person's Mac.
 
 ## CASV on a phone (2026-12-24, Revision 1.179)
 
